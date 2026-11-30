@@ -43,7 +43,7 @@ import {collectRestrictedWebsite} from '@/lib/collectRestrictedWebsite';
 import {buildServiceStrategy} from '@/lib/serviceStrategy';
 
 export const runtime = "nodejs";
-export const maxDuration = 60;
+export const maxDuration = 120;
 
 function normalizeUrl(input: string) {
   const trimmed = input.trim();
@@ -130,7 +130,7 @@ export async function POST(req: NextRequest) {
     finish=await reserve(principal,'analyze',{headers:req.headers,url});
     collectionUrl=url;
     // Leave time for both quota finalization and a failed-finalization refund.
-    const payload=await withBudget(Math.max(1,48_000-(Date.now()-startedAt)),async()=>{
+    const payload=await withBudget(Math.max(1,104_000-(Date.now()-startedAt)),async()=>{
     const t0 = Date.now();
 
     // 1. 사이트 추출

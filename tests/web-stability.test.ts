@@ -102,3 +102,42 @@ test('Redis SDK respects the calling request deadline',async t=>{
  await assert.rejects(withBudget(30,()=>getRedisClient()!.get('test:bounded')),timedOut);
  assert.equal(calls,1);assert.equal(observed?.aborted,true);
 });
+
+test('slow detailed generation leaves a complete compact retry after collection', async t => {
+ const {extractWebsite} = await import('../lib/extractWebsite');
+ const {websiteHttp} = await import('../lib/security/safeFetch');
+ const {analyzeMarketing} = await import('../lib/analyzeMarketing');
+ const {finalizeReportEvidence} = await import('../lib/evidenceReview');
+ const {generalPageResponse} = await import('./fixtures/general-evidence');
+ t.mock.method(websiteHttp, 'fetch', generalPageResponse);
+ const page = await extractWebsite('https://agency.example.com/service?campaign=one');
+ const before = process.env.OPENAI_API_KEY;
+ process.env.OPENAI_API_KEY = 'test-analysis-deadline';
+ t.after(() => { if (before === undefined) delete process.env.OPENAI_API_KEY; else process.env.OPENAI_API_KEY = before; });
+ t.mock.timers.enable({apis:['Date', 'setTimeout'], now:Date.now()});
+ let calls = 0;
+ const firstStarted = Promise.withResolvers<void>();
+ let firstSignal: AbortSignal | undefined;
+ t.mock.method(getOpenAI().chat.completions, 'create', async (request: any, options: {signal: AbortSignal}) => {
+   calls++;
+   if (calls === 1) {
+     firstSignal = options.signal;
+     firstStarted.resolve();
+     return new Promise(() => {});
+   }
+   assert.match(request.messages[1].content, /재시도용 보고서/);
+   assert.equal(firstSignal?.aborted, true);
+   assert.equal(options.signal.aborted, false);
+   return {choices:[{finish_reason:'stop', message:{content:JSON.stringify(fixture)}}]};
+ });
+ const result = withBudget(104_000, async () => {
+   t.mock.timers.tick(18_000);
+   return analyzeMarketing(page);
+ });
+ await firstStarted.promise;
+ t.mock.timers.tick(46_000);
+ const report = finalizeReportEvidence(await result, page);
+ assert.equal(calls, 2);
+ assert.equal(report.checklist?.length, 12);
+ assert.match(report.checklist![0].currentValue, /브랜드 전략진단/);
+});

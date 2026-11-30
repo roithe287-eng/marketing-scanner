@@ -113,7 +113,7 @@ export default function HomePage() {
       const data=await requestJson<Record<string,unknown>>('/api/analyze',{
         method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({url,geoQuestions,baselineId}),signal:controller.signal,
-      },65000);
+      },125_000);
       if(data.kind==='smartstore'){
         const result=SmartstoreReportSchema.parse(data);
         if(!current())return;

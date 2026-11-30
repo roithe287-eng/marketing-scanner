@@ -77,11 +77,14 @@ test('the actual marketing call requests a closed report schema with all require
     called=true;assert.equal(request.response_format.type,'json_schema');assert.equal(request.response_format.json_schema.strict,true);
     const visit=(node:any)=>{if(!node||typeof node!=='object')return;if(node.type==='object'){assert.equal(node.additionalProperties,false);assert.deepEqual([...node.required].sort(),Object.keys(node.properties).sort());}for(const value of Object.values(node))if(Array.isArray(value))value.forEach(visit);else visit(value);};
     visit(request.response_format.json_schema.schema);
-    const model={...fixture,checklist:finalizeReportEvidence({...fixture,url:data.url},data).checklist!.slice(0,12),criticalIssues:fixture.criticalIssues.slice(0,4).map(i=>({...i,badExample:i.badExample||'',goodExample:i.goodExample||'',exampleNote:i.exampleNote||''})),quickWinsDetailed:(fixture.quickWinsDetailed||[]).slice(0,3).map(q=>({...q,beforeExample:q.beforeExample||'',afterExample:q.afterExample||''})),exampleCopy:{...fixture.exampleCopy,currentHeroHeadline:'',currentCtaText:''}};
+    assert.ok(!('checklist' in request.response_format.json_schema.schema.properties));
+    const model={...fixture,criticalIssues:fixture.criticalIssues.slice(0,4).map(i=>({...i,badExample:i.badExample||'',goodExample:i.goodExample||'',exampleNote:i.exampleNote||''})),quickWinsDetailed:(fixture.quickWinsDetailed||[]).slice(0,3).map(q=>({...q,beforeExample:q.beforeExample||'',afterExample:q.afterExample||''})),exampleCopy:{...fixture.exampleCopy,currentHeroHeadline:'',currentCtaText:''}};
     assert.equal(MarketingModelReportSchema.safeParse(model).success,true);
     return {choices:[{finish_reason:'stop',message:{content:JSON.stringify(model)}}]};
   });
-  const report=await analyzeMarketing(data);assert.ok(called);assert.equal(MarketingReportSchema.safeParse(report).success,true);
+  const report=finalizeReportEvidence(await analyzeMarketing(data),data);
+  assert.ok(called);assert.equal(MarketingReportSchema.safeParse(report).success,true);
+  assert.equal(report.checklist?.length,12);assert.ok(report.checklist?.every(row=>row.evidenceType==='observed'));
 });
 
 test('current page evidence drives the profile independently of domain; clinics and editorial pages retain their purpose',async t=>{
