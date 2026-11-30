@@ -6,6 +6,7 @@ import {policyPhase} from './localPlaceCatalog';
 export function buildLocalPlaceDocument(report:MarketingReport):ReportBlock[]{
   const r=buildLocalPlaceReview(report.siteDiagnostics);if(!r)return [];
   const blocks:ReportBlock[]=[{kind:'heading',text:LOCAL_PLACE_TITLE},{kind:'body',text:r.evidence.name+' · '+r.sector.label+(r.evidence.franchise?' · 본사·가맹점 구분':''),href:r.page.url},{kind:'body',text:LOOKUP_LABELS[r.lookup.status]+' · '+r.lookup.note},{kind:'body',text:PLACE_SCOPE},{kind:'body',text:'조회 시각: '+r.lookup.observedAt+' · 검색어: '+(r.lookup.queries.join(' / ')||'미조회')}];
+  if(r.mapQuery)blocks.push({kind:'body',text:r.mapQuery+' 지도 검색',href:'https://map.naver.com/p/search/'+encodeURIComponent(r.mapQuery)});
   for(const item of r.lookup.items)blocks.push({kind:'subheading',text:item.name+' · '+(item.match==='consistent'?'동일 업체 근거 일치':'업체·지점 확인 필요')},{kind:'body',text:'API 업종: '+(item.category||'응답에 없음')+' · 주소: '+(item.roadAddress||item.address||'응답에 없음')},{kind:'body',text:'API 소개: '+(item.description||'응답에 없음 · 상세설명 미등록 판정 아님')},{kind:'body',text:item.reasons.join(' · ')},{kind:'body',text:'지도에서 상호·주소 검색',href:item.mapUrl},...(item.link?[{kind:'body' as const,text:'API가 반환한 업체 링크',href:item.link}]:[]));
   for(const link of r.evidence.links)blocks.push({kind:'body',text:'홈페이지 연결 '+(link.kind==='place'?'플레이스':'네이버 단축 링크 · 목적지 확인'),href:link.url});
   blocks.push(...buildSeasonalPlaceDocument(r.seasonal));

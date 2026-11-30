@@ -1,3 +1,4 @@
+import {areaPriority,observedArea,areaLabel} from './localArea';
 import {buildCompetitionScope,competitionMismatch,eligibleMetadata,type CompetitionScope} from './competitionScope';
 import {isContextOnlyEvidence,classificationText} from './websiteIdentity';
 import {queryMatches} from './competitorResearch';
@@ -64,6 +65,7 @@ export function selectSearchCandidates(items: SearchItem[], ourDomain: string, q
     const domain = url.hostname.toLowerCase().replace(/^www\./, '');
     const title = stripSearchHtml(item.title);
     let reason = own && (belongsTo(domain, own) || belongsTo(own, domain)) ? '자사 도메인' : undefined;
+    if (!reason&&ownScope?.branchHosts?.includes(domain)) reason='자사 홈페이지의 지점 선택 메뉴에 연결된 도메인';
     if (!reason) reason = excludedPlatformReason(domain);
     if (!reason) reason = unrelatedPageReason({domain,link:item.link,title,description:stripSearchHtml(item.description)},query,ownScope?.kind==='content');
     if (!reason) reason = nonProviderReason(title, query, stripSearchHtml(item.description));
@@ -74,7 +76,8 @@ export function selectSearchCandidates(items: SearchItem[], ourDomain: string, q
   const coverage=(c:SearchCandidate)=>queryMatches(query,`${c.title} ${c.description}`).matched.length;
   const seller=(c:SearchCandidate)=>Number(commerceText.test(`${c.title} ${c.description}`)||/\/(?:goods|products?)\//i.test(c.link));
   const fit=(c:SearchCandidate)=>ownScope?Number(!competitionMismatch(ownScope,buildCompetitionScope({url:c.link,title:c.title,description:c.description}),false)):0;
-  const unique=candidates.sort((a,b)=>fit(b)-fit(a)||(preferCommerce?seller(b)-seller(a):0)||coverage(b)-coverage(a)||(a.searchRank??0)-(b.searchRank??0)).filter(c=>{
+  const locality=(c:SearchCandidate)=>ownScope?.area?areaPriority(ownScope,observedArea('',c.title)||observedArea('',c.description)):0;
+  const unique=candidates.sort((a,b)=>fit(b)-fit(a)||locality(b)-locality(a)||(preferCommerce?seller(b)-seller(a):0)||coverage(b)-coverage(a)||(a.searchRank??0)-(b.searchRank??0)).filter(c=>{
     if(seenUrls.has(c.link)){excluded.push({...c,reason:'이미 확인한 주소의 중복 페이지'});return false;}
     seenUrls.add(c.link);
     if(seen.has(c.domain)){
@@ -101,7 +104,10 @@ export function finalizeSearchCandidates<T extends SearchCandidate & {metaTitle?
   candidates:T[],query:string,excluded:ExcludedCandidate[],limit=5,requireCommerce=false,ownScope?:CompetitionScope,ourDomain='', matchVerifiedScope=false,
 ){
   const kept:(T&SearchCandidate)[]=[],seen=new Set<string>(),canonicals=new Set<string>();
-  for(const candidate of candidates){
+  // Competing branches can share a domain. Deduplicate after preferring the locally verified page.
+  const byArea=(a:T,b:T)=>areaPriority(ownScope,b.scope)-areaPriority(ownScope,a.scope);
+  const ordered=ownScope?.area?[...candidates].sort(byArea):candidates;
+  for(const candidate of ordered){
     const title=candidate.metaTitle||candidate.title;
     let link=candidate.finalUrl||candidate.link,domain=candidate.domain,reason:string|undefined;
     try{const u=new URL(link);if(!/^https?:$/.test(u.protocol)||u.username||u.password)throw new Error();domain=u.hostname.toLowerCase().replace(/^www\./,'');}catch{reason='후보 최종 URL이 유효하지 않음';}
@@ -110,6 +116,7 @@ export function finalizeSearchCandidates<T extends SearchCandidate & {metaTitle?
     if(!reason&&candidate.canonicalUrl&&ownScope?.sourceUrl&&(sameSite(candidate.canonicalUrl,ownScope.sourceUrl)||sameSite(ownScope.sourceUrl,candidate.canonicalUrl)))reason='대표 URL이 자사 사이트에 해당함';
     if(!reason)reason=excludedPlatformReason(domain);
     const canonical=candidate.canonicalUrl&&URL.canParse(candidate.canonicalUrl)?new URL(candidate.canonicalUrl).hostname.replace(/^www\./,''):domain;
+    if(!reason&&(ownScope?.branchHosts?.includes(domain)||ownScope?.branchHosts?.includes(canonical)))reason='자사 홈페이지의 지점 선택 메뉴에 연결된 도메인';
     if(!reason&&(seen.has(domain)||canonicals.has(canonical)||seen.has(canonical)||canonicals.has(domain)))reason='대표 또는 최종 도메인이 다른 후보와 중복';
     if(!reason&&isContextOnlyEvidence(title,'',link))reason='고객사 사례·후기 페이지는 해당 업체의 제공 업무로 확정하지 않음';
     if(!reason)reason=unrelatedPageReason({domain,link,title,description:candidate.metaDescription||''},query,ownScope?.kind==='content')||nonProviderReason(title,query,candidate.metaDescription||'');
@@ -126,8 +133,16 @@ export function finalizeSearchCandidates<T extends SearchCandidate & {metaTitle?
     seen.add(domain);
     canonicals.add(canonical||domain);
     const relevanceBasis=matches&&metaMatch.matched.length===metaMatch.terms.length?'page_metadata' as const:'page_content' as const;
+    const serviceEvidence=overlap.length?`공통 상품·서비스 · ${overlap.join(' / ')}`:`업체 원문에서 “${query}” 확인${ownScope?' · '+scope.label:''}`;
+    const locationEvidence=ownScope?.area&&scope.area?'후보 지역 '+areaLabel(scope):'';
     kept.push({...candidate,domain,link,scope,relevance:'keyword_match',matchedTerms:match.matched,relevanceBasis,...(overlap.length?{matchedOffer:overlap}:{}),
-      selectionEvidence:overlap.length?`공통 상품·서비스 · ${overlap.join(' / ')}`:`업체 원문에서 “${query}” 확인${ownScope?` · ${scope.label}${ownScope.area?' · 지역 '+scope.area:''}${ownScope.destinations.length?' · 이용 목적지 일치':''}`:''}`});
+      selectionEvidence:[serviceEvidence,locationEvidence,ownScope?.destinations.length?'이용 목적지 일치':''].filter(Boolean).join(' · ')});
   }
-  return kept.sort((a,b)=>matchVerifiedScope?(b.matchedOffer?.length||0)-(a.matchedOffer?.length||0)||(b.matchedTerms?.length||0)-(a.matchedTerms?.length||0):(a.searchRank??0)-(b.searchRank??0)).slice(0,limit).map((c,i)=>({...c,rank:i+1}));
+  kept.sort((a,b)=>{
+    const byLocation=areaPriority(ownScope,b.scope)-areaPriority(ownScope,a.scope);
+    if(byLocation)return byLocation;
+    if(!matchVerifiedScope)return (a.searchRank??0)-(b.searchRank??0);
+    return (b.matchedOffer?.length||0)-(a.matchedOffer?.length||0)||(b.matchedTerms?.length||0)-(a.matchedTerms?.length||0);
+  });
+  return kept.slice(0,limit).map((c,i)=>({...c,rank:i+1}));
 }

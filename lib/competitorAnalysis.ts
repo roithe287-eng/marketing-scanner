@@ -1,3 +1,4 @@
+import {localSearchTerms,withoutAreaPrefix} from './localArea';
 import {clipMetadata,METADATA_LIMITS,type MetadataTruncation} from './metadataCoverage';
 import {readWebsiteSchema} from './websiteSchema';
 import {restoreStreamedHtml} from './streamedHtml';
@@ -372,20 +373,34 @@ export async function analyzeCompetitors(siteData: {
 
     // Inspect more search items without increasing the eight-page collection budget.
     const commerce=(scope.kind==='commerce'||productContext.commerce===true)&&business?.id!=='duty_free'&&business?.kind!=='service';
-    const searchQuery=(term:string)=>{const destination=scope.destinations.length?scope.destinations.map(id=>SKI_DESTINATIONS.find(d=>d.id===id)?.label).filter(Boolean)[0]:'';const region=destination||scope.area;const local=region&&!term.includes(region)?`${region} ${term}`:term;return commerce?`${local} 쇼핑몰`:local;};
-    const attemptedKeywords=[searchQuery(keyword)];
+    const destination=scope.destinations.map(id=>SKI_DESTINATIONS.find(d=>d.id===id)?.label).find(Boolean);
+    const localSearch=!!scope.area&&!scope.nationwide&&!commerce&&!destination;
+    const searchQueries=(term:string)=>{
+      if(localSearch)return localSearchTerms(term,scope);
+      const region=destination||scope.area;
+      const query=region&&!term.includes(region)?region+' '+term:term;
+      return [commerce?query+' 쇼핑몰':query];
+    };
+    const attemptedKeywords=searchQueries(keyword);
     let provider:'naver_web'|'public_web'=canUseNaver?'naver_web':'public_web';
     let response:Awaited<ReturnType<typeof searchNaverWeb>>|undefined;
     let lookupUnavailable=false;
     const availableAlternatives=()=>marketKeywordCandidates(querySite).filter(k=>k.keyword!==keyword);
     if(canUseNaver){
       try{
-        response=await searchNaverWeb(searchQuery(keyword),30);
-        if(keywordSource==='ai'&&!selectSearchCandidates(response.items,ourDomain,keyword,8,commerce,scope).candidates.length){
+        if(attemptedKeywords.length>1){
+          // Share the existing 30-result discovery budget across district and city.
+          const lookups=await Promise.allSettled(attemptedKeywords.map(query=>searchNaverWeb(query,15)));
+          const samples=lookups.flatMap(result=>result.status==='fulfilled'?[result.value]:[]);
+          if(!samples.length)throw new Error('지역 검색 응답 미확인');
+          response={...samples[0],items:samples.flatMap(sample=>sample.items),total:null};
+        }else response=await searchNaverWeb(attemptedKeywords[0],30);
+        if(attemptedKeywords.length===1&&keywordSource==='ai'&&!selectSearchCandidates(response.items,ourDomain,keyword,8,commerce,scope).candidates.length){
           const alternative=availableAlternatives()[0]?.keyword;
           if(alternative){
-            attemptedKeywords.push(searchQuery(alternative));
-            response=await searchNaverWeb(searchQuery(alternative),30);
+            const next=searchQueries(alternative)[0];
+            attemptedKeywords.push(next);
+            response=await searchNaverWeb(next,30);
             keyword=alternative;
             keywordSource='fallback';
           }
@@ -397,8 +412,8 @@ export async function analyzeCompetitors(siteData: {
     }
     const limit=provider==='public_web'?24:30;
     if(provider==='public_web'){
-      const alternatives=availableAlternatives().slice(0,2).map(candidate=>searchQuery(candidate.keyword));
-      attemptedKeywords.splice(0,attemptedKeywords.length,...new Set([searchQuery(keyword),...alternatives]));
+      const alternatives=availableAlternatives().slice(0,2).map(candidate=>searchQueries(candidate.keyword)[0]);
+      attemptedKeywords.splice(0,attemptedKeywords.length,...[...new Set([...searchQueries(keyword),...alternatives])].slice(0,3));
       try{response=await searchPublicCompetitorLinks(attemptedKeywords,scope,siteData.url);}catch{response=undefined;}
     }
     if(!response){
@@ -407,9 +422,9 @@ export async function analyzeCompetitors(siteData: {
     }
     const selection=selectSearchCandidates(response.items,ourDomain,keyword,8,commerce,scope,true);
     const start=response.start;
-    const candidates:Competitor[]=selection.candidates.map(c=>({...c,searchRank:provider==='naver_web'?(c.searchRank||1)+start-1:undefined}));
+    const candidates:Competitor[]=selection.candidates.map(c=>({...c,searchRank:provider==='naver_web'&&!(localSearch&&scope.district)?(c.searchRank||1)+start-1:undefined}));
     await Promise.all(candidates.map(candidate=>fetchCompetitorMeta(candidate,provider)));
-    const competitors=finalizeSearchCandidates(candidates,keyword,selection.excluded,5,commerce,scope,ourDomain,true);
+    const competitors=finalizeSearchCandidates(candidates,localSearch?withoutAreaPrefix(keyword,scope):keyword,selection.excluded,5,commerce,scope,ourDomain,true);
 
     return reviewCandidateCoverage<CompetitorAnalysisResult>({
       searchKeyword: keyword,

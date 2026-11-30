@@ -12,7 +12,7 @@ export const LocalPlaceEvidenceSchema=z.object({
   contextVersion:z.literal(2).optional(),
   seasonal:SeasonalPlaceEvidenceSchema.optional(),
   sector:z.string().max(40),name:z.string().max(120),identity:z.string().max(500),address:z.string().max(300),
-  branch:z.string().max(80),franchise:z.boolean(),
+  branch:z.string().max(80),franchise:z.boolean(),branchHosts:z.array(z.string().max(253)).max(12).optional(),
   links:z.array(z.object({url,kind:z.enum(['place','short'])})).max(8),
   terms:z.array(z.object({group:z.enum(['상품·서비스','방문·이용 조건','고객·목적','지역·지점']),term:z.string().max(80)})).max(32),
   signals:z.array(z.object({key:z.string().max(30),label:z.string().max(80),excerpt:z.string().max(200)})).max(8),
