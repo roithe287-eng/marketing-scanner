@@ -65,23 +65,25 @@ export default function HospitalPlacePanel({review,webAllowed=true}:{review:Hosp
         <div><dt>등록 목록</dt><dd>{comparison.count?comparison.count+' / '+PLACE_LIMIT+'개':'관리자 확인'}</dd></div>
         <div><dt>같은 분류 일치</dt><dd>{comparison.count&&count?comparison.matches.length+'개':'대조 전'}</dd></div>
       </dl>
-      <details className="hp-disclosure hp-entry"><summary><span>등록한 키워드와 대조하기</span><small>4개 분류 · 합계 30개</small></summary>
-        <div className="hp-disclosure-body"><p>관리 화면의 등록값을 분류별로 입력하세요. 쉼표나 줄바꿈으로 나눌 수 있습니다.</p>
-          <div className="hp-edit-choices" role="group" aria-label="등록 키워드 입력 분류">{PLACE_CATEGORIES.map(category=>
-            <button type="button" key={category} aria-controls={inputsId} aria-pressed={editCategory===category} onClick={()=>setEditCategory(category)}>{category}</button>)}</div>
-          <div id={inputsId}>{PLACE_CATEGORIES.map(category=><div key={category} hidden={editCategory!==category}><label><span>{category} 등록값</span><textarea rows={2} maxLength={1800} value={entries[category]} placeholder={category+' 키워드'} onChange={e=>{const value=e.target.value;setEntries(prev=>({...prev,[category]:value}));}}/></label></div>)}</div>
-          <div className="hp-result" role="status" aria-live="polite">
-            <strong>{comparison.count?'입력 '+comparison.count+'개 / 최대 '+PLACE_LIMIT+'개':'등록 목록 입력 전'}</strong>
-            {comparison.count>PLACE_LIMIT&&<p>{comparison.count-PLACE_LIMIT}개 초과 · 주력 진료 항목부터 정리하세요.</p>}
-            {!!comparison.duplicates.length&&<p>중복 표기 · {listText(comparison.duplicates)}</p>}
-            {!!comparison.count&&!!count&&<><p>같은 분류에서 일치 · {comparison.matches.length}개</p>
-              {!!comparison.otherCategory.length&&<p>분류 대조 · {listText(comparison.otherCategory)}</p>}
-              {!!comparison.toCheck.length&&<p>입력 목록에서 미확인 · {listText(comparison.toCheck)}</p>}</>}
+      <div className="report-pair-grid hp-detail-pair">
+        <details className="hp-disclosure hp-entry"><summary><span>등록한 키워드와 대조하기</span><small>4개 분류 · 합계 30개</small></summary>
+          <div className="hp-disclosure-body"><p>관리 화면의 등록값을 분류별로 입력하세요. 쉼표나 줄바꿈으로 나눌 수 있습니다.</p>
+            <div className="hp-edit-choices" role="group" aria-label="등록 키워드 입력 분류">{PLACE_CATEGORIES.map(category=>
+              <button type="button" key={category} aria-controls={inputsId} aria-pressed={editCategory===category} onClick={()=>setEditCategory(category)}>{category}</button>)}</div>
+            <div id={inputsId}>{PLACE_CATEGORIES.map(category=><div key={category} hidden={editCategory!==category}><label><span>{category} 등록값</span><textarea rows={2} maxLength={1800} value={entries[category]} placeholder={category+' 키워드'} onChange={e=>{const value=e.target.value;setEntries(prev=>({...prev,[category]:value}));}}/></label></div>)}</div>
+            <div className="hp-result" role="status" aria-live="polite">
+              <strong>{comparison.count?'입력 '+comparison.count+'개 / 최대 '+PLACE_LIMIT+'개':'등록 목록 입력 전'}</strong>
+              {comparison.count>PLACE_LIMIT&&<p>{comparison.count-PLACE_LIMIT}개 초과 · 주력 진료 항목부터 정리하세요.</p>}
+              {!!comparison.duplicates.length&&<p>중복 표기 · {listText(comparison.duplicates)}</p>}
+              {!!comparison.count&&!!count&&<><p>같은 분류에서 일치 · {comparison.matches.length}개</p>
+                {!!comparison.otherCategory.length&&<p>분류 대조 · {listText(comparison.otherCategory)}</p>}
+                {!!comparison.toCheck.length&&<p>입력 목록에서 미확인 · {listText(comparison.toCheck)}</p>}</>}
+            </div>
           </div>
-        </div>
-      </details>
-      <details className="hp-disclosure hp-policy"><summary><span>등록 기준·제외 설정</span></summary><div className="hp-disclosure-body"><p>{PLACE_RULE}</p><p>{PLACE_ROLLOUT}</p><p>{PLACE_EXCLUSIONS}</p>
-        <div className="hp-links"><a href="https://new.smartplace.naver.com/" target="_blank" rel="noopener noreferrer">관리 화면 ↗</a><a href={PLACE_NOTICE} target="_blank" rel="noopener noreferrer">등록 안내 ↗</a></div></div></details>
+        </details>
+        <details className="hp-disclosure hp-policy"><summary><span>등록 기준·제외 설정</span></summary><div className="hp-disclosure-body"><p>{PLACE_RULE}</p><p>{PLACE_ROLLOUT}</p><p>{PLACE_EXCLUSIONS}</p>
+          <div className="hp-links"><a href="https://new.smartplace.naver.com/" target="_blank" rel="noopener noreferrer">관리 화면 ↗</a><a href={PLACE_NOTICE} target="_blank" rel="noopener noreferrer">등록 안내 ↗</a></div></div></details>
+      </div>
     </section>
     <ClinicComparisonPanel key={review.page.url} review={review} entries={entries} webAllowed={webAllowed}/>
   </>;

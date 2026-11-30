@@ -116,15 +116,31 @@ export default function ClinicComparisonPanel({review,entries,webAllowed}:{revie
   }
   const peer=rows.find(r=>r.position===selected)||rows[0];
   return <section className="hp-panel hp-peer" aria-labelledby="hospital-place-comparison">
-    <header className="hp-heading"><span className="hp-heading-icon"><ClinicIcon kind="search"/></span><div><h3 id="hospital-place-comparison">{comparisonTitle}</h3>
-      <p>지도에서 광고 표시가 없는 병원을 확인한 뒤, 같은 검색 조건으로 최대 3곳을 비교하세요.</p></div></header>
+    <header className="hp-heading">
+      <div className="hp-heading-title"><span className="hp-heading-icon"><ClinicIcon kind="search"/></span><h3 id="hospital-place-comparison">{comparisonTitle}</h3></div>
+      <p>지도에서 광고 표시가 없는 병원을 확인한 뒤, 같은 검색 조건으로 최대 3곳을 비교하세요.</p>
+    </header>
     <div className="hp-query" role="group" aria-label="플레이스 검색 조건"><label><span>검색 지역</span><input maxLength={60} disabled={lock} value={area} placeholder="예) 부산 해운대구" onChange={e=>setArea(e.target.value)}/></label>
       <label><span>검색어</span><input maxLength={60} list={queryList} disabled={lock} value={query} onChange={e=>setQuery(e.target.value)}/></label>
       <datalist id={queryList}>{options.map(t=><option key={t} value={t}/>)}</datalist>
       {mapSearch?<a className="hp-map-link" href={mapSearch} target="_blank" rel="noopener noreferrer"><ClinicIcon kind="search"/> 지도에서 결과 확인 ↗</a>:<span className="hp-map-prompt">검색 지역·검색어 입력 후 지도 열기</span>}</div>
-    <div className="hp-controls"><strong>직접 확인한 일반 결과</strong><button type="button" className="hp-add" disabled={busy||rows.length>=3} aria-expanded={showForm} onClick={()=>{setShowForm(!showForm);setError('');}}>{showForm?'입력 닫기':'+ 비교 병원 추가'}</button>
-      {!!rows.length&&<button type="button" disabled={busy} onClick={()=>{setRows([]);setShowForm(false);setError('');setOrganic(false);setPosition('');setUrl('');setName('');setNotes(emptyFieldNotes);}}>검색 조건 변경</button>}
-      <small aria-live="polite">{rows.length} / 3곳</small></div>
+    <div className="report-pair-grid hp-overview">
+      <section className="hp-controls">
+        <header><h4>직접 확인한 일반 결과</h4><small aria-live="polite">{rows.length} / 3곳</small></header>
+        <div className="hp-control-actions">
+          <button type="button" className="hp-add" disabled={busy||rows.length>=3} aria-expanded={showForm} onClick={()=>{setShowForm(!showForm);setError('');}}>{showForm?'입력 닫기':'+ 비교 병원 추가'}</button>
+          {!!rows.length&&<button type="button" disabled={busy} onClick={()=>{setRows([]);setShowForm(false);setError('');setOrganic(false);setPosition('');setUrl('');setName('');setNotes(emptyFieldNotes);}}>검색 조건 변경</button>}
+        </div>
+      </section>
+      <section className="hp-reference">
+        <header><h4>우리 홈페이지</h4><small>{review.page.media?'진단 시 확인한 페이지':ours.media?'이번에 다시 확인한 페이지':'기존 보고서 · 미디어 미측정'}</small></header>
+        <div className="hp-media-counts">
+          <span><ClinicIcon kind="image"/>이미지 <b>{ours.media?ours.media.images+'개':'미측정'}</b></span>
+          <span><ClinicIcon kind="video"/>영상 요소 <b>{ours.media?ours.media.videos+'개':'미측정'}</b></span>
+          {webAllowed&&!ours.media&&<button type="button" onClick={refreshOwn} disabled={busy}>홈페이지 확인</button>}
+        </div>
+      </section>
+    </div>
     {showForm&&<form className="hp-peer-form" onSubmit={add}><fieldset disabled={busy}><legend>비교할 일반 결과</legend>
       <div className="hp-input-grid">{webAllowed?<label><span>비교 자료</span><select value={mode} onChange={e=>setMode(e.target.value as 'web'|'notes')}><option value="web">공식 홈페이지 분석</option><option value="notes">관찰·제공 자료만</option></select></label>:<div className="hp-mode"><span>비교 자료</span><b>직접 본 플레이스 정보</b></div>}
         <label><span>광고 제외 순서</span><input required type="number" min={1} max={100} value={position} placeholder="목록에서 본 순서" onChange={e=>setPosition(e.target.value)}/></label></div>
@@ -138,17 +154,15 @@ export default function ClinicComparisonPanel({review,entries,webAllowed}:{revie
     {peer&&<><div className="hp-peer-tabs" role="group" aria-label="비교 병원 선택">{rows.map(r=><button key={r.position} type="button" aria-pressed={r.position===peer.position} onClick={()=>setSelected(r.position)}>{r.position}번째 · {compactText(r.name,22)}</button>)}</div>
       <CompareResults key={peer.seenAt} ours={ours} peer={peer} tags={tags} ownNotes={ownNotes}/>
       <button className="hp-remove" type="button" onClick={()=>setRows(prev=>prev.filter(r=>r.position!==peer.position))}>선택한 병원 빼기</button></>}
-    <div className="hp-reference"><div><strong>우리 홈페이지</strong><small>{review.page.media?'진단 시 확인한 페이지':ours.media?'이번에 다시 확인한 페이지':'기존 보고서 · 미디어 미측정'}</small></div>
-      <div><ClinicIcon kind="image"/><span>이미지</span><b>{ours.media?ours.media.images+'개':'미측정'}</b></div>
-      <div><ClinicIcon kind="video"/><span>영상 요소</span><b>{ours.media?ours.media.videos+'개':'미측정'}</b></div>
-      {webAllowed&&!ours.media&&<button type="button" onClick={refreshOwn} disabled={busy}>홈페이지 확인</button>}</div>
-    <details className="hp-disclosure hp-baseline"><summary><span>우리 홈페이지에서 확인한 내용</span></summary>
-      <div className="hp-disclosure-body"><dl className="hp-own-facts">
-        <div><dt>메타 설명</dt><dd>{ours.description||'표본에서 미확인'}</dd></div>
-        <div><dt>진료 표현</dt><dd>{ours.terms?.length?ours.terms.map(t=>t.term).join(', '):ours.terms?'표본에서 미확인':'미측정'}</dd></div>
-        {ours.media&&<div><dt>이미지 설명</dt><dd>{ours.media.images}개 중 {ours.media.described}개{ours.media.subjects.length?' · '+ours.media.subjects.join(', '):''}</dd></div>}
-      </dl><a href={ours.url} target="_blank" rel="noopener noreferrer">홈페이지 원문 ↗</a></div></details>
-    <details className="hp-disclosure hp-own"><summary><span>우리 플레이스 관찰값 추가</span><small>선택</small></summary><PlaceNotes notes={ownNotes} onChange={setOwnNotes} owner/></details>
+    <div className="report-pair-grid hp-detail-pair">
+      <details className="hp-disclosure hp-baseline"><summary><span>우리 홈페이지에서 확인한 내용</span></summary>
+        <div className="hp-disclosure-body"><dl className="hp-own-facts">
+          <div><dt>메타 설명</dt><dd>{ours.description||'표본에서 미확인'}</dd></div>
+          <div><dt>진료 표현</dt><dd>{ours.terms?.length?ours.terms.map(t=>t.term).join(', '):ours.terms?'표본에서 미확인':'미측정'}</dd></div>
+          {ours.media&&<div><dt>이미지 설명</dt><dd>{ours.media.images}개 중 {ours.media.described}개{ours.media.subjects.length?' · '+ours.media.subjects.join(', '):''}</dd></div>}
+        </dl><a href={ours.url} target="_blank" rel="noopener noreferrer">홈페이지 원문 ↗</a></div></details>
+      <details className="hp-disclosure hp-own"><summary><span>우리 플레이스 관찰값 추가</span><small>선택</small></summary><PlaceNotes notes={ownNotes} onChange={setOwnNotes} owner/></details>
+    </div>
     <p className="hp-scope">{comparisonScope} 비교 입력값과 결과는 현재 화면에서만 사용합니다.</p>
   </section>;
 }

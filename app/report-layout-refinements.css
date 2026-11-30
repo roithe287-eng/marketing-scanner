@@ -211,3 +211,17 @@
 @media(max-width: 620px) {
  .search-evidence-upload-grid { grid-template-columns: minmax(0,1fr); }
 }
+
+/* Pair related headings and their bodies only when the containing panel has room. */
+.report-v2 .report-pair-grid {
+  display:grid;
+  container:report-pairs / inline-size;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  align-items:start;
+  gap:12px;
+}
+.report-pair-grid > * {min-width:0;overflow-wrap:anywhere}
+.report-pair-grid > :last-child:nth-child(odd) {grid-column:1/-1}
+@container report-pairs (max-width:40rem) {
+  .report-pair-grid > * {grid-column:1/-1}
+}

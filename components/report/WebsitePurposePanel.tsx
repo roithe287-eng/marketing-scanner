@@ -42,7 +42,7 @@ export default function WebsitePurposePanel({purpose}:{purpose:WebsitePurpose}){
       <summary>분류 근거 원문과 수집 범위 · {sources.size}개 근거</summary>
       <p className="report-note">{purpose.note}</p>
       <p className="report-note">수집 시각 {captured}</p>
-      <ol className="report-purpose-originals">{Array.from(sources,([key,e])=>{
+      <ol className="report-purpose-originals report-pair-grid">{Array.from(sources,([key,e])=>{
         const url=safeHttpUrl(e.locator);
         const context=[classified.has(key)&&'분류 근거',goal.has(key)&&'다음 행동 근거'].filter(Boolean).join(' · ');
         return <li key={key} id={e.id}>
