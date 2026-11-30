@@ -1,3 +1,4 @@
+import {observedArea,areaLabel} from './localArea';
 import {sameSite} from './siteIdentity';
 import {z} from 'zod';
 import type {LocalPlaceEvidence} from './localPlaceSchema';
@@ -20,7 +21,8 @@ export const CompetitionScopeSchema=z.object({
   serviceSpecialties:z.array(z.string().max(60)).max(8).optional(),
   retailItems:z.array(z.string().max(60)).max(24).optional(),
   retailFormats:z.array(z.string().max(60)).max(4).optional(),
-  area:z.string().max(100),destinations:z.array(z.string().max(60)).max(6),
+  branchHosts:z.array(z.string().max(253)).max(12).optional(),
+  area:z.string().max(100),district:z.string().max(40).optional(),destinations:z.array(z.string().max(60)).max(6),
   nationwide:z.boolean(),
 });
 export type CompetitionScope=z.infer<typeof CompetitionScopeSchema>;
@@ -74,14 +76,6 @@ const profileTerms:Record<string,RegExp>={
   fitness:/필라테스|피트니스|요가|헬스장|골프\s*(?:레슨|연습장)/iu,
   software:/회계\s*(?:ERP|솔루션|소프트웨어)|예약\s*(?:솔루션|시스템)|교육\s*(?:운영\s*)?LMS/iu,
 };
-const areas:[string,RegExp][]=[['서울',/서울/],['부산',/부산/],['대구',/대구/],['인천',/인천/],['광주',/광주(?:광역시|\s|$)/],['대전',/대전/],['울산',/울산/],['세종',/세종/],['경기',/경기도|(?:^|\s)경기(?=\s)/],['강원',/강원/],['충북',/충북|충청북도/],['충남',/충남|충청남도/],['전북',/전북|전라북도/],['전남',/전남|전라남도/],['경북',/경북|경상북도/],['경남',/경남|경상남도/],['제주',/제주/]];
-function areaOf(text:string):string{
-  // Province comes first in a street address; city is retained for regional shops.
-  const found=areas.map(([name,re])=>({name,index:text.search(re)})).filter(v=>v.index>=0).sort((a,b)=>a.index-b.index)[0];
-  if(!found)return '';
-  const city=/^(경기|강원|충북|충남|전북|전남|경북|경남)$/.test(found.name)?text.match(/(?:도|자치도)\s+([가-힣]{2,10})[시군](?=\s)/)?.[1]:'';
-  return [found.name,city].filter(Boolean).join(' ');
-}
 function providerSpecialties(profile:string,data:Input):string[]{
   const identity=providerIdentity(data),headings=providerIdentity({...data,description:''});
   if(profile==='commerce'){
@@ -137,8 +131,10 @@ export function buildCompetitionScope(input:Input):CompetitionScope{
   const fortuneConsult=profile==='fortune_consultation';
   const fortuneText=fortuneConsult?classificationText([identity,providerBody(data)].join('\n')):'';
   const nationwide=profile==='fortune_digital'||(fortuneConsult?fortuneRemote.test(fortuneText):/(?:전국|온라인|비대면)\s*(?:출장|서비스|상담|수업|교육|진료|지원)/.test(identity));
-  const area=((localProfiles.has(profile)&&!nationwide)||(fortuneConsult&&fortuneVisit.test(fortuneText)))?areaOf(place?.address||headings)||areaOf(identity):'';
-  return {version:1,sourceUrl:data.finalUrl,kind,profile,label:profiles[profile]||purpose.business?.label||book.label,specialties:[...new Set(specialties)].slice(0,16),...(serviceFocus.length?{serviceSpecialties:serviceFocus}:{}),...(formats.length?{retailFormats:formats}:{}),...(items.length?{retailItems:items}:{}),area,destinations:destinations.slice(0,6),nationwide};
+  const local=(localProfiles.has(profile)&&!nationwide)||(fortuneConsult&&fortuneVisit.test(fortuneText));
+  const location=local?(observedArea(place?.address,place?.name||headings)||observedArea('',eligibleMetadata(data.description))):undefined;
+  const area=location?.area||'';
+  return {version:1,sourceUrl:data.finalUrl,kind,profile,label:profiles[profile]||purpose.business?.label||book.label,specialties:[...new Set(specialties)].slice(0,16),...(serviceFocus.length?{serviceSpecialties:serviceFocus}:{}),...(formats.length?{retailFormats:formats}:{}),...(items.length?{retailItems:items}:{}),area,...(location&&place?.branchHosts?.length?{branchHosts:place.branchHosts}:{}),...(location?.district?{district:location.district}:{}),destinations:destinations.slice(0,6),nationwide};
 }
 
 /** Older scopes may omit specialties; retained original metadata can fill them. */
@@ -179,6 +175,7 @@ export function competitionMismatch(own:CompetitionScope,candidate:CompetitionSc
     if(own.nationwide&&!candidate.nationwide&&(strict||candidate.area))return '전화·채팅 등 자사와 같은 원격 상담 방식을 확인하지 못함';
     if(!own.nationwide&&own.area&&!candidate.area&&(strict||candidate.nationwide))return '방문 상담 후보의 지역을 확인하지 못함';
   }
+  if(own.district&&!own.nationwide&&!own.destinations.length&&((strict&&!candidate.area)||(candidate.area&&candidate.area!==own.area)))return '같은 도시에서 제공하는 업체 원문을 확인하지 못함';
   if(own.area&&(own.profile==='fortune_consultation'?!(own.nationwide&&candidate.nationwide):!candidate.nationwide)){
     const sameDestination=own.destinations.some(id=>candidate.destinations.includes(id));
     const overlap=candidate.area?(own.area===candidate.area||own.area.startsWith(candidate.area+' ')||candidate.area.startsWith(own.area+' ')):sameDestination;
@@ -189,6 +186,8 @@ export function competitionMismatch(own:CompetitionScope,candidate:CompetitionSc
 /** A client noun cannot be the whole query for a provider with a clear role. */
 export function scopeAllowsKeyword(query:string,scope?:CompetitionScope):boolean{
   if(!scope)return true;
+  const queryRegion=scope.area&&!scope.nationwide?observedArea('',query):undefined;
+  if(queryRegion&&queryRegion.area!==scope.area&&!scope.area.startsWith(queryRegion.area+' '))return false;
   if(profileTerms[scope.profile]&&['property_sales','franchise','startup','medical_consulting','study_abroad','business_services','event'].includes(scope.profile)&&!profileTerms[scope.profile].test(query))return false;
   const subjects=serviceSpecialties(scope.profile,query),knownSubjects=scope.serviceSpecialties||[];
   if(knownSubjects.length&&subjects.length&&!subjects.some(service=>knownSubjects.includes(service)))return false;
@@ -226,5 +225,5 @@ export function competitionScopeLabel(scope:CompetitionScope):string{
   const season=scope.specialties.find(s=>s.startsWith('season:'))?.slice(7);
   const label=season&&seasonalProfile(season)?.label||scope.label;
   const destinations=scope.destinations.map(id=>SKI_DESTINATIONS.find(d=>d.id===id)?.label||id).filter(label=>!scope.area.split(' ').includes(label));
-  return [...new Set([label,...scope.specialties.filter(s=>!s.startsWith('season:')),...scope.retailItems?.slice(0,5)||[],...scope.serviceSpecialties||[],...scope.retailFormats||[],scope.area,...destinations])].filter(Boolean).join(' · ');
+  return [...new Set([label,...scope.specialties.filter(s=>!s.startsWith('season:')),...scope.retailItems?.slice(0,5)||[],...scope.serviceSpecialties||[],...scope.retailFormats||[],areaLabel(scope),...destinations])].filter(Boolean).join(' · ');
 }

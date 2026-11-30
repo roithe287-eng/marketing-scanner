@@ -1,6 +1,8 @@
 'use client';
 import React,{useEffect,useId,useRef,useState} from 'react';
 import {requestJson} from '@/lib/client/request';
+import {findPlaceTerms} from '@/lib/hospitalPlaceTerms';
+import {observedArea,areaLabel} from '@/lib/localArea';
 import {sameSite} from '@/lib/siteIdentity';
 import {PLACE_CATEGORIES,type HospitalPlaceReview,type PlaceInputs} from '@/lib/hospitalPlace';
 import {
@@ -66,8 +68,8 @@ function CompareResults({ours,peer,tags,ownNotes}:{ours:ClinicPageFacts;peer:Cli
 export default function ClinicComparisonPanel({review,entries,webAllowed}:{review:HospitalPlaceReview;entries:PlaceInputs;webAllowed:boolean}) {
   const queryList=useId();
   const options=[...new Set(review.groups.flatMap(g=>g.terms.map(t=>t.term)))];
-  const [query,setQuery]=useState(review.groups.find(g=>g.category==='질병')?.terms[0]?.term||options[0]||'');
-  const [area,setArea]=useState(''),[url,setUrl]=useState(''),[name,setName]=useState(''),[position,setPosition]=useState('');
+  const [query,setQuery]=useState(review.groups.find(g=>g.category==='질병')?.terms[0]?.term||options[0]||findPlaceTerms([{text:review.page.title}])[0]?.term||'');
+  const [area,setArea]=useState(()=>areaLabel(observedArea(review.profile.address,review.profile.name))),[url,setUrl]=useState(''),[name,setName]=useState(''),[position,setPosition]=useState('');
   const [selectedMode,setMode]=useState<'web'|'notes'>('web'),[organic,setOrganic]=useState(false);
   const mode=webAllowed?selectedMode:'notes';
   const [notes,setNotes]=useState<PlaceFieldNotes>(emptyFieldNotes),[ownNotes,setOwnNotes]=useState<PlaceFieldNotes>(emptyFieldNotes);

@@ -2,6 +2,7 @@
 import React,{useState} from 'react';
 import {LOCAL_PLACE_TITLE,LOOKUP_LABELS,PLACE_SCOPE,type LocalPlaceReview} from '@/lib/localPlaceReview';
 import SeasonalPlacePanel from './SeasonalPlacePanel';
+import {areaLabel,areaRelation,observedArea} from '@/lib/localArea';
 import {policyPhase} from '@/lib/localPlaceCatalog';
 const groups=['상품·서비스','방문·이용 조건','고객·목적','지역·지점'] as const;
 const norm=(v:string)=>v.normalize('NFKC').replace(/\s+/gu,'').toLowerCase();
@@ -14,11 +15,14 @@ export default function LocalPlacePanel({review}:{review:LocalPlaceReview}){
   const {evidence,lookup,sector}=review;
   return <section className="local-place" aria-label={LOCAL_PLACE_TITLE}>
     <header className="lp-heading"><div className="lp-api-heading"><span className="lp-api-mark" aria-hidden="true">N</span><div><strong>네이버 플레이스</strong><span>네이버 지역 검색 <b>OPEN API</b></span></div></div><h3>{LOCAL_PLACE_TITLE}</h3><p>API 업체 조회값 · 홈페이지 관측 정보 · 업종별 공지 실행안</p></header>
-    <div className="lp-identity"><span className="lp-marker" aria-hidden="true">⌖</span><div><small>홈페이지에서 식별한 업체</small><h4>{evidence.name}</h4><p>{sector.label}{evidence.franchise?' · 본사·가맹점 구분':''}{evidence.branch?' · '+evidence.branch:''}</p>{evidence.address&&<p>{evidence.address}</p>}<a href={review.page.url} target="_blank" rel="noopener noreferrer">홈페이지 원문 ↗</a></div></div>
+    <div className="lp-identity"><div><small>{review.location?'기준 지역 · '+areaLabel(review.location):'홈페이지에서 식별한 업체'}</small><h4>{evidence.name}</h4><p>{sector.label}{!evidence.branch&&evidence.franchise?' · 본사·가맹점 구분':''}</p>{evidence.address&&<p>{evidence.address}</p>}
+      <div className="lp-links"><a href={review.page.url} target="_blank" rel="noopener noreferrer">홈페이지 원문 ↗</a>
+        {review.mapQuery&&<a href={'https://map.naver.com/p/search/'+encodeURIComponent(review.mapQuery)} target="_blank" rel="noopener noreferrer">{review.mapQuery} 지도 검색 ↗</a>}</div>
+    </div></div>
     <div className="lp-stats"><div><span>업체 조회</span><strong>{LOOKUP_LABELS[lookup.status]}</strong></div><div><span>조회 결과 표본</span><strong>{lookup.status==='observed'||lookup.status==='empty'?lookup.items.length+'개':'미조회'}</strong></div><div><span>적용 조건 검토 공지</span><strong>{review.policies.length}개</strong></div></div>
     <p className="lp-note">{lookup.note}</p>
     {!!lookup.items.length&&<div className="lp-candidates">{lookup.items.map((item,i)=><details className="lp-fold" key={item.name+item.roadAddress+item.address} open={i===0?true:undefined}>
-      <summary><span>{item.name}</span><small>{item.match==='consistent'?'동일 업체 근거 일치':'업체·지점 확인 필요'}</small></summary>
+      <summary><span>{item.name}</span><small>{item.match==='consistent'?'동일 업체 근거 일치':'업체·지점 확인 필요'}{review.location&&' · '+areaRelation(review.location,observedArea(item.roadAddress||item.address))}</small></summary>
       <div className="lp-fold-body"><p className="lp-source">네이버 지역 검색 API 조회값</p><dl className="lp-facts"><div><dt>업종</dt><dd>{item.category||'응답에 없음'}</dd></div><div><dt>도로명 주소</dt><dd>{item.roadAddress||'응답에 없음'}</dd></div><div><dt>지번 주소</dt><dd>{item.address||'응답에 없음'}</dd></div><div><dt>소개</dt><dd>{item.description||'API 응답에 없음'}</dd></div></dl><p>{item.reasons.join(' · ')}</p><div className="lp-links"><a href={item.mapUrl} target="_blank" rel="noopener noreferrer">지도에서 상호·주소 검색 ↗</a>{item.link&&<a href={item.link} target="_blank" rel="noopener noreferrer">API가 반환한 업체 링크 ↗</a>}</div></div>
     </details>)}</div>}
     {!!evidence.links.length&&<div className="lp-links">{evidence.links.map((link,i)=><a href={link.url} key={link.url} target="_blank" rel="noopener noreferrer">홈페이지 연결 {link.kind==='place'?'플레이스':'네이버 단축 링크 · 목적지 확인'}{evidence.links.length>1?' '+(i+1):''} ↗</a>)}</div>}

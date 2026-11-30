@@ -80,3 +80,18 @@
 .report-competitor-exclusions{margin-top:15px}
 .report-competitor-exclusions ul{list-style:none;padding:7px 0 0;overflow-wrap:anywhere}
 @media(max-width:600px){.report-competitor-url-grid>li.report-competitor-url-card{max-width:100%;flex-basis:100%}.report-competitor-flow li>strong{font-size:13px}}
+
+.report-competitor-urls .competitor-local-area {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+  gap: 8px 24px; padding: 16px; margin: 12px 0; background: #eef5fb;
+  border-radius: 12px; color: #244463; text-align: center; overflow-wrap: anywhere;
+}
+.competitor-local-area div { display: grid; gap: 3px; }
+.competitor-local-area span { font-size: .85rem; }
+.competitor-local-area strong { font-size: 1.18rem; }
+.report-competitor-urls .competitor-local-area p { margin: 0; max-width: 33rem; line-height: 1.55; }
+.report-competitor-url-card .competitor-area-tag {
+  font-size: .83rem; line-height: 1.45; padding: 4px 9px; border-radius: 7px;
+  background: #f0f3f6; color: #42546a; overflow-wrap: anywhere;
+}
+.report-competitor-url-card .competitor-area-tag[data-near="true"] { background: #e1f2ea; color: #18533d; }

@@ -20,6 +20,24 @@ function addressText(value:unknown):string {
   const v=value as Record<string,unknown>;
   return [...new Set(['addressRegion','addressLocality','streetAddress'].map(k=>clean(v[k],200)).filter(Boolean))].join(' ').slice(0,300);
 }
+// Read only a branch switcher that identifies the current branch beside its menu.
+function linkedBranches($:cheerio.CheerioAPI,url:string,branch:string){
+  const hosts=new Set<string>();
+  if(!branch)return [];
+  $('header ul,nav ul,[role="navigation"] ul').each((_,list)=>{
+    const menu=$(list);
+    if(menu.prev().text().trim()!==branch)return;
+    menu.find('a[href]').each((_,node)=>{
+      const anchor=$(node);
+      if(!/^[가-힣\d ]{1,25}(?:점|지점)$/u.test(anchor.text().trim())||hosts.size>=12)return;
+      try{
+        const target=new URL(anchor.attr('href')!,url),site=siteIdentity(target.href);
+        if(site&&!site.shared&&!sameSite(target.href,url)&&/^\/(?:index\.(?:php|html?))?$/iu.test(target.pathname))hosts.add(site.host);
+      }catch{/* Ignore malformed links. */}
+    });
+  });
+  return [...hosts];
+}
 /** Only bounded facts from the submitted public HTML; no Place scraping or API snippets sent to AI. */
 export function captureLocalPlaceEvidence(html:string,url:string):LocalPlaceEvidence|undefined {
   const site=siteIdentity(url);if(!site||site.shared||/(?:^|\.)(?:naver\.com|naver\.me)$/.test(site.host)||sensitive.test(new URL(url).pathname))return;
@@ -76,13 +94,14 @@ export function captureLocalPlaceEvidence(html:string,url:string):LocalPlaceEvid
   const text=lines.join(' ');
   const positiveText=(values:string[])=>values.flatMap(offeringClauses).map(classificationText).filter(v=>!/(?:불가|미제공|하지\s*않|취급하지|시행하지|운영하지|서비스\s*종료)/u.test(v)).join('\n');
   const positive=positiveText(lines),positiveDescription=positiveText([description]);
-  const address=addressText(entity?.address)||clean(root.find('address,[itemprop="address"]').first().text(),300)||clean(lines.join('\n').match(/(?:서울(?:특별시)?|부산(?:광역시)?|대구(?:광역시)?|인천(?:광역시)?|광주(?:광역시)?|대전(?:광역시)?|울산(?:광역시)?|세종(?:특별자치시)?|경기(?:도)?|강원(?:특별자치도)?|충청[남북]도|전[라북남특별자치]+도|경상[남북]도|제주(?:특별자치도)?)\s+[가-힣]+(?:시|군|구)\s+[^|\n]{3,65}/u)?.[0],150);
+  const address=addressText(entity?.address)||clean(root.find('address,[itemprop="address"]').first().text(),300)||clean(lines.join('\n').match(/(?:서울(?:특별시)?|부산(?:광역시)?|대구(?:광역시)?|인천(?:광역시)?|광주(?:광역시)?|대전(?:광역시)?|울산(?:광역시)?|세종(?:특별자치시)?|경기(?:도)?|강원(?:특별자치도)?|충청[남북]도|충[남북]|전라[남북]도|전북(?:특별자치도)?|전남|경상[남북]도|경[남북]|제주(?:특별자치도)?)\s+[가-힣]+(?:시|군|구)\s+[^|\n]{3,65}/u)?.[0],150);
   const physical=!!address||!!links.length||!!entity||/오시는\s*길|매장\s*(?:안내|찾기)|방문\s*상담|주차|찾아오시는/.test(text);
   if(!physical&&apparel)return;
   if(!physical&&/쇼핑몰|온라인\s*(?:전용|전문)|인터넷\s*쇼핑/.test(identity+' '+description))return;
   const name=clean(entity?.name,120)||siteName||clean(title.split(/[|｜–—]|\s-\s|::/)[0],120)||clean(h1,120);
   if(!name)return;
   const branch=clean((name+' '+h1).split(/\s+/u).find(v=>/^[가-힣A-Za-z0-9]+(?:본점|지점|점)$/u.test(v)&&!/(?:음식점|제과점|소매점|판매점|대리점|전문점|가맹점)$/.test(v)),80);
+  const branchHosts=linkedBranches($,url,branch);
   const franchise=/프랜차이즈|가맹\s*(?:점|문의|창업)|전국\s*매장|매장\s*찾기/.test(text);
   const terms:LocalPlaceEvidence['terms']=[];
   const add=(group:LocalPlaceEvidence['terms'][number]['group'],term:string)=>{if(term&&!terms.some(t=>t.group===group&&t.term===term)&&terms.length<32)terms.push({group,term:term.slice(0,80)});};
@@ -95,5 +114,5 @@ export function captureLocalPlaceEvidence(html:string,url:string):LocalPlaceEvid
   const signals=specs.flatMap(([key,label,re])=>{const line=[...detailed,...lines].filter(v=>re.test(v)).sort((a,b)=>Number(b.length>=15)-Number(a.length>=15)||Number(/\d/.test(b))-Number(/\d/.test(a)))[0];if(!line)return [];const at=line.search(re);return [{key,label,excerpt:line.slice(Math.max(0,at-35),at+110).trim()}];});
   const images=root.find('img').slice(0,200).toArray();
   const seasonal=captureSeasonalEvidence({sector:sector.id,identity,description,headings:root.find('h2,h3').slice(0,20).toArray().map(e=>clean($(e).text(),160)),lines});
-  return {contextVersion:2,contextReviewed:true,...(seasonal?{seasonal}:{}),sector:sector.id,name,identity,address,branch,franchise,links,terms,signals,media:{images:images.length,described:images.filter(e=>!!clean($(e).attr('alt'))).length,videos:Math.min(100,root.find('video,iframe[src*="youtube"],iframe[src*="vimeo"]').length)}};
+  return {contextVersion:2,contextReviewed:true,...(seasonal?{seasonal}:{}),sector:sector.id,name,identity,address,branch,franchise,...(branchHosts.length?{branchHosts}:{}),links,terms,signals,media:{images:images.length,described:images.filter(e=>!!clean($(e).attr('alt'))).length,videos:Math.min(100,root.find('video,iframe[src*="youtube"],iframe[src*="vimeo"]').length)}};
 }
