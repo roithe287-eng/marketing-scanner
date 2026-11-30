@@ -9,7 +9,9 @@
 .report-v2.report-focused .report-chapter-heading>.report-chapter-symbol {border-color:var(--chapter-line);background:var(--chapter-surface);color:var(--chapter-color)}
 .report-v2.report-focused .report-chapter .report-card-heading {background:linear-gradient(90deg,var(--chapter-surface),#fbfcfe 85%);border-left:3px solid var(--chapter-color)}
 .report-v2 .report-chapter .report-card-heading>.report-eyebrow {color:var(--chapter-color)}
-.report-v2 .report-nav a[data-chapter-link] {position:relative;border-top:3px solid var(--chapter-line);border-radius:10px 10px 7px 7px}
+.report-v2 .report-nav a[data-chapter-link] {position:relative;border:1px solid var(--chapter-line);border-radius:10px;background:#fff}
+.report-v2 .report-nav a[data-chapter-link]:hover {background:var(--chapter-surface);border-color:var(--chapter-color)}
+.report-v2 .report-nav a[data-chapter-link]:focus-visible {outline:2px solid var(--chapter-color);outline-offset:2px}
 .report-v2 .report-nav a[data-chapter-link][aria-current=location] {background:var(--chapter-color);border-color:var(--chapter-color);color:#fff;box-shadow:0 3px 9px #20324b14}
 .report-v2 .report-section-nav a[aria-current=location] {background:var(--chapter-color);border-color:var(--chapter-color);color:#fff}
 .report-v2 .report-section-nav {border-color:var(--chapter-line);background:var(--chapter-surface)}
