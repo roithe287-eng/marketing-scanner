@@ -14,7 +14,13 @@ export default function LocalPlacePanel({review}:{review:LocalPlaceReview}){
   const matched=review.terms.filter(t=>unique.has(norm(t.term)));
   const {evidence,lookup,sector}=review;
   return <section className="local-place" aria-label={LOCAL_PLACE_TITLE}>
-    <header className="lp-heading"><div className="lp-api-heading"><span className="lp-api-mark" aria-hidden="true">N</span><div><strong>네이버 플레이스</strong><span>네이버 지역 검색 <b>OPEN API</b></span></div></div><h3>{LOCAL_PLACE_TITLE}</h3><p>API 업체 조회값 · 홈페이지 관측 정보 · 업종별 공지 실행안</p></header>
+    <header className="lp-heading">
+      <div className="lp-api-heading">
+        <span className="lp-api-mark" aria-hidden="true">N</span>
+        <div><h3>네이버 플레이스</h3><span>네이버 지역 검색 <b>OPEN API</b></span></div>
+      </div>
+      <p>홈페이지에서 확인한 업체 정보와 업종별 운영 제안</p>
+    </header>
     <div className="lp-identity"><div><small>{review.location?'기준 지역 · '+areaLabel(review.location):'홈페이지에서 식별한 업체'}</small><h4>{evidence.name}</h4><p>{sector.label}{!evidence.branch&&evidence.franchise?' · 본사·가맹점 구분':''}</p>{evidence.address&&<p>{evidence.address}</p>}
       <div className="lp-links"><a href={review.page.url} target="_blank" rel="noopener noreferrer">홈페이지 원문 ↗</a>
         {review.mapQuery&&<a href={'https://map.naver.com/p/search/'+encodeURIComponent(review.mapQuery)} target="_blank" rel="noopener noreferrer">{review.mapQuery} 지도 검색 ↗</a>}</div>

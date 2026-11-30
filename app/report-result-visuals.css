@@ -92,15 +92,15 @@
 @media(max-width:700px){
   .report-v2 .report-visual-steps {grid-template-columns:minmax(0,1fr)}
   .report-v2.report-focused .report-section-diagram[data-diagram-inline=true]:is([data-diagram-kind=branch],[data-diagram-kind=compare]) .report-diagram-nodes {
-    grid-template-columns:repeat(var(--diagram-columns),minmax(0,1fr));padding:0;gap:6px;overflow:visible;
+    display:flex;flex-wrap:wrap;padding:0;gap:8px;overflow:visible;
   }
   .report-v2.report-focused .report-section-diagram[data-diagram-inline=true] .report-diagram-nodes>li {
-    display:flex;flex-direction:column;align-items:center;padding:8px 5px;
+    display:flex;flex-direction:column;align-items:center;flex:1 1 7.5rem;min-width:0;padding:8px;
   }
   .report-v2.report-focused .report-section-diagram[data-diagram-inline=true] .report-diagram-node-top {display:flex}
-  .report-v2.report-focused .report-section-diagram[data-diagram-inline=true] .report-diagram-node-copy>strong {font-size:.74rem;line-height:1.4}
-  .report-v2.report-focused .report-section-diagram[data-diagram-inline=true] .report-diagram-value {font-size:.75rem;padding:3px 4px}
-  .report-v2.report-focused .report-section-diagram[data-diagram-inline=true] .report-diagram-link {font-size:.72rem;line-height:1.4;padding:4px 0}
+  .report-v2.report-focused .report-section-diagram[data-diagram-inline=true] .report-diagram-node-copy>strong {font-size:.875rem;line-height:1.45}
+  .report-v2.report-focused .report-section-diagram[data-diagram-inline=true] .report-diagram-value {font-size:.875rem;padding:3px 4px}
+  .report-v2.report-focused .report-section-diagram[data-diagram-inline=true] .report-diagram-link {font-size:.8125rem;line-height:1.45;padding:4px 0}
   .report-v2.report-focused .report-section-diagram[data-diagram-inline=true] .report-diagram-nodes::before,
   .report-v2.report-focused .report-section-diagram[data-diagram-inline=true][data-diagram-kind=branch] .report-diagram-nodes>li::before {display:none}
   .report-v2.report-focused .report-section-diagram[data-report-diagram=actions-schedule] .report-diagram-nodes>li {

@@ -33,7 +33,28 @@ const origin='http://127.0.0.1:3019',server=spawn(process.execPath,['node_module
    }return {lowContrast:result,smallText:small};
  });
  fs.writeFileSync(folder+'/contrast.json',JSON.stringify(contrasts,null,2));
- const widths=[];for(const width of [320,390,768,1440]){await page.setViewportSize({width,height:1000});const size=await page.evaluate(()=>({width:innerWidth,content:document.documentElement.scrollWidth}));widths.push(size);if(!baseline)assert.ok(size.content<=width+1,JSON.stringify(size));}
+ const widths=[];
+ for(const width of [320,390,768,1440]){
+  await page.setViewportSize({width,height:1000});
+  const frame=await page.locator('.report-hero').evaluate(hero=>{
+   const main=getComputedStyle(hero.querySelector('.report-hero-main'));
+   const bottom=getComputedStyle(hero.querySelector('.report-hero-bottom'));
+   const shell=getComputedStyle(hero);
+   return {
+    width:innerWidth,content:document.documentElement.scrollWidth,
+    frameAccent:parseFloat(shell.borderTopWidth)>parseFloat(shell.borderLeftWidth),
+    columnAccent:parseFloat(main.borderTopWidth),
+    roundedBase:parseFloat(bottom.borderBottomLeftRadius)>0&&parseFloat(bottom.borderBottomRightRadius)>0,
+    popoverOverflow:shell.overflowY
+   };
+  });
+  widths.push(frame);
+  if(!baseline){
+   assert.ok(frame.content<=width+1,JSON.stringify(frame));
+   assert.ok(frame.frameAccent&&frame.columnAccent===0&&frame.roundedBase,JSON.stringify(frame));
+   assert.equal(frame.popoverOverflow,'visible','The share panel must be able to extend past the frame.');
+  }
+ }
  await page.setViewportSize({width:390,height:1000});await page.locator('.report-issue').evaluate(e=>window.scrollTo(0,window.scrollY+e.getBoundingClientRect().top-170));await page.screenshot({path:folder+'/issue-mobile.png'});
  await page.getByRole('button',{name:'연속어구 단위',exact:true}).click();await page.locator('.keyword-frequency, .report-disclosure').filter({has:page.getByRole('heading',{name:'키워드 분포 리포트',exact:true})}).last().evaluate(e=>window.scrollTo(0,window.scrollY+e.getBoundingClientRect().top-100));await page.screenshot({path:folder+'/keywords-mobile.png'});
  const issue=await page.locator('.report-issue').innerText();assert.ok(issue.includes(fixture.criticalIssues[0].problem));

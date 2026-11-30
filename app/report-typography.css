@@ -181,8 +181,15 @@
  .report-v2.report-focused .report-chapter-heading h2 {text-wrap:balance}
  .report-v2.report-focused .report-chapter-heading p {max-width:32rem;margin:8px auto 0}
  .report-v2.report-focused .report-section-nav {justify-content:center}
- .report-v2.report-focused .report-nav { grid-template-columns:repeat(3,minmax(0,1fr)); gap:.375rem; }
- .report-v2.report-focused .report-nav a { font-size:.875rem; padding:.5rem; }
+ .report-v2.report-focused .report-nav {display:flex;flex-wrap:wrap;gap:.375rem}
+ .report-v2.report-focused .report-nav a {
+   flex:1 1 max(5.5rem,calc((100% - 1.5rem) / 5));
+   min-width:0;
+   padding:.5rem .35rem;
+   font-size:.875rem;
+   word-break:keep-all;
+   overflow-wrap:anywhere;
+ }
  .report-v2.report-focused .report-nav a span { font-size:.8125rem; }
  .report-v2.report-focused [id] { scroll-margin-top:15rem; }
  .report-v2.report-focused .report-role-box { padding:1rem; }
@@ -195,6 +202,9 @@
  }
  .report-v2.report-focused .page-pattern-card:last-child:nth-child(odd):not(:first-child)>:is(strong,small) { align-self:auto; }
  .report-v2.report-focused .sector-journey b { right:50%; bottom:-1.5rem; }
+}
+@media(max-width:540px) {
+ .report-v2.report-focused .report-nav a {flex-basis:calc((100% - .75rem) / 3)}
 }
 @media(prefers-reduced-motion:reduce) {
  .report-v2.report-focused :is(button,a,summary) { transition:none; scroll-behavior:auto; }
