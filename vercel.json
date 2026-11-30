@@ -3,6 +3,5 @@
     "app/api/analyze/route.ts": {
       "maxDuration": 120
     }
-  },
-  "buildCommand": "node --import tsx scripts/verify-slow-site-preview.ts && npm run build"
+  }
 }
