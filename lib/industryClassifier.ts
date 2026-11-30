@@ -153,7 +153,17 @@ export function reviewIndustry(input:IndustryInput):IndustryDecision{
   add('title',data.title);
   data.h1.slice(0,4).forEach(text=>add('heading',text));
   add('description',data.description||data.ogDescription);
-  const primary=rows.slice();
+  // A clinic title may start with the branch name and end in a list of search terms.
+  // Retain just the name when the same page also identifies the location and patient hours.
+  if(keywordList(data.title)&&purpose.sector?.id==='medical'&&place?.sector==='medical'&&place.address){
+    const prefix=data.title.match(/^([^|｜]+)[|｜]/u)?.[1].trim();
+    const hours=place.signals.find(signal=>signal.key==='hours'&&/진료\s*시간/u.test(classificationText(signal.excerpt)));
+    if(hours&&prefix===place.name&&placeSector('medical').identity.test(classificationText(prefix))){
+      add('title',prefix);
+      add('body',hours.excerpt);
+    }
+  }
+  const primary=rows.filter(row=>row.field!=='body');
   const headings=rows.filter(row=>row.field==='title'||row.field==='heading');
   for(const line of providerBody(data).slice(0,7000).split(/\n+/u).slice(0,24)){
     for(const text of line.split(/(?<=[.!?。])\s+/u).slice(0,5)){
