@@ -10,7 +10,8 @@ import {fixture} from './fixtures/report';
 import {extractWebsite} from '../lib/extractWebsite';
 import {websiteHttp} from '../lib/security/safeFetch';
 import {analyzeWebsitePurpose,isNonCommerce,purposePrompt} from '../lib/websitePurpose';
-import {classifyIndustry} from '../lib/industryClassifier';
+import {classifyIndustry,reviewIndustry} from '../lib/industryClassifier';
+import {buildCompetitionScope} from '../lib/competitionScope';
 import {finalizeReportEvidence} from '../lib/evidenceReview';
 import {capturePageEvidence} from '../lib/pageEvidence';
 import {MarketingReportSchema,type MarketingReport} from '../lib/reportSchema';
@@ -27,6 +28,31 @@ async function extract(t:TestContext,html:string,url='https://page.example.com/'
   t.mock.method(websiteHttp,'fetch',async(input:string|URL)=>{const u=new URL(String(input));const r=new Response(u.pathname==='/robots.txt'?'User-agent: *\nAllow: /':html,{headers:{'content-type':'text/html;charset=utf-8'}});Object.defineProperty(r,'url',{value:u.href});return r;});
   return extractWebsite(url);
 }
+test('a clinic branch preceding SEO tags is verified by its own patient hours',async t=>{
+  const name='아트너의원 대구본점';
+  const tags='지방흡입, 지방분해주사, 다이어트약, 비만클리닉';
+  const html=`<title>${name} | ${tags}</title><meta name="description" content="아트너의원 동성로 | ${tags}">
+    <main><h2>Artner Signature</h2><p>당신의 아름다움을 완성합니다.</p></main>
+    <footer><address>대구 중구 달구벌대로 2094</address><h3>진료시간</h3>
+    <p>월요일 10:00~20:00</p><p>가맹문의</p></footer>`;
+  const data=await extract(t,html);
+  const decision=reviewIndustry(data);
+  assert.equal(decision.status,'matched');
+  assert.equal(decision.category,'medical');
+  assert.equal(decision.label,'병의원·진료');
+  assert.ok(decision.evidence.some(row=>row.field==='title'&&row.text===name));
+  assert.ok(decision.evidence.some(row=>row.field==='body'&&row.text==='진료시간'));
+  assert.ok(decision.evidence.every(row=>!row.text.includes('동성로')));
+  const scope=buildCompetitionScope({...data,industryDecision:decision});
+  assert.equal(scope.profile,'medical');
+  assert.equal(scope.area,'대구');
+
+  const withoutHours=await extract(t,html.replace('진료시간','영업시간'));
+  assert.equal(reviewIndustry(withoutHours).status,'review');
+  const agency=await extract(t,html.replace(name,'병원 마케팅 대행').replace('당신의 아름다움을 완성합니다.','병원 광고를 대행합니다.'));
+  const agencyDecision=reviewIndustry(agency);
+  assert.ok(agencyDecision.status!=='matched'||agencyDecision.category!=='medical');
+});
 function render(report:MarketingReport){Object.assign(globalThis,{React});return load(renderToStaticMarkup(React.createElement(ReportLayout,{report})));}
 for(const item of sectorCases)test(`URL-backed sector classification, report, questions and export: ${item.id}`,async t=>{
   const data=await extract(t,sectorHtml(item),`https://${item.id}.example.com/`),purpose=analyzeWebsitePurpose(data);
