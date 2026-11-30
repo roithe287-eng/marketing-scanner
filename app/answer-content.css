@@ -69,3 +69,11 @@
 .briefing-panel .answer-tags {font-weight:650;color:var(--brief-accent)}
 
 .briefing-panel:focus-visible,.briefing-reader .report-item-panel:focus-visible {outline:2px solid #aca7cb;outline-offset:2px}
+
+.report-v2 .briefing-pair {margin-top:12px}
+.briefing-pair>.briefing-details {margin:0;padding:0 12px;border:1px solid var(--brief-line);border-radius:9px}
+.briefing-pair>.briefing-details>summary {min-height:44px}
+
+.report-v2 .briefing-steps {gap:12px}
+.briefing-steps>div {padding:10px 12px;border-left:2px solid var(--brief-line);background:#f8f9fc}
+.briefing-steps>div>strong {display:block;margin-bottom:4px}

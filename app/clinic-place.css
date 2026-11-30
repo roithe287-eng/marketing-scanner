@@ -1,6 +1,7 @@
 /* A hospital profile, its homepage evidence and directly observed Place comparisons. */
 .report-v2.report-focused .hp-panel {
   --hp-ink:#20334c; --hp-muted:#52637a; --hp-line:#d6e2df; --hp-blue:#245f52; --hp-wash:#eff6f3;
+  container:clinic-panel / inline-size;
   text-align:left; min-width:0; margin:22px 0; padding:clamp(16px,2.2vw,28px);
   color:var(--hp-ink); background:#fff; border:1px solid var(--hp-line); border-radius:16px;
 }
@@ -8,9 +9,11 @@
 .report-v2.report-focused .hp-panel :where(h3,h4,h5,p,ol,ul,dl,dt,dd,fieldset,legend) {margin:0}
 .report-v2.report-focused .hp-panel p {text-align:left;font-size:.9375rem;line-height:1.7;white-space:normal;margin:0;color:var(--hp-muted)}
 .hp-icon {display:block;flex:none}
-.hp-heading {display:grid;justify-items:center;text-align:center;gap:12px;margin:0 auto 18px}
+.hp-heading {display:grid;justify-items:center;text-align:center;gap:5px;margin:0 0 12px}
+.hp-heading-title {display:flex;align-items:center;justify-content:center;gap:10px;max-width:100%}
+.report-v2.report-focused .hp-panel .hp-heading p {text-align:center;text-wrap:pretty}
 .hp-heading-icon,.hp-cat-icon {display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:12px;color:var(--hp-blue);background:var(--hp-wash);border:1px solid #cbe0d8}
-.report-v2.report-focused .hp-panel .hp-heading h3 {font-size:clamp(20px,2vw,25px);line-height:1.38;font-weight:800;letter-spacing:-.035em;margin:0 0 4px}
+.report-v2.report-focused .hp-panel .hp-heading h3 {font-size:clamp(20px,2vw,25px);line-height:1.38;font-weight:800;letter-spacing:-.035em;margin:0}
 .hp-heading h3 {scroll-margin-top:180px}
 .hp-heading h3,.hp-place-head h3 {width:fit-content;max-width:100%}
 .hp-heading h3:focus-visible,.hp-place-head h3:focus-visible {outline:2px solid #79a994;outline-offset:4px;border-radius:3px}
@@ -39,7 +42,7 @@
 .hp-cat-icon {width:26px;height:26px;border-radius:7px}
 .hp-cat-icon .hp-icon {width:16px;height:16px}
 .hp-category>header strong {font-size:.9375rem;font-weight:750}
-.hp-chips,.hp-links,.hp-controls,.hp-peer-tabs,.hp-copy {display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+.hp-chips,.hp-links,.hp-control-actions,.hp-media-counts,.hp-peer-tabs,.hp-copy {display:flex;flex-wrap:wrap;align-items:center;gap:7px}
 .hp-panel a {color:#235f51}
 .hp-panel .hp-chip {display:inline-flex;align-items:center;gap:5px;max-width:100%;padding:5px 9px;border-radius:7px;background:var(--hp-wash);color:#264b40;text-decoration:none;font-size:.9375rem;font-weight:650;line-height:1.45}
 .hp-chip>span {font-size:.75rem;color:#657970}
@@ -75,11 +78,29 @@
 .report-v2.report-focused .hp-panel .hp-error {margin:10px 0;color:#92352f;background:#fff1ed}
 .hp-links a {font-size:.875rem}
 .hp-peer .hp-heading-icon {background:var(--hp-wash);color:var(--hp-blue)}
-.hp-reference {display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px;background:#f7f9fc;border:1px solid var(--hp-line);border-radius:10px;padding:12px 15px}
-.hp-reference>div:first-child {margin-right:auto}.hp-reference small,.hp-sites small {display:block}
-.hp-reference>div:not(:first-child){display:flex;align-items:center;gap:6px;font-size:.875rem}
-.hp-reference small,.hp-controls small,.hp-observation small,.hp-sites small,.hp-facts small {font-size:.8125rem!important;color:var(--hp-muted)}
-.hp-baseline {border:0}
+.report-v2 .hp-overview {align-items:stretch;margin:10px 0}
+.hp-overview>section {
+  display:grid;grid-template-rows:auto 1fr;gap:6px;
+  padding:10px 13px;border:1px solid var(--hp-line);border-radius:10px;background:#f7f9fc;
+}
+.hp-overview>section>header {display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:2px 10px}
+.report-v2.report-focused .hp-overview h4 {margin:0;font-size:1rem;line-height:1.45}
+.hp-overview small,.hp-observation small,.hp-sites small,.hp-facts small {font-size:.8125rem!important;color:var(--hp-muted)}
+.hp-sites small {display:block}
+.hp-media-counts>span {display:inline-flex;align-items:center;gap:5px;min-height:32px;font-size:.875rem}
+.hp-media-counts {column-gap:15px}
+.hp-detail-pair {margin-top:10px}
+.hp-detail-pair>.hp-disclosure {
+  margin:0;padding:0 12px;border:1px solid var(--hp-line);border-radius:9px;
+}
+.hp-detail-pair>.hp-disclosure>summary {
+  display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;
+  align-items:center;min-height:44px;padding:9px 0;line-height:1.5;
+}
+.hp-detail-pair>.hp-disclosure>summary::after {grid-column:3;margin:0}
+.hp-detail-pair>.hp-disclosure>summary>span {word-break:keep-all;overflow-wrap:anywhere}
+.hp-detail-pair>.hp-disclosure[open]>summary {margin-bottom:10px;border-bottom:1px solid var(--hp-line)}
+.hp-detail-pair .hp-input-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr))}
 .hp-own-facts {display:grid;gap:7px}
 .hp-own-facts>div {display:grid;grid-template-columns:6em minmax(0,1fr);gap:8px}
 .hp-own-facts dt,.hp-mode>span {font-size:.875rem;font-weight:700}
@@ -94,8 +115,7 @@
 .hp-map-link,.hp-map-prompt {display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:7px 13px;border-radius:8px;font-size:.875rem;font-weight:700}
 .hp-panel .hp-map-link {gap:6px;background:#255d4e;color:white;text-decoration:none;border:1px solid #255d4e}
 .hp-map-prompt {color:var(--hp-muted);font-weight:500;font-size:.8125rem}
-.hp-controls {margin:14px 0}.hp-controls>strong {font-size:1rem;margin-right:auto}
-.hp-controls>small {font-variant-numeric:tabular-nums}
+.hp-controls small {font-variant-numeric:tabular-nums}
 .hp-controls button,.hp-reference button,.hp-copy button,.hp-peer-tabs button,.hp-remove {padding:8px 13px;min-height:38px;border:1px solid #c7d5e7;border-radius:8px;background:white;color:#324f75}
 .hp-controls .hp-add,.hp-primary {border:1px solid #255d4e;border-radius:8px;background:#255d4e;color:white;padding:9px 15px;min-height:40px}
 .hp-peer-form {padding:15px;border:1px solid var(--hp-line);border-radius:10px;background:#f8fbfa;margin-bottom:12px}
@@ -126,22 +146,37 @@
 .hp-copy span {font-size:.8125rem;color:#52637a}
 .hp-panel .hp-remove {font-size:.8125rem;padding:4px 9px;min-height:32px;margin-bottom:10px}
 .report-v2.report-focused .hp-panel .hp-scope {font-size:.8125rem;color:#52637a;margin:10px 0 0}
-@media(max-width:760px){
- .hp-query {grid-template-columns:1fr 1fr}.hp-map-link,.hp-map-prompt {grid-column:1/-1;justify-self:start}
+@container clinic-panel (max-width:40rem){
+ .hp-query {grid-template-columns:1fr 1fr}.hp-map-link,.hp-map-prompt {grid-column:1/-1;justify-self:stretch}
  .hp-facts>div {grid-template-columns:1fr 1fr}.hp-facts dt {grid-column:1/-1}
 }
 @media(max-width:600px){
  .report-v2.report-focused .hp-panel {padding:14px;margin:16px 0}
- .hp-heading {gap:9px}.hp-heading-icon {width:36px;height:36px}.hp-heading-icon .hp-icon{width:21px;height:21px}
+ .hp-heading-title {gap:8px}.hp-heading-icon {width:36px;height:36px}.hp-heading-icon .hp-icon{width:21px;height:21px}
  .hp-profile {display:grid;grid-template-columns:50px minmax(0,1fr);gap:8px;padding:10px}.hp-place-mark {width:50px}
  .hp-profile .hp-place-link,.hp-profile-note {grid-column:1/-1;justify-self:start}
  .hp-category {grid-template-columns:64px minmax(0,1fr);gap:6px}.hp-category>header {gap:4px}
  .hp-input-grid,.hp-sites {grid-template-columns:1fr}
  .hp-disclosure>summary{flex-wrap:wrap;justify-content:flex-start}.hp-disclosure>summary::after{margin-left:auto}
  .hp-insights li {grid-template-columns:1fr;gap:2px}
- .hp-reference {gap:7px 12px}.hp-reference>div:first-child {flex-basis:100%}
 }
 @media(max-width:380px){
- .hp-query,.hp-facts>div {grid-template-columns:1fr}.hp-disclosure summary small{margin-left:0}.hp-chips {gap:5px}
- .hp-controls>small {margin-left:0}.hp-observation {display:grid}
+ .hp-facts>div {grid-template-columns:1fr}.hp-disclosure summary small{margin-left:0}.hp-chips {gap:5px}
+ .hp-observation {display:grid}
+}
+
+@container clinic-panel (max-width:19rem) {
+  .hp-query {grid-template-columns:minmax(0,1fr)}
+}
+@container report-pairs (min-width:32rem) {
+  .hp-overview>section,.hp-detail-pair>.hp-disclosure {grid-column:auto}
+}
+
+@container clinic-panel (min-width:18rem) and (max-width:32rem) {
+  .hp-overview>.hp-controls {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px}
+  .hp-controls>header {display:grid;gap:2px}
+}
+.hp-baseline {container:clinic-facts / inline-size}
+@container clinic-facts (max-width:18rem) {
+  .hp-own-facts>div {grid-template-columns:minmax(0,1fr);gap:2px}
 }

@@ -26,7 +26,7 @@ export default function MedicalAuditPanel({audit}:{audit?:MedicalAudit}){
     <div className="naver-counts"><div data-state="observed"><span>원문 신호 확인</span><strong>{observed}<small>항목</small></strong></div><div data-state="manual"><span>보강·전문 검토</span><strong>{review}<small>항목</small></strong></div><div><span>추가 자료 필요</span><strong>{audit.checks.filter(c=>c.status==='unverified').length}<small>항목</small></strong></div></div>
     <p className="report-note">항목 수는 병원 신뢰도·의학적 정확성·검색 순위·AI 추천 확률 점수가 아닙니다.</p>
     {!audit.profiles.length&&<p className="report-empty">기관 관련 정보는 관측했지만 세부 진료분야를 확정하지 않았습니다. 실제 제공 진료를 먼저 확인하세요.</p>}
-    <div className="medical-checks" id="medical-audit-topics" role="group" aria-label="병의원 진단 주제">
+    <div className="medical-checks report-pair-grid" id="medical-audit-topics" role="group" aria-label="병의원 진단 주제">
       {audit.profiles.length>0&&<details className="medical-topic medical-profile-topic">
         <TopicSummary title="진료분야별 안내" status={audit.profiles.length===1?audit.profiles[0].label:audit.profiles.length+'개 분야'}/>
         <div className="medical-topic-body"><div className="medical-profile-grid">{audit.profiles.map(profile=><article className="medical-profile" key={profile.id}>

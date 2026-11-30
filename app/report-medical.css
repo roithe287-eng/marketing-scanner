@@ -1,11 +1,11 @@
 /* Isolate the medical disclosure layout from the other report workbenches. */
 .report-v2 .medical-checks {
-  display:grid; grid-template-columns:minmax(0,1fr); gap:16px; margin-top:22px;
-  container:medical-topics / inline-size;
+  margin-top:18px;
 }
 #medical-audit-title,.medical-checks,.medical-topic {scroll-margin-top:185px}
 .medical-checks:focus-visible,.medical-topic:focus-visible {outline:2px solid #b0c3d6;outline-offset:3px}
 .report-v2 .medical-topic {
+  container:medical-topic / inline-size;
   min-width:0; border:1px solid #d3deea; border-radius:12px; background:#fff;
 }
 .report-v2 .medical-topic[open] {border-color:#a4b7cc}
@@ -37,11 +37,11 @@
 .report-v2 .medical-topic-body .medical-topic-sources a {font-size:.875rem;line-height:1.65}
 .medical-topic-body .medical-profile-grid {align-items:start}
 .medical-profile-grid>:only-child {grid-column:1/-1}
-@container medical-topics (max-width:620px){
+@container medical-topic (max-width:620px){
   .report-v2.report-focused .medical-topic-body>.report-evidence-flow {grid-template-columns:minmax(0,1fr)}
   .medical-topic-body .medical-profile-grid {grid-template-columns:minmax(0,1fr)}
 }
-@container medical-topics (max-width:460px){
+@container medical-topic (max-width:460px){
   .medical-topic-summary {grid-template-columns:minmax(0,1fr) auto;gap:5px 9px;padding:12px 14px}
   .medical-topic-summary>strong {grid-column:1}
   .medical-topic-summary>.medical-topic-status {grid-column:1;grid-row:2}
