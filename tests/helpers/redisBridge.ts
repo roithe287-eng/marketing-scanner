@@ -94,10 +94,13 @@ export async function startRedisBridge() {
       for await (const chunk of req) chunks.push(Buffer.from(chunk));
       const input = JSON.parse(Buffer.concat(chunks).toString());
       const commands = Array.isArray(input[0]) ? input : [input];
+      // Upstash returns plain JSON unless the client requests base64 encoding.
+      const useBase64 = req.headers["upstash-encoding"] === "base64";
       const results = [];
       for (const args of commands) {
         try {
-          results.push({ result: encode(await command(args)) });
+          const result = await command(args);
+          results.push({ result: useBase64 ? encode(result) : result });
         } catch {
           results.push({ error: "Test Redis command failed" });
         }
