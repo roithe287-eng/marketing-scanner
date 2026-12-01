@@ -17,7 +17,7 @@
     "build:pocket": "npm ci --prefix consumer-app --include=dev --no-audit --no-fund && npm run build --prefix consumer-app && node scripts/stage-pocket-preview.mjs"
   },
   "dependencies": {
-    "@upstash/redis": "^1.38.0",
+    "@upstash/redis": "^1.41.1",
     "cheerio": "^1.0.0",
     "iconv-lite": "^0.6.3",
     "ipaddr.js": "^2.2.0",

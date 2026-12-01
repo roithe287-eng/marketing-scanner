@@ -9,7 +9,7 @@ export const key=(s:string)=>prefix()+s;
 let client:Redis|undefined;
 function config(){if(process.env.POCKET_REDIS_REST_URL&&process.env.POCKET_REDIS_REST_TOKEN)return {url:process.env.POCKET_REDIS_REST_URL,token:process.env.POCKET_REDIS_REST_TOKEN};if(process.env.KV_REST_API_URL&&process.env.KV_REST_API_TOKEN)return {url:process.env.KV_REST_API_URL,token:process.env.KV_REST_API_TOKEN};return null;}
 export function ready(){return !!config();}
-export function db(){if(!ready())throw new AccessError(503,'회원·기록 저장소를 준비 중이에요. 그동안 예시 진단을 둘러볼 수 있어요.');return client||=new Redis(config()!);}
+export function db(){if(!ready())throw new AccessError(503,'회원·기록 저장소를 준비 중이에요. 그동안 예시 진단을 둘러볼 수 있어요.');return client||=new Redis({...config()!,responseEncoding:"base64"});}
 export function parse<T>(x:unknown):T|null{return !x?null:typeof x==='string'?JSON.parse(x):x as T;}
 export const publicUser=(u:User):Account=>({id:u.id,kind:u.kind,...(u.email?{email:u.email}:{})});
 export async function rate(bucket:string,limit:number,ttl:number){const n=await db().eval<unknown[],number>("local n=redis.call('INCR',KEYS[1]);if n==1 then redis.call('EXPIRE',KEYS[1],ARGV[1]) end;return n",[key('rate:'+bucket)],[ttl]);if(n>limit)throw new AccessError(429,'요청이 많아요. 잠시 후 다시 시도해 주세요.');}
