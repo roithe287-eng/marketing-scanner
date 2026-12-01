@@ -25,7 +25,8 @@ export function getRedisClient(): Redis | null {
     return client;
   }
   try {
-    client = new Redis({...config,retry:false,signal:()=>scopedSignal(AbortSignal.timeout(5000))!});
+    // Preserve the response encoding used before the SDK upgrade.
+    client = new Redis({...config,responseEncoding:"base64",retry:false,signal:()=>scopedSignal(AbortSignal.timeout(5000))!});
     currentConfig = config;
     return client;
   } catch {
