@@ -59,7 +59,7 @@ export function executionBrief(report:MarketingReport,tasks:ExecutionPlan['tasks
 export function priorityAiBrief(url:string,tasks:ExecutionPlan['first']) {
  const lines=[
    '아래 마케팅 진단을 바탕으로 담당자가 검토할 작업 초안을 한국어로 작성해 주세요.',
-   '각 작업을 확인된 근거, 적용할 변경안, 완료 확인 방법 순으로 정리해 주세요. 근거가 부족한 부분은 담당자에게 확인할 질문으로 남겨 주세요.',
+   '각 작업을 확인된 근거, 적용할 변경안, 완료 확인 방법 순으로 정리해 주세요. 문구를 바꾸는 작업은 현재 문구와 제안 문구를 나란히 보여 주세요. 근거가 부족한 부분은 담당자에게 확인할 질문으로 남겨 주세요.',
    `대상 URL · ${url}`,
  ];
  for(const [i,task] of tasks.entries()){

@@ -243,6 +243,7 @@
 .report-v2.report-focused .work-wireframe button[data-zone]>strong>small {font-size:.8125rem;line-height:1.5}
 .report-v2.report-focused .report-card:has(.site-diagnostics-scroll) .naver-check-body {min-width:0}
 .site-diagnostics-scroll {container:diagnostic-table / inline-size}
+.site-diagnostics-scroll .diagnostic-mobile-label {display:none}
 @container diagnostic-table (max-width:42rem) {
   .site-diagnostics-scroll table,.site-diagnostics-scroll tbody {display:block;width:100%;min-width:0}
   .site-diagnostics-scroll thead {position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%)}
@@ -252,8 +253,8 @@
     white-space:normal;overflow-wrap:anywhere;word-break:keep-all;
   }
   .site-diagnostics-scroll th[scope=row] {background:#edf3f8;border-radius:.5rem .5rem 0 0}
-  .site-diagnostics-scroll td[data-field]::before {
-    content:attr(data-field);display:block;color:var(--reading-muted);
+  .site-diagnostics-scroll .diagnostic-mobile-label {
+    display:block;color:var(--reading-muted);
     font-size:.8125rem;line-height:1.4;font-weight:720;margin-bottom:.15rem;
   }
 }
@@ -328,4 +329,16 @@
 @container diagram-body (max-width:30rem) {
   .diagram-readout[data-chart=qualification] .readout-rows {grid-template-columns:minmax(0,1fr)}
   .diagram-readout[data-chart=qualification] .readout-cell {flex:1;display:flex;align-items:baseline;justify-content:space-between;gap:.5rem;text-align:start}
+}
+
+.report-v2.report-focused .report-card-heading .naver-reviewed {
+  flex-shrink:1;min-width:0;max-width:100%;height:fit-content;
+  white-space:normal;overflow-wrap:anywhere;
+}
+@media (max-width:640px) {
+  .report-v2.report-focused .site-diagnostics>.report-card-heading {flex-wrap:wrap}
+  .report-v2.report-focused .site-diagnostics>.report-card-heading .naver-reviewed {
+    justify-self:start;display:flex;flex-wrap:wrap;align-items:baseline;
+    gap:.15rem .5rem;padding:.35rem .6rem;text-align:start;
+  }
 }

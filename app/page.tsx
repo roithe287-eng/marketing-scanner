@@ -204,7 +204,7 @@ export default function HomePage() {
         className="border-t border-jm-border bg-jm-light-gray py-10"
         style={{ paddingBottom: "calc(2.5rem + env(safe-area-inset-bottom))" }}
       >
-        <div className="jm-container flex flex-col md:flex-row items-center justify-between gap-3 text-sm text-jm-gray">
+        <div className="jm-container flex flex-col md:flex-row items-center justify-between gap-3 text-sm text-slate-600">
           <div>
             © {new Date().getFullYear()} 진짜마케팅 · 마케팅스캐너
           </div>

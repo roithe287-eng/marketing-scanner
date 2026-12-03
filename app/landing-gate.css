@@ -225,7 +225,20 @@
 .scanner-entry-links a {display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;font-size:13px;font-weight:600;color:#385584;line-height:1.5;text-underline-offset:4px;text-align:center;word-break:keep-all}
 .scanner-entry-links a:hover {text-decoration:underline}
 .scanner-entry-links a span {color:#1745d1}
-.scanner-entry-checking {display:flex;align-items:center;justify-content:center;min-height:122px;border:1px solid #d8dfe9;border-radius:13px;background:#fffffff5;color:#616a78;font-size:14px}
+.scanner-gate-entry:has(>.scanner-entry-checking) {min-height:122px;display:grid;place-items:center}
+.scanner-entry-checking {
+  display:inline-flex;align-items:center;justify-content:center;gap:.55rem;max-width:100%;
+  padding:.6rem 1rem;border:1px solid #c5d2e1;border-radius:.7rem;background:#fff;
+  color:#405773;font-size:.875rem;font-weight:600;line-height:1.5;text-wrap:balance;
+}
+.scanner-entry-checking::before {
+  content:'';flex:none;width:.85rem;height:.85rem;border:2px solid #c5d2e1;
+  border-top-color:#315b94;border-radius:50%;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .scanner-entry-checking::before {animation:scanner-access-check .9s linear infinite}
+}
+@keyframes scanner-access-check {to {transform:rotate(1turn)}}
 .scanner-landing--compact.scanner-landing--gate {padding:24px 0 32px}
 .scanner-landing--compact .scanner-gate-copy h2 {font-size:22px;font-weight:750}
 .scanner-landing--compact .scanner-gate-stage {padding-top:0;margin-top:20px}
@@ -234,7 +247,7 @@
   .scanner-entry-help {gap:0 12px;margin-top:6px;font-size:11px}
   .scanner-entry-links {gap:0 14px}
   .scanner-entry-links a {font-size:12px}
-  .scanner-entry-checking {min-height:171px;font-size:13px}
+  .scanner-gate-entry:has(>.scanner-entry-checking) {min-height:171px}
   .scanner-gate-entry .scanner-advanced>summary {font-size:12px;gap:8px}
 }
 

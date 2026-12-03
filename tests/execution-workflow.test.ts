@@ -21,6 +21,12 @@ test('recheck offers one editable connection only to an eligible viewer and grou
  const $=render(current,false);
  assert.equal($('#report-recheck .work-baseline-form').length,0);
  const changes=buildDiagnosisComparison(current)!;
+ assert.equal($('.work-score-changes .score-range').length,changes.axes.length);
+ const style=$('.work-score-changes .score-range').first().attr('style')!;
+ assert.ok(style.includes('--before:'+changes.axes[0].before+'%')&&style.includes('--after:'+changes.axes[0].after+'%'));
+ const differentMethod={...current,diagnosisMethod:'other-evaluation'};
+ assert.equal(render(differentMethod,false)('.score-range').length,0);
+
  for(const group of comparisonGroups){
    const count=changes.items.filter(item=>item.group===group.id).length;
    assert.equal($(`#report-recheck .report-distribution-key [data-state="${group.id}"] strong`).text(),count+'개');

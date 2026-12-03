@@ -5,7 +5,7 @@ import {useReportLocator} from './ReportJumpLink';
 import ReportItemPanels from './ReportItemPanels';
 import EvidenceFlow from './EvidenceFlow';
 import {RoleBox} from './ReportRole';
-import {InternalLinkAuditCard} from './SearchAuditCards';
+import {DiagnosticCell,InternalLinkAuditCard} from './SearchAuditCards';
 
 const localTime=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',dateStyle:'medium',timeStyle:'short'});
 const status={observed:'관측 확인',review:'직접 확인',action:'보완 필요'};
@@ -46,7 +46,7 @@ export default function SiteDiagnosticsPanel({audit}:{audit?:SiteDiagnostics}){
     </div></details>
     <details className="naver-check"><summary><strong>AI 검색·학습·사용자 요청 정책</strong><span aria-hidden="true">+</span></summary><div className="naver-check-body">
       <p className="report-note">입력 경로에 적용되는 robots.txt 선언입니다. 실제 봇 방문·WAF 통과·색인·인용 성공을 뜻하지 않습니다. 학습 허용은 운영자 선택이며 차단에 감점하지 않습니다. 사용자 요청 봇은 규칙 적용 방식이 다릅니다.</p>
-      <div className="site-diagnostics-scroll"><table><caption className="sr-only">봇별 역할과 입력 URL의 robots.txt 정책</caption><thead><tr><th scope="col">봇·역할</th><th scope="col">규칙 선언</th><th scope="col">해석</th></tr></thead><tbody>{audit.crawlers.map(c=><tr key={c.agent}><th scope="row"><a href={c.source} target="_blank" rel="noopener noreferrer">{c.agent} ↗</a><small>{c.role}</small></th><td data-field="규칙 선언"><strong>{c.status==='allowed'?'차단 규칙 없음':c.status==='blocked'?'차단 규칙 감지':'미확인'}</strong><small>{c.rule}</small></td><td data-field="해석">{c.note}</td></tr>)}</tbody></table></div>
+      {audit.crawlers.length?<div className="site-diagnostics-scroll"><table><caption className="sr-only">봇별 역할과 입력 URL의 robots.txt 정책</caption><thead><tr><th scope="col">봇·역할</th><th scope="col">규칙 선언</th><th scope="col">해석</th></tr></thead><tbody>{audit.crawlers.map(c=><tr key={c.agent}><th scope="row"><a href={c.source} target="_blank" rel="noopener noreferrer">{c.agent} ↗</a><small>{c.role}</small></th><DiagnosticCell label="규칙 선언"><strong>{c.status==='allowed'?'차단 규칙 없음':c.status==='blocked'?'차단 규칙 감지':'미확인'}</strong><small>{c.rule}</small></DiagnosticCell><DiagnosticCell label="해석">{c.note}</DiagnosticCell></tr>)}</tbody></table></div>:<p className="report-note">이 진단에 저장된 봇별 정책 기록이 없습니다.</p>}
     </div></details>
     </div>
   </section>;
