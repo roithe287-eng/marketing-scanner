@@ -9,7 +9,7 @@ type CountChart = Extract<DiagramChart,{counts:number[]}>;
 
 /** Every segment has a corresponding text label and count in the adjacent list. */
 function Composition({chart,nodes,total}:{chart:CountChart;nodes:DiagramNode[];total:number}) {
-  if (chart.kind==='distribution') {
+  if (chart.kind==='distribution'||chart.kind==='workload') {
     return <div className="readout-composition" aria-hidden="true">{chart.counts.map((count,i)=>
       count>0&&<i key={nodes[i].title} style={{...reportRoleStyle(nodes[i].role),flexGrow:count}}/>
     )}</div>;
@@ -27,9 +27,40 @@ function Composition({chart,nodes,total}:{chart:CountChart;nodes:DiagramNode[];t
   </svg>;
 }
 
+function WorkloadBoard({chart,nodes,total}:{chart:CountChart;nodes:DiagramNode[];total:number}) {
+  return <div className="diagram-readout" data-chart="workload">
+    <div className="workload-board">
+      <div className="workload-total">
+        <span>{chart.totalLabel} <strong>{total.toLocaleString('ko-KR')}<small>{chart.unit}</small></strong></span>
+        {total>0&&<Composition chart={chart} total={total} nodes={nodes}/>}
+      </div>
+      <ul className="workload-groups" role="list">
+        {nodes.map((node,index)=>{
+          const count=chart.counts[index];
+          const task=count>0?node.target:undefined;
+          const heading=<span className="workload-heading">
+            <span className="workload-icon"><DiagnosisIcon axis={node.icon}/></span>
+            <strong>{node.title}</strong>
+            <span className="workload-count">{count.toLocaleString('ko-KR')}<small>{chart.unit}</small></span>
+          </span>;
+          return <li key={node.title} style={reportRoleStyle(node.role)}>
+            {task?<ReportJumpLink id={task.id} className="workload-item">
+              {heading}
+              <span className="workload-task"><small>첫 작업</small><span>{task.label}</span></span>
+            </ReportJumpLink>:<div className="workload-item">
+              {heading}<span className="workload-task">{count===0?'배정할 작업이 없습니다.':node.detail}</span>
+            </div>}
+          </li>;
+        })}
+      </ul>
+    </div>
+  </div>;
+}
+
 export default function ReportDiagramChart({chart,nodes}:{chart:DiagramChart;nodes:DiagramNode[]}) {
   const counted='counts' in chart?chart:undefined;
   const total=counted?.counts.reduce((sum,count)=>sum+count,0)??0;
+  if(counted?.kind==='workload')return <WorkloadBoard chart={counted} nodes={nodes} total={total}/>;
   const isComposition=counted?.kind==='ring'||counted?.kind==='distribution';
   const List=chart.kind==='timeline'?'ol':'ul';
   return <div className="diagram-readout" data-chart={chart.kind}>
@@ -40,7 +71,7 @@ export default function ReportDiagramChart({chart,nodes}:{chart:DiagramChart;nod
     <List className="readout-rows" role="list">
       {nodes.map((node,i)=>{
         const columnPlot=counted?.kind==='timeline';
-        const barPlot=counted?.kind==='workload'||counted?.kind==='questions';
+        const barPlot=counted?.kind==='questions';
         const count=counted?.counts[i]??0;
         const scale=columnPlot&&counted?Math.max(...counted.counts):total;
         return <li key={node.title} style={reportRoleStyle(node.role)}>

@@ -55,6 +55,21 @@ test('every result section has a diagram or an integrated page model without cha
  }
 });
 
+test('owner board links directly to the first actual task and leaves empty owners inactive',()=>{
+ const report=serviceReviewReport(),data=buildReportInsights(report),plan=buildExecutionPlan(report,data);
+ const task=plan.tasks[0];
+ assert.ok(task);
+ const diagram=buildReportDiagrams(report,data,buildSourceLibrary(report),{...plan,tasks:[task]})['actions-board'];
+ const $=load(renderToStaticMarkup(React.createElement(ReportSectionDiagram,{id:'actions-board',diagram})));
+ assert.equal($('.workload-total strong').text(),'1개');
+ assert.equal($('.workload-total .readout-composition>i').length,1);
+ assert.equal($('.workload-groups>li').length,workOwners.length);
+ assert.equal($('.workload-item[href]').length,1);
+ assert.equal($('.workload-item[href]').attr('href'),'#'+task.anchor);
+ assert.equal($('.workload-item[href] .workload-task>span').text(),task.title);
+ assert.equal($('.workload-item:not([href]) .workload-count').text(),'0개0개');
+});
+
 test('diagram counts match stored groups, URLs, tasks, issues and actual roadmap periods',()=>{
  const report=serviceReviewReport(),data=buildReportInsights(report),sources=buildSourceLibrary(report),before=JSON.stringify(report),diagrams=buildReportDiagrams(report,data);
  assert.equal(diagrams['search-sources'].nodes[0].value,`${sources.groups.length}개`);
@@ -65,6 +80,7 @@ test('diagram counts match stored groups, URLs, tasks, issues and actual roadmap
   const tasks=execution.tasks.filter(task=>task.owner===owner.id);
   assert.equal(diagrams['actions-board'].nodes[i].value,`${tasks.length}개 항목`);
   assert.equal(diagrams['actions-board'].nodes[i].target?.id,tasks[0]?.anchor);
+  assert.equal(diagrams['actions-board'].nodes[i].target?.label,tasks[0]?.title);
  }
  assert.equal(diagrams['actions-issues'].nodes[0].value,`${report.criticalIssues.length}개 이슈`);
  for(const [i,key] of (['immediately','thisWeek','thisMonth'] as const).entries())assert.equal(diagrams['actions-schedule'].nodes[i].value,`${report.priorityRoadmap[key].length}개 항목`);

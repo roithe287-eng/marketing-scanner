@@ -119,7 +119,6 @@
   .report-v2 .diagram-readout[data-chart=questions] .readout-next {
     grid-area:4/1/5/-1; align-self:start; margin:0; font-size:.89rem; line-height:1.5; color:var(--reading-muted);
   }
-  .diagram-readout[data-chart=workload] .readout-rows {max-inline-size:48rem; margin-inline:auto}
   @container diagram-body (max-width:37rem) {
     .diagram-readout[data-chart=questions] .readout-rows {grid-template-columns:minmax(0,1fr); gap:.45rem}
     .diagram-readout[data-chart=questions] .readout-rows>li {
