@@ -111,7 +111,16 @@ async function scanJourney(browser,origin,errors){
   assert.equal(await page.evaluate(()=>window.copiedLink),prompt);
   assert.match(prompt,/진단 근거/);assert.match(prompt,/완료 기준/);
   await page.evaluate(()=>{delete window.releaseCopy;});
-  await section('actions-kpi');await kpi.fill('150');
+  await section('actions-kpi');
+  const keptFocus=await page.evaluate(async()=>{
+    const link=document.querySelector('.report-section-nav a[href="#report-view-actions-kpi"]');
+    const field=document.querySelector('.report-simulation input');
+    link.focus();link.click();field.focus();
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    return document.activeElement===field;
+  });
+  assert.ok(keptFocus,'jumping to a section preserves focus when the reader immediately starts entering a value');
+  await kpi.fill('150');
   await submit(secondUrl);await page.getByText('새 URL을 진단하고 있습니다',{exact:true}).waitFor();
   assert.equal(await page.locator('#report-area').count(),1);assert.equal(await page.locator('#report-area').isVisible(),false);
   failed.resolve();await page.getByText('새 진단을 완료하지 못했습니다',{exact:true}).waitFor();

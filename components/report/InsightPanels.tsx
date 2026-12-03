@@ -36,7 +36,7 @@ export function AnswerPageMap({data,linkToObservations=false}:{data:ReportInsigh
   return <article className="report-card" aria-label="질문과 답변 페이지 지도">
     <Heading label="QUESTION → PAGE" title="고객 질문에 답할 페이지를 고르세요" note={insightNotes.questions}/>
     {data.questions.length>0&&<details className="report-inline-details question-writing-key"><summary>답변 페이지에 공통으로 넣을 내용</summary>
-      <ol className="question-page-structure" aria-label="질문에 답할 페이지 구성" data-reading-graphic="answer-anatomy">{['직접 답변','적용 조건·범위','검증 가능한 근거','최종 확인 날짜'].map(value=><li key={value}>{value}</li>)}</ol>
+      <ol className="question-page-structure" id="answer-page-structure" data-reading-topic="질문에 답할 페이지 구성" data-reading-terms="답변 작성 조건 근거 확인 날짜 콘텐츠 AEO" aria-label="질문에 답할 페이지 구성" data-reading-graphic="answer-anatomy">{['직접 답변','적용 조건·범위','검증 가능한 근거','최종 확인 날짜'].map(value=><li key={value}>{value}</li>)}</ol>
       <p className="report-note">가격, 후기, 성과를 쓰려면 담당자에게 사실을 확인하세요. 질문 바로 아래에 답변과 근거를 붙이세요.</p>
     </details>}
     {data.questions.length?<div className="report-detail-list">{data.questions.map(q=><details key={q.question}>

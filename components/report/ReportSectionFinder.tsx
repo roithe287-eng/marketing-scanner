@@ -19,7 +19,7 @@ const sectionAliases:Record<string,string>={
   'actions-board':'담당자 업무 배정 작업 지시서',
   'actions-copy':'CTA 행동 버튼 카피라이팅',
   'actions-schedule':'우선순위 로드맵',
-  'actions-kpi':'KPI 전환율',
+  'actions-kpi':'KPI 전환율 광고비 예산 목표 CPA 전환당 비용 시뮬레이션',
 };
 
 export default function ReportSectionFinder({report}:{report:MarketingReport}) {

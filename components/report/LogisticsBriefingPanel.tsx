@@ -31,7 +31,7 @@ export default function LogisticsBriefingPanel({plan}:{plan:LogisticsBriefing}){
       </StrategyDetail>
     </article>)}</div>
     <h4 className="service-strategy-section-title">{plan.steps.length}단계의 고객 준비·업체 역할·확인 기준</h4>
-    <table className="strategy-matrix logistics-lanes" data-reading-graphic="responsibility-swimlane">
+    <table className="strategy-matrix logistics-lanes" id="logistics-step-roles" data-reading-topic="해외이사 단계별 고객·업체 역할" data-reading-terms="해외이사 준비 서류 상담 포장 고객 업체 준비 사항" data-reading-graphic="responsibility-swimlane">
       <caption className="sr-only">단계마다 고객과 업체가 할 일</caption>
       <thead><tr><th scope="col">단계</th><th scope="col">고객이 준비할 일</th><th scope="col">업체가 설명할 일</th></tr></thead>
       <tbody>{plan.steps.map((s,i)=><tr key={i}><th scope="row"><strong>{i+1}. {s.title}</strong>

@@ -27,6 +27,7 @@ export function revealReportTarget(id:string,updateHistory=true) {
  }
  if(!target)return false;
  const visit=++navigation;
+ const previousFocus=document.activeElement;
  document.dispatchEvent(new CustomEvent('report:reveal',{detail:{id,target}}));
  const hash='#'+encodeURIComponent(id);
  if(updateHistory&&window.location.hash!==hash)window.history.pushState(window.history.state,'',hash);
@@ -37,6 +38,10 @@ export function revealReportTarget(id:string,updateHistory=true) {
  requestAnimationFrame(()=>requestAnimationFrame(()=>{
   const destination=document.getElementById(id);
   if(visit!==navigation||!destination)return;
+  // Respect someone who has already started interacting while the destination was opening.
+  const active=document.activeElement;
+  if(active!==previousFocus&&active!==destination&&active instanceof HTMLElement&&
+    (destination.contains(active)||active.matches('input,textarea,select,[contenteditable=true]')))return;
   openAncestors(destination);
   destination.scrollIntoView({behavior:'instant',block:'start'});
   if(!destination.matches('button,input,select,textarea,a[href]'))destination.tabIndex=-1;

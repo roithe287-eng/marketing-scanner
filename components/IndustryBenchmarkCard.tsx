@@ -74,7 +74,7 @@ export default function IndustryBenchmarkCard({ benchmark }: Props) {
       <section className="report-benchmark jm-card p-5 md:p-7 lg:p-8">
         <div className="mb-3 md:mb-4">
           <div className="flex items-center gap-2 mb-2">
-            <span className="text-[20px] md:text-[22px]">🏆</span>
+            <span aria-hidden="true" className="text-[20px] md:text-[22px]">🏆</span>
             <h3 className="text-[20px] md:text-[24px] lg:text-[26px] font-extrabold text-neutral-900 leading-tight">
               수집 표본 비교
             </h3>
@@ -86,7 +86,7 @@ export default function IndustryBenchmarkCard({ benchmark }: Props) {
 
         <div className="rounded-2xl border-2 border-amber-200 bg-amber-50 p-5 md:p-6">
           <div className="flex items-start gap-3">
-            <span className="text-[20px] md:text-[22px]">📊</span>
+            <span aria-hidden="true" className="text-[20px] md:text-[22px]">📊</span>
             <div className="min-w-0">
               <h4 className="text-[15px] md:text-[16px] font-bold text-amber-900 mb-1">
                 {categoryLabel} 비교 표본 준비 중
@@ -106,7 +106,7 @@ export default function IndustryBenchmarkCard({ benchmark }: Props) {
       {/* Header */}
       <div className="mb-5 md:mb-6">
         <div className="flex items-center gap-2 mb-2">
-          <span className="text-[20px] md:text-[22px]">🏆</span>
+          <span aria-hidden="true" className="text-[20px] md:text-[22px]">🏆</span>
           <h3 className="text-[20px] md:text-[24px] lg:text-[26px] font-extrabold text-neutral-900 leading-tight">
             수집 표본 비교
           </h3>
@@ -155,7 +155,7 @@ export default function IndustryBenchmarkCard({ benchmark }: Props) {
 
       {/* 지표별 비교 리스트 */}
       {metrics && metrics.length > 0 && (
-        <div className="space-y-2 md:space-y-3 mb-5 md:mb-6">
+        <div className="space-y-2 md:space-y-3 mb-5 md:mb-6" id="industry-benchmark-metrics" data-reading-topic="우리 점수와 업종 표본 비교" data-reading-terms="평균 표본 90백분위 벤치마크">
           {metrics.map((m) => (
             <MetricRow key={m.key} metric={m} />
           ))}
@@ -166,7 +166,7 @@ export default function IndustryBenchmarkCard({ benchmark }: Props) {
       {priorityActions && priorityActions.length > 0 && (
         <div className="rounded-2xl border border-neutral-900 bg-neutral-900 text-white p-5 md:p-6">
           <div className="flex items-center gap-2 mb-3">
-            <span className="text-[18px]">💡</span>
+            <span aria-hidden="true" className="text-[18px]">💡</span>
             <h4 className="text-[16px] md:text-[18px] font-extrabold">
               벤치마크 기반 우선 액션
             </h4>
