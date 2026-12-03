@@ -164,7 +164,7 @@ export default function HomePage() {
     checking={access.kind === 'loading'}
     compact={hasFullReport}
     singleUse={plan!=='monthly'}
-    showExamples={!hasFullReport && !restrictedReport}
+    showOverview={!hasFullReport && !restrictedReport}
     submittedUrl={submittedUrl}
     feedback={feedback}
   />;

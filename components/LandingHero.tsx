@@ -2,7 +2,6 @@ import Image from 'next/image';
 import type {ReactNode} from 'react';
 import UrlForm from '@/components/UrlForm';
 import LandingReportFeatures from '@/components/LandingReportFeatures';
-import LandingSectorPreview from '@/components/LandingSectorPreview';
 import LandingPricing from '@/components/LandingPricing';
 import LandingActivityPanel from '@/components/LandingActivity';
 
@@ -13,7 +12,7 @@ type Props = {
   checking?: boolean;
   compact?: boolean;
   singleUse?: boolean;
-  showExamples?: boolean;
+  showOverview?: boolean;
   submittedUrl?: string;
   feedback?: ReactNode;
 };
@@ -28,7 +27,7 @@ function CapabilityIcon({kind}:{kind:typeof capabilities[number]['kind']}) {
     {kind==='search' ? <><circle cx="13.5" cy="13.5" r="10"/><path d="m21 21 8 8"/></> : kind==='comparison' ? <><path d="M4 19h5v10H4zM13.5 11h5v18h-5zM23 3h5v26h-5z"/></> : <><path d="m5 21 17-17a2 2 0 0 1 3 0l3 3a2 2 0 0 1 0 3L11 27l-8 2 2-8Z"/><path d="m19 7 6 6M5 21l6 6"/></>}
   </svg>;
 }
-export default function LandingHero({ onSubmit, loading, allowed = false, checking = false, compact = false, singleUse = false, showExamples = !compact, submittedUrl, feedback }: Props) {
+export default function LandingHero({ onSubmit, loading, allowed = false, checking = false, compact = false, singleUse = false, showOverview = !compact, submittedUrl, feedback }: Props) {
   return <section className={`scanner-landing scanner-landing--gate${compact ? ' scanner-landing--compact' : ''}`} aria-labelledby="scanner-heading">
     <div className="jm-container">
       <div className="scanner-gate-hero">
@@ -52,18 +51,16 @@ export default function LandingHero({ onSubmit, loading, allowed = false, checki
 
           </div>
         </div>
-        {showExamples && <ol className="scanner-gate-capabilities" aria-label="진단으로 확인할 내용">
+        {showOverview && <ol className="scanner-gate-capabilities" aria-label="진단으로 확인할 내용">
           {capabilities.map(item=><li key={item.kind}><a className="scanner-capability-link" href={`#scanner-feature-${item.target}`}>
             <span className="scanner-capability-heading"><CapabilityIcon kind={item.kind}/><strong>{item.title}</strong></span>
             <span className="scanner-capability-question">{item.detail}</span>
           </a></li>)}
         </ol>}
       </div>
-      {showExamples && <LandingActivityPanel />}
-      {showExamples && <div className="scanner-gate-details">
+      {showOverview && <LandingActivityPanel />}
+      {showOverview && <div className="scanner-gate-details">
         <LandingReportFeatures />
-        <LandingSectorPreview />
-        <LandingSectorPreview group="commerce" />
         <LandingPricing />
       </div>}
     </div>

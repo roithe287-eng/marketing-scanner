@@ -11,6 +11,7 @@ import {buildExecutableRewrites,rewriteInstruction} from '../lib/keywordExecutio
 import {selectSearchCandidates} from '../lib/competitorSelection';
 import {buildInsightsDocument} from '../lib/reportInsightsDocument';
 import {BrandReview,SourceDirectory} from '../components/report/InsightPanels';
+import LlmCitationCard from '../components/LlmCitationCard';
 import KeywordWorkspace from '../components/report/KeywordWorkspace';
 import SourceElementCard from '../components/report/SourceElementCard';
 import {PageEditPreview} from '../components/report/ExecutionWorkflow';
@@ -101,7 +102,7 @@ test('AI answers are stored in the question detail once and keep evidence links 
  const $=load(renderToStaticMarkup(React.createElement(ReportLayout,{report:saved})));
  assert.equal($('#report-ai-question-1').length,1);
  assert.equal($('#report-ai-question-2[hidden]').length,1);
- assert.match($('#report-ai-question-1 summary').first().text(),/자사 출처 판정 불가/);
+ assert.equal($('#report-ai-question-1 .citation-verdict dd').last().text(),'판정 불가');
  assert.match($('#report-ai-question-2').text(),/두 번째 질문의 온전한 답변 원문/);
  assert.equal($('[aria-controls="report-ai-question-2"]').length,1);
  assert.equal($('#report-view-geo-brand a[href="#report-ai-question-2"]').length,1);
@@ -113,4 +114,29 @@ test('AI answers are stored in the question detail once and keep evidence links 
  assert.equal($('#report-view-actions-geo .report-geo-focus a[href="#report-ai-action-1"]').length,1);
  assert.doesNotMatch($('#report-view-actions-geo .report-geo-focus').text(),/고객 질문을 설명할 상세 페이지를 수정하세요/);
  assert.equal(JSON.stringify(saved),before);
+});
+
+test('the selected observation separates mentions, source ownership, failed observations and legacy evidence',()=>{
+ const own={url:'https://example.com/reserve',title:'예약 접수',ownership:'own' as const};
+ const external={url:'https://other.example/guide',title:'외부 이용 안내',ownership:'external' as const};
+ const rows=[
+   row({question:'어디에서 예약하나요?',cited:true,brandMentioned:false,responseText:'첫 문단.\n둘째 문단.',sources:[own,external]}),
+   row({question:'상담은 어떻게 신청하나요?',responseSnippet:'발췌한 답변',sources:[external]}),
+   row({question:'처리 중 오류',status:'timeout',sources:[],errorMessage:'응답 시간 초과'}),
+   row({question:'중복 관측',cited:true}),row({question:'중복 관측'}),
+ ];
+ const $=load(renderToStaticMarkup(React.createElement(LlmCitationCard,{citation:report(rows).llmCitationTest})));
+ const entries=$('.citation-reading');
+ assert.equal(entries.eq(0).find('h4').text(),rows[0].question);
+ assert.equal(entries.eq(0).find('blockquote').text(),rows[0].responseText);
+ assert.deepEqual(entries.eq(0).find('dd').map((_,el)=>$(el).text()).get(),['언급 없음','자사 인용']);
+ assert.deepEqual(entries.eq(0).find('.citation-sources a').map((_,el)=>$(el).attr('href')).get(),[own.url,external.url]);
+ assert.match(entries.eq(1).text(),/저장된 답변 발췌/);
+ assert.deepEqual(entries.eq(1).find('dd').map((_,el)=>$(el).text()).get(),['언급 있음','미인용']);
+ assert.deepEqual(entries.eq(2).find('dd').map((_,el)=>$(el).text()).get(),['미확인','호출 실패']);
+ assert.equal(entries.eq(2).find('blockquote,a[target]').length,0);
+ assert.match(entries.eq(3).text(),/중복 관측/);
+ assert.equal(entries.eq(3).find('.citation-record').length,2);
+ const legacy=load(renderToStaticMarkup(React.createElement(LlmCitationCard,{citation:{...fixture.llmCitationTest!,measurementVersion:undefined,results:[rows[0]]}})));
+ assert.equal(legacy('.citation-verdict dd').last().text(),'미측정');
 });

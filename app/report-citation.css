@@ -1,0 +1,83 @@
+/* Question index and evidence use the GEO chapter's type scale and accent. */
+.report-geo-observations {
+  --citation-accent:var(--chapter-accent,#69557f);
+  --citation-ink:#213148;
+  --citation-muted:#536174;
+  --citation-rule:#d4dbe3;
+}
+.report-v2 .citation-overview .report-metric-ring {border:0; border-radius:0; background:transparent; padding:.5rem 0}
+.citation-index {border-top:1px solid var(--citation-rule)}
+.report-v2 .citation-index .citation-index-row {
+  display:grid; grid-template-columns:auto minmax(0,1fr) minmax(7rem,auto);
+  align-items:center; width:100%; min-width:0; gap:.35rem 1rem; text-align:left;
+  padding:.75rem .875rem; border:0; border-bottom:1px solid var(--citation-rule); border-radius:0;
+  color:var(--citation-ink); background:white; overflow-wrap:anywhere;
+}
+.report-v2 .citation-index-row[aria-pressed=true] {
+  background:color-mix(in srgb,var(--citation-accent) 7%,white); box-shadow:inset 3px 0 var(--citation-accent);
+}
+.citation-index-row {scroll-margin-block-start:var(--report-anchor-offset, 7rem)}
+.citation-index-row:hover {text-decoration:underline; text-underline-offset:3px}
+.citation-index-id,.citation-index-row small,.citation-reading .citation-meta {
+  font-variant-numeric:tabular-nums; color:var(--citation-muted); font-size:.875rem; line-height:1.5;
+}
+.citation-index-question,.citation-index-state {min-width:0; display:grid; gap:.12rem}
+.citation-index-id {font-weight:750; align-self:start}
+.citation-index-question strong {font-size:1rem; line-height:1.5; font-weight:690}
+.citation-index-state strong {color:var(--citation-accent); font-size:.94rem; line-height:1.45}
+.report-v2 .citation-reading {
+  margin:clamp(1.25rem,3vw,2.25rem) 0 0; padding:0; scroll-margin-block-start:var(--report-anchor-offset, 7rem);
+  color:var(--citation-ink); overflow-wrap:anywhere; min-width:0;
+}
+.report-v2 .citation-question {padding:.8rem 0 1rem; border-top:3px solid var(--citation-accent)}
+.report-v2 .citation-question>p {
+  margin:0 0 .35rem; color:var(--citation-accent); font-size:.875rem; line-height:1.5; font-weight:750;
+  display:flex; flex-wrap:wrap; align-items:baseline; gap:.35rem .65rem; font-variant-numeric:tabular-nums;
+}
+.citation-question>p>span {padding-left:.65rem; border-left:1px solid var(--citation-rule); color:var(--citation-muted); font-weight:550}
+.report-v2.report-focused .citation-question h4 {
+  margin:0; color:var(--citation-ink); font-size:clamp(1.35rem,2.35vw,1.9rem); line-height:1.35;
+  letter-spacing:-.035em; font-weight:800; text-align:left; text-wrap:pretty;
+}
+.citation-verdict {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); margin:0; border-block:1px solid var(--citation-rule)}
+.citation-verdict>div {min-width:0; padding:.7rem 0}
+.citation-verdict>div+div {padding-left:clamp(.7rem,2vw,1.6rem); border-left:1px solid var(--citation-rule)}
+.report-v2 .citation-verdict dt,.report-v2 .citation-sources li>span {
+  color:var(--citation-muted); font-size:.875rem; line-height:1.55; font-weight:650;
+}
+.report-v2 .citation-verdict dd {
+  margin:.15rem 0 0; font-size:clamp(1.1rem,1.8vw,1.42rem); font-weight:760; line-height:1.45; letter-spacing:-.025em;
+}
+.report-v2.report-focused .citation-record h5 {margin:1.15rem 0 .4rem; font-size:var(--report-type-label); line-height:1.45; font-weight:760; color:var(--citation-ink)}
+.report-v2.report-focused .citation-record .citation-answer {
+  margin:0; max-width:74ch; padding:0 0 0 .9rem; border-left:3px solid var(--citation-accent);
+  font-size:var(--report-type-body); line-height:1.8; font-weight:440; white-space:pre-wrap; text-align:left; background:transparent;
+}
+.report-v2 .citation-record .citation-meta,.report-v2 .citation-record .citation-note {
+  margin:.4rem 0 0; color:var(--citation-muted); font-size:.875rem; line-height:1.65;
+}
+.citation-record+.citation-record {border-top:1px solid var(--citation-rule); margin-top:1rem}
+.citation-sources {display:grid; list-style:none; margin:0; padding:0}
+.report-v2 .citation-sources li {
+  display:grid; grid-template-columns:minmax(5.8rem,auto) minmax(0,1fr); gap:.25rem .8rem; align-items:baseline;
+  padding:.4rem 0; margin:0; border-top:1px solid var(--citation-rule); overflow-wrap:anywhere;
+}
+.citation-sources a {color:#33577e; font-weight:650; text-decoration:underline; text-underline-offset:3px}
+.citation-sources small {display:block; font-size:.875rem; color:var(--citation-muted); font-weight:450}
+.report-v2 .citation-reading .citation-next {
+  display:flex; flex-wrap:wrap; align-items:baseline; gap:.25rem .8rem;
+  padding:.65rem 0 0; margin:1rem 0 0; border-top:1px solid var(--citation-rule);
+}
+.citation-next strong {color:var(--citation-accent); font-size:.875rem; font-weight:750}
+.citation-next span {flex:1 1 14rem; min-width:0}
+.citation-back {display:inline-flex; align-items:center; gap:.35rem; min-height:44px; font-size:.875rem; font-weight:700; color:var(--citation-accent); text-decoration:underline; text-underline-offset:3px}
+@media(max-width:600px){
+  .report-v2 .citation-index .citation-index-row {grid-template-columns:auto minmax(0,1fr); gap:.3rem .6rem; padding:.65rem .55rem}
+  .citation-index-state {grid-column:2; display:flex; align-items:baseline; flex-wrap:wrap; gap:.15rem .5rem}
+  .report-v2 .citation-sources li {grid-template-columns:minmax(0,1fr)}
+}
+@media print {
+  .citation-reading {break-inside:auto}
+  .citation-question,.citation-verdict,.citation-record h5 {break-after:avoid}
+  .citation-index,.citation-back {display:none}
+}

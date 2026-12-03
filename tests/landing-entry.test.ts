@@ -5,7 +5,7 @@ import {renderToStaticMarkup} from 'react-dom/server';
 import {load} from 'cheerio';
 import LandingHero from '../components/LandingHero';
 import ScanFeedback from '../components/ScanFeedback';
-import {firstLandingCard, landingCards, landingCheckWindow} from '../lib/landingActivity';
+import {firstLandingCard, landingCheckWindow} from '../lib/landingActivity';
 import {publicLandingReviews} from '../lib/saas/landingActivity';
 
 Object.assign(globalThis,{React});
@@ -30,22 +30,18 @@ test('entry respects access state without presenting a fake URL input to guests'
   assert.equal(render({allowed:true,loading:true})('#scanner-start button[type="submit"][disabled]').length,1);
 });
 
-test('landing examples follow common, noncommerce and commerce order without small shortcuts',()=>{
-  const $=render();
-  assert.equal($('.scanner-entry-links, .scanner-feature-eyebrow').length,0);
-  assert.deepEqual($('.scanner-gate-details>section').toArray().slice(0,3).map(el=>$(el).attr('id')),['scanner-report-features','scanner-sector-preview','scanner-commerce-preview']);
-  assert.equal($('.scanner-common-result[open]').length,0);
-  assert.equal($('#scanner-report-features #scanner-result-preview').length,1);
-  assert.equal($('.scanner-example-title>span').text(),'공통 적용비커머스커머스');
-  assert.doesNotMatch($.text(),/FROM SIGNALS TO ACTION|YOUR MARKETING MAP/);
-  assert.equal($('.feature-reading').length,6);
-  assert.equal($('.feature-reading[open]').length,6);
-  assert.equal($('.feature-reading .scanner-feature-description').length,6);
-  assert.equal($('.scanner-gate-art img').length,1);
-  assert.equal($('.scanner-home-shortcuts, .scanner-entry-intro').length,0);
-  assert.equal($('.scanner-industry-options button').length,48);
-  const ids=$('[id]').toArray().map(el=>$(el).attr('id'));
-  assert.equal(new Set(ids).size,ids.length);
+test('the public and signed-in landing pages link to capabilities without showing mock results',()=>{
+  for(const allowed of [false,true]){
+    const $=render({allowed});
+    assert.equal($('#scanner-result-preview, .scanner-industry-preview, .scanner-common-result, [href^="#scanner-preview-"]').length,0);
+    assert.doesNotMatch($.text(),/진단 결과 예시|적용 예시|예시 보기|이용 후기 예시/);
+    assert.equal($('#scanner-features-heading').text(),'진단 항목');
+    assert.equal($('.feature-reading[open] .scanner-feature-description').length,6);
+    for(const link of $('.scanner-capability-link').toArray())assert.equal($($(link).attr('href')!).length,1);
+    assert.equal($('#scanner-pricing-heading, #scanner-live-title, .scanner-gate-art img').length,3);
+    const ids=$('[id]').toArray().map(el=>$(el).attr('id'));
+    assert.equal(new Set(ids).size,ids.length);
+  }
 });
 
 test('retry entry retains the real form without duplicating the marketing page',()=>{
@@ -104,20 +100,9 @@ test('review configuration keeps valid public entries and the next visit starts 
     {...review,sourceUrl:'https://user:pass@example.com/'}, review, review,
   ]));
   assert.deepEqual(reviews,[{...review,id:'review-0',kind:'review'}]);
-  const cards=landingCards(reviews);
-  assert.equal(cards.length,24);
-  assert.equal(firstLandingCard(cards,null,()=>0),cards[0].id);
-  assert.equal(firstLandingCard(cards,cards[0].id,()=>0),cards[1].id);
-  assert.deepEqual(cards.filter(card=>card.industry==='교육 서비스').map(card=>card.kind),['review','example']);
-  const examples=landingCards([]);
-  assert.ok(examples.every(card=>card.kind==='example'&&card.industry));
-  assert.equal(new Set(examples.map(card=>card.id)).size,24);
-  const groups=Object.groupBy(examples,card=>card.industry!);
-  assert.equal(Object.keys(groups).length,12);
-  assert.ok(Object.values(groups).every(pair=>pair?.length===2));
-  const approvedPair=landingCards([...reviews,{...reviews[0],id:'review-1'}]);
-  assert.equal(approvedPair.length,24);
-  assert.deepEqual(approvedPair.filter(card=>card.industry==='교육 서비스').map(card=>card.kind),['review','review']);
+  assert.equal(firstLandingCard(reviews,reviews[0].id,()=>0),reviews[0].id);
+  const pair=[...reviews,{...reviews[0],id:'review-1'}];
+  assert.equal(firstLandingCard(pair,pair[0].id,()=>0),pair[1].id);
 });
 
 test('the landing refresh changes windows at 08:00 Korea time',()=>{

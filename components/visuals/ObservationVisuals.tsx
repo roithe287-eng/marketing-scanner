@@ -1,7 +1,8 @@
 "use client";
 import React,{useEffect,useState} from 'react';
+import {revealReportTarget} from '../report/ReportJumpLink';
 import type {LlmCitationTest} from '@/lib/reportSchema';
-import {buildObservationVisual,engineNames,engines,observationQuestionAnchor,observationStates} from '@/lib/reportVisuals';
+import {buildObservationVisual,engineNames,observationQuestionAnchor,observationStates} from '@/lib/reportVisuals';
 
 export function MetricRing({value,label,numerator,denominator,color='#087f72'}:{value:number|null;label:string;numerator:number;denominator:number;color?:string}) {
   return <div className="report-metric-ring flex min-w-0 items-center gap-4 rounded-2xl border bg-white p-4">
@@ -11,7 +12,7 @@ export function MetricRing({value,label,numerator,denominator,color='#087f72'}:{
 }
 export function ObservationOverview({citation}:{citation:LlmCitationTest}) {
   const data=buildObservationVisual(citation);if(!data)return null;
-  return <div aria-label="GEO 관측 요약 차트" className="my-5 rounded-2xl bg-slate-50 p-4 md:p-5">
+  return <div aria-label="GEO 관측 요약 차트" className="citation-overview my-5">
     <div className="grid gap-3 md:grid-cols-2"><MetricRing label="브랜드 미포함 질문 · 자사 인용" value={data.unbrandedRate} numerator={data.unbrandedCount} denominator={data.unbrandedTotal} color="#3564a7"/><MetricRing label="브랜드 포함 질문 · 자사 인용" value={data.brandedRate} numerator={data.brandedCount} denominator={data.brandedTotal}/></div>
     <dl className="report-ai-metrics">
       <div><dt>우리 페이지를 출처로 연결</dt><dd>{data.sourceTotal?`${data.sourceTotal}건 중 ${data.sourceCount}건 (${data.citationRate}%)`:'출처를 판정할 답변이 없습니다.'}</dd></div>
@@ -39,10 +40,15 @@ export function QuestionMatrix({citation,selected,onSelect}:{citation:LlmCitatio
   return <div aria-label="질문별 AI 관측 지도">
     <div className="flex flex-wrap items-end justify-between gap-3"><div><h4 className="text-lg font-black">질문별 AI 관측 지도</h4><p className="mt-1 text-xs leading-6 text-jm-gray">질문을 선택하면 아래에서 답변과 출처를 확인할 수 있습니다.</p></div><p role="status" className="text-xs text-jm-gray">{questions.length} / {data.questions.length}개 질문</p></div>
     <div className="my-3 flex flex-wrap gap-2" role="group" aria-label="질문 상태 필터">{filters.map(([key,label])=><button key={key} type="button" aria-pressed={filter===key} onClick={()=>{setFilter(key);const match=data.questions.find(q=>q.question===selected&&matchesFilter(q.cells.chatgpt.state,key))||data.questions.find(q=>matchesFilter(q.cells.chatgpt.state,key));onSelect(match?.question||null);}} className={`rounded-full border px-3 py-2 text-xs font-bold ${filter===key?'border-slate-900 bg-slate-900 text-white':'bg-white text-slate-600'}`}>{label}</button>)}</div>
-    <div className="space-y-2">{questions.map(q=><button key={q.question} type="button" aria-pressed={selected===q.question} aria-controls={observationQuestionAnchor(q.id)} onClick={()=>onSelect(q.question)} className={`report-question-row grid w-full gap-3 rounded-xl border p-4 text-left md:grid-cols-[minmax(0,1fr)_180px] ${selected===q.question?'border-blue-600 bg-blue-50/50':'bg-white hover:bg-slate-50'}`}>
-      <span className="min-w-0"><span className="mb-1 block text-xs font-bold text-jm-gray">Q{q.id} · {q.journey}</span><span className="block break-words text-sm font-semibold leading-6">{q.question}</span></span>
-      <span className="grid grid-cols-1 gap-2">{engines.map(engine=>{const cell=q.cells[engine],state=observationStates[cell.state];return <span key={engine} className="rounded-lg px-3 py-2" style={{background:state.background,color:state.color}}><span className="block text-xs font-bold">{engineNames[engine]}</span><span className="mt-1 block text-xs font-bold">{state.symbol} {state.label}</span><span className="mt-1 block text-[11px]">브랜드 {cell.mentioned===null?'미확인':cell.mentioned?'언급 있음':'언급 없음'}</span></span>;})}</span>
-    </button>)}</div>
+    <div className="citation-index">{questions.map(q=>{
+      const cell=q.cells.chatgpt,state=observationStates[cell.state],id=observationQuestionAnchor(q.id);
+      return <button key={q.question} id={`${id}-index`} type="button" aria-pressed={selected===q.question} aria-controls={id}
+        onClick={()=>{onSelect(q.question);revealReportTarget(id);}} className="report-question-row citation-index-row">
+        <span className="citation-index-id">Q{String(q.id).padStart(2,'0')}</span>
+        <span className="citation-index-question"><small>{q.journey}</small><strong>{q.question}</strong></span>
+        <span className="citation-index-state"><strong>{state.label}</strong><small>브랜드 {cell.mentioned===null?'미확인':cell.mentioned?'언급 있음':'언급 없음'}</small></span>
+      </button>;
+    })}</div>
     {!questions.length&&<p className="rounded-xl border border-dashed p-5 text-sm text-jm-gray">이 조건에 해당하는 질문이 없습니다. 전체 질문에서 다른 관측을 확인하세요.</p>}
   </div>;
 }

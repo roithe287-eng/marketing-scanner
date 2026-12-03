@@ -6,6 +6,7 @@
   margin: 42px auto 0;
 }
 .scanner-live-grid {align-items:start}
+.scanner-live-ledger:only-child {grid-column:1 / -1; width:min(100%, 32rem); justify-self:center}
 .scanner-live-account { padding-bottom: 46px; }
 .scanner-live-card {
   display: flex;

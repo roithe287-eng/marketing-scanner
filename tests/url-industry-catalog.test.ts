@@ -10,7 +10,6 @@ import {captureSiteDiagnosticSeed} from '../lib/siteDiagnostics';
 import {captureCompetitorPage} from '../lib/competitorAnalysis';
 import {captureProductSeed} from '../lib/productDiscovery';
 import {marketKeywordCandidates} from '../lib/competitorResearch';
-import {industryExamples} from '../lib/landingIndustryExamples';
 import {MarketingReportSchema} from '../lib/reportSchema';
 import ReportIndustryEvidence from '../components/report/ReportIndustryEvidence';
 import {fixture} from './fixtures/report';
@@ -41,9 +40,9 @@ function verifyComparison(sample:ReturnType<typeof offer>){
   assert.ok(keywords.every(query=>query.grounded));
 }
 
-test('URL diagnostic fixtures cover all advertised commerce and noncommerce examples',()=>{
-  assert.deepEqual(commerceCases.map(([id])=>id),industryExamples.commerce.map(item=>item.id));
-  assert.deepEqual(nonCommerceCases.map(([id])=>id),industryExamples.noncommerce.map(item=>item.id));
+test('URL diagnostics cover 24 distinct commerce and 24 distinct noncommerce industries',()=>{
+  assert.equal(new Set(commerceCases.map(([id])=>id)).size,24);
+  assert.equal(new Set(nonCommerceCases.map(([id])=>id)).size,24);
 });
 for(const [id,expectedFamily,label,...products] of commerceCases)test(`commerce URL identifies its own merchandise and next action: ${id}`,()=>{
   const action=id==='wholesale'?'대량 주문 문의':id==='subscription'?'구독 신청':'장바구니';

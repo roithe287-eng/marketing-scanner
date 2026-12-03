@@ -198,28 +198,6 @@
   .report-focused .seo-check-matrix td button[aria-pressed=true] {outline:2px solid Highlight}
 }
 
-.scanner-ai-demo .scanner-citation-switch {
-  display:flex;flex-wrap:wrap;gap:.4rem;margin:.85rem 0 1rem;
-}
-.scanner-citation-switch button {
-  display:inline-flex;align-items:center;justify-content:center;min-height:2.75rem;max-width:100%;padding:.35rem .8rem;
-  border:1px solid #b8c9d7;border-radius:999px;background:white;color:#36516c;font-size:.9rem;font-weight:700;
-}
-.scanner-citation-switch button[aria-pressed=true] {background:#254961;border-color:#254961;color:white}
-.scanner-citation-switch button:focus-visible {outline:3px solid #235880;outline-offset:2px}
-.scanner-preview--expanded .scanner-ai-demo .scanner-answer-sheet {padding:clamp(.8rem,2vw,1.1rem)}
-.scanner-ai-demo .scanner-answer-sheet blockquote {
-  margin:.7rem 0;padding:0 0 0 .65rem;border-left:3px solid #8ea8bb;color:#263e56;
-  font-size:1.02rem;line-height:1.65;font-weight:700;overflow-wrap:anywhere;
-}
-.scanner-ai-demo .scanner-example-source {margin:.4rem 0 0;color:#445a6f;font-size:.9rem;line-height:1.5}
-.scanner-example-source strong {margin-inline-end:.35rem}
-.scanner-preview--expanded .scanner-ai-demo :is(.scanner-ai-answer,.scanner-ai-observations>div,.scanner-panel-takeaway) {padding:clamp(.65rem,1.5vw,.95rem)}
-.scanner-preview--expanded .scanner-ai-demo .scanner-ai-observations {gap:.5rem}
-.scanner-preview--expanded .scanner-ai-demo .scanner-panel-takeaway {margin-top:.6rem}
-.scanner-preview--expanded .scanner-ai-demo .scanner-ai-observation-title {flex-wrap:wrap;gap:.25rem .5rem}
-.scanner-preview--expanded .scanner-ai-demo .scanner-ai-observation-title b {font-size:.875rem;white-space:normal;overflow-wrap:anywhere}
-@media (forced-colors:active) {.scanner-citation-switch button[aria-pressed=true] {outline:2px solid Highlight;outline-offset:-3px}}
 .report-focused .strategy-reading-tools {display:flex;align-items:flex-start;flex-wrap:wrap;gap:.3rem .6rem;margin:.55rem 0}
 .report-focused .strategy-reading-tools>button,.report-focused .strategy-ai-request>summary {
   width:fit-content;max-width:100%;min-height:2.75rem;line-height:1.4;
@@ -274,12 +252,5 @@
 .hp-term-distribution [aria-pressed=true] .hp-term-track {background:#b9d0c9}
 .hp-term-distribution [aria-pressed=true] .hp-term-track>i {background:currentColor}
 @media(forced-colors:active){.hp-term-track{border:1px solid CanvasText}.hp-term-track>i{forced-color-adjust:none;background:CanvasText}}
-.scanner-landing--gate .scanner-common-examples .scanner-feature-example {
-  display:inline-flex; min-height:2.75rem; max-width:100%; align-items:center; gap:.3rem;
-  margin:.1rem 0 0; padding:0; color:#315371; font-size:.875rem; line-height:1.45;
-  text-decoration:underline; text-underline-offset:.22em; overflow-wrap:anywhere;
-}
-.scanner-feature-example:focus-visible,.scanner-preview-tabs>button:focus-visible {outline:3px solid #32618c;outline-offset:2px}
-.scanner-feature-example>span {flex:none;font-weight:730;white-space:normal}
 #official-seo-results {scroll-margin-block-start:var(--report-anchor-offset,180px)}
 #official-seo-results:focus-visible {outline:3px solid #285f87;outline-offset:3px}
