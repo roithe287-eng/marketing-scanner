@@ -374,3 +374,7 @@
   .report-v2 .score-range>em:first-of-type {background:Canvas;border-color:CanvasText}
   .report-v2 .score-range>em:last-of-type {background:Highlight;border-color:CanvasText}
 }
+
+.report-v2.report-focused [data-chapter=competition] {--chapter-accent:#745b38}
+.report-v2.report-focused .reading-toggle--report {font-size:.8125rem;line-height:1.4;letter-spacing:.01em}
+.report-v2.report-focused .report-notice-items h3>span {color:#536274}
