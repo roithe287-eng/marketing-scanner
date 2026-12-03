@@ -12,7 +12,7 @@ import EvidenceFlow from './EvidenceFlow';
 import React,{useId,useState} from 'react';
 import type {MarketingReport} from '@/lib/reportSchema';
 import {plainGuide} from '@/lib/reportPlainLanguage';
-import {buildPageEdits,changedText,executionBrief,groupExecutionTasks,workOwners,workZones,visibleWorkZones,type ExecutionPlan} from '@/lib/reportExecution';
+import {buildPageEdits,changedText,executionBrief,priorityAiBrief,groupExecutionTasks,workOwners,workZones,visibleWorkZones,type ExecutionPlan} from '@/lib/reportExecution';
 import {needsVerification} from '@/lib/reportNextAction';
 import {reportPhraseKey,reportReadingPoints} from '@/lib/conciseReport';
 
@@ -22,7 +22,8 @@ function taskIssueAnchor(task:ExecutionPlan['tasks'][number]) {
 }
 
 function Heading({eyebrow,title,note}:{eyebrow:string;title:React.ReactNode;note:string}) {return <div className="report-card-heading"><p className="report-eyebrow">{eyebrow}</p><h3>{title}</h3><CompactText className="report-note" text={note}/></div>;}
-export function TodayWork({plan}:{plan:ExecutionPlan}) {
+export function TodayWork({plan,reportUrl}:{plan:ExecutionPlan;reportUrl?:string}) {
+ const brief=reportUrl&&plan.first.length?priorityAiBrief(reportUrl,plan.first):undefined;
  return <section className="report-card report-workflow work-today" id="report-today" aria-label="오늘 먼저 할 일">
   <Heading eyebrow="우선 할 일" title="먼저 확인할 작업" note="내용과 완료 기준을 확인하세요. 전체 목록은 실행 계획에서 볼 수 있습니다."/>
   {plan.first.length?<ol className="work-today-grid">{plan.first.map((t,i)=>{
@@ -37,6 +38,12 @@ export function TodayWork({plan}:{plan:ExecutionPlan}) {
     <WorkLink id={t.anchor}>이 작업의 상세 안내 보기</WorkLink>
    </li>;
   })}</ol>:<p className="work-empty">현재 저장된 진단에 보완 항목이 없습니다.</p>}
+  {brief&&<div className="work-ai-brief" data-hide-on-export>
+    <div className="work-ai-intro"><strong>우선 작업을 AI에 전달하기</strong>
+      <p>위 {plan.first.length}개 작업의 진단 근거와 수정 위치, 완료 기준을 요청문으로 복사합니다.</p></div>
+    <CopyWork text={brief} label="AI 요청문 복사"/>
+    <details><summary>요청문 미리 보기</summary><pre>{brief}</pre></details>
+  </div>}
  </section>;
 }
 export function PageEditPreview({report}:{report:MarketingReport}) {

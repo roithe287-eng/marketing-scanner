@@ -10,6 +10,7 @@ import {buildReportDiagrams} from '../lib/reportDiagrams';
 import {buildReportInsights} from '../lib/reportInsights';
 import {buildExecutionPlan,workOwners} from '../lib/reportExecution';
 import {buildSourceLibrary} from '../lib/reportContent';
+import {analyzeNaverOptimization} from '../lib/analyzeNaverOptimization';
 import {serviceReviewReport} from './fixtures/service-review-report';
 import {visualReviewReport} from './fixtures/visual-review-report';
 import {fixture} from './fixtures/report';
@@ -147,4 +148,34 @@ test('reports with no assessable HTML show a hold in the header and reading guid
  assert.equal($('.report-score-dial').length,0);
  assert.match($('[data-report-diagram="overview-observations"]').text(),/판정 가능한 HTML 항목 없음/);
  assert.doesNotMatch($('#report-view-overview-observations').text(),/0개 중 0개/);
+});
+
+
+test('Naver distribution counts every checked status once, including checks outside the site scope',()=>{
+ const guide=analyzeNaverOptimization(null,fixture.url);
+ const sample=guide.checks[0];
+ const checks=(['observed','manual','action','not_applicable','manual'] as const).map((status,i)=>({...sample,id:String(i),status}));
+ const report={...fixture,naverOptimization:{...guide,mode:'diagnosis' as const,checks}};
+ const diagram=buildReportDiagrams(report,buildReportInsights(report))['search-naver'];
+ assert.deepEqual(diagram.chart,{kind:'distribution',totalLabel:'네이버 점검',unit:'개',counts:[1,2,1,1]});
+ const $=load(renderToStaticMarkup(React.createElement(ReportSectionDiagram,{id:'test',diagram})));
+ assert.equal($('.readout-summary strong').text(),'5개');
+ assert.match($('.readout-rows>li').last().text(),/적용 대상 아님1개 제외/);
+ assert.equal($('.readout-composition>i').length,4);
+ const older={...report,naverOptimization:guide};
+ assert.equal(buildReportDiagrams(older,buildReportInsights(older))['search-naver'].chart,undefined);
+});
+
+test('candidate screening shows a single pool and a mutually exclusive split',()=>{
+ const report=visualReviewReport(),data=buildReportInsights(report);
+ const diagram=buildReportDiagrams(report,data)['competition-map'];
+ const eligible=data.messageRows.filter(row=>!row.isOwn&&row.canPosition).length;
+ assert.ok(data.competitorCount>0);
+ assert.deepEqual(diagram.chart,{kind:'qualification',comparable:eligible,held:data.competitorCount-eligible});
+ assert.equal(diagram.nodes[0].value,data.competitorCount+'개 후보');
+ const $=load(renderToStaticMarkup(React.createElement(ReportSectionDiagram,{id:'test',diagram})));
+ assert.equal($('.readout-rows>li').length,3);
+ assert.equal($('.readout-composition').length,1);
+ const empty={...report,competitorAnalysis:{...report.competitorAnalysis!,competitors:[]}};
+ assert.equal(buildReportDiagrams(empty,buildReportInsights(empty))['competition-map'].chart,undefined);
 });

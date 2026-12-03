@@ -19,5 +19,5 @@ export default async function ReviewReport({searchParams}:{searchParams:Promise<
  const goalSample=sample&&Object.hasOwn(nonCommerceGoalCases,sample)?sample as NonCommerceGoalSample:undefined;
  if(frame!=='1')return <ReportReviewViewport clinic={sample==='hospital-place'} sample={goalSample}/>;
  const report=goalSample?nonCommerceGoalReport(goalSample):sample==='hospital-place'?hospitalPlaceReport():sample==='radar-review'?radarReviewReport():sample==='platform'?platformReviewReport():sample==='service'?serviceReviewReport():visualReviewReport();
- return <main className="report-page">{shared==='1'&&<ContentProtection/>}<BrandHeader/><div className="jm-container report-page-content"><aside className="report-empty" role="note">화면 검수용 가상 보고서 · 실제 고객이나 사이트의 분석 결과가 아닙니다. 내용·수치·외부 출처는 UI 검증을 위한 가상 자료입니다.</aside><ReportLayout clinicWebAllowed={shared!=='1'} report={report}/></div></main>;
+ return <main className="report-page">{shared==='1'&&<ContentProtection/>}<BrandHeader/><div className="jm-container report-page-content"><aside className="report-empty" role="note">화면 검수용 가상 보고서 · 실제 고객이나 사이트의 분석 결과가 아닙니다. 내용·수치·외부 출처는 UI 검증을 위한 가상 자료입니다.</aside><ReportLayout allowAiBrief={shared!=='1'} clinicWebAllowed={shared!=='1'} report={report}/></div></main>;
 }

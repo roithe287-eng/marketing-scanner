@@ -30,6 +30,7 @@ import {buildSourceLibrary} from '@/lib/reportContent';
 import {buildSectionBriefs} from '@/lib/reportSectionBriefs';
 import {buildReportDiagrams} from '@/lib/reportDiagrams';
 import {reportGoal} from '@/lib/reportGoal';
+import ReportSectionFinder from './ReportSectionFinder';
 import {ReportReadingKey} from './ReportSectionDiagram';
 import React,{useEffect,useMemo,useState} from 'react';
 import type {MarketingReport,DiagnosisBaseline} from '@/lib/reportSchema';
@@ -66,7 +67,7 @@ import Disclaimer from '@/components/Disclaimer';
 import GrowthPlanPanel from './GrowthPlanPanel';
 import GrowthKpiPanel from './GrowthKpiPanel';
 import {REPORT_CHAPTERS as chapters,ReportChapter as Chapter} from './ReportChapter';
-export default function ReportLayout({report:storedReport,actions,canDeepDive=false,clinicWebAllowed=true,searchEvidenceAllowed=false,competitorLoading=false,onRetry,onComparisonChange}:{report:MarketingReport;actions?:React.ReactNode;canDeepDive?:boolean;clinicWebAllowed?:boolean;searchEvidenceAllowed?:boolean;competitorLoading?:boolean;onRetry?:()=>void;onComparisonChange?:(baseline?:DiagnosisBaseline)=>void}) {
+export default function ReportLayout({report:storedReport,actions,allowAiBrief=false,canDeepDive=false,clinicWebAllowed=true,searchEvidenceAllowed=false,competitorLoading=false,onRetry,onComparisonChange}:{report:MarketingReport;actions?:React.ReactNode;allowAiBrief?:boolean;canDeepDive?:boolean;clinicWebAllowed?:boolean;searchEvidenceAllowed?:boolean;competitorLoading?:boolean;onRetry?:()=>void;onComparisonChange?:(baseline?:DiagnosisBaseline)=>void}) {
   const report=useMemo(()=>reportForPresentation(storedReport),[storedReport]);
   const expiry=reportExpiry(report);
   const [expired,setExpired]=useState(false);
@@ -107,13 +108,14 @@ export default function ReportLayout({report:storedReport,actions,canDeepDive=fa
       <ScoreRadar diagnosis={report.diagnosis} plan={execution} review={report.evidenceReview} featured siteName={report.meta?.siteName||report.meta?.domain||report.url}/>
     </div>
     <ReportHeader report={report} data={data} firstTaskCount={execution.first.length} actions={actions} topAnchor={false}/>
-    <ReportNavigation chapters={chapters}/><ReportReadingKey/>
+    <ReportNavigation chapters={chapters}/>
+    <div className="report-reading-tools"><ReportReadingKey/><ReportSectionFinder revision={report}/></div>
     <Chapter id="overview" number="01" title="홈페이지에서 무엇부터 확인할까요?" note="고객이 홈페이지에서 읽을 수 있는 내용을 살펴보세요. 답이 부족한 질문과 먼저 확인할 작업도 정리했습니다.">
       <ReportSections chapter="overview" diagrams={diagrams} briefs={briefs} items={[
         {id:'overview-main',label:'홈페이지 내용',defaultOpen:!!wigPurpose,embedded:!!wigPurpose,children:<>{wigPurpose&&<WigPurchaseJourney purpose={wigPurpose}/>}<SiteContentOverview report={report} sources={sources}/></>},
         ...(report.serviceStrategy?[{id:'overview-services',label:report.serviceStrategy.industry==='noncommerce'?'고객의 선택 기준':'서비스·고객별 전략',children:<ServiceStrategyPanel plan={report.serviceStrategy} view="segments" purpose={report.sitePurpose}/>}]:[]),
         {id:'overview-questions',label:placeReview||localPlaceReview?'플레이스·고객 질문':'고객 질문·답변',children:<>{localPlaceReview&&<LocalPlacePanel key={localPlaceReview.page.url} review={localPlaceReview}/>}<AnswerContentPanel plan={report.answerContentPlan} opportunityFirst placeReview={placeReview} clinicWebAllowed={clinicWebAllowed}/></>},
-        {id:'overview-priority',label:'우선 할 일',children:<TodayWork plan={execution}/>},
+        {id:'overview-priority',label:'우선 할 일',children:<TodayWork plan={execution} reportUrl={allowAiBrief?report.url:undefined}/>},
         ...(report.sitePurpose?.sector||report.siteDiagnostics?.medicalAudit?[{id:'overview-sector',label:'업종별 확인',children:<>{report.sitePurpose&&<NonCommerceSectorPanel purpose={report.sitePurpose}/>}<MedicalAuditPanel audit={report.siteDiagnostics?.medicalAudit}/></>}]:[]),
         {id:'overview-observations',label:'영역별 근거',children:<>{report.evidenceReview&&<EvidenceReviewPanel review={report.evidenceReview}/>}<ConversionPath data={data}/></>},
         ...(report.diagnosisBaseline||onComparisonChange?[{id:'overview-comparison',label:'이전 결과 비교',children:<DiagnosisComparisonPanel report={report} onChange={onComparisonChange}/>}]:[]),

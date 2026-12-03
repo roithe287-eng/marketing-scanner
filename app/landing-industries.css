@@ -77,7 +77,7 @@
   .industry-edit p {padding: 0; border: 0; text-wrap: balance}
 }
 .scanner-landing--gate .scanner-common-examples .scanner-features-heading {margin-bottom:26px}
-.scanner-common-examples .scanner-feature-grid {align-items:stretch}
+.scanner-common-examples .scanner-feature-grid {align-items:start}
 .scanner-landing--gate .scanner-common-examples .scanner-feature-card {padding:20px;}
 .scanner-landing--gate .scanner-feature-card[data-kind=action] {--feature-accent:#7f536d}
 .scanner-landing--gate .scanner-common-examples .scanner-common-graphic {display:grid;place-items:center;height:auto;aspect-ratio:200/96;margin-bottom:14px;color:var(--feature-accent)}
@@ -104,7 +104,7 @@
  .scanner-industry-more {margin-bottom:16px}
  .scanner-common-examples .scanner-feature-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
  .scanner-landing--gate .scanner-common-examples .scanner-feature-card {padding:12px 10px;border-radius:13px}
- .scanner-landing--gate .scanner-common-examples .scanner-feature-card h3 {display:grid;place-items:center;min-height:54px;font-size:19px;margin-bottom:12px;letter-spacing:-.04em}
+ .scanner-landing--gate .scanner-common-examples .scanner-feature-card h3 {display:block;min-height:0;font-size:19px;margin-bottom:8px;letter-spacing:-.04em}
  .scanner-landing--gate .scanner-common-examples .scanner-common-graphic {margin-bottom:12px;border-radius:8px}
  .scanner-common-examples .feature-reading .scanner-feature-description {font-size:14px}
  .scanner-common-examples .scanner-feature-detail {font-size:12px}

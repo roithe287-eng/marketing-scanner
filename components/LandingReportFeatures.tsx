@@ -37,7 +37,7 @@ function FeatureGraphic({kind}:{kind:typeof features[number]['kind']}) {
 export default function LandingReportFeatures() {
   return <section id="scanner-report-features" className="scanner-report-features scanner-common-examples" aria-labelledby="scanner-features-heading">
     <div className="scanner-features-heading"><h2 id="scanner-features-heading" className="scanner-example-title"><span>공통 적용</span> 예시</h2></div>
-    <div className="scanner-feature-grid">{features.map(feature=><article key={feature.kind} className="scanner-feature-card" data-kind={feature.kind}>
+    <div className="scanner-feature-grid">{features.map(feature=><article key={feature.kind} id={`scanner-feature-${feature.kind}`} tabIndex={-1} className="scanner-feature-card" data-kind={feature.kind}>
       <FeatureGraphic kind={feature.kind}/><h3><span>{feature.title}</span></h3>
       <details open className="reading-fold feature-reading"><summary className="reading-summary"><span className="sr-only">{feature.title} 설명</span><ReadingToggle/></summary>
         <p className="scanner-feature-description">{feature.description}</p><p className="scanner-feature-detail">{feature.detail}</p>

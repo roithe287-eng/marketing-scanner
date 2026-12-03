@@ -55,13 +55,26 @@
 .scanner-gate-entry .scanner-advanced>summary small {font:inherit;font-weight:400}
 .scanner-gate-entry .scanner-advanced[open] { border:1px solid #d8dfe9; }
 .scanner-gate-entry .scanner-advanced[open]>summary { border-bottom:1px solid #e7ebf1; }
-.scanner-gate-capabilities { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); list-style:none; margin:52px auto 0; padding:0; max-width:1120px; }
-.scanner-gate-capabilities>li { display:flex; flex-direction:column; align-items:center; justify-content:flex-start; min-width:0; padding:0 24px; text-align:center; }
-.scanner-gate-capabilities>li+li { border-left:1px solid #d1d8e3; }
-.scanner-gate-number { display:block; color:#6b80a2; font-size:30px; line-height:1; font-weight:800; letter-spacing:-.065em; font-variant-numeric:tabular-nums; margin-bottom:14px; }
-.scanner-gate-capabilities svg { flex-shrink:0; color:#12161c; margin-bottom:13px; }
-.scanner-gate-capabilities h2 { font-size:25px; font-weight:800; line-height:1.45; letter-spacing:-.045em; word-break:keep-all; }
-.scanner-gate-capabilities p { margin:8px 0 0; color:#545d6b; font-size:15px; line-height:1.6; letter-spacing:-.025em; word-break:keep-all; }
+.scanner-gate-capabilities {
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(8px,1.4vw,18px);
+  list-style:none; margin:clamp(24px,3.2vw,44px) auto 0; padding:0; max-width:1120px;
+}
+.scanner-gate-capabilities>li {min-width:0;--cap-ink:#244572;--cap-bg:#edf3fc}
+.scanner-gate-capabilities>li:nth-child(2) {--cap-ink:#65503d;--cap-bg:#f7f1e8}
+.scanner-gate-capabilities>li:nth-child(3) {--cap-ink:#245f59;--cap-bg:#e9f4ef}
+.scanner-capability-link {
+  display:grid; align-content:center; justify-items:center; gap:5px; height:100%; padding:13px 10px;
+  border:1px solid #dbe3eb; border-radius:12px; background:#fff; color:#1c2b40;
+  text-align:center; word-break:keep-all; overflow-wrap:anywhere; text-decoration:none;
+}
+.scanner-capability-heading {display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.scanner-capability-heading svg {flex:none;width:30px;height:30px;padding:5px;border-radius:8px;background:var(--cap-bg);color:var(--cap-ink)}
+.scanner-capability-heading strong {font-size:clamp(1rem,1.65vw,1.375rem);font-weight:780;line-height:1.4;letter-spacing:-.035em}
+.scanner-capability-question {color:#495b71;font-size:.94rem;line-height:1.5}
+.scanner-capability-link:hover {background:var(--cap-bg);border-color:var(--cap-ink)}
+.scanner-capability-link:focus-visible,.scanner-feature-card:target:focus-visible {outline:3px solid #285787;outline-offset:3px}
+.scanner-feature-card:target {border-color:var(--feature-accent);scroll-margin-block-start:1rem}
+
 .scanner-gate-details { max-width:1120px; margin:34px auto 0; padding-top:30px; border-top:1px solid #e7ebf1; }
 .scanner-landing--gate .scanner-report-features { margin-top:0; }
 .scanner-landing--gate .scanner-feature-card { border-color:#e0e5ed; box-shadow:none; }
@@ -91,9 +104,6 @@
   .scanner-gate-entry .scanner-url-input::placeholder { font-size:16px; }
   .scanner-gate-entry .scanner-submit { min-width:150px; padding:14px 18px; font-size:16px; gap:12px; }
   .scanner-gate-capabilities { margin-top:44px; }
-  .scanner-gate-capabilities>li { padding:0 18px; }
-  .scanner-gate-capabilities h2 { font-size:22px; }
-  .scanner-gate-capabilities p { font-size:14px; }
 }
 @media(max-width:599px) {
   .scanner-home-header-bar { min-height:78px; gap:12px; flex-wrap:wrap; padding-top:14px; padding-bottom:12px; }
@@ -119,11 +129,6 @@
   .scanner-gate-entry .scanner-access-steps { gap:5px; font-size:11px; }
   .scanner-gate-entry .scanner-access-steps li+li::before { margin-right:5px; }
   .scanner-gate-capabilities { margin-top:34px; }
-  .scanner-gate-capabilities>li { padding:0 7px; }
-  .scanner-gate-number { font-size:23px; margin-bottom:10px; }
-  .scanner-gate-capabilities svg { width:27px; height:27px; margin-bottom:10px; }
-  .scanner-gate-capabilities h2 { font-size:clamp(15px,4vw,20px); letter-spacing:-.055em; }
-  .scanner-gate-capabilities p { font-size:12px; margin-top:6px; }
   .scanner-gate-details { margin-top:24px; padding-top:22px; }
   .scanner-gate-preview { margin-top:30px; }
 }
@@ -133,8 +138,6 @@
   .scanner-gate-copy h1 { font-size:27px; }
   .scanner-gate-stage { padding-top:135px; }
   .scanner-gate-art { height:175px; }
-  .scanner-gate-capabilities>li { padding:0 5px; }
-  .scanner-gate-capabilities p { font-size:11px; }
 }
 
 /* Pre-scan examples use the same journeys as the industry-specific reports. */
@@ -233,4 +236,12 @@
   .scanner-entry-links a {font-size:12px}
   .scanner-entry-checking {min-height:171px;font-size:13px}
   .scanner-gate-entry .scanner-advanced>summary {font-size:12px;gap:8px}
+}
+
+@media(max-width:599px) {
+  .scanner-gate-capabilities {gap:6px}
+  .scanner-capability-link {padding:9px 5px;gap:5px;border-radius:8px}
+  .scanner-capability-heading {flex-wrap:wrap;gap:4px}
+  .scanner-capability-heading svg {width:24px;height:24px;padding:4px}
+  .scanner-capability-question {font-size:.8125rem;line-height:1.45}
 }

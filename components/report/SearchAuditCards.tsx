@@ -23,12 +23,12 @@ export function InternalLinkAuditCard({audit}:{audit?:InternalLinkAudit}){
           <thead><tr><th scope="col">출발 페이지</th><th scope="col">클릭 문구</th><th scope="col">연결 주소·응답</th><th scope="col">수정할 일</th></tr></thead>
           <tbody>{audit.rows.map(row=><tr key={[row.source,row.target,row.anchor].join('|')}>
             <th scope="row"><a href={row.source} {...hrefProps}>{row.source} ↗</a></th>
-            <td>{row.anchor||'문구 미감지'}</td>
-            <td><strong>{linkStatus[row.status]}{row.http?' · HTTP '+row.http:''}</strong><small>{row.target}</small>
+            <td data-field="클릭 문구">{row.anchor||'문구 미감지'}</td>
+            <td data-field="연결 주소·응답"><strong>{linkStatus[row.status]}{row.http?' · HTTP '+row.http:''}</strong><small>{row.target}</small>
               {row.redirects.length>0&&<small>이동 {row.redirects.join(' → ')} → {row.final}</small>}
               {row.canonical&&<small>대표 주소 선언 · {row.canonical}</small>}
             </td>
-            <td>{row.status==='broken'?'해당 링크의 주소를 실제 제공 중인 대체 페이지로 수정':
+            <td data-field="수정할 일">{row.status==='broken'?'해당 링크의 주소를 실제 제공 중인 대체 페이지로 수정':
               row.status==='redirect'?'원문에서 의도한 최종 주소로 직접 연결':
               row.status==='review'?'실제 브라우저에서 접근 조건과 링크 동작 확인':
               row.canonical?'이동 목적과 대표 주소가 일치하는지 확인':'버튼 클릭 시 의도한 화면이 열리는지 확인'}</td>
@@ -50,8 +50,8 @@ export function ProductOfferAuditCard({audit,url}:{audit?:ProductOfferAudit;url:
         <caption className="sr-only">실제 상품 HTML과 Offer 비교</caption>
         <thead><tr><th scope="col">비교 항목</th><th scope="col">상품 HTML 표시값</th><th scope="col">JSON-LD Offer</th><th scope="col">진단</th></tr></thead>
         <tbody>{audit.fields.map(field=><tr key={field.id}>
-          <th scope="row">{field.label}</th><td>{field.page||'미확인'}</td><td>{field.markup||'미확인'}</td>
-          <td><strong data-evidence-state={field.state}>{offerStatus[field.state]}</strong></td>
+          <th scope="row">{field.label}</th><td data-field="상품 HTML 표시값">{field.page||'미확인'}</td><td data-field="JSON-LD Offer">{field.markup||'미확인'}</td>
+          <td data-field="진단"><strong data-evidence-state={field.state}>{offerStatus[field.state]}</strong></td>
         </tr>)}</tbody>
       </table></div>
       <p className="report-note">단일 상품·판매 조건의 정적 원문 기준입니다. 옵션별 가격과 재고, 렌더링 후 값은 실제 페이지에서 확인합니다.</p>
