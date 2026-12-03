@@ -32,7 +32,10 @@ export function TodayWork({plan,reportUrl}:{plan:ExecutionPlan;reportUrl?:string
    const preview=first&&first.length<=105&&reportPhraseKey(first)!==reportPhraseKey(t.evidence)?first:verify?'실제 화면이나 운영 설정에서 이 항목을 먼저 확인하세요.':g.action;
    return <li key={t.id}>
     <div className="work-card-top"><span className="work-number" aria-hidden="true">{String(i+1).padStart(2,'0')}</span><span>{t.ownerLabel}</span></div>
-    <SourceSketch type={g.patterns[0].kind}/><h4>{t.title}</h4>{/\b(?:H1|CTA|SEO|HTML)\b/i.test(t.title)&&g.title!==t.title&&<p className="report-note">{g.title}</p>}
+    <SourceSketch type={g.patterns[0].kind}/>
+    <header className="work-task-heading"><h4>{t.title}</h4>
+     {g.title!==t.title&&<p className="report-note">{g.title}</p>}
+    </header>
     <RoleBox role={verify?'review':'proposal'} label={verify?'확인 후 적용':'수정 제안'}><p>{preview}</p></RoleBox>
     <ReadingDisclosure title="수정 위치·완료 기준" className="task-reading"><RoleBox role="location" label="확인할 곳"><p>{t.location}</p></RoleBox><p className="report-action-line"><strong>완료 기준</strong><span>{t.completion}</span></p></ReadingDisclosure>
     <WorkLink id={t.anchor}>이 작업의 상세 안내 보기</WorkLink>

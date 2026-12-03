@@ -1,0 +1,161 @@
+/* A closed topic takes one cell. Opening it returns the full reading width. */
+@media screen {
+  .report-v2.report-focused .report-section-workspace {
+    --section-gap:.7rem;
+    display:flex; flex-wrap:wrap; align-items:stretch; justify-content:center;
+    container:section-list / inline-size; gap:var(--section-gap); min-inline-size:0;
+  }
+  .report-section-workspace>.report-section-panel,
+  .report-section-workspace>.report-section-nav {flex:0 0 100%; min-inline-size:0}
+  .report-v2.report-focused .report-section-workspace>.report-section-panel {
+    margin:0; padding:0; border-block-start:0;
+  }
+  @container section-list (min-width:44rem) {
+    .report-section-workspace>.report-section-panel:not([data-visual-treatment=inline]):has(>.section-reading:not([open])) {
+      flex-basis:calc((100% - var(--section-gap)) / 2);
+    }
+    .report-section-panel:not([data-visual-treatment=inline])>.section-reading:not([open]) {
+      display:grid; align-content:center; min-block-size:100%;
+    }
+  }
+
+  /* Keep the chapter's table of contents on one line, including keyboard scrolling. */
+  .report-v2.report-focused .report-section-workspace>.report-section-nav {
+    display:flex; flex-wrap:nowrap; justify-content:safe center; gap:.25rem;
+    margin:0; padding:.32rem; max-inline-size:100%; overflow-x:auto; overscroll-behavior-x:contain;
+    scroll-padding-inline:.35rem; scrollbar-width:thin;
+    scrollbar-color:var(--chapter-line) transparent;
+  }
+  .report-v2.report-focused .report-section-nav>a {
+    flex:0 0 auto; white-space:nowrap; min-block-size:44px; padding:.38rem .56rem;
+    border-color:transparent; border-radius:.4rem; background:transparent;
+  }
+  .report-v2.report-focused .report-section-nav>a:is(:hover,[aria-current=location]) {
+    background:white; border-color:var(--chapter-line); color:var(--chapter-color);
+  }
+  .report-v2.report-focused .report-section-nav>a:focus-visible {outline-offset:-3px}
+
+  @container section-list (min-width:44rem) and (max-width:66rem) {
+    .report-v2.report-focused .report-section-nav>a {padding-inline:.3rem}
+  }
+
+  /* Measured diagrams and their evidence open as one visual group. */
+  .report-v2.report-focused .report-section-panel[data-visual-treatment=inline] {
+    border:1px solid var(--chapter-line); border-radius:.85rem; background:white;
+  }
+  .report-v2.report-focused .report-section-panel[data-visual-treatment=inline]>.report-section-diagram {
+    margin:0; border:0; background:transparent;
+  }
+  .report-v2.report-focused [data-visual-treatment=inline]>.section-reading {
+    margin:0; border:0; border-block-start:1px solid var(--chapter-line);
+    border-radius:0 0 .85rem .85rem; background:var(--chapter-surface);
+  }
+  .report-v2.report-focused .report-section-panel[data-visual-treatment=inline]>.section-reading>.reading-summary {
+    box-shadow:none; min-height:44px; padding-block:.4rem;
+  }
+  .report-v2.report-focused .report-section-panel:is([data-report-panel=overview-comparison],[data-report-panel=geo-comparison])>.section-reading {
+    --chapter-accent:#84502a; --chapter-surface:#fcf6ef; --chapter-line:#dfcbb5;
+    background:var(--chapter-surface); border:1px solid var(--chapter-line);
+  }
+
+  .report-v2.report-focused .report-section-diagram>.report-diagram-note {
+    justify-content:center; align-items:baseline; text-align:center; text-wrap:pretty;
+  }
+  .report-v2 .report-diagram-note>svg {align-self:center; flex:none}
+  .report-v2 .report-section-panel>.section-reading>.reading-body>.report-note:first-child {
+    margin-inline:auto; max-inline-size:70ch; text-align:center;
+  }
+  .report-v2.report-focused .report-card-heading:has(>h3):not(:has(>div)) {
+    text-align:center; border-inline-start:0; padding-inline:var(--reading-pad);
+    background:linear-gradient(90deg,#fff,var(--chapter-surface) 50%,#fff);
+  }
+  .report-v2.report-focused .report-card-heading:has(>h3):not(:has(>div)) :is(h3,p) {text-align:center}
+  .report-v2.report-focused .report-card-heading:has(>h3):not(:has(>div)) h3::after {margin-inline:auto}
+  .report-v2.report-focused .report-card-heading:has(>h3):not(:has(>div))>p {max-inline-size:70ch; margin-inline:auto}
+
+  .report-v2.report-focused .report-stat>:is(h4,strong,p) {text-align:center}
+  .report-v2.report-focused .report-card :is(.report-evidence-flow[data-layout=columns],.work-before-after,.guide-outcomes,.report-role-pair) {
+    align-items:stretch;
+  }
+
+  /* Six shared tracks keep the illustrations, proposals and action controls aligned. */
+  .report-v2 .work-today {container:today-tasks / inline-size}
+  .report-v2.report-focused .work-today-grid {grid-template-columns:minmax(0,1fr); align-items:stretch}
+  .report-v2.report-focused .work-today-grid>li {
+    display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:none;
+    align-content:start; gap:.68rem; padding:clamp(.8rem,1.55vw,1.2rem);
+  }
+  .report-v2 .work-task-heading {min-width:0; align-self:start; text-align:center}
+  .report-v2.report-focused .work-task-heading h4 {margin:0; text-align:center; overflow-wrap:anywhere}
+  .report-v2 .work-task-heading .report-note {margin:.2rem 0 0; text-align:center; line-height:1.5; text-wrap:pretty}
+  .report-v2.report-focused .work-today-grid>li>.work-link {align-self:end; margin:0}
+  @container today-tasks (min-width:42rem) {
+    .report-v2.report-focused .work-today-grid {
+      grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr)); row-gap:.68rem;
+    }
+    .report-v2.report-focused .work-today-grid>li {
+      grid-row:span 6; grid-template-rows:subgrid; align-content:normal;
+    }
+    .report-v2.report-focused .work-today-grid>li>.report-role-box {align-self:stretch}
+    .report-v2.report-focused .work-today-grid>li>.task-reading {align-self:start}
+  }
+
+  /* Labels and numbers share a local scale. Each question points to a concrete next action. */
+  .diagram-readout[data-chart=questions] .readout-rows {
+    grid-template-columns:repeat(3,minmax(0,1fr)); gap:.6rem;
+  }
+  .diagram-readout[data-chart=questions] .readout-rows>li {
+    grid-template-columns:auto minmax(0,1fr); grid-template-rows:subgrid; grid-row:span 4;
+    gap:.38rem .45rem; padding:.75rem; align-items:center; align-content:start;
+    border:1px solid var(--role-border); border-block-start:2px solid var(--role-accent);
+    border-radius:.6rem; background:color-mix(in srgb,var(--role-bg) 52%,white);
+  }
+  .diagram-readout[data-chart=questions] .readout-cell {display:contents}
+  .diagram-readout[data-chart=questions] .readout-symbol {grid-area:1/1}
+  .diagram-readout[data-chart=questions] .readout-label {grid-area:1/2; text-align:start}
+  .diagram-readout[data-chart=questions] .readout-value {grid-area:2/1/3/-1; justify-self:start; font-size:1.2rem}
+  .diagram-readout[data-chart=questions] .readout-plot {grid-area:3/1/4/-1; margin-block:.15rem}
+  .report-v2 .diagram-readout[data-chart=questions] .readout-next {
+    grid-area:4/1/5/-1; align-self:start; margin:0; font-size:.89rem; line-height:1.5; color:var(--reading-muted);
+  }
+  .diagram-readout[data-chart=workload] .readout-rows {max-inline-size:48rem; margin-inline:auto}
+  @container diagram-body (max-width:37rem) {
+    .diagram-readout[data-chart=questions] .readout-rows {grid-template-columns:minmax(0,1fr); gap:.45rem}
+    .diagram-readout[data-chart=questions] .readout-rows>li {
+      grid-row:auto; grid-template-rows:auto auto auto; grid-template-columns:auto minmax(0,1fr) auto;
+      border-block-start-width:1px; border-inline-start:3px solid var(--role-accent); padding:.55rem .7rem;
+    }
+    .diagram-readout[data-chart=questions] .readout-value {grid-area:1/3; font-size:1rem}
+    .diagram-readout[data-chart=questions] .readout-plot {grid-area:2/2/3/-1}
+    .report-v2 .diagram-readout[data-chart=questions] .readout-next {grid-area:3/2/4/-1}
+  }
+  @media (max-width:767px) {
+    .report-v2.report-focused .report-hero-main .report-hero-summary,
+    .report-v2.report-focused .report-chapter-heading :is(h2,p) {text-align:center}
+  }
+}
+
+.report-v2 .evidence-path {
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:.28rem .48rem;
+  padding:0; margin:.3rem 0; list-style:none; font-size:.875rem; line-height:1.45; font-weight:650;
+}
+.report-v2 .evidence-path>li {display:inline-flex; align-items:baseline; gap:.48rem; padding:0; margin:0; color:var(--role-accent)}
+.report-v2 .evidence-path>li+li::before {
+  content:''; align-self:center; width:.36rem; height:.36rem; border:solid currentColor;
+  border-width:1.4px 1.4px 0 0; transform:rotate(45deg);
+}
+
+/* On a phone each verification path gets the full line for its steps and evidence. */
+@media screen and (max-width:700px) {
+  .report-v2.report-focused .report-section-diagram[data-report-diagram=overview-observations][data-diagram-inline] .report-diagram-nodes {
+    display:grid; grid-template-columns:minmax(0,1fr); gap:.45rem; border:0; background:transparent;
+  }
+  .report-v2.report-focused .report-section-diagram[data-report-diagram=overview-observations][data-diagram-inline] .report-diagram-nodes>li {
+    display:grid; grid-template-columns:1.6rem minmax(0,1fr) 1.6rem; align-items:center; gap:.35rem;
+    padding:.65rem; border:1px solid var(--role-border); border-inline-start:3px solid var(--role-accent); border-radius:.6rem;
+  }
+  .report-v2 [data-report-diagram=overview-observations] .report-diagram-node-top {grid-area:1/1; align-self:start}
+  .report-v2 [data-report-diagram=overview-observations] .report-diagram-node-icon {grid-area:auto}
+  .report-v2 [data-report-diagram=overview-observations] .report-diagram-node-copy {grid-area:1/2}
+  .report-v2 [data-report-diagram=overview-observations] :is(.evidence-path,.report-diagram-link) {grid-column:1/-1; justify-self:center}
+}

@@ -23,8 +23,15 @@ export function ReportWorkspace({children}:{children:React.ReactNode}){
    const active=chapters.filter(chapter=>chapter.getBoundingClientRect().top<=line).at(-1)||chapters[0];
    const chapter=active?.dataset.chapter;
    const panels=active?Array.from(active.querySelectorAll<HTMLElement>('[data-report-panel]')):[];
-   const panel=(panels.filter(item=>item.getBoundingClientRect().top<=line).at(-1)||panels[0])?.dataset.reportPanel;
-   if(chapter)setSelection(previous=>previous.chapter===chapter&&(!panel||previous.panels[chapter]===panel)?previous:{chapter,panels:panel?{...previous.panels,[chapter]:panel}:previous.panels});
+   const positions=panels.map(element=>({id:element.dataset.reportPanel,top:element.getBoundingClientRect().top}));
+   const row=(positions.filter(item=>item.top<=line).at(-1)||positions[0])?.top;
+   const visibleRow=positions.filter(item=>row!==undefined&&Math.abs(item.top-row)<2);
+   if(chapter)setSelection(previous=>{
+    const current=previous.panels[chapter];
+    const panel=visibleRow.some(item=>item.id===current)?current:visibleRow[0]?.id;
+    if(previous.chapter===chapter&&(!panel||current===panel))return previous;
+    return {chapter,panels:panel?{...previous.panels,[chapter]:panel}:previous.panels};
+   });
   };
   const schedule=()=>{if(!frame)frame=requestAnimationFrame(update);};
   const observer=new ResizeObserver(schedule);observer.observe(report);

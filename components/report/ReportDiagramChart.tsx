@@ -55,6 +55,7 @@ export default function ReportDiagramChart({chart,nodes}:{chart:DiagramChart;nod
             {(barPlot||columnPlot)&&scale>0&&<span className="readout-plot" aria-hidden="true">
               <i data-empty={count===0||undefined} style={{'--share':`${count*100/scale}%`} as React.CSSProperties}/>
             </span>}
+            {chart.kind==='questions'&&<p className="readout-next">{node.detail}</p>}
           </div>
           {node.target&&<ReportJumpLink id={node.target.id} className="readout-link">{node.target.label}</ReportJumpLink>}
         </li>;
