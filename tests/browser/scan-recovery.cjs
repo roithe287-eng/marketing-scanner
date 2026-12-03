@@ -90,6 +90,10 @@ async function scanJourney(browser,origin,errors){
   const finder=page.getByRole('button',{name:'보고서 항목 찾기'});
   await finder.click();
   const search=page.getByRole('searchbox',{name:'찾을 항목'});
+  for(const [term,section] of [['SEO','search-edits'],['GEO','geo-observations'],['AEO','geo-questions'],['CTA','actions-copy']]){
+    await search.fill(term);
+    await page.locator('.section-finder-body a[href="#report-view-'+section+'"]').waitFor();
+  }
   await search.fill('없는항목테스트');
   await page.getByText('일치하는 항목이 없습니다. 다른 단어로 찾아보세요.').waitFor();
   await search.press('Escape');

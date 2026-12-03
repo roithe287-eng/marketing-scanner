@@ -109,7 +109,7 @@ export default function ReportLayout({report:storedReport,actions,allowAiBrief=f
     </div>
     <ReportHeader report={report} data={data} firstTaskCount={execution.first.length} actions={actions} topAnchor={false}/>
     <ReportNavigation chapters={chapters}/>
-    <div className="report-reading-tools"><ReportReadingKey/><ReportSectionFinder revision={report}/></div>
+    <div className="report-reading-tools"><ReportReadingKey/><ReportSectionFinder report={report}/></div>
     <Chapter id="overview" number="01" title="홈페이지에서 무엇부터 확인할까요?" note="고객이 홈페이지에서 읽을 수 있는 내용을 살펴보세요. 답이 부족한 질문과 먼저 확인할 작업도 정리했습니다.">
       <ReportSections chapter="overview" diagrams={diagrams} briefs={briefs} items={[
         {id:'overview-main',label:'홈페이지 내용',defaultOpen:!!wigPurpose,embedded:!!wigPurpose,children:<>{wigPurpose&&<WigPurchaseJourney purpose={wigPurpose}/>}<SiteContentOverview report={report} sources={sources}/></>},
