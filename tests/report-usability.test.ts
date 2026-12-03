@@ -143,8 +143,11 @@ test('a long passage exposes a named disclosure and reads each sentence once',()
  const text=[lead,...Array.from({length:5},(_,i)=>`${i+1}차는 ${long}`),later].join(' ');
  const $=load(renderToStaticMarkup(React.createElement(CompactText,{text,label:'가입 상세 안내'})));
  const summary=$('summary');
- assert.equal($(`[id="${summary.attr('aria-labelledby')}"]`).text(),'가입 상세 안내');
- assert.equal($(`[id="${summary.attr('aria-describedby')}"]`).text(),lead);
+ assert.equal(summary.find('.reading-caption>strong').text(),'가입 상세 안내');
+ assert.equal(summary.find('.reading-preview').text(),lead);
+ assert.equal(summary.attr('aria-labelledby'),undefined,'native summary names include its visible text');
+ assert.equal(summary.attr('aria-describedby'),undefined,'preview text is announced only once');
+ assert.equal(summary.find('.reading-toggle--report').attr('aria-hidden'),undefined);
  assert.doesNotMatch($('.reading-body').text(),/가입 조건을 먼저 확인하세요/);
  assert.match($('.reading-body').text(),/5차는 지역별 접수 담당자/);
  assert.match($('.reading-body').text(),/단, 승인 시점은 개별 안내/);

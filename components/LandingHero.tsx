@@ -18,9 +18,9 @@ type Props = {
   feedback?: ReactNode;
 };
 const capabilities = [
-  {number:'01',title:'검색·AI',detail:'검색·AI 노출부터',kind:'search'},
-  {number:'02',title:'경쟁사 비교',detail:'경쟁사 비교',kind:'comparison'},
-  {number:'03',title:'수정·실행',detail:'바꿀 문장까지',kind:'rewrite'},
+  {title:'검색·AI',detail:'AI가 우리 페이지를 인용했나요?',kind:'search',target:'citation'},
+  {title:'경쟁사 비교',detail:'경쟁사는 어떤 근거를 보여주나요?',kind:'comparison',target:'competition'},
+  {title:'수정·실행',detail:'어떤 문장부터 바꾸면 될까요?',kind:'rewrite',target:'rewrite'},
 ] as const;
 
 function CapabilityIcon({kind}:{kind:typeof capabilities[number]['kind']}) {
@@ -53,7 +53,10 @@ export default function LandingHero({ onSubmit, loading, allowed = false, checki
           </div>
         </div>
         {showExamples && <ol className="scanner-gate-capabilities" aria-label="진단으로 확인할 내용">
-          {capabilities.map(item=><li key={item.number}><span className="scanner-gate-number">{item.number}</span><CapabilityIcon kind={item.kind}/><h2>{item.title}</h2><p>{item.detail}</p></li>)}
+          {capabilities.map(item=><li key={item.kind}><a className="scanner-capability-link" href={`#scanner-feature-${item.target}`}>
+            <span className="scanner-capability-heading"><CapabilityIcon kind={item.kind}/><strong>{item.title}</strong></span>
+            <span className="scanner-capability-question">{item.detail}</span>
+          </a></li>)}
         </ol>}
       </div>
       {showExamples && <LandingActivityPanel />}

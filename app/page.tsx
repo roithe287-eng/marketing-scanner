@@ -190,7 +190,7 @@ export default function HomePage() {
           <div
             className="report-page-content"
           >
-            <ReportLayout report={report} canDeepDive={access.kind==='internal'||!!access.account?.features.deepdive} searchEvidenceAllowed={allowed} clinicWebAllowed={canReadClinicWebsite(access)} onComparisonChange={plan==='monthly'?baseline=>{if(displayedRun.current===reportKey)setReport(prev=>prev?{...prev,diagnosisBaseline:baseline}:prev);}:undefined} competitorLoading={competitorLoading} onRetry={competitorRequest.current?()=>{
+            <ReportLayout report={report} allowAiBrief={allowed} canDeepDive={access.kind==='internal'||!!access.account?.features.deepdive} searchEvidenceAllowed={allowed} clinicWebAllowed={canReadClinicWebsite(access)} onComparisonChange={plan==='monthly'?baseline=>{if(displayedRun.current===reportKey)setReport(prev=>prev?{...prev,diagnosisBaseline:baseline}:prev);}:undefined} competitorLoading={competitorLoading} onRetry={competitorRequest.current?()=>{
               const request=competitorRequest.current;
               if(request && !competitorLoading) void fetchCompetitor(request.url,request.hints,request.run);
             }:undefined} actions={<>{allowed&&plan!=='single'&&<DownloadReportButton targetId="report-area" report={report} pending={competitorLoading} direct/>}{(access.kind==='internal'||(plan==='monthly'&&access.account?.features.reports))&&<ShareButton report={report} competitorLoading={competitorLoading} onShareCreated={saved=>{if(displayedRun.current===reportKey)setReport(saved);}}/>}</>}/>
@@ -204,7 +204,7 @@ export default function HomePage() {
         className="border-t border-jm-border bg-jm-light-gray py-10"
         style={{ paddingBottom: "calc(2.5rem + env(safe-area-inset-bottom))" }}
       >
-        <div className="jm-container flex flex-col md:flex-row items-center justify-between gap-3 text-sm text-jm-gray">
+        <div className="jm-container flex flex-col md:flex-row items-center justify-between gap-3 text-sm text-slate-600">
           <div>
             © {new Date().getFullYear()} 진짜마케팅 · 마케팅스캐너
           </div>

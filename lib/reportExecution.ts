@@ -56,6 +56,20 @@ export function groupExecutionTasks(tasks:ExecutionPlan['tasks']){
 export function executionBrief(report:MarketingReport,tasks:ExecutionPlan['tasks'],owner?:string) {
  return [`마케팅스캐너 · ${owner||'전체'} 작업 지시서`,`대상 URL: ${report.url}`,'담당 구분과 수정 위치는 추천입니다. 원문·실제 설정을 확인한 뒤 적용하세요.',...tasks.map((t,i)=>`\n${i+1}. ${t.title}\n담당: ${t.ownerLabel}\n진단 출처: ${t.source}\n위치: ${t.location}\n확인 근거: ${t.evidence}\n실행: ${t.action}\n완료 확인: ${t.completion}\n관찰 KPI: ${t.kpi}\n\n${guideInstruction(buildSiteGuide(report,{title:t.title,scope:t.guideScope,instructions:t.instructions,completion:t.completion,current:t.current,evidence:t.evidence,proposal:t.action}))}`),'\n완료 후 같은 URL을 재진단하고, 실제 사업 성과는 같은 기간·채널·기기 조건으로 별도 비교하세요.'].join('\n');
 }
+export function priorityAiBrief(url:string,tasks:ExecutionPlan['first']) {
+ const lines=[
+   '아래 마케팅 진단을 바탕으로 담당자가 검토할 작업 초안을 한국어로 작성해 주세요.',
+   '각 작업을 확인된 근거, 적용할 변경안, 완료 확인 방법 순으로 정리해 주세요. 문구를 바꾸는 작업은 현재 문구와 제안 문구를 나란히 보여 주세요. 근거가 부족한 부분은 담당자에게 확인할 질문으로 남겨 주세요.',
+   `대상 URL · ${url}`,
+ ];
+ for(const [i,task] of tasks.entries()){
+   lines.push('',`${i+1}. ${task.title}`,`담당 · ${task.ownerLabel}`,`원자료 · ${task.source}`,
+     `진단 근거 · ${task.evidence}`,`적용 위치 · ${task.location}`,`진단의 제안 · ${task.action}`,
+     `완료 기준 · ${task.completion}`);
+ }
+ return lines.join('\n');
+}
+
 export function buildPageEdits(report:MarketingReport) {
  const p=growthPageEvidence(report),application=buildPlatformApplication(report);
  return [

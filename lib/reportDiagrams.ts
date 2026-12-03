@@ -2,6 +2,7 @@ import type {MarketingReport} from './reportSchema';
 import type {ReportInsights} from './reportInsights';
 import type {ReportRole} from './reportRoles';
 import {buildSourceLibrary} from './reportContent';
+import {naverCounts} from './naverKnowledge';
 import {buildDiagnosisComparison} from './diagnosisComparison';
 import {buildGeoComparison} from './geoComparison';
 import {readinessItems} from './reportVisuals';
@@ -10,7 +11,11 @@ import {reportGoal} from './reportGoal';
 
 export type DiagramIcon='firstView'|'cta'|'copywriting'|'trust'|'conversionFlow'|'adLanding'|'mobileUx'|'seo';
 export type DiagramNode={title:string;detail:string;icon:DiagramIcon;role:ReportRole;value?:string;measure?:{count:number;total:number};target?:{id:string;label:string}};
-export type ReportDiagram={title:string;note:string;kind:'flow'|'compare'|'branch'|'cycle'|'equation';nodes:DiagramNode[];scope?:string;formula?:string;example?:string;inline?:boolean};
+export type DiagramChart =
+ | {kind:'observations'|'inventory'|'contrast'}
+ | {kind:'qualification';comparable:number;held:number}
+ | {kind:'questions'|'distribution'|'ring'|'workload'|'timeline';counts:number[];totalLabel:string;unit:string};
+export type ReportDiagram={chart?:DiagramChart;title:string;note:string;kind:'flow'|'compare'|'branch'|'cycle'|'equation';nodes:DiagramNode[];scope?:string;formula?:string;example?:string;inline?:boolean};
 const node=(title:string,detail:string,icon:DiagramIcon,role:ReportRole='current'):DiagramNode=>({title,detail,icon,role});
 const diagram=(title:string,nodes:DiagramNode[],note:string,kind:ReportDiagram['kind']='flow'):ReportDiagram=>({title,nodes,note,kind});
 
@@ -81,12 +86,15 @@ export function buildReportDiagrams(report:MarketingReport,data:ReportInsights,s
    set('geo-observations',1,observation.mentionTotal?`${observation.mentionTotal}건 중 ${observation.mentionCount}건`:'언급 판정 자료 없음');
    set('geo-observations',2,observation.sourceTotal?`${observation.sourceTotal}건 중 ${observation.sourceCount}건`:'출처 판정 자료 없음');
    result['geo-observations'].inline=true;
+   result['geo-observations'].chart={kind:'observations'};
    result['geo-observations'].nodes[1].measure={count:observation.mentionCount,total:observation.mentionTotal};
    result['geo-observations'].nodes[2].measure={count:observation.sourceCount,total:observation.sourceTotal};
  }
  if(data.questions.length){
    const kinds=['인용 페이지','입력 페이지 검토','재측정 후 연결'] as const;
-   kinds.forEach((kind,i)=>set('geo-questions',i,`${data.questions.filter(question=>question.kind===kind).length}개 질문`));
+   const counts=kinds.map(kind=>data.questions.filter(question=>question.kind===kind).length);
+   counts.forEach((count,i)=>set('geo-questions',i,`${count}개 질문`));
+   result['geo-questions'].chart={kind:'questions',counts,totalLabel:'고객 질문',unit:'개'};
    result['geo-questions'].inline=true;
  }
  if(data.reviewSummary.verified){
@@ -94,12 +102,17 @@ export function buildReportDiagrams(report:MarketingReport,data:ReportInsights,s
    link('geo-brand',0,'report-view-geo-observations','AI 답변 원문 확인');
    set('geo-sources',0,`${data.eligibleSources.length}개 주소`);
    set('geo-sources',1,`${data.excludedSources.length}개 주소`);
+   if(data.sources.length){
+     result['geo-sources'].inline=true;
+     result['geo-sources'].chart={kind:'ring',counts:[data.eligibleSources.length,data.excludedSources.length],totalLabel:'수집한 주소',unit:'개'};
+   }
  }
  if(report.discoverability)set('geo-readiness',0,`${readinessItems(report.discoverability).length}개 점검`);
  if(geoComparison){
    set('geo-comparison',0,`${geoComparison.matched}쌍`);
    set('geo-comparison',1,`${geoComparison.excluded}쌍`);
    result['geo-comparison'].inline=true;
+   if(geoComparison.matched+geoComparison.excluded>0)result['geo-comparison'].chart={kind:'ring',counts:[geoComparison.matched,geoComparison.excluded],totalLabel:'관측 비교',unit:'쌍'};
  }
  link('search-edits',0,'report-edit-title','검색 제목 수정안 보기');
  link('search-edits',1,'report-edit-hero','대표 제목 수정안 보기');
@@ -113,10 +126,18 @@ export function buildReportDiagrams(report:MarketingReport,data:ReportInsights,s
    result['search-naver'].nodes[1].detail='안내한 운영 계정이나 실제 페이지에서 확인합니다.';
    result['search-naver'].nodes[2].title='수정이나 조치가 필요한 항목';
    const checks=report.naverOptimization.checks;
-   set('search-naver',0,`${checks.filter(c=>c.status==='observed').length}개 확인`);
-   set('search-naver',1,`${checks.filter(c=>c.status==='manual').length}개 확인 필요`);
-   set('search-naver',2,`${checks.filter(c=>c.status==='action').length}개 조치 필요`);
+   const statuses=naverCounts(checks);
+   const counts=[statuses.observed,statuses.manual,statuses.action];
+   set('search-naver',0,`${counts[0]}개 확인`);
+   set('search-naver',1,`${counts[1]}개 확인 필요`);
+   set('search-naver',2,`${counts[2]}개 조치 필요`);
    result['search-naver'].inline=checks.length>0;
+   if(statuses.not_applicable){
+     result['search-naver'].nodes.push({...node('적용 대상 아님','이 사이트의 진단 범위에 해당하지 않는 항목입니다.','firstView','location'),value:`${statuses.not_applicable}개 제외`});
+     counts.push(statuses.not_applicable);
+   }
+   if(checks.length)
+     result['search-naver'].chart={kind:'distribution',counts,totalLabel:'네이버 점검',unit:'개'};
  }
  link('search-official',0,'report-search-document-library','적용 조건과 공식 문서 열기');
  if(report.checklist?.length){
@@ -128,6 +149,7 @@ export function buildReportDiagrams(report:MarketingReport,data:ReportInsights,s
    set('search-technical',1,`${report.siteDiagnostics.findings.length}개 점검`);
    set('search-technical',2,`${report.siteDiagnostics.crawlers.length}개 봇 정책`);
    result['search-technical'].inline=report.siteDiagnostics.pages.length>0;
+   if(result['search-technical'].inline)result['search-technical'].chart={kind:'inventory'};
  }
  if(concernCount){
    set('search-scope',1,`${concernCount}개 항목`);
@@ -138,28 +160,38 @@ export function buildReportDiagrams(report:MarketingReport,data:ReportInsights,s
    set('competition-map',0,`${data.competitorCount}개 후보`);
    set('competition-map',1,`${comparable}곳`);
    set('competition-map',2,`${data.competitorCount-comparable}곳`);
-   if(data.competitorCount)link('competition-map',1,'report-view-competition-messages','제목·설명 표현 비교 보기');
+   if(data.competitorCount){
+     result['competition-map'].inline=true;
+     result['competition-map'].chart={kind:'qualification',comparable,held:data.competitorCount-comparable};
+     if(comparable)link('competition-map',1,'report-view-competition-messages','제목·설명 표현 비교 보기');
+   }
  }
  if(data.messageRows.some(row=>!row.isOwn&&row.available)&&data.messageRows.some(row=>row.isOwn&&row.available)){
    const matches=data.messageRows.find(row=>row.isOwn)?.cells.filter(cell=>cell.match).length||0;
    set('competition-messages',0,`자사 표현 ${matches}개 유형`);
    set('competition-messages',1,`비교 가능 ${data.messageRows.filter(row=>!row.isOwn&&row.available).length}곳`);
    result['competition-messages'].inline=true;
+   result['competition-messages'].chart={kind:'contrast'};
  }
  if(!data.tasks.length)result['overview-priority']=diagram('과제가 생기면 이 순서로 실행합니다',[node('근거 확인','먼저 현재 페이지 기록을 확인','firstView'),node('할 일과 담당','실제 권한에 맞게 작업을 정리','copywriting','proposal'),node('완료 확인','적용 결과와 같은 항목을 대조','trust','verify')],'현재 저장된 보완 항목은 없습니다. 실행 방법을 설명하는 개념도입니다.');
+ const ownerCounts:number[]=[];
  for(const [i,owner] of workOwners.entries()){
    const tasks=execution.tasks.filter(task=>task.owner===owner.id);
+   ownerCounts.push(tasks.length);
    set('actions-board',i,`${tasks.length}개 항목`);
    if(tasks.length)link('actions-board',i,tasks[0].anchor,`${owner.label} 항목 열기`);
  }
  result['actions-board'].inline=execution.tasks.length>0;
+ if(result['actions-board'].inline)result['actions-board'].chart={kind:'workload',counts:ownerCounts,totalLabel:'배정할 작업',unit:'개'};
  set('actions-issues',0,`${report.criticalIssues.length}개 이슈`);
  for(const [i,key] of (['immediately','thisWeek','thisMonth'] as const).entries()){
    const tasks=report.priorityRoadmap[key];
    set('actions-schedule',i,`${tasks.length}개 항목`);
    if(tasks.length)link('actions-schedule',i,`report-roadmap-${key}-0`,'첫 작업 확인');
  }
- result['actions-schedule'].inline=Object.values(report.priorityRoadmap).some(tasks=>tasks.length>0);
+ const periodCounts=[report.priorityRoadmap.immediately.length,report.priorityRoadmap.thisWeek.length,report.priorityRoadmap.thisMonth.length];
+ result['actions-schedule'].inline=periodCounts.some(count=>count>0);
+ if(result['actions-schedule'].inline)result['actions-schedule'].chart={kind:'timeline',counts:periodCounts,totalLabel:'시점별 등록 작업',unit:'개'};
  result['actions-kpi'].formula='필요한 유입 수 = 목표 완료 수 ÷ 현재 완료율';
  result['actions-kpi'].example='필요한 유입은 정수로 올림합니다. 계산값이 1,500.2회라면 1,501회를 목표로 잡습니다.';
  link('actions-kpi',2,'report-simple-kpi','내 숫자로 계산하기');

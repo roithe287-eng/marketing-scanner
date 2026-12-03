@@ -9,6 +9,7 @@ const {fixture}=require('../fixtures/report.ts');
 const secondUrl='https://second.example/catalogue';
 const peer={rank:1,title:'부분가발 전문몰',description:'인모 부분가발 판매',link:'https://peer.example/',domain:'peer.example',metaTitle:'부분가발 상품 안내'};
 const good={searchKeyword:'부분가발',competitors:[peer]};
+const issue={title:'CTA 버튼 연결',problem:'같은 문의 버튼이 다른 안내로 연결됩니다.',reason:'버튼의 목적지를 알기 어렵습니다.',recommendation:'문구와 목적지를 맞춥니다.',priority:'high'};
 const hold=()=>{let resolve;const wait=new Promise(done=>resolve=done);return {wait,resolve};};
 const pause=ms=>new Promise(done=>setTimeout(done,ms));
 const viewport={width:390,height:844};
@@ -59,7 +60,7 @@ async function scanJourney(browser,origin,errors){
     if(mainCalls===2){await failed.wait;return r.fulfill({status:503,json:{message:'테스트 수집 지연'}});}
     if(mainCalls===5)return r.fulfill({json:{kind:'restricted_website',version:1,url,observedAt:new Date().toISOString(),reason:'browser_check',httpStatus:200,searchStatus:'unavailable',sources:[],communityCandidate:false}});
     if(mainCalls===6)return r.fulfill({json:{kind:'smartstore',version:1,url,storeUrl:url,storeId:'sample',observedAt:new Date().toISOString(),status:'limited',reason:'공개 페이지 수집 제한',observations:[]}});
-    return r.fulfill({json:{...fixture,url,meta:{siteName:'진단 표본 '+mainCalls},_hasCompetitor:true,_websiteHints:{title:'부분가발'}}});
+    return r.fulfill({json:{...fixture,url,criticalIssues:[issue],meta:{siteName:'진단 표본 '+mainCalls},_hasCompetitor:true,_websiteHints:{title:'부분가발'}}});
   });
   await page.route('**/api/competitor',async r=>{
     competitorCalls++;
@@ -86,6 +87,30 @@ async function scanJourney(browser,origin,errors){
   const kpi=page.locator('.simple-kpi-fields input').first();
   await page.goto(origin);await submit(fixture.url);
   await page.locator('[data-outcome="competition"]').filter({hasText:'경쟁사 조회 시간 초과'}).waitFor();
+  const finder=page.getByRole('button',{name:'보고서 항목 찾기'});
+  await finder.click();
+  const search=page.getByRole('searchbox',{name:'찾을 항목'});
+  for(const [term,section] of [['SEO','search-edits'],['GEO','geo-observations'],['AEO','geo-questions'],['CTA','actions-copy']]){
+    await search.fill(term);
+    await page.locator('.section-finder-body a[href="#report-view-'+section+'"]').waitFor();
+  }
+  await search.fill('없는항목테스트');
+  await page.getByText('일치하는 항목이 없습니다. 다른 단어로 찾아보세요.').waitFor();
+  await search.press('Escape');
+  assert.ok(await finder.evaluate(button=>document.activeElement===button));
+  await finder.click();await search.fill('우선 할 일');
+  const priorityLink=page.locator('.section-finder-body a[href="#report-view-overview-priority"]');
+  await priorityLink.focus();await priorityLink.press('Enter');
+  await page.waitForFunction(()=>document.activeElement?.id==='report-view-overview-priority');
+  const brief=page.locator('.work-ai-brief');
+  await brief.locator('summary').click();
+  const prompt=await brief.locator('pre').innerText();
+  await brief.getByRole('button',{name:'AI 요청문 복사'}).click();
+  await page.waitForFunction(()=>typeof window.releaseCopy==='function');await page.evaluate(()=>window.releaseCopy());
+  await brief.getByText('복사했습니다.').waitFor();
+  assert.equal(await page.evaluate(()=>window.copiedLink),prompt);
+  assert.match(prompt,/진단 근거/);assert.match(prompt,/완료 기준/);
+  await page.evaluate(()=>{delete window.releaseCopy;});
   await section('actions-kpi');await kpi.fill('150');
   await submit(secondUrl);await page.getByText('새 URL을 진단하고 있습니다',{exact:true}).waitFor();
   assert.equal(await page.locator('#report-area').count(),1);assert.equal(await page.locator('#report-area').isVisible(),false);

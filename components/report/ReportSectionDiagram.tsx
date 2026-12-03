@@ -2,6 +2,7 @@ import React from 'react';
 import DiagnosisIcon from './DiagnosisIcon';
 import ReportJumpLink from './ReportJumpLink';
 import {reportRoleStyle} from './ReportRole';
+import ReportDiagramChart from './ReportDiagramChart';
 import ReportMeasureTrack from './ReportMeasureTrack';
 import type {ReportDiagram} from '@/lib/reportDiagrams';
 
@@ -24,14 +25,14 @@ export default function ReportSectionDiagram({diagram,id}:{diagram:ReportDiagram
  const captionId=`report-diagram-caption-${id}`;
  const footnoteId=`report-diagram-note-${id}`;
  return <figure id={`report-diagram-${id}`} className="report-section-diagram" data-report-diagram={id} data-diagram-kind={diagram.kind} data-diagram-inline={diagram.inline||undefined} aria-labelledby={captionId} aria-describedby={footnoteId}>
-  <figcaption id={captionId}><div>{!diagram.inline&&<span className="report-diagram-kicker">{kindNames[diagram.kind]}</span>}<strong>{diagram.title}</strong></div>{diagram.scope&&!diagram.inline&&<small>{diagram.scope}</small>}</figcaption>
+  <figcaption id={captionId}><div>{!diagram.inline&&<span className="report-diagram-kicker">{kindNames[diagram.kind]}</span>}<h3>{diagram.title}</h3></div>{diagram.scope&&!diagram.inline&&<small>{diagram.scope}</small>}</figcaption>
   {diagram.formula&&<p className="report-diagram-formula">{diagram.formula}</p>}
-  <List className="report-diagram-nodes" style={{'--diagram-columns':diagram.nodes.length} as React.CSSProperties}>{diagram.nodes.map((n,i)=><li key={n.title} data-node-role={n.role} style={reportRoleStyle(n.role)}>
+  {diagram.chart?<ReportDiagramChart chart={diagram.chart} nodes={diagram.nodes}/>:<List className="report-diagram-nodes" style={{'--diagram-columns':diagram.nodes.length} as React.CSSProperties}>{diagram.nodes.map((n,i)=><li key={n.title} data-node-role={n.role} style={reportRoleStyle(n.role)}>
    <div className="report-diagram-node-top"><span className="report-diagram-node-icon" aria-hidden="true"><DiagnosisIcon axis={n.icon}/></span>{!diagram.inline&&<span className="report-diagram-node-role">{roleNames[n.role]}</span>}</div>
    <div className="report-diagram-node-copy"><strong>{n.title}</strong>{n.value&&<span className="report-diagram-value">{n.value}</span>}{n.measure&&<ReportMeasureTrack {...n.measure}/>} {(!diagram.inline||!n.value)&&<p>{n.detail}</p>}</div>
    {n.target&&<ReportJumpLink id={n.target.id} className="report-diagram-link">{n.target.label}</ReportJumpLink>}
    {i+1<diagram.nodes.length&&ordered&&<Connector kind={diagram.kind} index={i}/>}
-  </li>)}</List>
+  </li>)}</List>}
   {diagram.example&&<p className="report-diagram-example"><strong>계산 예시</strong><span>{diagram.example}</span></p>}
   <p id={footnoteId} className="report-diagram-note"><svg viewBox="0 0 18 18" width="16" height="16" fill="none" aria-hidden="true"><circle cx="9" cy="9" r="7" stroke="currentColor"/><path d="M9 8v5m0-8v1" stroke="currentColor" strokeWidth="1.6"/></svg>{diagram.note}</p>
  </figure>;

@@ -6,7 +6,7 @@ import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {fixture} from './fixtures/report';
 import {MarketingReportSchema,type MarketingReport} from '../lib/reportSchema';
-import {buildExecutionPlan,buildPageEdits,changedText,executionBrief} from '../lib/reportExecution';
+import {buildExecutionPlan,buildPageEdits,changedText,executionBrief,priorityAiBrief} from '../lib/reportExecution';
 import {buildDiagnosisComparison,comparisonGroups,createDiagnosisBaseline} from '../lib/diagnosisComparison';
 import {buildReportDocument} from '../lib/reportDocument';
 import {layoutPdfPages,type PdfTextStyle} from '../lib/pdfLayout';
@@ -20,7 +20,19 @@ test('recheck offers one editable connection only to an eligible viewer and grou
  const render=(report:MarketingReport,editable:boolean)=>load(renderToStaticMarkup(React.createElement(ReportLayout,{report,onComparisonChange:editable?()=>{}:undefined})));
  const $=render(current,false);
  assert.equal($('#report-recheck .work-baseline-form').length,0);
+ const choices=$('.report-choice');
+ assert.ok(choices.length>0);
+ for(const el of choices.toArray()){
+   const choice=$(el);
+   assert.equal(choice.find('.report-choice-value[aria-hidden="true"]').text(),choice.find('option[selected]').text());
+ }
  const changes=buildDiagnosisComparison(current)!;
+ assert.equal($('.work-score-changes .score-range').length,changes.axes.length);
+ const style=$('.work-score-changes .score-range').first().attr('style')!;
+ assert.ok(style.includes('--before:'+changes.axes[0].before+'%')&&style.includes('--after:'+changes.axes[0].after+'%'));
+ const differentMethod={...current,diagnosisMethod:'other-evaluation'};
+ assert.equal(render(differentMethod,false)('.score-range').length,0);
+
  for(const group of comparisonGroups){
    const count=changes.items.filter(item=>item.group===group.id).length;
    assert.equal($(`#report-recheck .report-distribution-key [data-state="${group.id}"] strong`).text(),count+'개');
@@ -87,4 +99,24 @@ test('diagnosis baseline endpoint requires access, supports reports without GEO,
   const response=await GET(new NextRequest('https://www.mktscanner.com/api/share?id=prior123&mode=diagnosis',{headers:{'x-vercel-forwarded-for':'203.0.113.10',cookie:SESSION_COOKIE+'='+'a'.repeat(43)}}));
   assert.equal(response.status,200);assert.match(response.headers.get('cache-control')!,/no-store/);const data=await response.json();assert.equal(data.diagnosisBaseline.reportId,'prior123');assert.equal(data.geoBaseline,undefined);assert.equal(data.diagnosisBaseline.diagnosisBaseline,undefined);assert.ok(calls>0);
  }finally{globalThis.fetch=original;for(const k of keys)if(saved[k]===undefined)delete process.env[k];else process.env[k]=saved[k];}
+});
+
+
+test('priority AI brief contains the same stored evidence and completion checks as today’s work',()=>{
+ const plan=buildExecutionPlan(current);
+ assert.ok(plan.first.length>0&&plan.first.length<=3);
+ const prompt=priorityAiBrief(current.url,plan.first);
+ assert.ok(prompt.includes(current.url));
+ for(const task of plan.first){
+   for(const field of [task.title,task.ownerLabel,task.source,task.location,task.action,task.evidence,task.completion]){
+     assert.ok(prompt.includes(field));
+   }
+ }
+ const card=(url?:string)=>load(renderToStaticMarkup(React.createElement(TodayWork,{plan,reportUrl:url})));
+ const privateCard=card(current.url);
+ assert.equal(privateCard('.work-ai-brief pre').text(),prompt);
+ assert.equal(privateCard('.work-ai-brief button').text(),'AI 요청문 복사');
+ assert.equal(card()('.work-ai-brief').length,0);
+ const noTasks=load(renderToStaticMarkup(React.createElement(TodayWork,{plan:{tasks:[],first:[]},reportUrl:current.url})));
+ assert.equal(noTasks('.work-ai-brief').length,0);
 });

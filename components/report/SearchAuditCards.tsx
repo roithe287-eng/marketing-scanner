@@ -1,9 +1,13 @@
+import type {ReactNode} from 'react';
 import type {InternalLinkAudit,ProductOfferAudit} from '@/lib/searchEvidenceSchema';
 import {RoleBox} from './ReportRole';
 import ReportJumpLink from './ReportJumpLink';
 
 export const linkStatus={broken:'연결 오류',redirect:'주소 이동',review:'확인 필요',ok:'응답 확인'};
 export const offerStatus={match:'일치',mismatch:'값 불일치',missing:'마크업 미감지',review:'직접 확인'};
+export function DiagnosticCell({label,children}:{label:string;children:ReactNode}) {
+  return <td><span className="diagnostic-mobile-label" aria-hidden="true">{label}</span>{children}</td>;
+}
 const hrefProps={target:'_blank',rel:'noopener noreferrer'};
 
 export function InternalLinkAuditCard({audit}:{audit?:InternalLinkAudit}){
@@ -23,15 +27,15 @@ export function InternalLinkAuditCard({audit}:{audit?:InternalLinkAudit}){
           <thead><tr><th scope="col">출발 페이지</th><th scope="col">클릭 문구</th><th scope="col">연결 주소·응답</th><th scope="col">수정할 일</th></tr></thead>
           <tbody>{audit.rows.map(row=><tr key={[row.source,row.target,row.anchor].join('|')}>
             <th scope="row"><a href={row.source} {...hrefProps}>{row.source} ↗</a></th>
-            <td>{row.anchor||'문구 미감지'}</td>
-            <td><strong>{linkStatus[row.status]}{row.http?' · HTTP '+row.http:''}</strong><small>{row.target}</small>
+            <DiagnosticCell label="클릭 문구">{row.anchor||'문구 미감지'}</DiagnosticCell>
+            <DiagnosticCell label="연결 주소·응답"><strong>{linkStatus[row.status]}{row.http?' · HTTP '+row.http:''}</strong><small>{row.target}</small>
               {row.redirects.length>0&&<small>이동 {row.redirects.join(' → ')} → {row.final}</small>}
               {row.canonical&&<small>대표 주소 선언 · {row.canonical}</small>}
-            </td>
-            <td>{row.status==='broken'?'해당 링크의 주소를 실제 제공 중인 대체 페이지로 수정':
+            </DiagnosticCell>
+            <DiagnosticCell label="수정할 일">{row.status==='broken'?'해당 링크의 주소를 실제 제공 중인 대체 페이지로 수정':
               row.status==='redirect'?'원문에서 의도한 최종 주소로 직접 연결':
               row.status==='review'?'실제 브라우저에서 접근 조건과 링크 동작 확인':
-              row.canonical?'이동 목적과 대표 주소가 일치하는지 확인':'버튼 클릭 시 의도한 화면이 열리는지 확인'}</td>
+              row.canonical?'이동 목적과 대표 주소가 일치하는지 확인':'버튼 클릭 시 의도한 화면이 열리는지 확인'}</DiagnosticCell>
           </tr>)}</tbody>
         </table>
       </div>:<p className="report-empty">확인할 수 있는 내부 링크 표본이 없습니다.</p>}
@@ -46,14 +50,14 @@ export function ProductOfferAuditCard({audit,url}:{audit?:ProductOfferAudit;url:
     <summary><strong>상품 판매 정보와 구조화 데이터 대조</strong><span className="naver-badge">{mismatch?'값 불일치':'원문 표본'}</span><span aria-hidden="true">+</span></summary>
     <div className="naver-check-body">
       <p><a href={url} {...hrefProps}>{audit.product} 원문 열기 ↗</a></p>
-      <div className="site-diagnostics-scroll" tabIndex={0} role="region" aria-label="상품 표시값과 구조화 데이터 대조"><table>
+      {audit.fields.length?<div className="site-diagnostics-scroll" tabIndex={0} role="region" aria-label="상품 표시값과 구조화 데이터 대조"><table>
         <caption className="sr-only">실제 상품 HTML과 Offer 비교</caption>
         <thead><tr><th scope="col">비교 항목</th><th scope="col">상품 HTML 표시값</th><th scope="col">JSON-LD Offer</th><th scope="col">진단</th></tr></thead>
         <tbody>{audit.fields.map(field=><tr key={field.id}>
-          <th scope="row">{field.label}</th><td>{field.page||'미확인'}</td><td>{field.markup||'미확인'}</td>
-          <td><strong data-evidence-state={field.state}>{offerStatus[field.state]}</strong></td>
+          <th scope="row">{field.label}</th><DiagnosticCell label="상품 HTML 표시값">{field.page||'미확인'}</DiagnosticCell><DiagnosticCell label="JSON-LD Offer">{field.markup||'미확인'}</DiagnosticCell>
+          <DiagnosticCell label="진단"><strong data-evidence-state={field.state}>{offerStatus[field.state]}</strong></DiagnosticCell>
         </tr>)}</tbody>
-      </table></div>
+      </table></div>:<p className="report-note">이 상품에서 대조할 표시값이 저장되지 않았습니다.</p>}
       <p className="report-note">단일 상품·판매 조건의 정적 원문 기준입니다. 옵션별 가격과 재고, 렌더링 후 값은 실제 페이지에서 확인합니다.</p>
       <RoleBox role="proposal" label="수정·검증 순서"><ol className="search-evidence-steps">
         <li>상품 관리에서 실제 판매가·통화·재고와 화면의 선택 옵션을 대조합니다.</li>
