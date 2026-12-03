@@ -1,5 +1,6 @@
 'use client';
 import React,{useEffect,useId,useState} from 'react';
+import ReportChoice from './ReportChoice';
 import {revealReportTarget} from './ReportJumpLink';
 
 type ItemSelection={id:string;onSelect:(id:string)=>void};
@@ -38,7 +39,7 @@ export default function ReportItemPanels({id,label,items,briefing=false,selectio
    {items.map((item,i)=><div key={item.id} id={id+'-'+(i+1)} data-report-item-group={id} data-report-item={item.id} hidden={active!==item.id} className="report-item-panel">{item.children}{item.followup}</div>)}
  </div>;
  return <div className="report-item-workspace">
-  <div className="report-item-navigation"><label htmlFor={control}>{label}<select id={control} value={active} onChange={event=>onSelect(event.target.value)}>{items.map((item,i)=><option key={item.id} value={item.id}>{i+1}. {item.label}</option>)}</select></label><div><button type="button" disabled={index===0} aria-label={`${label} 이전 항목`} onClick={()=>onSelect(items[index-1].id)}>이전</button><span aria-live="polite">{index+1} / {items.length}</span><button type="button" disabled={index+1>=items.length} aria-label={`${label} 다음 항목`} onClick={()=>onSelect(items[index+1].id)}>다음</button></div></div>
+  <div className="report-item-navigation"><label htmlFor={control}>{label}<ReportChoice id={control} value={active} onSelect={onSelect} choices={items.map((item,i)=>({value:item.id,label:`${i+1}. ${item.label}`}))}/></label><div><button type="button" disabled={index===0} aria-label={`${label} 이전 항목`} onClick={()=>onSelect(items[index-1].id)}>이전</button><span aria-live="polite">{index+1} / {items.length}</span><button type="button" disabled={index+1>=items.length} aria-label={`${label} 다음 항목`} onClick={()=>onSelect(items[index+1].id)}>다음</button></div></div>
   {items.map(item=><div key={item.id} data-report-item-group={id} data-report-item={item.id} hidden={active!==item.id} className="report-item-panel">{item.children}</div>)}
  </div>;
 }

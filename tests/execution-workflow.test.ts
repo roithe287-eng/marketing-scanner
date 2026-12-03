@@ -20,6 +20,12 @@ test('recheck offers one editable connection only to an eligible viewer and grou
  const render=(report:MarketingReport,editable:boolean)=>load(renderToStaticMarkup(React.createElement(ReportLayout,{report,onComparisonChange:editable?()=>{}:undefined})));
  const $=render(current,false);
  assert.equal($('#report-recheck .work-baseline-form').length,0);
+ const choices=$('.report-choice');
+ assert.ok(choices.length>0);
+ for(const el of choices.toArray()){
+   const choice=$(el);
+   assert.equal(choice.find('.report-choice-value[aria-hidden="true"]').text(),choice.find('option[selected]').text());
+ }
  const changes=buildDiagnosisComparison(current)!;
  assert.equal($('.work-score-changes .score-range').length,changes.axes.length);
  const style=$('.work-score-changes .score-range').first().attr('style')!;
