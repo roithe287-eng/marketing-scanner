@@ -90,3 +90,14 @@ test('bullet comparisons use the shared 0–100 axis and keep out-of-range legac
   base.metrics![0].ours=101;const invalid=render();
   assert.equal(invalid('.benchmark-track').length,0);assert.ok(invalid('.benchmark-comparison dd').text().includes('101'));
 });
+
+test('repeated report illustrations share local geometry and each reference resolves inside its own report',async()=>{
+  const {ReportPageModels,default:PageModelGraphic}=await import('../components/report/PageModelGraphic');
+  const group=()=>React.createElement(ReportPageModels,{children:React.createElement(React.Fragment,null,
+    ...['hero','hero','search'].map((type,i)=>React.createElement(PageModelGraphic,{type:type as 'hero'|'search',key:i})))});
+  const html=renderToStaticMarkup(React.createElement(React.Fragment,null,group(),group())),$=load(html);
+  assert.equal($('symbol').length,18);assert.equal($('use').length,6);
+  const refs=$('use').toArray().map(node=>$(node).attr('href')!);
+  assert.equal(refs[0],refs[1]);assert.notEqual(refs[0],refs[3]);
+  for(const ref of refs)assert.equal($('symbol').filter((_,s)=>$(s).attr('id')===ref.slice(1)).length,1);
+});

@@ -1,5 +1,6 @@
 "use client";
 import ReadingDisclosure from '../ReadingDisclosure';
+import {ReportPageModels} from './PageModelGraphic';
 import {SiteGuideProvider,SiteGuidebookOverview} from './SiteGuidebook';
 import PlatformApplicationPanel from './PlatformApplicationPanel';
 import CompetitorLandscape,{ProductCollection} from './CompetitorLandscape';
@@ -105,7 +106,7 @@ export default function ReportLayout({report:storedReport,actions,allowAiBrief=f
     <ReadingDisclosure title="수집 근거와 측정 범위" preview="관측값과 실제 화면 확인 항목"><CollectionCoverage data={data}/></ReadingDisclosure>
     {productContextInScope&&<section id="report-scope-product-originals" className="report-card" aria-label="상품 정보 보완"><h3>공개 경로에서 확인한 상품 정보</h3><ProductCollection context={productContextInScope}/></section>}
   </>;
-  return <SiteGuideProvider report={report}><ReportWorkspace key={`${report.url}:${report.pageEvidence?.capturedAt||'legacy'}`}><div className="report-v2 report-focused report-continuous" id="report-area">
+  return <SiteGuideProvider report={report}><ReportWorkspace key={`${report.url}:${report.pageEvidence?.capturedAt||'legacy'}`}><ReportPageModels><div className="report-v2 report-focused report-continuous" id="report-area">
     <div className="report-opening-radar" id="report-top">
       <nav className="report-opening-links" aria-label="보고서 빠른 이동" data-hide-on-export><ReportJumpLink id="report-toc">보고서 목차로 이동</ReportJumpLink>{execution.first.length>0&&<ReportJumpLink id="report-view-overview-priority">우선 할 일 바로 보기</ReportJumpLink>}</nav>
       <ScoreRadar diagnosis={report.diagnosis} plan={execution} review={report.evidenceReview} featured siteName={report.meta?.siteName||report.meta?.domain||report.url}/>
@@ -176,5 +177,5 @@ export default function ReportLayout({report:storedReport,actions,allowAiBrief=f
       ]}/>
     </Chapter>
     <ReportRetentionNotice report={report}/><div className="report-ending"><FinalCTA report={report}/><Disclaimer/></div>
-  </div></ReportWorkspace></SiteGuideProvider>;
+  </div></ReportPageModels></ReportWorkspace></SiteGuideProvider>;
 }
