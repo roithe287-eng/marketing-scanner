@@ -357,3 +357,20 @@
 .report-choice-value>span {min-width:0;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
 .report-choice-value>i {width:.5rem;height:.5rem;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-.1rem) rotate(45deg)}
 .report-choice:focus-within>.report-choice-value {outline:2px solid #315b94;outline-offset:2px}
+
+/* Use the reader's Windows contrast palette for marks as well as their labels. */
+@media (forced-colors:active) {
+  .report-v2 :is(.readout-plot,.report-measure-track,.readout-composition,.score-range) {
+    forced-color-adjust:none;background:Canvas;border:1px solid CanvasText;
+  }
+  .report-v2 :is(.readout-plot,.report-measure-track,.readout-composition,.score-range)>i,
+  .diagram-readout[data-chart=questions] .readout-plot i::after {background:CanvasText}
+  .readout-composition>i:nth-child(2) {background:Highlight}
+  .readout-composition>i:nth-child(3) {background:LinkText}
+  .readout-composition>i:nth-child(4) {background:GrayText}
+  .readout-ring {forced-color-adjust:none}
+  .readout-ring circle {stroke:CanvasText}
+  .readout-ring circle+circle {stroke:Highlight}
+  .report-v2 .score-range>em:first-of-type {background:Canvas;border-color:CanvasText}
+  .report-v2 .score-range>em:last-of-type {background:Highlight;border-color:CanvasText}
+}
