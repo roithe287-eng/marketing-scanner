@@ -10,7 +10,7 @@ import {buildExecutionPlan,workOwners} from './reportExecution';
 import {reportGoal} from './reportGoal';
 
 export type DiagramIcon='firstView'|'cta'|'copywriting'|'trust'|'conversionFlow'|'adLanding'|'mobileUx'|'seo';
-export type DiagramNode={title:string;detail:string;icon:DiagramIcon;role:ReportRole;value?:string;measure?:{count:number;total:number};target?:{id:string;label:string}};
+export type DiagramNode={title:string;detail:string;icon:DiagramIcon;role:ReportRole;steps?:string[];value?:string;measure?:{count:number;total:number};target?:{id:string;label:string}};
 export type DiagramChart =
  | {kind:'observations'|'inventory'|'contrast'}
  | {kind:'qualification';comparable:number;held:number}
@@ -25,7 +25,7 @@ const guides:Record<string,ReportDiagram>={
  'overview-observations':diagram('HTML에서 확인한 내용과 실제 이용 점검',[node('저장된 원문','제목·설명·본문과 코드 항목의 상태를 확인합니다.','copywriting'),node('화면에서 직접 확인','휴대폰에서 열고 버튼을 눌러 문의나 구매 단계까지 이동합니다.','mobileUx','verify')],'문구 수집 결과와 실제 사용 확인에는 서로 다른 기준을 적용합니다.','compare'),
  'overview-comparison':diagram('같은 페이지에서 상태가 달라진 항목',[node('이전 기록','같은 주소에서 이전에 확인한 항목입니다.','copywriting'),node('현재 기록','같은 기준으로 확인한 현재 항목입니다.','trust','verify'),node('재확인 항목','현재 기록에서 빠졌거나 조건이 다른 항목을 직접 확인합니다.','seo','review')],'기준이 다른 항목은 재확인 대상으로 분류합니다.','compare'),
  'geo-observations':diagram('AI 답변의 세 가지 확인 범위',[node('저장된 답변 관측','질문에 대해 AI가 반환한 기록입니다.','conversionFlow'),node('우리 이름이 나왔는지','브랜드 언급 여부를 판정한 답변을 확인합니다.','firstView','review'),node('우리 페이지가 근거였는지','검색·출처를 판정한 답변에서 자사 페이지 링크를 확인합니다.','seo','verify')],'브랜드 언급과 자사 출처는 판정 가능한 답변 수가 서로 다를 수 있습니다.','branch'),
- 'geo-questions':diagram('질문의 근거에서 답변할 페이지를 고르는 법',[node('자사 페이지가 인용된 질문','AI가 이미 연결한 페이지에서 답변과 조건을 먼저 확인합니다.','seo'),node('자사 페이지가 연결되지 않은 질문','고객 질문을 설명할 수 있는 기존 페이지를 후보로 검토합니다.','copywriting','location'),node('판정할 수 없는 질문','검색과 출처를 확인한 뒤 답변할 페이지를 정합니다.','trust','verify')],'페이지 후보는 현재 사이트의 제공 내용과 일치하는지 검토하세요.','branch'),
+ 'geo-questions':diagram('고객 질문별 자사 페이지 인용 상태와 다음 행동',[node('자사 페이지가 인용된 질문','AI가 이미 연결한 페이지에서 답변과 조건을 먼저 확인합니다.','seo'),node('자사 페이지가 연결되지 않은 질문','고객 질문을 설명할 수 있는 기존 페이지를 후보로 검토합니다.','copywriting','location'),node('판정할 수 없는 질문','검색과 출처를 확인한 뒤 답변할 페이지를 정합니다.','trust','verify')],'페이지 후보는 현재 사이트의 제공 내용과 일치하는지 검토하세요.','branch'),
  'geo-brand':diagram('답변의 업체명과 조건을 대조하는 법',[node('AI가 쓴 업체명과 서비스','어떤 업체를 어떤 서비스와 연결했는지 읽습니다.','conversionFlow'),node('우리의 최신 안내','실제 서비스 범위와 조건을 대조합니다.','trust','verify')],'일치 여부를 확인한 날짜와 근거 페이지를 함께 기록하세요.','compare'),
  'geo-sources':diagram('외부 링크가 어떤 질문에 쓰였는지 확인하기',[node('확인할 외부 페이지','질문과 관련된 설명 구조를 살펴봅니다.','seo'),node('별도로 보관한 출처','자사 사이트나 제외한 대형몰 등의 원문 기록을 확인합니다.','trust','review')],'출처가 어떤 질문에 연결됐는지 먼저 읽고 참고 범위를 정하세요.','branch'),
  'geo-readiness':diagram('답변에 필요한 정보를 어느 위치에 둘까요?',[node('서비스 소개','대상과 제공 범위를 본문에 씁니다.','copywriting'),node('질문 바로 아래','가장 중요한 답변을 먼저 쓰고 적용 조건을 덧붙입니다.','conversionFlow','proposal'),node('주장 옆 근거','가까운 위치에 확인 날짜와 원출처를 연결합니다.','trust','location')],'작성한 내용은 실제 값과 대조하고, AI 사용 여부는 같은 질문으로 따로 재측정하세요.','flow'),
@@ -71,9 +71,12 @@ export function buildReportDiagrams(report:MarketingReport,data:ReportInsights,s
  }
  if(review){
    set('overview-observations',0,review.assessed?`${review.assessed}개 중 ${review.passed}개 충족`:'판정 가능한 HTML 항목 없음');
+   const [html,manual]=result['overview-observations'].nodes;
+   html.steps=['HTML 수집','기준 대조'];
+   manual.steps=['페이지 열기','버튼 선택','도착 화면 확인'];
    result['overview-observations'].inline=true;
    if(review.assessed)result['overview-observations'].nodes[0].measure={count:review.passed,total:review.assessed};
-   if(review.unknown>0)set('overview-observations',1,`HTML 미확인 ${review.unknown}개`);
+   if(review.unknown>0)html.detail+=` HTML에서 확인하지 못한 항목은 ${review.unknown}개입니다.`;
    link('overview-observations',0,'report-html-observations','항목별 HTML 근거 보기');
    link('overview-observations',1,'report-conversion-verification','직접 확인할 순서 보기');
  }
@@ -93,7 +96,7 @@ export function buildReportDiagrams(report:MarketingReport,data:ReportInsights,s
  if(data.questions.length){
    const kinds=['인용 페이지','입력 페이지 검토','재측정 후 연결'] as const;
    const counts=kinds.map(kind=>data.questions.filter(question=>question.kind===kind).length);
-   counts.forEach((count,i)=>set('geo-questions',i,`${count}개 질문`));
+   counts.forEach((count,i)=>set('geo-questions',i,`${count}개`));
    result['geo-questions'].chart={kind:'questions',counts,totalLabel:'고객 질문',unit:'개'};
    result['geo-questions'].inline=true;
  }

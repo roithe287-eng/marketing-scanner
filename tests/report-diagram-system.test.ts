@@ -108,7 +108,7 @@ test('data-driven diagrams keep different eligible denominators and identify una
  assert.deepEqual(diagrams['geo-observations'].nodes.map(node=>node.value),['2건','2건 중 1건','1건 중 0건']);
  assert.equal(diagrams['geo-observations'].inline,true);
  assert.deepEqual(diagrams['geo-observations'].nodes.map(node=>node.measure),[undefined,{count:1,total:2},{count:0,total:1}]);
- assert.deepEqual(diagrams['geo-questions'].nodes.map(node=>node.value),['1개 질문','0개 질문','1개 질문']);
+ assert.deepEqual(diagrams['geo-questions'].nodes.map(node=>node.value),['1개','0개','1개']);
  const missing:MarketingReport={...fixture,llmCitationTest:null};
  const guide=buildReportDiagrams(missing,buildReportInsights(missing));
  assert.equal(guide['geo-observations'].scope,'결과 읽는 법');

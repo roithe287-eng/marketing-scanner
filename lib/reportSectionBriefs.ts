@@ -30,7 +30,9 @@ export function buildSectionBriefs(report: MarketingReport, data: ReportInsights
       ? review.assessed?`판정한 HTML 항목 ${review.assessed}개 중 ${review.passed}개가 기준을 충족했습니다. 미확인 ${review.unknown}개는 별도입니다.`
         : `판정 가능한 HTML 항목이 없습니다. 직접 확인할 항목은 ${review.unknown}개입니다.`
       : '페이지 진단을 방문부터 문의·구매까지의 흐름에 맞춰 확인하세요.',
-    'overview-comparison': '같은 주소와 기준으로 확인한 항목에서 개선·악화·유지를 살펴보세요.',
+    'overview-comparison': report.diagnosisBaseline
+      ? '이전 진단과 이번 진단에서 어떤 항목이 개선되거나 악화됐는지 확인하세요.'
+      : '이전 보고서를 연결하면 같은 주소에서 달라진 항목을 확인할 수 있습니다.',
     'geo-noncommerce-briefing':'고객 질문을 홈페이지의 답변으로 바꾸는 방법을 살펴보세요. 게시 후 검색 노출을 확인하는 순서도 있습니다.',
     'geo-observations': !obs
       ? (report.llmCitationTest ? '이전 형식의 AI 관측 기록입니다. 현재 기준의 인용률은 계산할 수 없습니다.' : '저장된 AI 답변 관측이 없습니다.')

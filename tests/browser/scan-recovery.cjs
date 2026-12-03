@@ -112,6 +112,19 @@ async function scanJourney(browser,origin,errors){
   const kpi=page.locator('.simple-kpi-fields input').first();
   await page.goto(origin);await checkFormDisclosure(page);await submit(fixture.url);
   await page.locator('[data-outcome="competition"]').filter({hasText:'경쟁사 조회 시간 초과'}).waitFor();
+  const preview=page.locator('#report-search .section-reading > summary .reading-preview').first();
+  for(const width of [390,1024]){
+    await page.setViewportSize({width,height:900});
+    const aligned=await preview.evaluate(label=>{
+      const summary=label.closest('summary').getBoundingClientRect(),copy=label.getBoundingClientRect();
+      const nav=label.closest('[data-chapter]').querySelector('.report-section-nav');
+      const rows=new Set([...nav.children].map(link=>Math.round(link.getBoundingClientRect().top)));
+      return getComputedStyle(label).textAlign==='center'&&
+        Math.abs(copy.left+copy.right-summary.left-summary.right)<3&&rows.size===1;
+    });
+    assert.ok(aligned,'centered section descriptions and single-line chapter index at '+width);
+  }
+  await page.setViewportSize(viewport);
   const finder=page.getByRole('button',{name:'보고서 항목 찾기'});
   await finder.click();
   const search=page.getByRole('searchbox',{name:'찾을 항목'});

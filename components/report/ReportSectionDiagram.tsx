@@ -29,7 +29,9 @@ export default function ReportSectionDiagram({diagram,id}:{diagram:ReportDiagram
   {diagram.formula&&<p className="report-diagram-formula">{diagram.formula}</p>}
   {diagram.chart?<ReportDiagramChart chart={diagram.chart} nodes={diagram.nodes}/>:<List className="report-diagram-nodes" style={{'--diagram-columns':diagram.nodes.length} as React.CSSProperties}>{diagram.nodes.map((n,i)=><li key={n.title} data-node-role={n.role} style={reportRoleStyle(n.role)}>
    <div className="report-diagram-node-top"><span className="report-diagram-node-icon" aria-hidden="true"><DiagnosisIcon axis={n.icon}/></span>{!diagram.inline&&<span className="report-diagram-node-role">{roleNames[n.role]}</span>}</div>
-   <div className="report-diagram-node-copy"><strong>{n.title}</strong>{n.value&&<span className="report-diagram-value">{n.value}</span>}{n.measure&&<ReportMeasureTrack {...n.measure}/>} {(!diagram.inline||!n.value)&&<p>{n.detail}</p>}</div>
+   <div className="report-diagram-node-copy"><strong>{n.title}</strong>{n.value&&<span className="report-diagram-value">{n.value}</span>}{n.measure&&<ReportMeasureTrack {...n.measure}/>}
+    {(!diagram.inline||!n.value||n.steps)&&<p>{n.detail}</p>}</div>
+   {n.steps&&<ol className="evidence-path" aria-label={n.title+' 확인 순서'}>{n.steps.map(step=><li key={step}>{step}</li>)}</ol>}
    {n.target&&<ReportJumpLink id={n.target.id} className="report-diagram-link">{n.target.label}</ReportJumpLink>}
    {i+1<diagram.nodes.length&&ordered&&<Connector kind={diagram.kind} index={i}/>}
   </li>)}</List>}
