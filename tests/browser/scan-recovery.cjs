@@ -41,7 +41,7 @@ async function partialActivity(browser,origin,errors){
   assert.equal(await count.textContent(),'10');assert.equal(await page.locator('#scanner-carousel-title').textContent(),'업종별 이용 후기');
   await page.clock.fastForward(300_500);await count.filter({hasText:/^18$/}).waitFor();
   assert.equal(reads,3);assert.equal(await page.getByText('직전에 확인한 누적 집계입니다.').count(),0);
-  assert.equal(await page.locator('#scanner-carousel-title').textContent(),'업종별 이용 후기 예시');
+  assert.equal(await page.locator('#scanner-carousel-title').count(),0);
   await page.close();
 }
 

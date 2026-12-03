@@ -2,7 +2,7 @@
 
 import {useEffect, useRef, useState} from 'react';
 import {requestJson} from '@/lib/client/request';
-import {firstLandingCard, landingCards, landingCheckWindow, readLandingSnapshot, type LandingActivity, type LandingCard} from '@/lib/landingActivity';
+import {firstLandingCard, landingCheckWindow, readLandingSnapshot, type LandingActivity, type LandingCard} from '@/lib/landingActivity';
 
 const ROTATE_MS = 2_000;
 const MANUAL_HOLD_MS = 3_000;
@@ -13,20 +13,18 @@ type LandingData = {activity: LandingActivity | null; reviews: LandingCard[]; to
 type ReviewSelection = {id: string; delay: number; turn?: 'forward' | 'backward'};
 const EMPTY_TOTALS: LandingActivity = {requested:0,completed:0};
 
-function LandingCarousel({reviews, reducedMotion}: {reviews: LandingCard[]; reducedMotion: boolean}) {
-  const cards = landingCards(reviews);
+function LandingCarousel({reviews:cards, reducedMotion}: {reviews: LandingCard[]; reducedMotion: boolean}) {
   const [selection, setSelection] = useState<ReviewSelection>();
   const [readingSource, setReadingSource] = useState(false);
   const activeId = selection?.id;
   const activeIndex = cards.findIndex(card => card.id === activeId);
   const active = cards[Math.max(0, activeIndex)];
-  const heading = cards.some(card => card.kind === 'review') ? '업종별 이용 후기' : '업종별 이용 후기 예시';
 
   useEffect(() => {
     let previous: string | null = null;
     try { previous = localStorage.getItem(LAST_CARD); } catch {}
-    setSelection({id:firstLandingCard(landingCards(reviews), previous),delay:ROTATE_MS});
-  }, [reviews]);
+    setSelection({id:firstLandingCard(cards, previous),delay:ROTATE_MS});
+  }, [cards]);
 
   useEffect(() => {
     if (!activeId) return;
@@ -41,7 +39,7 @@ function LandingCarousel({reviews, reducedMotion}: {reviews: LandingCard[]; redu
     });
   }
 
-  const auto = !readingSource && !reducedMotion;
+  const auto = cards.length > 1 && !readingSource && !reducedMotion;
   const nextId = cards[(Math.max(0, activeIndex) + 1) % cards.length].id;
   useEffect(() => {
     if (!auto || !selection) return;
@@ -62,26 +60,25 @@ function LandingCarousel({reviews, reducedMotion}: {reviews: LandingCard[]; redu
   }, [selection, nextId, auto]);
 
   return <section className="scanner-live-card scanner-carousel" aria-labelledby="scanner-carousel-title">
-    <h2 id="scanner-carousel-title">{heading}</h2>
+    <h2 id="scanner-carousel-title">업종별 이용 후기</h2>
     <div className="scanner-carousel-content" aria-live={auto && selection?.delay !== MANUAL_HOLD_MS ? 'off' : 'polite'}
       onFocus={() => setReadingSource(true)} onBlur={() => setReadingSource(false)}>
       <figure className="scanner-carousel-page" key={active.id} data-turn={selection?.turn}>
         <div className="scanner-carousel-meta">
           {active.industry && <span className="scanner-carousel-industry">{active.industry}</span>}
-          {active.kind === 'example' && <span className="scanner-carousel-example">예시</span>}
         </div>
         <blockquote>
           <p className="scanner-carousel-quote">“{active.title}”</p>
           <p className="scanner-carousel-text">{active.text}</p>
         </blockquote>
-        {active.kind === 'review' && <figcaption>{active.byline}{active.sourceUrl && <> <a href={active.sourceUrl} target="_blank" rel="noopener noreferrer">후기 원문 보기</a></>}</figcaption>}
+        <figcaption>{active.byline}{active.sourceUrl && <> <a href={active.sourceUrl} target="_blank" rel="noopener noreferrer">후기 원문 보기</a></>}</figcaption>
       </figure>
     </div>
-    <div className="scanner-carousel-controls">
+    {cards.length > 1 && <div className="scanner-carousel-controls">
       <button type="button" aria-label="이전 카드" onClick={() => move(-1)}>이전</button>
       <span aria-label={`${cards.length}개 중 ${Math.max(0, activeIndex) + 1}번째 카드`}>{Math.max(0, activeIndex) + 1} / {cards.length}</span>
       <button type="button" aria-label="다음 카드" onClick={() => move(1)}>다음</button>
-    </div>
+    </div>}
   </section>;
 }
 
@@ -216,8 +213,6 @@ export default function LandingActivityPanel() {
       <LandingTotals activity={data?.activity ?? null} reducedMotion={reducedMotion}/>
       {data && !data.totalsCurrent && <p className="scanner-live-empty" role="status">{data.activity?'직전에 확인한 누적 집계입니다.':'누적 집계를 확인하지 못했습니다.'}</p>}
     </section>
-    {data
-      ? <LandingCarousel reviews={data.reviews} reducedMotion={reducedMotion}/>
-      : <section className="scanner-live-card scanner-carousel" aria-busy="true"><h2>업종별 이용 후기 예시</h2></section>}
+    {!!data?.reviews.length && <LandingCarousel reviews={data.reviews} reducedMotion={reducedMotion}/>}
   </div>;
 }

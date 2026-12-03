@@ -6,11 +6,11 @@ import {activeCitation} from '@/lib/activeCitation';
 import {RoleBox} from './report/ReportRole';
 import React, { memo, useEffect, useMemo, useState } from 'react';
 import {ObservationOverview,QuestionMatrix} from './visuals/ObservationVisuals';
-import type { LlmCitationTest } from '@/lib/reportSchema';
+import type { LlmCitationQuestionResult, LlmCitationTest } from '@/lib/reportSchema';
 import { safeHttpUrl } from '@/lib/citationMeasurement';
 import CitationFailureSummary from './CitationFailureSummary';
 import {citationNextAction} from '@/lib/reportNextAction';
-import {buildObservationVisual,citationActionAnchor,observationQuestionAnchor,observationState,observationStates} from '@/lib/reportVisuals';
+import {buildObservationVisual,citationActionAnchor,observationQuestionAnchor,observationCell,observationStates} from '@/lib/reportVisuals';
 import ReportJumpLink from './report/ReportJumpLink';
 
 const seoulTime=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',dateStyle:'medium',timeStyle:'short'});
@@ -19,6 +19,29 @@ function readingTime(value?:string) {
 }
 
 const actionLabels = {review_cited:'인용 페이지 검토',improve_candidate:'입력 페이지 개선 검토',research_page:'관련 페이지 탐색·신규 검토',retry:'재측정 필요'};
+const questionTypes = {brand:'브랜드',industry:'업종',service:'서비스',local:'지역'};
+function AnswerRecord({row, multiple, index}:{row:LlmCitationQuestionResult;multiple:boolean;index:number}) {
+  const answer = row.responseText || row.responseSnippet;
+  const sources = (row.sources ?? []).flatMap(source => {
+    const href = safeHttpUrl(source.url);
+    return href ? [{...source, href}] : [];
+  });
+  const metadata = [row.model, readingTime(row.measuredAt), row.durationMs == null ? undefined : `${(row.durationMs/1000).toFixed(1)}초`].filter(Boolean);
+  return <section className="citation-record">
+    <h5>{multiple && `기록 ${index + 1} · `}{row.responseText ? 'AI 답변 원문' : row.responseSnippet ? '저장된 답변 발췌' : 'AI 답변'}</h5>
+    {answer ? <blockquote className="citation-answer">{answer}</blockquote> : <p className="citation-note">수신한 답변이 없습니다.</p>}
+    {metadata.length > 0 && <p className="citation-meta">{metadata.join(' · ')}</p>}
+    {row.errorMessage && <p className="citation-note">{row.errorMessage}</p>}
+    {row.errorAction && <p className="citation-note">{row.errorAction}</p>}
+    {row.diagnosticId && <p className="citation-meta">오류 번호 {row.diagnosticId}{row.httpStatus && ` · HTTP ${row.httpStatus}`}{row.providerCode && ` · ${row.providerCode}`}</p>}
+    <h5>답변 출처</h5>
+    {sources.length ? <ul className="citation-sources">{sources.map((source,i)=><li key={source.href + i}>
+      <span>{source.ownership === 'own' ? '자사 출처' : source.ownership === 'external' ? '외부 출처' : '도메인 확인 필요'}</span>
+      <a href={source.href} target="_blank" rel="noopener noreferrer">{source.title || source.href}{source.title && <small>{new URL(source.href).host}</small>}</a>
+    </li>)}</ul> : <p className="citation-note">확인 가능한 출처 링크가 없습니다.</p>}
+  </section>;
+}
+
 function LlmCitationCard({citation:storedCitation,showActionPlan=true}:{citation?:LlmCitationTest|null;showActionPlan?:boolean}) {
   const [selectedQuestion,setSelectedQuestion]=useState<string|null|undefined>(undefined);
   const citation=useMemo(()=>storedCitation?activeCitation(storedCitation):null,[storedCitation]);
@@ -29,8 +52,6 @@ function LlmCitationCard({citation:storedCitation,showActionPlan=true}:{citation
       const match=observation?.questions.find(q=>observationQuestionAnchor(q.id)===id);
       if(!match||!id)return;
       setSelectedQuestion(match.question);
-      const answer=document.getElementById(id)?.querySelector('details');
-      if(answer)answer.open=true;
     };
     document.addEventListener('report:reveal',selectQuestion);
     return()=>document.removeEventListener('report:reveal',selectQuestion);
@@ -38,8 +59,9 @@ function LlmCitationCard({citation:storedCitation,showActionPlan=true}:{citation
   if(!citation?.results.length)return null;
   const modern=!!observation;
   const selected=selectedQuestion===null?null:observation?.questions.find(q=>q.question===selectedQuestion)?.question||observation?.questions[0]?.question||null;
-  const visibleResults=modern?citation.results.filter(r=>r.question.trim()===selected):citation.results;
-  const groups=observation?.questions.map(q=>({id:observationQuestionAnchor(q.id),question:q.question,rows:q.cells.chatgpt.rows}))||[{id:undefined,question:null,rows:citation.results}];
+  const groups = observation
+    ? observation.questions.map(q=>({id:observationQuestionAnchor(q.id),number:q.id,question:q.question,rows:q.cells.chatgpt.rows}))
+    : citation.results.map((row,i)=>({id:undefined,number:i+1,question:row.question,rows:[row]}));
   return <section className="report-geo-observations jm-card p-5 md:p-8" aria-label="AI 답변과 출처 관측">
     <p className="text-xs font-bold text-jm-red">GEO · 브랜드 언급과 출처 인용</p>
     <h3 className="text-2xl font-black mt-2">AI가 실제로 답한 내용</h3>
@@ -59,28 +81,26 @@ function LlmCitationCard({citation:storedCitation,showActionPlan=true}:{citation
     </div></details>}
     {modern && <CitationFailureSummary citation={citation}/>}
     {modern && <QuestionMatrix citation={citation} selected={selected} onSelect={setSelectedQuestion}/>}
-    {modern&&<p className="mt-4 text-sm" role="status">{selected?`선택한 질문: ${selected}`:'이 조건에서 선택할 질문이 없습니다.'}</p>}
-    {groups.map(group=><div key={group.id||'legacy'} id={group.id} hidden={modern&&selected!==group.question} className="report-ai-question-detail space-y-3" aria-label={group.question||'이전 답변 기록'}>
-      {modern&&selected===group.question&&<p className="report-action-line"><strong>다음 확인</strong><span>{citationNextAction(visibleResults)}</span></p>}
-      {group.rows.map((r,i) => <details key={`${r.engine}-${i}`} className="geo-detail rounded-xl border p-4">
-        <summary className="cursor-pointer font-bold text-sm leading-6">
-          <span className="text-jm-red">OpenAI · GEO {modern?'답변 관측':'구버전 측정'} · {r.journey || r.questionType}</span>
-          <span className="block mt-1 break-words">{r.question}</span>
-          <span className="block font-normal text-jm-gray">{!modern ? (r.cited ? '브랜드 언급 있음' : '브랜드 언급 없음') : (r.status==='ok'||r.status==='unverified')?`브랜드 언급 ${typeof r.brandMentioned!=='boolean'?'미확인':r.brandMentioned?'있음':'없음'} · 자사 출처 ${observationState(r)==='cited'?'확인':observationState(r)==='uncited'?'미인용':'판정 불가'}`:r.errorMessage||observationStates[observationState(r)].label}</span>
-          <ReadingToggle variant="report"/>
-        </summary>
-        <div className="pt-4 space-y-3 text-sm leading-7">
-          <p className="text-xs text-jm-gray">{r.model} {r.measuredAt && `· ${readingTime(r.measuredAt)}`} {r.durationMs != null && `· ${(r.durationMs/1000).toFixed(1)}초`}</p>
-          {r.errorAction && <p className="rounded-lg bg-amber-50 p-3 text-amber-950">{r.errorAction}</p>}
-          {r.diagnosticId && <p className="break-all text-sm text-jm-gray">오류 번호: {r.diagnosticId}{r.httpStatus && ` · HTTP ${r.httpStatus}`}{r.providerCode && ` · ${r.providerCode}`}</p>}
-          <RoleBox role="current" label="AI가 반환한 답변"><p className="whitespace-pre-wrap break-words">{r.responseText || r.responseSnippet || '수신한 답변이 없습니다.'}</p></RoleBox>
-          {(r.sources || []).length > 0 ? <ul className="space-y-2">{r.sources!.map((s,j) => <li key={`${s.url}-${j}`} className="rounded-lg bg-neutral-50 p-3 break-words">
-            <span className="text-xs font-bold">{s.ownership === 'own' ? '자사 출처' : s.ownership === 'unresolved' ? '대상 도메인 확인 필요' : '외부 출처'} · </span>
-            {safeHttpUrl(s.url) && <a className="underline text-blue-700" href={s.url} target="_blank" rel="noopener noreferrer">{s.title || s.url}</a>}
-          </li>)}</ul> : <p className="text-jm-gray">확인 가능한 출처 링크가 없습니다.</p>}
-        </div>
-      </details>)}
-    </div>)}
+    {groups.map(group=>{
+      const {state,mentioned}=observationCell(group.rows);
+      const first=group.rows[0];
+      const mention=modern?mentioned:first.cited;
+      const ownership=modern?observationStates[state].label:'미측정';
+      return <article key={group.number} id={group.id} hidden={modern&&selected!==group.question}
+        tabIndex={-1} className="report-ai-question-detail citation-reading" aria-label={group.question}>
+        <header className="citation-question">
+          <p>질문 {String(group.number).padStart(2,'0')}<span>{first.journey || questionTypes[first.questionType]}</span></p>
+          <h4>{group.question}</h4>
+        </header>
+        <dl className="citation-verdict">
+          <div><dt>브랜드 언급</dt><dd>{mention===null?'미확인':mention?'언급 있음':'언급 없음'}</dd></div>
+          <div><dt>자사 출처 인용</dt><dd>{ownership}</dd></div>
+        </dl>
+        {group.rows.map((row,i)=><AnswerRecord key={i} row={row} index={i} multiple={group.rows.length>1}/>)}
+        {modern && <p className="citation-next"><strong>다음 확인</strong><span>{citationNextAction(group.rows)}</span></p>}
+        {group.id && <ReportJumpLink className="citation-back" id={`${group.id}-index`}>질문 목록으로</ReportJumpLink>}
+      </article>;
+    })}
     {showActionPlan?<CitationActionPlan citation={citation}/>:!!citation.actionPlan?.length&&<p className="report-related-link"><ReportJumpLink id="report-ai-question-actions">질문별 수정·재확인 방법 보기</ReportJumpLink></p>}
   </section>;
 }

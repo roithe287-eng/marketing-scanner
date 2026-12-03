@@ -129,7 +129,7 @@ export default function ReportLayout({report:storedReport,actions,allowAiBrief=f
       <ReportSections chapter="geo" diagrams={diagrams} briefs={briefs} facts={facts} items={[
         ...(report.serviceStrategy?.briefing?[{id:'geo-logistics-briefing',label:'네이버 AI 브리핑 대응',children:<LogisticsBriefingPanel plan={report.serviceStrategy.briefing}/>}]:[]),
         ...(report.serviceStrategy?.briefingPlan?[{id:'geo-noncommerce-briefing',label:'업종별 AI 브리핑 대응',children:<NonCommerceBriefingPanel plan={report.serviceStrategy.briefingPlan}/>}]:[]),
-        {id:'geo-observations',label:'실제 AI 답변',children:report.llmCitationTest?<LlmCitationCard citation={report.llmCitationTest} showActionPlan={false}/>:<p className="report-empty">저장된 AI 답변 관측이 없습니다.</p>},
+        {id:'geo-observations',label:'실제 AI 답변',children:report.llmCitationTest?.results.some(row=>row.engine==='chatgpt')?<LlmCitationCard citation={report.llmCitationTest} showActionPlan={false}/>:<p className="report-empty">저장된 AI 답변 관측이 없습니다.</p>},
         {id:'geo-questions',label:'답변을 올릴 페이지',children:<AnswerPageMap data={data} linkToObservations/>},
         {id:'geo-brand',label:'우리 정보와 대조',children:<BrandReview data={data} linkToObservations/>},
         {id:'geo-sources',label:'AI 인용 출처',children:<SourceDirectory data={data} linkToObservations/>},
