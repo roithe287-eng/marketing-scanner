@@ -1,4 +1,4 @@
-/* A closed topic takes one cell. Opening it returns the full reading width. */
+/* Pair consecutive closed topics. A topic alone on a line fills the reading width. */
 @media screen {
   .report-v2.report-focused .report-section-workspace {
     --section-gap:.7rem;
@@ -7,12 +7,13 @@
   }
   .report-section-workspace>.report-section-panel,
   .report-section-workspace>.report-section-nav {flex:0 0 100%; min-inline-size:0}
-  .report-v2.report-focused .report-section-workspace>.report-section-panel {
+  .report-v2.report-focused .report-section-workspace>.report-section-panel,
+  .report-v2.report-focused .report-section-workspace>.report-section-panel+.report-section-panel {
     margin:0; padding:0; border-block-start:0;
   }
   @container section-list (min-width:44rem) {
     .report-section-workspace>.report-section-panel:not([data-visual-treatment=inline]):has(>.section-reading:not([open])) {
-      flex-basis:calc((100% - var(--section-gap)) / 2);
+      flex:1 0 calc((100% - var(--section-gap)) / 2);
     }
     .report-section-panel:not([data-visual-treatment=inline])>.section-reading:not([open]) {
       display:grid; align-content:center; min-block-size:100%;

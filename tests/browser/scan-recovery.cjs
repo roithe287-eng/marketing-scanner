@@ -124,6 +124,23 @@ async function scanJourney(browser,origin,errors){
     });
     assert.ok(aligned,'centered section descriptions and single-line chapter index at '+width);
   }
+  // Opening the second topic must also expand the first, which now occupies its own row.
+  const firstTopic=page.locator('#report-view-search-platforms');
+  const nextTopic=page.locator('#report-view-search-edits > .section-reading > summary');
+  const sectionEdges=()=>firstTopic.evaluate(panel=>{
+    const first=panel.getBoundingClientRect(),next=panel.nextElementSibling.getBoundingClientRect();
+    const row=panel.parentElement.getBoundingClientRect();
+    return {paired:Math.abs(first.top-next.top)<1&&Math.abs(first.width-next.width)<1,
+      left:Math.abs(first.left-row.left),right:Math.abs(first.right-row.right),
+      nextRight:Math.abs(next.right-row.right)};
+  });
+  const paired=await sectionEdges();
+  assert.ok(paired.paired&&paired.left<1&&paired.nextRight<1,'two closed topics fill the row');
+  await nextTopic.press('Enter');
+  const single=await sectionEdges();
+  assert.ok(!single.paired&&single.left<1&&single.right<1,'a single closed topic fills both edges');
+  await nextTopic.press('Space');
+  assert.ok((await sectionEdges()).paired,'closing the neighboring topic restores the pair');
   await page.setViewportSize(viewport);
   const finder=page.getByRole('button',{name:'보고서 항목 찾기'});
   await finder.click();
