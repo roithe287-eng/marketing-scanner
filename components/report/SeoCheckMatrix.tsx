@@ -18,8 +18,8 @@ export default function SeoCheckMatrix({checks,engine,status,onSelect}:{checks:O
         return <tr key={key}><th scope="row">{name}</th>{statuses.map(state=>{
           const count=eligible.filter(c=>c.status===state).length;
           return <td key={state}>{count>0?<button type="button" data-state={state} aria-controls="official-seo-results"
-            aria-pressed={engine===key&&status===state} aria-label={`${name} · ${OFFICIAL_SEO_STATUS[state]} ${count}개 보기`}
-            onClick={()=>onSelect(key,state)}>{count}</button>:<span className="seo-zero">0</span>}</td>;
+            aria-pressed={engine===key&&status===state} aria-label={`${count}개 · ${name} ${OFFICIAL_SEO_STATUS[state]} 항목 보기`}
+            onClick={()=>onSelect(key,state)}>{count}개</button>:<span className="seo-zero">0</span>}</td>;
         })}</tr>;
       })}</tbody>
     </table>

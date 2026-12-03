@@ -76,8 +76,8 @@ test('engine matrix keeps shared checks once in the total and zero cells have no
   const checks=[base,{...base,id:'second',engines:['google'] as const,status:'manual' as const} as OfficialSeoCheck];
   const render=(data:OfficialSeoCheck[])=>load(renderToStaticMarkup(React.createElement(SeoCheckMatrix,{checks:data,engine:'google',status:'action',onSelect:()=>{}})));
   const $=render(checks),rows=$('tbody tr');
-  assert.deepEqual(rows.toArray().map(tr=>$(tr).find('td').toArray().map(td=>$(td).text())),[['1','0','1','0'],['1','0','0','0'],['1','0','1','0']]);
-  assert.equal($('button[aria-pressed=true]').attr('aria-label'),'Google · 보완 필요 1개 보기');
+  assert.deepEqual(rows.toArray().map(tr=>$(tr).find('td').toArray().map(td=>$(td).text())),[['1개','0','1개','0'],['1개','0','0','0'],['1개','0','1개','0']]);
+  assert.equal($('button[aria-pressed=true]').attr('aria-label'),'1개 · Google 보완 필요 항목 보기');
   assert.equal($('td').filter((_,td)=>$(td).text()==='0').find('button').length,0);
   assert.equal(render([])('table').length,0);
 });

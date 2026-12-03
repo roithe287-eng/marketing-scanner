@@ -144,6 +144,17 @@ export function buildReadingPdfPages(sections:ReadingSection[],measure:TextMeasu
   function text(value:string,x:number,top:number,width:number,style:PdfTextStyle,block?:ReadingBlock,targetId?:string){
     for(const row of lines(value,style,width)){page.lines.push({...style,text:row.text,x,y:top,width:measure(row.text,style),href:block?.href,sourceId:block?.sourceId,targetId:targetId||block?.targetId});top+=style.lineHeight;}return top;
   }
+  function pairedFields(first:ReadingBlock,second?:ReadingBlock){
+    const pair=comparison(first,second);
+    if(!pair)return null;
+    const width=(W-16)/2,inner=width-28;
+    const before=lines(pair.before.value,body,inner),after=lines(pair.after.value,body,inner);
+    const longer=Math.max(before.length,after.length),shorter=Math.max(1,Math.min(before.length,after.length));
+    const height=longer*body.lineHeight+58;
+    // A long passage beside a short value reads better across the full page.
+    if(height>460||(longer>5&&longer>=shorter*3))return null;
+    return {pair,before,after,width,inner,height};
+  }
   function newPage(){
     page={lines:[],shapes:[],anchors:[],title:current.title};pages.push(page);
     rect(X,48,4,25,C.blue,2);
@@ -226,8 +237,8 @@ export function buildReadingPdfPages(sections:ReadingSection[],measure:TextMeasu
   }
   function bodyStartHeight(block:ReadingBlock,next?:ReadingBlock){
     if(block.references)return 66;
-    const pair=comparison(block,next);
-    if(pair){const width=(W-16)/2-28,h=Math.max(lines(pair.before.value,body,width).length,lines(pair.after.value,body,width).length)*body.lineHeight+58;if(h<=460)return h+16;}
+    const paired=pairedFields(block,next);
+    if(paired)return paired.height+16;
     const f=field(block);
     if(f){const left=lines(f.label,label,86),right=lines(f.value,body,W-134);let h=Math.max(left.length*label.lineHeight,right.length*body.lineHeight)+15;
       if(right.length>7||left.length>2)h=lines(f.value,body,W-28).length*body.lineHeight+47;
@@ -258,7 +269,7 @@ export function buildReadingPdfPages(sections:ReadingSection[],measure:TextMeasu
     const minContent=isHandoff
       ?section.blocks.slice(0,3).reduce((sum,block)=>sum+bodyStartHeight(block),8)
       :section.title==='영역별 점수'?220:followingHeight(section.blocks,0);
-    const opening=Math.max(200,lines(section.title,heading).length*heading.lineHeight+59+minContent);
+    const opening=lines(section.title,heading).length*heading.lineHeight+59+minContent;
     if(!page||!sameGroup||y+opening>BOTTOM){
       newPage();anchorAt(section.id,82);
     }
@@ -283,22 +294,18 @@ export function buildReadingPdfPages(sections:ReadingSection[],measure:TextMeasu
       if(block.kind==='heading')continue; // Literal section heading is printed in the running title.
       if(block.kind==='subheading')ensure(isHandoff?handoffCardHeight(section.blocks,i):followingHeight(section.blocks,i));
       if(block.references){renderReferences(block);continue;}
-      const pair=comparison(block,section.blocks[i+1]);
-      if(pair){
-        const next=section.blocks[i+1],width=(W-16)/2,inner=width-28;
-        const a=lines(pair.before.value,body,inner),b=lines(pair.after.value,body,inner);
-        const h=Math.max(a.length,b.length)*body.lineHeight+58;
-        // Very long comparisons use full-width fields, retaining every line without tiny text.
-        if(h<=460){
-          ensure(h+16);mark(block);mark(next);
-          for(const [n,value,rows,source] of [[0,pair.before,a,block],[1,pair.after,b,next]] as const){
-            const palette=reportRoles[n?(pair.before.label.startsWith('이전')?'verify':'proposal'):'current'];
-            const x=X+n*(width+16);rect(x,y,width,h,palette.border,8);rect(x+1,y+1,width-2,h-2,palette.background,7);rect(x,y,width,4,palette.accent,1);
-            text(value.label,x+14,y+12,inner,{...label,color:palette.accent},source);
-            let top=y+42;for(const row of rows){page.lines.push({...body,color:source.targetId?C.blue:body.color,text:row.text,x:x+14,y:top,width:measure(row.text,body),sourceId:source.sourceId,targetId:source.targetId});top+=body.lineHeight;}
-          }
-          y+=h+14;i++;continue;
+      const paired=pairedFields(block,section.blocks[i+1]);
+      if(paired){
+        const {pair,before,after,width,inner,height}=paired,next=section.blocks[i+1];
+        ensure(height+16);mark(block);mark(next);
+        for(const [n,value,rows,source] of [[0,pair.before,before,block],[1,pair.after,after,next]] as const){
+          const palette=reportRoles[n?(pair.before.label.startsWith('이전')?'verify':'proposal'):'current'];
+          const x=X+n*(width+16),cardHeight=rows.length*body.lineHeight+58;
+          rect(x,y,width,cardHeight,palette.border,8);rect(x+1,y+1,width-2,cardHeight-2,palette.background,7);rect(x,y,width,4,palette.accent,1);
+          text(value.label,x+14,y+12,inner,{...label,color:palette.accent},source);
+          let top=y+42;for(const row of rows){page.lines.push({...body,color:source.targetId?C.blue:body.color,text:row.text,x:x+14,y:top,width:measure(row.text,body),sourceId:source.sourceId,targetId:source.targetId});top+=body.lineHeight;}
         }
+        y+=height+14;i++;continue;
       }
       const f=field(block);if(f)renderField(block,f);else renderText(block);
     }

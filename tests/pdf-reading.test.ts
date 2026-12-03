@@ -129,3 +129,20 @@ test('contents and evidence links land at the individual headings on a shared de
     assert.equal(page.anchorOffsets?.[id],page.lines.find(line=>line.text===text)!.y);
   }
 });
+
+test('PDF comparison boxes fit their own lines and very uneven passages reflow at full width',()=>{
+  const pair=(after:string)=>buildReadingPdfPages([{id:'comparison',title:'문구 대조',group:'수정안',blocks:[
+    {kind:'body',text:'현재: 짧은 문구',sourceId:0},
+    {kind:'body',text:'개선 후: '+after,sourceId:1},
+  ]}],measure)[0];
+  const short=pair('첫째 줄\n둘째 줄\n셋째 줄');
+  const boxes=short.shapes.filter(s=>s.kind==='rect'&&s.radius===8);
+  assert.equal(boxes.length,2);
+  assert.ok(boxes[0].kind==='rect'&&boxes[1].kind==='rect'&&boxes[1].height-boxes[0].height===44);
+  const after=Array(9).fill('실제 서비스 조건을 확인한 운영 담당자의 상세 문구').join('\n');
+  const long=pair(after),first=long.lines.find(l=>l.sourceId===0)!,second=long.lines.find(l=>l.sourceId===1)!;
+  assert.ok(second.y>first.y);assert.ok(Math.abs(second.x-first.x)<=4);
+  assert.ok(long.shapes.filter(s=>s.kind==='rect'&&s.width===PDF_PAGE.contentWidth).length>=2);
+  const printed=long.lines.filter(l=>l.sourceId===1).map(l=>l.text).join('');
+  assert.equal(normalize(printed),normalize('개선 후: '+after));
+});
