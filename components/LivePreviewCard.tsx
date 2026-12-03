@@ -1,5 +1,5 @@
 "use client";
-import {useId, useState, type CSSProperties} from 'react';
+import {useEffect, useId, useState, type CSSProperties} from 'react';
 import DiagnosisIcon from '@/components/report/DiagnosisIcon';
 import {diagnosisAxes} from '@/lib/diagnosisVisuals';
 import DiagnosisRadarGraphic from '@/components/DiagnosisRadarGraphic';
@@ -56,26 +56,35 @@ function ReportPreview() {
   </div>;
 }
 
+const citationExamples = [
+  {label:'외부 출처만 연결',answer:'예시 업체는 방문 상담을 운영합니다.',source:'외부 소개 페이지',mention:'언급 확인',citation:'자사 인용 없음',next:'외부 소개에 적힌 상담 조건이 자사 안내와 일치하는지 대조하세요.'},
+  {label:'자사 페이지 인용',answer:'예시 업체는 홈페이지의 예약 안내에서 방문 상담을 신청할 수 있습니다.',source:'자사 예약 안내',mention:'언급 확인',citation:'자사 인용 확인',next:'인용된 예약 안내의 운영 시간과 신청 방법이 현재도 정확한지 확인하세요.'},
+  {label:'출처 판정 전',answer:'예시 업체에서 방문 상담을 제공합니다.',source:'출처 확인 기록 없음',mention:'언급 확인',citation:'판정 전',next:'같은 질문으로 출처를 다시 확인하세요. 판정 전인 답변은 자사 인용률의 분모에서 제외합니다.'},
+] as const;
+
 function AiPreview() {
-  return <div className="scanner-ai-demo scanner-preview-demo">
-    <p className="scanner-panel-eyebrow">GEO / AEO · AI 답변 속 우리 브랜드</p>
-    <h3>언급됐는지, 출처로 쓰였는지.</h3>
-    <p className="scanner-panel-description">페이지 준비도와 실제 답변 관측을 구분합니다.</p>
-    <div className="scanner-demo-layout">
+  const [choice,setChoice]=useState(0);
+  const id=useId();
+  const selected=citationExamples[choice];
+  return <div className="scanner-ai-demo scanner-preview-demo" data-reading-graphic="citation-example">
+    <p className="scanner-panel-eyebrow">GEO / AEO · AI 답변 예시</p>
+    <h3>브랜드가 언급되면, 우리 페이지도 인용된 걸까요?</h3>
+    <div className="scanner-citation-switch" role="group" aria-label="AI 답변의 출처 예시 선택">
+      {citationExamples.map((item,i)=><button type="button" key={item.label} aria-pressed={i===choice} aria-controls={id} onClick={()=>setChoice(i)}>{item.label}</button>)}
+    </div>
+    <div className="scanner-demo-layout" id={id} aria-live="polite" aria-atomic="true">
       <div className="scanner-ai-answer">
-        <div className="scanner-ai-question"><span>고객의 질문 예시</span><p>“우리 업종에 맞는 서비스를 추천해 줘.”</p></div>
-        <div className="scanner-answer-sheet" aria-label="AI 답변 예시 · 브랜드 이름 언급, 자사 출처 인용은 미확인">
-          <span><DiagnosisIcon axis="seo"/>AI 답변 예시</span>
-          <div className="scanner-answer-lines" aria-hidden="true"><i/><i/><div><i/><mark>브랜드 이름</mark><i/></div><i/><i/></div>
-          <div className="scanner-answer-sources"><span>브랜드 언급</span><span>자사 출처 미확인</span></div>
+        <div className="scanner-ai-question"><span>고객의 질문 예시</span><p>“방문 상담은 어디서 신청하나요?”</p></div>
+        <div className="scanner-answer-sheet"><span><DiagnosisIcon axis="seo"/>예시 답변</span>
+          <blockquote>{selected.answer}</blockquote><p className="scanner-example-source"><strong>출처</strong> {selected.source}</p>
         </div>
       </div>
       <div className="scanner-ai-reading">
         <div className="scanner-ai-observations">
-          <div><span className="scanner-ai-symbol"><DiagnosisIcon axis="firstView"/></span><div><div className="scanner-ai-observation-title"><strong>브랜드 언급</strong><b>언급 예시</b></div><p>답변에 이름이 등장했는가</p></div></div>
-          <div><span className="scanner-ai-symbol"><DiagnosisIcon axis="conversionFlow"/></span><div><div className="scanner-ai-observation-title"><strong>자사 출처 인용</strong><b data-state="missing">미확인 예시</b></div><p>우리 URL이 근거로 연결됐는가</p></div></div>
+          <div><span className="scanner-ai-symbol"><DiagnosisIcon axis="firstView"/></span><div><div className="scanner-ai-observation-title"><strong>브랜드 언급</strong><b>{selected.mention}</b></div></div></div>
+          <div><span className="scanner-ai-symbol"><DiagnosisIcon axis="conversionFlow"/></span><div><div className="scanner-ai-observation-title"><strong>자사 출처 인용</strong><b data-state={choice===1?'confirmed':'missing'}>{selected.citation}</b></div></div></div>
         </div>
-        <div className="scanner-panel-takeaway"><span>다음 행동</span><p>질문에 바로 답하는 문장과 확인 가능한 근거를 보강합니다.</p></div>
+        <div className="scanner-panel-takeaway"><span>다음 행동</span><p>{selected.next}</p></div>
       </div>
     </div>
   </div>;
@@ -122,10 +131,35 @@ function RewritePreview() {
 export default function LivePreviewCard() {
   const [view,setView] = useState<PreviewView>('overview');
   const panelId = useId();
+  useEffect(()=>{
+    function followPreview(){
+      const item=views.find(entry=>location.hash==='#scanner-preview-'+entry.key);
+      if(!item)return;
+      const tab=document.getElementById('scanner-preview-'+item.key);
+      const fold=tab?.closest('details');
+      if(fold)fold.open=true;
+      setView(item.key);
+      if(tab){tab.focus({preventScroll:true});tab.scrollIntoView({block:'nearest',behavior:'instant'});}
+    }
+    function repeatLink(event:MouseEvent){
+      if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+      if(!(event.target instanceof Element))return;
+      const link=event.target.closest<HTMLAnchorElement>('.scanner-feature-example');
+      if(link&&link.hash===location.hash)followPreview();
+    }
+    followPreview();window.addEventListener('hashchange',followPreview);
+    document.addEventListener('click',repeatLink);
+    return ()=>{window.removeEventListener('hashchange',followPreview);document.removeEventListener('click',repeatLink);};
+  },[]);
+  function choose(key:PreviewView){
+    setView(key);
+    if(views.some(item=>location.hash==='#scanner-preview-'+item.key))
+      window.history.replaceState(window.history.state,'','#scanner-preview-'+key);
+  }
   return <aside id="scanner-result-preview" className="scanner-preview scanner-preview--expanded" aria-label="진단 결과 미리보기 · 예시 데이터">
     <div className="scanner-preview-heading"><h3>진단 결과 예시</h3></div>
     <div className="scanner-preview-tabs" role="group" aria-label="결과 미리보기 선택">
-      {views.map(item => <button key={item.key} type="button" aria-pressed={view===item.key} aria-controls={panelId} onClick={() => setView(item.key)}><DiagnosisIcon axis={item.icon}/><span>{item.label}</span></button>)}
+      {views.map(item => <button key={item.key} type="button" id={'scanner-preview-'+item.key} aria-pressed={view===item.key} aria-controls={panelId} onClick={() => choose(item.key)}><DiagnosisIcon axis={item.icon}/><span>{item.label}</span></button>)}
     </div>
     <div className="scanner-preview-content" id={panelId} aria-label={`${views.find(item=>item.key===view)?.label} 미리보기`}>
       {view==='overview'?<ReportPreview/>:view==='ai'?<AiPreview/>:view==='competition'?<CompetitionPreview/>:<RewritePreview/>}

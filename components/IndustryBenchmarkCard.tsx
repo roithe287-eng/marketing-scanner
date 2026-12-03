@@ -18,97 +18,39 @@ type Props = {
   benchmark?: IndustryBenchmark | null;
 };
 
-function statusColor(status: IndustryMetric["status"]) {
-  switch (status) {
-    case "above_top":
-      return {
-        row: "bg-emerald-50 border-emerald-200",
-        text: "text-emerald-700",
-        badge: "bg-emerald-100 text-emerald-700 border-emerald-200",
-        icon: "🏆",
-        label: "90백분위 이상",
-      };
-    case "above_avg":
-      return {
-        row: "bg-sky-50 border-sky-200",
-        text: "text-sky-700",
-        badge: "bg-sky-100 text-sky-700 border-sky-200",
-        icon: "✅",
-        label: "평균 이상",
-      };
-    case "below_avg":
-      return {
-        row: "bg-amber-50 border-amber-200",
-        text: "text-amber-700",
-        badge: "bg-amber-100 text-amber-700 border-amber-200",
-        icon: "⚠️",
-        label: "평균 미달",
-      };
-    case "critical":
-    default:
-      return {
-        row: "bg-rose-50 border-rose-200",
-        text: "text-rose-700",
-        badge: "bg-rose-100 text-rose-700 border-rose-200",
-        icon: "❌",
-        label: "평균보다 낮음",
-      };
-  }
-}
+const metricStatus:Record<IndustryMetric['status'],{text:string;label:string}>={
+  above_top:{text:'text-emerald-700',label:'90백분위 이상'},
+  above_avg:{text:'text-sky-700',label:'평균 이상'},
+  below_avg:{text:'text-amber-700',label:'평균 미달'},
+  critical:{text:'text-rose-700',label:'평균보다 낮음'},
+};
 
 function MetricRow({ metric }: { metric: IndustryMetric }) {
-  const c = statusColor(metric.status);
+  const c = metricStatus[metric.status];
   const gapSign = metric.gapVsAverage >= 0 ? "+" : "";
 
-  return (
-    <div className={`rounded-xl border-2 ${c.row} p-3 md:p-4`}>
-      {/* Header row */}
-      <div className="flex items-center justify-between gap-3 mb-2 md:mb-3">
-        <div className="flex items-center gap-2 min-w-0 flex-1">
-          <span className="text-[14px] md:text-[15px]">{c.icon}</span>
-          <h4 className="text-[15px] md:text-[16px] font-bold text-neutral-900 break-words leading-tight">
-            {metric.label}
-          </h4>
-        </div>
-        <span
-          className={`shrink-0 inline-block text-[12px] md:text-[13px] font-semibold border rounded-full px-2 py-0.5 ${c.badge}`}
-        >
-          {c.label}
-        </span>
-      </div>
+  const values = [
+    {key:'average', label:'수집 표본 평균', value:metric.average},
+    {key:'p90', label:'표본 90백분위', value:metric.topTen},
+    {key:'own', label:'우리', value:metric.ours},
+  ];
+  const inScoreRange = values.every(item=>Number.isFinite(item.value)&&item.value>=0&&item.value<=100);
 
-      {/* Score comparison */}
-      <div className="grid grid-cols-3 gap-2 md:gap-3">
-        <div className="text-center">
-          <div className="text-[12px] md:text-[13px] font-semibold text-neutral-500 uppercase tracking-wide mb-1">
-            수집 표본 평균
-          </div>
-          <div className="text-[18px] md:text-[22px] font-extrabold text-neutral-700 tabular-nums leading-none">
-            {metric.average}
-          </div>
-        </div>
-        <div className="text-center">
-          <div className="text-[12px] md:text-[13px] font-semibold text-neutral-500 uppercase tracking-wide mb-1">
-            표본 90백분위
-          </div>
-          <div className="text-[18px] md:text-[22px] font-extrabold text-neutral-700 tabular-nums leading-none">
-            {metric.topTen}
-          </div>
-        </div>
-        <div className="text-center">
-          <div className={`text-[12px] md:text-[13px] font-semibold uppercase tracking-wide mb-1 ${c.text}`}>
-            우리
-          </div>
-          <div className={`text-[20px] md:text-[26px] font-extrabold ${c.text} tabular-nums leading-none`}>
-            {metric.ours}
-          </div>
-          <div className={`text-[12px] md:text-[13px] font-semibold ${c.text} mt-1 tabular-nums`}>
-            평균 {gapSign}{metric.gapVsAverage}
-          </div>
-        </div>
-      </div>
-    </div>
+  return (
+    <article className="benchmark-comparison" data-reading-graphic="benchmark-bullet">
+      <header><h4>{metric.label}</h4><span className={c.text}>{c.label}</span></header>
+      {inScoreRange&&<div className="benchmark-plot" aria-hidden="true">
+        <div className="benchmark-track">
+          <span className="benchmark-own-bar" style={{width:metric.ours+'%'}}/>
+          <i data-marker="average" style={{left:metric.average+'%'}}/>
+          <i data-marker="p90" style={{left:metric.topTen+'%'}}/>
+        </div><div className="benchmark-limits"><span>0</span><span>100점</span></div>
+      </div>}
+      <dl>{values.map(item=><div key={item.key}><dt><i data-marker={item.key} aria-hidden="true"/>{item.label}</dt>
+        <dd>{item.value}{item.key==='own'&&<small>평균 대비 {gapSign}{metric.gapVsAverage}</small>}</dd></div>)}</dl>
+    </article>
   );
+
 }
 
 export default function IndustryBenchmarkCard({ benchmark }: Props) {

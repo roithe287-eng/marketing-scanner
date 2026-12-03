@@ -6,7 +6,7 @@ import type {MarketingReport} from '@/lib/reportSchema';
 import EvidenceFlow,{LongReadingText} from './report/EvidenceFlow';
 import ReportJumpLink from './report/ReportJumpLink';
 import {reportPhraseKey} from '@/lib/conciseReport';
-export default function DiagnosisCard({issue,index,taskAnchor}:{issue:MarketingReport['criticalIssues'][number];index:number;taskAnchor?:string}) {
+export default function DiagnosisCard({issue,index,taskAnchor,fold=false}:{issue:MarketingReport['criticalIssues'][number];index:number;taskAnchor?:string;fold?:boolean}) {
   const labels={high:'긴급',medium:'중요',low:'보강'};
   const problem=reportPhraseKey(issue.problem),reason=reportPhraseKey(issue.reason),recommendation=reportPhraseKey(issue.recommendation);
   const items:React.ComponentProps<typeof EvidenceFlow>['items']=[
@@ -14,8 +14,8 @@ export default function DiagnosisCard({issue,index,taskAnchor}:{issue:MarketingR
   ];
   if(reason&&reason!==problem)items.push({label:'고객에게 줄 수 있는 영향',role:'review',content:<LongReadingText text={issue.reason}/>});
   if(recommendation&&recommendation!==reason&&recommendation!==problem)items.push({label:'수정 제안',role:'proposal',content:<LongReadingText text={issue.recommendation}/>});
-  return <article id={`report-issue-${index}`} className="report-card report-issue">
-    <div className="report-issue-heading"><span className="report-index">{String(index+1).padStart(2,'0')}</span><h3>{issue.title}</h3><span className={`report-pill ${issue.priority==='high'?'danger':issue.priority==='medium'?'warning':''}`}>{issue.evidenceStatus==='review'?'근거 재확인':labels[issue.priority]}</span></div>
+  const heading=<><span className="report-index">{String(index+1).padStart(2,'0')}</span><h3>{issue.title}</h3><span className={`report-pill ${issue.priority==='high'?'danger':issue.priority==='medium'?'warning':''}`}>{issue.evidenceStatus==='review'?'근거 재확인':labels[issue.priority]}</span></>;
+  const content=<>
     {issue.evidenceNote&&<p className="report-note text-amber-800 mb-3">{issue.evidenceNote}</p>}
     <EvidenceFlow label="핵심 이슈의 사실·해석·수정 방향" items={items}/>
     {taskAnchor&&<p className="report-related-link"><ReportJumpLink id={taskAnchor}>이 이슈의 수정 위치와 완료 기준</ReportJumpLink></p>}
@@ -25,5 +25,10 @@ export default function DiagnosisCard({issue,index,taskAnchor}:{issue:MarketingR
       {!taskAnchor&&<Guidebook title={issue.title} current={issue.badExample} evidence={issue.problem} proposal={issue.goodExample||issue.recommendation}/>}
       {issue.exampleNote&&<p className="report-note mt-4">{issue.exampleNote}</p>}
     </ReadingDisclosure>}
-  </article>;
+  </>;
+  const id=`report-issue-${index}`;
+  if(fold)return <details id={id} className="report-card report-issue issue-reading" open={index===0||undefined}>
+    <summary className="report-issue-heading">{heading}</summary><div className="issue-reading-content">{content}</div>
+  </details>;
+  return <article id={id} className="report-card report-issue"><div className="report-issue-heading">{heading}</div>{content}</article>;
 }
