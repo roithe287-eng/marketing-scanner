@@ -253,7 +253,7 @@
   .report-v2.report-focused .report-axis-grid .report-axis-scoreline>strong {font-size:1.25rem}
 }
 @media(max-width:540px){
-  .question-status-map>ul>li>a {display:grid;grid-template-columns:5.5rem 1fr;gap:8px;padding:8px 10px;text-align:center}
+  .question-status-map>ul>li>a {display:grid;grid-template-columns:minmax(0,5.5rem) minmax(0,1fr);gap:8px;padding:8px 10px;text-align:center}
   .question-status-map .question-status-label {text-align:center}
   .restricted-result-path {grid-template-columns:minmax(0,1fr);gap:14px}
   .restricted-result-path>li>:is(a,div) {display:grid;grid-template-columns:24px minmax(0,.8fr) minmax(0,1fr);padding:10px;gap:8px}
@@ -269,6 +269,10 @@
 }
 @container question-map (max-width:26rem){
   .question-status-map>ul {--columns:1}
+}
+@container question-map (max-width:17rem){
+  .question-status-map>ul>li>a {display:flex;flex-direction:column;align-items:center;gap:.35rem}
+  .question-status-map .question-status-title {max-inline-size:100%;min-width:0;overflow-wrap:anywhere}
 }
 @container result-counts (max-width:35rem){
   .report-distribution-key {--columns:min(3,var(--group-columns))}

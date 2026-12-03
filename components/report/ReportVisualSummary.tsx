@@ -53,6 +53,6 @@ export function SourceReferenceDiagram({details}:{details:React.ReactNode}){
   <div className="report-source-patterns">{sourceCards.map(c=><div key={c.type}><SourceSketch type={c.type}/><strong>{c.title}</strong><small>{c.detail}</small></div>)}</div>
   <VisualSteps kind="sources" label="외부 출처 검토 순서"/>
   <p className="report-visual-caution">경쟁사·추천 사례로 검증한 목록이 아닙니다. 무관한 출처는 건너뛰세요.</p>
-  <details className="report-text-detail"><summary>활용 기준 자세히 보기</summary><div>{details}</div></details>
+  <details className="report-text-detail"><summary className="simple-report-summary"><span>활용 기준 자세히 보기</span></summary><div>{details}</div></details>
  </aside>;
 }

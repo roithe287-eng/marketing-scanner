@@ -24,7 +24,7 @@ export default function SmartstoreReport({report}:{report:Report}) {
         <a href="#store-manual-checklist">판매자 점검 목록 보기</a>
       </nav>
       <details className="store-coverage-note">
-        <summary>{platform} 분석 범위와 제한 사유</summary><p>{SMARTSTORE_NOTICE}</p>
+        <summary className="simple-report-summary"><span>{platform} 분석 범위와 제한 사유</span></summary><p>{SMARTSTORE_NOTICE}</p>
       </details>
       <p className="smartstore-time">확인 시각 · {new Date(report.observedAt).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})} (한국시간)</p>
     </header>

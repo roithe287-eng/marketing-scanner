@@ -51,12 +51,12 @@ export default function CompetitorUrlPanel({analysis:stored,linkToDetails=false}
           <a className="report-competitor-original" href={candidate.url} target="_blank" rel="noopener noreferrer" aria-label={`${official?candidate.title:candidate.domain} ${official?'공식몰':'원문'} 열기`}>
             <span>{address}</span> <span aria-hidden="true">↗</span>
           </a>
-          {source&&source!==name&&!candidate.fetchError&&<details className="report-competitor-excerpt"><summary>원문에서 확인한 문구</summary><blockquote>{source.slice(0,240)}</blockquote></details>}
+          {source&&source!==name&&!candidate.fetchError&&<details className="report-competitor-excerpt"><summary className="simple-report-summary"><span>원문에서 확인한 문구</span></summary><blockquote>{source.slice(0,240)}</blockquote></details>}
           {linkToDetails&&<ReportJumpLink id={`report-competitor-page-${index+1}`}>후보 상세 보기</ReportJumpLink>}
         </li>;
       })}
     </ul>:!lookupIncomplete&&<p className="report-note">{research?.selectionMessage||'같은 상품·서비스를 확인한 URL이 없습니다.'}</p>}
-    {!!excluded.length&&<details className="report-competitor-exclusions"><summary>제외한 URL과 이유 · {excluded.length}건</summary><ul>
+    {!!excluded.length&&<details className="report-competitor-exclusions"><summary className="simple-report-summary"><span>제외한 URL과 이유 · {excluded.length}건</span></summary><ul>
       {excluded.map((item,index)=><li key={`${item.link}-${index}`}><strong>{item.domain}</strong> · {item.reason}</li>)}
     </ul></details>}
   </section>;

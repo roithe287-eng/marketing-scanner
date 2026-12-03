@@ -34,7 +34,7 @@ export default function GeoFocusPanel({report,linkToDetails=false}: {report: Mar
       <div className="flex items-center justify-between gap-2"><span className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-900 text-sm font-black text-white">{i+1}</span><span className="rounded-full bg-slate-100 px-3 py-1 text-xs text-slate-600">{task.id==='restore-measurement'?'관측 복구':task.id==='review-source'?'정보 검토':task.id==='page-readiness'?'구조 보완':'직접 답변'}</span></div>
       <h4 className="mt-4 font-bold leading-6">{task.title}</h4>
       {task.targetUrl && <a className="mt-3 block break-all text-xs text-blue-700 underline" href={task.targetUrl} target="_blank" rel="noopener noreferrer">검토 페이지 열기 ↗</a>}
-      <details open className="mt-4 border-t pt-3"><summary className="cursor-pointer text-xs font-bold">근거·실행·완료 기준 보기</summary><div className="report-role-stack"><RoleBox role="current" label="관측 근거"><p>{task.evidence}</p></RoleBox><RoleBox role="proposal" label="실행 제안">
+      <details open className="mt-4 border-t pt-3"><summary className="simple-report-summary cursor-pointer text-xs font-bold"><span>근거·실행·완료 기준 보기</span></summary><div className="report-role-stack"><RoleBox role="current" label="관측 근거"><p>{task.evidence}</p></RoleBox><RoleBox role="proposal" label="실행 제안">
         {actionIndex>=0?<ReportJumpLink id={citationActionAnchor(actionIndex)}>이 질문에 맞는 수정 방법 열기</ReportJumpLink>
           :linkToDetails&&task.id==='page-readiness'?<ReportJumpLink id="report-page-readiness-priorities">페이지에서 먼저 보강할 항목 열기</ReportJumpLink>
           :<p>{task.nextStep}</p>}
@@ -43,7 +43,7 @@ export default function GeoFocusPanel({report,linkToDetails=false}: {report: Mar
     })}</ol>
     {!focus.tasks.length&&<p className="report-empty">이 결과에서 먼저 실행할 과제가 지정되지 않았습니다. 질문별 관측과 수정 기준을 확인하세요.</p>}
     {focus.questions.length > 0 && <details open className="mt-4 rounded-xl border p-4 text-sm">
-      <summary className="cursor-pointer font-bold">재사용할 고객 질문 {focus.questions.length}개 보기</summary>
+      <summary className="simple-report-summary cursor-pointer font-bold"><span>재사용할 고객 질문 {focus.questions.length}개 보기</span></summary>
       <p className="mt-3 text-xs text-jm-gray leading-6">직접 질문 입력란에 한 줄씩 붙여 넣으면 질문 조건을 유지할 수 있습니다. 엔진·시점·저장된 관측 사용 여부는 상세 결과에서 함께 확인하세요.</p>
       <textarea aria-label="재사용할 GEO 고객 질문" className="mt-3 min-h-32 w-full rounded-lg border p-3 text-sm leading-6" readOnly value={questionText}/>
     </details>}

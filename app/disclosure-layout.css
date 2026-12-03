@@ -1,0 +1,99 @@
+/* Identical title and indicator geometry in the initial and repeat-scan forms. */
+.scanner-gate-entry .scanner-advanced {
+  --option-gutter:clamp(.75rem,2vw,1rem);
+  margin-top:.65rem; padding:0; border:1px solid #d8dfe9; border-radius:10px;
+}
+.scanner-gate-entry .scanner-advanced>details.scanner-form-option {
+  margin:0; padding:0; border:0; border-top:1px solid #e0e5ec;
+}
+.scanner-gate-entry .scanner-advanced[open]>summary {border-bottom:0}
+.scanner-gate-entry .scanner-advanced .scanner-option-heading {
+  box-sizing:border-box; display:grid; grid-template-columns:1rem minmax(0,1fr) 1rem;
+  align-items:center; gap:.55rem; min-height:48px; padding:.65rem var(--option-gutter);
+  margin:0; list-style:none; text-align:center; cursor:pointer;
+  font-size:.9375rem; line-height:1.5; font-weight:650; color:#334961;
+}
+.scanner-gate-entry .scanner-advanced>summary.scanner-option-heading {color:#233c57; font-weight:730}
+.scanner-gate-entry .scanner-option-heading>span {
+  grid-column:2; margin:0; color:inherit; font-weight:inherit; overflow-wrap:anywhere; word-break:keep-all;
+}
+.scanner-gate-entry .scanner-option-heading::-webkit-details-marker {display:none}
+.scanner-gate-entry .scanner-advanced .scanner-option-heading::after,
+.report-v2 .simple-report-summary::after {
+  content:""; box-sizing:border-box; width:.55rem; height:.55rem; align-self:center; justify-self:center;
+  border:solid currentColor; border-width:0 1.8px 1.8px 0; transform:translateY(-.13rem) rotate(45deg);
+}
+.scanner-gate-entry .scanner-advanced .scanner-option-heading::after {grid-column:3; grid-row:1}
+.scanner-gate-entry .scanner-advanced details[open]>.scanner-option-heading::after,
+.scanner-gate-entry .scanner-advanced[open]>summary.scanner-option-heading::after,
+.report-v2 details[open]>.simple-report-summary::after {transform:translateY(.13rem) rotate(225deg)}
+.scanner-gate-entry .scanner-option-heading:focus-visible {outline:2px solid #315cad; outline-offset:-3px; border-radius:6px}
+.scanner-option-body {padding:0 var(--option-gutter) var(--option-gutter); text-align:start; min-width:0}
+.scanner-option-body>:first-child {margin-top:0}
+.scanner-option-body>:last-child {margin-bottom:0}
+.scanner-option-body textarea {display:block; max-width:100%}
+
+@media screen {
+  /* Keep a secondary evidence label and its chevron on the same baseline. */
+  .report-v2.report-focused details>summary.simple-report-summary,
+  .smartstore-report details>summary.simple-report-summary {
+    display:grid; grid-template-columns:minmax(0,1fr) 1rem; align-items:center; align-content:center;
+    gap:.55rem; min-height:44px; padding-block:.5rem; margin-block:0; line-height:1.5;
+    text-align:start; list-style:none; cursor:pointer; overflow-wrap:anywhere;
+  }
+  .report-v2 details>summary.simple-report-summary::before {content:none}
+  .report-v2 details>summary.simple-report-summary::after {
+    content:""; grid-column:2; grid-row:1; position:static; margin:0; background:transparent; border-radius:0;
+  }
+  .report-v2 details>summary.simple-report-summary::-webkit-details-marker {display:none}
+  .report-v2 details>summary.simple-report-summary>span {grid-area:1/1; min-width:0}
+
+  /* The title is centered in the whole section, independently of the trailing control.
+     Use the available section width so a report in a narrow frame also gets the compact control. */
+  .report-v2 .section-reading {container:fold-section / inline-size}
+  .report-v2.report-focused .report-section-panel>.section-reading>.reading-summary {
+    --fold-slot:4.6rem;
+    display:grid; grid-template-columns:var(--fold-slot) minmax(0,1fr) var(--fold-slot);
+    align-items:center; align-content:center; gap:.4rem .5rem;
+    min-height:48px; padding:.65rem clamp(.65rem,1.5vw,1rem);
+  }
+  .report-v2.report-focused .section-reading>.reading-summary>.reading-caption {display:contents}
+  .report-v2.report-focused .section-reading>.reading-summary .reading-caption>strong {
+    grid-area:1/2; justify-content:center; align-items:baseline; text-align:center; gap:.45rem;
+  }
+  .report-v2.report-focused .section-reading>.reading-summary .reading-preview {
+    grid-area:2/1/3/-1; margin:0; min-width:0; text-align:start;
+  }
+  .report-v2.report-focused .section-reading>.reading-summary>.reading-toggle {
+    grid-area:1/3; justify-self:end; min-width:0; min-height:30px; max-width:100%;
+    padding:.32rem .48rem; gap:.22rem; font-size:.8rem; letter-spacing:0; line-height:1.25;
+  }
+  @container fold-section (max-width:34rem){
+    .report-v2.report-focused .report-section-panel>.section-reading>.reading-summary {--fold-slot:1.8rem}
+    .report-v2.report-focused .section-reading>.reading-summary>.reading-toggle {
+      min-height:1.8rem; width:1.8rem; padding:0; gap:0;
+    }
+    .report-v2.report-focused .section-reading>.reading-summary>.reading-toggle>span {
+      position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%);
+    }
+  }
+  .report-v2 .report-supporting-detail {container:supporting-fold / inline-size}
+  @container supporting-fold (max-width:18rem){
+    .report-v2 .report-supporting-detail>.reading-summary {
+      display:grid; grid-template-columns:minmax(0,1fr) 1.8rem; align-items:center; gap:.45rem;
+    }
+    .report-v2 .report-supporting-detail>.reading-summary>.reading-toggle {
+      min-width:0; min-height:1.8rem; width:1.8rem; padding:0; gap:0;
+    }
+    .report-v2 .report-supporting-detail>.reading-summary>.reading-toggle>span {
+      position:absolute; width:1px; height:1px; margin:-1px; overflow:hidden; clip-path:inset(50%);
+    }
+  }
+  .report-v2 .report-disclosure>summary {align-items:center}
+  .report-v2 .report-disclosure>summary>b {margin-block:0}
+  .report-v2 .reading-summary>.reading-toggle {align-self:center}
+  .scanner-retry>summary {display:flex; flex-direction:row; align-items:center; justify-content:space-between; gap:.5rem 1rem; padding-block:.75rem}
+  .scanner-retry>summary>span {min-width:0; overflow-wrap:anywhere}
+  .scanner-retry>summary>strong {display:inline-flex; align-items:center; gap:.38rem; flex:none}
+  .scanner-retry>summary>strong>b {margin:0}
+}

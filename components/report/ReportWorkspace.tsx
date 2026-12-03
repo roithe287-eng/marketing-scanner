@@ -78,7 +78,7 @@ export function ReportSections({chapter,items,diagrams={},briefs={},facts={}}:{c
     const sectionFacts=facts[item.id];
     const content=<>
       {diagram?.inline&&brief&&<p className="report-note">{brief}</p>}
-      {diagram&&!diagram.inline&&<details className="report-inline-details report-section-reading-guide report-section-diagram-entry"><summary aria-controls={`report-diagram-${item.id}`} aria-label={`${diagramToggleLabel(diagram.kind)} · ${item.label}`}>{diagramToggleLabel(diagram.kind)}</summary><ReportSectionDiagram diagram={diagram} id={item.id}/></details>}
+      {diagram&&!diagram.inline&&<details className="report-inline-details report-section-reading-guide report-section-diagram-entry"><summary className="simple-report-summary" aria-controls={`report-diagram-${item.id}`} aria-label={`${diagramToggleLabel(diagram.kind)} · ${item.label}`}><span>{diagramToggleLabel(diagram.kind)}</span></summary><ReportSectionDiagram diagram={diagram} id={item.id}/></details>}
       <div className="report-stack">{item.children}</div>
     </>;
     return <section key={item.id} id={`report-view-${item.id}`} data-report-panel={item.id}

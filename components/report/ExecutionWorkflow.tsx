@@ -42,7 +42,7 @@ export function TodayWork({plan,reportUrl}:{plan:ExecutionPlan;reportUrl?:string
     <div className="work-ai-intro"><strong>우선 작업을 AI에 전달하기</strong>
       <p>위 {plan.first.length}개 작업의 진단 근거와 수정 위치, 완료 기준을 요청문으로 복사합니다.</p></div>
     <CopyWork text={brief} label="AI 요청문 복사"/>
-    <details><summary>요청문 미리 보기</summary><pre>{brief}</pre></details>
+    <details><summary className="simple-report-summary"><span>요청문 미리 보기</span></summary><pre>{brief}</pre></details>
   </div>}
  </section>;
 }

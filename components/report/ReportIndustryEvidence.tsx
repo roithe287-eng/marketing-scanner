@@ -37,7 +37,7 @@ export default function ReportIndustryEvidence({report,linkToPurpose=false}:{rep
       {confirmed&&!!review.retailSpecialties?.length&&<p className="industry-review-note"><strong>확인한 상품군</strong> · {review.retailSpecialties.join(' / ')}</p>}
       {confirmed&&!!review.retailItems?.length&&<div className="industry-merchandise"><strong>확인한 판매 품목</strong><ul>{review.retailItems.map(item=><li key={item}>{item}</li>)}</ul></div>}
       {(held&&review.reason==='redirected'&&original)&&<p className="industry-review-note"><a href={original} target="_blank" rel="noopener noreferrer">최종 주소 열기 · {new URL(original).host} ↗</a></p>}
-      {review.evidence.length>0&&<details><summary>{confirmed?'업종 판단 근거 보기':pageType?'URL 유형 판정 근거 보기':'수집한 페이지 문구 보기'}</summary>
+      {review.evidence.length>0&&<details><summary className="simple-report-summary"><span>{confirmed?'업종 판단 근거 보기':pageType?'URL 유형 판정 근거 보기':'수집한 페이지 문구 보기'}</span></summary>
         <dl>{review.evidence.map(item=>{const url=safeHttpUrl(item.url);return <div key={item.text}>
           <dt>{fieldNames[item.field]}{url&&<a className="industry-evidence-link" href={url} target="_blank" rel="noopener noreferrer" aria-label={`${fieldNames[item.field]} 원문 열기`}>원문 ↗</a>}</dt><dd>{item.text}</dd>
         </div>;})}</dl>
@@ -64,7 +64,7 @@ export default function ReportIndustryEvidence({report,linkToPurpose=false}:{rep
       {garments.length>0&&<article><h3>확인한 의류 품목</h3><p>{garments.join(' · ')}</p></article>}
       {observedActions.length>0&&<article><h3>홈페이지 주문·문의 경로</h3><div className="industry-action-links">{observedActions.map(a=><a key={a.url} href={a.url} target="_blank" rel="noopener noreferrer">{a.label} ↗</a>)}</div></article>}
     </div>}
-    <details><summary>업종 판단에 사용한 홈페이지 원문</summary>
+    <details><summary className="simple-report-summary"><span>업종 판단에 사용한 홈페이지 원문</span></summary>
       <p className="report-note">이 페이지에 적용한 유형은 <strong>{purpose.sector?.label||purpose.label}</strong>입니다. 아래에서 실제로 읽은 문구를 확인할 수 있습니다.</p>
       <dl>
       {page.title&&<div><dt>페이지 제목</dt><dd>{page.title}{page.metadataTruncated?.title&&<small>저장된 제목 일부</small>}</dd></div>}

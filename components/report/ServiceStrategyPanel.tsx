@@ -47,7 +47,7 @@ export default function ServiceStrategyPanel({plan,view,purpose,allowAiBrief=fal
         <div><dt>근거 추가 확인</dt><dd>{plan.findings.length-totals.observed}개</dd></div>
       </dl>
       {!!plan.findings.length&&<details className="service-strategy-evidence">
-        <summary>업종별 확인 항목과 원문 보기</summary>
+        <summary className="simple-report-summary"><span>업종별 확인 항목과 원문 보기</span></summary>
         <div className="service-strategy-grid">
           {plan.findings.map(serviceFindingPresentation).map(f=>{
             const index=matchingCheck(f,purpose);

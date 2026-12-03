@@ -24,7 +24,7 @@
 .report-v2 .report-chapter-symbol small { font-size:12px; line-height:1.2; text-align:center; letter-spacing:.04em; }
 .report-v2 .report-visual-steps { gap:12px; margin:16px 0; }
 .report-v2 .report-visual-steps li { padding:12px; }
-.report-v2 .report-visual-steps li:not(:last-child)::after { right:-12px; }
+@media(min-width:701px) { .report-v2 .report-visual-steps li:not(:last-child)::after { right:-12px; } }
 .report-v2 .guidebook-compact { margin-top:16px; padding:0; border:0; border-radius:0; overflow:visible; }
 .report-v2 .guidebook-compact p { line-height:1.7; }
 .report-v2 .guide-application { display:grid; gap:12px; margin-bottom:12px; }

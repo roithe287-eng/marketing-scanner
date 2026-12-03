@@ -33,6 +33,6 @@ export default function AdWasteCalculator() {
     </div>)}</dl>
     <p>같은 눈금에서 비교한 입력값과 가정값입니다.</p>
   </figure>}
-  <details className="mt-5"><summary className="font-bold cursor-pointer">계산식과 해석 범위</summary><div className="mt-3 space-y-2 text-base leading-7"><p>CPA = 광고비 ÷ 전환 수. 목표 예산 = 직접 정한 목표 CPA × 현재 전환 수.</p><p>차이가 양수면 목표 조건에서 필요한 예산이 작고, 음수면 더 큽니다. 같은 전환 수 유지와 목표 CPA 달성을 가정한 산술값이며, 개선 작업이 이 차이를 실현한다는 예측이 아닙니다.</p><p>목표 CPA의 실현 가능성은 실제 캠페인 실험으로 확인하세요. 입력값은 화면에만 유지되며 공유·PDF에는 저장되지 않습니다.</p></div></details>
+  <details className="mt-5"><summary className="simple-report-summary font-bold cursor-pointer"><span>계산식과 해석 범위</span></summary><div className="mt-3 space-y-2 text-base leading-7"><p>CPA = 광고비 ÷ 전환 수. 목표 예산 = 직접 정한 목표 CPA × 현재 전환 수.</p><p>차이가 양수면 목표 조건에서 필요한 예산이 작고, 음수면 더 큽니다. 같은 전환 수 유지와 목표 CPA 달성을 가정한 산술값이며, 개선 작업이 이 차이를 실현한다는 예측이 아닙니다.</p><p>목표 CPA의 실현 가능성은 실제 캠페인 실험으로 확인하세요. 입력값은 화면에만 유지되며 공유·PDF에는 저장되지 않습니다.</p></div></details>
  </section>;
 }

@@ -33,7 +33,7 @@ export default function SiteContentOverview({report,sources}:{report:MarketingRe
   <div className="content-evidence-heading"><h4>{active.question}</h4></div>
   <p className="content-action-lead">{active.action}</p>
   <ReadingDisclosure key={active.id} title="현재 홈페이지 문구와 진단 근거" className="content-reading">
-  <div className="content-evidence-layout"><div className="content-evidence-quotes"><RoleLabel role="current" label="현재 홈페이지 문구" kicker="원문"/>{active.evidence.length?<>{quote(active.evidence[0])}{active.evidence.length>1&&<details className="source-extra-quotes"><summary>추가 근거 {active.evidence.length-1}개</summary>{active.evidence.slice(1).map(quote)}</details>}</>:<p className="report-empty">이 내용을 설명하는 원문을 수집하지 못했습니다. 실제 페이지를 먼저 확인하세요.</p>}</div>
+  <div className="content-evidence-layout"><div className="content-evidence-quotes"><RoleLabel role="current" label="현재 홈페이지 문구" kicker="원문"/>{active.evidence.length?<>{quote(active.evidence[0])}{active.evidence.length>1&&<details className="source-extra-quotes"><summary className="simple-report-summary"><span>추가 근거 {active.evidence.length-1}개</span></summary>{active.evidence.slice(1).map(quote)}</details>}</>:<p className="report-empty">이 내용을 설명하는 원문을 수집하지 못했습니다. 실제 페이지를 먼저 확인하세요.</p>}</div>
    <div className="content-evidence-reason"><RoleBox role="review" label="이 문구를 고른 이유"><p>{active.why}</p></RoleBox></div></div>
   </ReadingDisclosure>
   <PagePatternGrid patterns={example.patterns} label={`이렇게 배치하세요 · ${example.where}`}/>

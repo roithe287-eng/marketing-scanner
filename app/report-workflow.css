@@ -86,12 +86,12 @@
 .work-owner-body { padding:0 22px 22px; }
 .work-owner-body>.work-copy { margin:0 0 18px; }
 .work-task-list { display:grid; gap:10px; }
-.work-task-list details { background:#fff; border:1px solid #d2dded; border-radius:10px; min-width:0; }
-.work-task-list summary { display:grid; grid-template-columns:minmax(0,1fr) 18px; gap:6px; padding:15px; cursor:pointer; list-style:none; }
-.work-task-list summary::-webkit-details-marker { display:none; }
+.work-task-list>details { background:#fff; border:1px solid #d2dded; border-radius:10px; min-width:0; }
+.work-task-list>details>summary { display:grid; grid-template-columns:minmax(0,1fr) 18px; gap:6px; padding:15px; cursor:pointer; list-style:none; }
+.work-task-list>details>summary::-webkit-details-marker { display:none; }
 .work-status { font-size:12px; font-weight:750; color:#75562d; grid-column:1; }
-.work-task-list summary>strong { font-size:17px; font-weight:800; line-height:1.7; grid-column:1; }
-.work-task-list summary>span:last-child { grid-column:2; grid-row:1 / span 2; align-self:center; color:#244779; }
+.work-task-list>details>summary>strong { font-size:17px; font-weight:800; line-height:1.7; grid-column:1; }
+.work-task-list>details>summary>span:last-child { grid-column:2; grid-row:1 / span 2; align-self:center; color:#244779; }
 .work-task-list .work-detail { padding:0 16px 18px; border-top:1px solid #e0e7f1; }
 .work-task-list dl { display:grid; gap:15px; padding-top:17px; }
 .work-task-list dd { font-size:16px; }
