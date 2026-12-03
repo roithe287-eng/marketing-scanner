@@ -16,7 +16,7 @@
 .report-v2 .citation-index-row[aria-pressed=true] {
   background:color-mix(in srgb,var(--citation-accent) 7%,white); box-shadow:inset 3px 0 var(--citation-accent);
 }
-.citation-index-row {scroll-margin-block-start:var(--report-anchor-offset, 7rem)}
+.citation-index-row {scroll-margin-block-start:var(--report-anchor-offset, 180px)}
 .citation-index-row:hover {text-decoration:underline; text-underline-offset:3px}
 .citation-index-id,.citation-index-row small,.citation-reading .citation-meta {
   font-variant-numeric:tabular-nums; color:var(--citation-muted); font-size:.875rem; line-height:1.5;
@@ -26,7 +26,7 @@
 .citation-index-question strong {font-size:1rem; line-height:1.5; font-weight:690}
 .citation-index-state strong {color:var(--citation-accent); font-size:.94rem; line-height:1.45}
 .report-v2 .citation-reading {
-  margin:clamp(1.25rem,3vw,2.25rem) 0 0; padding:0; scroll-margin-block-start:var(--report-anchor-offset, 7rem);
+  margin:clamp(1.25rem,3vw,2.25rem) 0 0; padding:0; scroll-margin-block-start:var(--report-anchor-offset, 180px);
   color:var(--citation-ink); overflow-wrap:anywhere; min-width:0;
 }
 .report-v2 .citation-question {padding:.8rem 0 1rem; border-top:3px solid var(--citation-accent)}
