@@ -39,7 +39,7 @@ export default function WebsitePurposePanel({purpose}:{purpose:WebsitePurpose}){
     </article>)}</div>
     {purpose.community&&<CommunitySamples context={purpose.community}/>}
     <details className="report-inline-details mt-5">
-      <summary>분류 근거 원문과 수집 범위 · {sources.size}개 근거</summary>
+      <summary className="simple-report-summary"><span>분류 근거 원문과 수집 범위 · {sources.size}개 근거</span></summary>
       <p className="report-note">{purpose.note}</p>
       <p className="report-note">수집 시각 {captured}</p>
       <ol className="report-purpose-originals report-pair-grid">{Array.from(sources,([key,e])=>{

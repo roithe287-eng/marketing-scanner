@@ -7,7 +7,7 @@ import StrategyReadingTools from './StrategyReadingTools';
 
 function Link({url,children}:{url:string;children:React.ReactNode}){const href=safeHttpUrl(url);return href?<a href={href} target="_blank" rel="noopener noreferrer">{children} ↗</a>:<span>{children}</span>;}
 function Evidence({sources}:{sources:LogisticsBriefing['blocks'][number]['evidence']}){
-  return sources.length?<details className="logistics-briefing-evidence"><summary>판단에 사용한 자사 원문 {sources.length}개</summary>{sources.map(s=><div key={s.url+'#'+s.text}><blockquote>{s.text}</blockquote><Link url={s.url}>{s.title||'자사 원문'}</Link></div>)}</details>:<p className="report-note">이번 수집에서는 연결할 자사 원문을 확보하지 못했습니다. 실제 내용의 존재 여부를 추가 확인하세요.</p>;
+  return sources.length?<details className="logistics-briefing-evidence"><summary className="simple-report-summary"><span>판단에 사용한 자사 원문 {sources.length}개</span></summary>{sources.map(s=><div key={s.url+'#'+s.text}><blockquote>{s.text}</blockquote><Link url={s.url}>{s.title||'자사 원문'}</Link></div>)}</details>:<p className="report-note">이번 수집에서는 연결할 자사 원문을 확보하지 못했습니다. 실제 내용의 존재 여부를 추가 확인하세요.</p>;
 }
 
 export default function LogisticsBriefingPanel({plan}:{plan:LogisticsBriefing}){
@@ -46,6 +46,6 @@ export default function LogisticsBriefingPanel({plan}:{plan:LogisticsBriefing}){
     <div className="service-strategy-grid">{plan.articles.map(a=><article key={a.title}><h4>{a.title}</h4><p className="service-strategy-role">{a.intent}</p><ol>{a.outline.map(o=><li key={o}>{o}</li>)}</ol><h5>준비할 자료</h5><p>{a.asset}</p><h5>다음 행동</h5><p>{a.cta}</p></article>)}</div>
     <h4 className="service-strategy-section-title">발행·검색 반영·인용·상담을 따로 확인하세요</h4>
     <div className="service-strategy-grid">{plan.verification.map(v=><article key={v.title}><h4>{v.title}</h4><p>{v.action}</p><h5>기록할 지표</h5><p>{v.metric}</p></article>)}</div>
-    <details className="logistics-briefing-evidence"><summary>공식 안내와 이 제안의 적용 범위</summary>{plan.references.map(r=><p key={r.url}><Link url={r.url}>{r.label}</Link><br/>{r.scope}</p>)}</details>
+    <details className="logistics-briefing-evidence"><summary className="simple-report-summary"><span>공식 안내와 이 제안의 적용 범위</span></summary>{plan.references.map(r=><p key={r.url}><Link url={r.url}>{r.label}</Link><br/>{r.scope}</p>)}</details>
   </section>;
 }

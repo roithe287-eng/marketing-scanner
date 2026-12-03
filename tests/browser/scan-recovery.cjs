@@ -45,6 +45,31 @@ async function partialActivity(browser,origin,errors){
   await page.close();
 }
 
+async function checkFormDisclosure(page){
+  const outer=page.locator('.scanner-advanced>summary');
+  await outer.focus();await outer.press('Enter');
+  const rows=page.locator('.scanner-form-option>summary');
+  assert.equal(await rows.count(),2);
+  for(const width of [320,768,1440]){
+    await page.setViewportSize({width,height:844});
+    for(const row of await rows.all()){
+      for(const open of [true,false]){
+        await row.press('Space');
+        const measured=await row.evaluate(summary=>{
+          const box=summary.getBoundingClientRect(),label=summary.firstElementChild.getBoundingClientRect();
+          return {open:summary.parentElement.open,height:box.height,
+            horizontal:(label.left+label.right-box.left-box.right)/2,
+            vertical:(label.top+label.bottom-box.top-box.bottom)/2};
+        });
+        assert.equal(measured.open,open);
+        assert.ok(measured.height>=44&&Math.abs(measured.horizontal)<=1&&Math.abs(measured.vertical)<=1);
+      }
+    }
+  }
+  await outer.press('Enter');
+  await page.setViewportSize(viewport);
+}
+
 async function scanJourney(browser,origin,errors){
   const page=await browser.newPage({viewport,reducedMotion:'reduce'});
   page.on('pageerror',error=>errors.push(error.message));page.setDefaultTimeout(9000);
@@ -85,7 +110,7 @@ async function scanJourney(browser,origin,errors){
   }
   const retry=page.getByRole('button',{name:'비교 후보 다시 찾기',includeHidden:true});
   const kpi=page.locator('.simple-kpi-fields input').first();
-  await page.goto(origin);await submit(fixture.url);
+  await page.goto(origin);await checkFormDisclosure(page);await submit(fixture.url);
   await page.locator('[data-outcome="competition"]').filter({hasText:'경쟁사 조회 시간 초과'}).waitFor();
   const finder=page.getByRole('button',{name:'보고서 항목 찾기'});
   await finder.click();

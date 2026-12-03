@@ -38,6 +38,7 @@ import "./report-result-visuals.css";
 import "./report-chart-layout.css";
 import "./report-reading-layout.css";
 import "./report-citation.css";
+import "./disclosure-layout.css";
 
 export const metadata: Metadata = {
   title: "마케팅스캐너 | URL 하나로 확인하는 우리 사이트의 마케팅 약점",

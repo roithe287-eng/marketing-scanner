@@ -55,7 +55,7 @@ function CompareResults({ours,peer,tags,ownNotes}:{ours:ClinicPageFacts;peer:Cli
       <div><small>비교 병원 · 일반 결과</small>{other?<a href={other.url} target="_blank" rel="noopener noreferrer">{peer.name} ↗</a>:<strong>{peer.name}</strong>}</div></div>
     <div className="hp-insights"><RoleLabel role="proposal" label="우리 병원에 적용할 점"/>
       <ul>{insights.slice(0,3).map(i=><li key={i.label}><strong>{i.label}</strong><span>{i.text}</span></li>)}</ul>
-      {insights.length>3&&<details className="hp-more"><summary>제안 {insights.length-3}개 더 보기</summary><ul>{insights.slice(3).map(i=><li key={i.label}><strong>{i.label}</strong><span>{i.text}</span></li>)}</ul></details>}</div>
+      {insights.length>3&&<details className="hp-more"><summary className="simple-report-summary"><span>제안 {insights.length-3}개 더 보기</span></summary><ul>{insights.slice(3).map(i=><li key={i.label}><strong>{i.label}</strong><span>{i.text}</span></li>)}</ul></details>}</div>
     <details className="hp-disclosure"><summary><span>항목별 대조</span><small>홈페이지 · 플레이스</small></summary>
       <div className="hp-filters hp-sources" role="group" aria-label="대조 자료 출처">{['전체','홈페이지','병원 제공','직접 관찰'].map(kind=>
         <button type="button" aria-pressed={source===kind} aria-controls={factsId} key={kind} onClick={()=>setSource(kind)}>{kind}</button>)}</div>

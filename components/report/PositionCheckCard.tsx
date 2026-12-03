@@ -20,7 +20,7 @@ export default function PositionCheckCard({row,check}:{row:PositionRow;check:Pos
     </section>:<p className="position-rewrite-pending">{row.x===null?'원문 확보 후 제목·설명 수정안을 제시합니다.':'현재 미제공·예정으로 적힌 내용을 긍정 문구로 바꾸지 않습니다. 운영 상태를 확인한 후 수정안을 작성하세요.'}</p>}
     <div className="position-next-step"><h5>이 항목에서 확인할 일</h5><p>{positionCheckNextStep(row,check)}</p></div>
     <details className="position-check-detail">
-      <summary>{check.label} · 탐지 기준과 편집 방향</summary>
+      <summary className="simple-report-summary"><span>{check.label} · 탐지 기준과 편집 방향</span></summary>
       <div><p className="position-criterion-words">확인 기준 표현: {check.examples.join(' · ')}</p>
         {row.x!==null&&<p>중복 제외 {check.signalCount}/2개를 좌표·버블 크기에 반영했습니다.</p>}
         {check.sources.map(source=><p key={source.label}>{source.label}: {positionFieldDirection(source,check)}</p>)}

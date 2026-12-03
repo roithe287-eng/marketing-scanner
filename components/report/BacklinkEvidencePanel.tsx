@@ -44,7 +44,7 @@ export default function BacklinkEvidencePanel({target,brand}:{target:string;bran
     {label:'사이트 링크 감지',value:rows.filter(row=>row.target).length,state:'observed'},
     {label:'도착 페이지 오류',value:rows.filter(row=>row.status==='broken').length,state:'action'}];
   return <section className="report-card search-evidence-card">
-    <details><summary><strong>내 사이트로 들어오는 링크</strong></summary>
+    <details><summary className="simple-report-summary"><strong>내 사이트로 들어오는 링크</strong></summary>
       <div className="search-evidence-stack">
         <p className="report-note">기사·협업 게시물 등 확인하려는 공개 원문 주소를 붙여 넣으세요. 서치콘솔의 최신 링크 CSV를 쓰면 목록 중 최대 6개를 확인합니다.</p>
         <form className="access-form" onSubmit={inspect}>

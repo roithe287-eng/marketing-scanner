@@ -33,7 +33,7 @@ function BriefingEvidence({evidence,targetUrl,quotedAbove}:{evidence:AnswerSourc
   const item=evidence.find(e=>e.id===selected)||evidence[0];
   if(!item)return null;
   const href=safeHttpUrl(item.url??targetUrl);
-  return <details className="briefing-evidence"><summary>원문 위치와 출처 {evidence.length}개</summary>
+  return <details className="briefing-evidence"><summary className="simple-report-summary"><span>원문 위치와 출처 {evidence.length}개</span></summary>
     <div className="briefing-source-title"><BriefIcon kind="source"/><strong>{quotedAbove?'위에 인용한 문구의 위치':'참고할 페이지 문구'}</strong></div>
     {evidence.length>1&&<div className="briefing-source-picker" role="group" aria-label="답변 근거 선택">{evidence.map((e,i)=>
       <button type="button" key={e.id} aria-controls={excerptId} aria-pressed={item.id===e.id} onClick={()=>setSelected(e.id)}>근거 {i+1}</button>)}</div>}

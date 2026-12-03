@@ -46,7 +46,7 @@ export default function SearchConsoleEvidencePanel({target}:{target:string}){
     :null;
   const opportunities=recent?searchOpportunities(recent):null;
   return <section className="report-card search-evidence-card">
-    <details><summary><strong>실제 검색어와 랜딩 성과</strong></summary>
+    <details><summary className="simple-report-summary"><strong>실제 검색어와 랜딩 성과</strong></summary>
       <div className="search-evidence-stack">
         <p className="report-note">Google 서치콘솔에서 이 URL의 검색 실적을 내보내세요. 두 CSV는 브라우저에서 읽으며 공유 보고서와 PDF에 포함되지 않습니다.</p>
         <RoleBox role="location" label="서치콘솔에서 가져오는 순서"><ol className="search-evidence-steps">
