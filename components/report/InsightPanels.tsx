@@ -2,6 +2,7 @@
 import {CompactText,VisualSteps,SourceReferenceDiagram} from './ReportVisualSummary';
 import React,{useState} from 'react';
 import EvidenceFlow from './EvidenceFlow';
+import BrandReviewPath from './BrandReviewPath';
 import ReportJumpLink from './ReportJumpLink';
 import ReportMeasureTrack from './ReportMeasureTrack';
 import {CopyWork} from './ExecutionWorkflow';
@@ -34,14 +35,17 @@ export function ConversionPath({data}:{data:ReportInsights}) {
 export function AnswerPageMap({data,linkToObservations=false}:{data:ReportInsights;linkToObservations?:boolean}) {
   return <article className="report-card" aria-label="질문과 답변 페이지 지도">
     <Heading label="QUESTION → PAGE" title="고객 질문에 답할 페이지를 고르세요" note={insightNotes.questions}/>
+    {data.questions.length>0&&<details className="report-inline-details question-writing-key"><summary>답변 페이지에 공통으로 넣을 내용</summary>
+      <ol className="question-page-structure" id="answer-page-structure" data-reading-topic="질문에 답할 페이지 구성" data-reading-terms="답변 작성 조건 근거 확인 날짜 콘텐츠 AEO" aria-label="질문에 답할 페이지 구성" data-reading-graphic="answer-anatomy">{['직접 답변','적용 조건·범위','검증 가능한 근거','최종 확인 날짜'].map(value=><li key={value}>{value}</li>)}</ol>
+      <p className="report-note">가격, 후기, 성과를 쓰려면 담당자에게 사실을 확인하세요. 질문 바로 아래에 답변과 근거를 붙이세요.</p>
+    </details>}
     {data.questions.length?<div className="report-detail-list">{data.questions.map(q=><details key={q.question}>
       <summary><span className="report-index">{`Q${q.id}`}</span><span className="report-summary-title">{q.question}</span><span className="report-pill">{q.kind}</span></summary>
       <div className="report-detail-body">
         <p>{q.evidence}</p>
         {q.target&&<Link url={q.target}>{q.kind==='인용 페이지'?'AI가 인용한 페이지 열기':'답변을 추가할 후보 페이지 열기'}</Link>}
         {q.target&&<small className="report-url-inline">{q.target}</small>}
-        <div className="report-brief-grid">{['직접 답변','적용 조건·범위','검증 가능한 근거','최종 확인 날짜'].map((value,i)=><div key={value}><span>{String(i+1).padStart(2,'0')}</span><strong>{value}</strong></div>)}</div>
-        <p className="report-note">가격, 후기, 성과를 쓰려면 담당자에게 사실을 확인하세요. 질문 바로 아래에 답변과 근거를 붙이세요.</p>
+
         <CopyWork text={contentBrief(q.question,q.target)} label="이 질문의 콘텐츠 작성 틀 복사"/>
         {linkToObservations&&<p className="report-related-link"><ReportJumpLink id={observationQuestionAnchor(q.id)}>이 질문의 AI 답변과 출처 보기</ReportJumpLink></p>}
       </div>
@@ -52,20 +56,20 @@ export function BrandReview({data,linkToObservations=false}:{data:ReportInsights
   const stats=data.reviewSummary;
   return <article className="report-card" aria-label="브랜드 답변 검토함">
     <Heading label="BRAND ANSWER REVIEW" title="AI 설명이 우리 정보와 일치하나요?" note={insightNotes.reviews}/>
-    <dl className="report-review-stats">{[['저장된 답변',data.obs?stats.total:'—'],['출처 확인 완료',data.obs?stats.verified:'—'],['우선 대조 대상',stats.verified?data.reviews.length:'—']].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}<small>{typeof value==='number'?'건':''}</small></dd></div>)}</dl>
-    <div><CompactText className="report-explanation" text={data.reviewExplanation}/></div><VisualSteps kind="brand"/>
+    <BrandReviewPath data={data}/>
+    {stats.verified===0&&<CompactText className="report-explanation" text={data.reviewExplanation}/>}
     {!!stats.unavailable&&<p className="report-note">나머지 {stats.unavailable}건은 검색·출처 확인 미완료 또는 중복 관측으로 집계에서 제외했습니다. {linkToObservations?<ReportJumpLink id="report-view-geo-observations">집계에서 제외된 답변의 상태 보기</ReportJumpLink>:'실제 AI 답변에서 개별 상태를 확인하세요.'}</p>}
-    {!!stats.verified&&<details className="report-inline-details"><summary>대조 대상 선정 근거 보기</summary><ul className="report-reason-list"><li>브랜드 미언급: {stats.noBrand}건</li><li>브랜드 언급 여부 미확인: {stats.unknownMention}건</li><li>브랜드 언급 + 자사 출처 연결: {stats.ownSource}건</li><li>브랜드 언급 + 대조 가능한 외부 출처 미확인: {stats.missingSource}건</li><li>브랜드 언급 + 외부 출처만 연결: {data.reviews.length}건 → 우선 대조 대상</li></ul><p className="report-note">0건은 위 선정 조건에 맞는 답변이 없다는 뜻입니다. 모든 답변의 내용 대조가 완료됐다는 뜻은 아닙니다.</p></details>}
+    {!!stats.verified&&<details className="report-inline-details"><summary>대조 대상 선정 근거 보기</summary><p>{data.reviewExplanation}</p><ul className="report-reason-list"><li>브랜드 미언급: {stats.noBrand}건</li><li>브랜드 언급 여부 미확인: {stats.unknownMention}건</li><li>브랜드 언급 + 자사 출처 연결: {stats.ownSource}건</li><li>브랜드 언급 + 대조 가능한 외부 출처 미확인: {stats.missingSource}건</li><li>브랜드 언급 + 외부 출처만 연결: {data.reviews.length}건 → 우선 대조 대상</li></ul><p className="report-note">0건은 위 선정 조건에 맞는 답변이 없다는 뜻입니다. 모든 답변의 내용 대조가 완료됐다는 뜻은 아닙니다.</p></details>}
+    <VisualSteps label="브랜드 답변 대조 순서" items={[
+      {title:'업체명',detail:'답변과 출처에 적힌 업체명이 일치하는지 확인하세요.',icon:'firstView'},
+      {title:'서비스 조건',detail:'서비스·가격·이용 조건을 우리 최신 안내와 대조하세요.',icon:'trust'},
+      {title:'근거 기록',detail:'달라진 내용은 확인 날짜와 근거 URL을 남기세요.',icon:'seo'},
+    ]}/>
     {!!data.reviews.length&&<div className="report-detail-list">{data.reviews.map((r,i)=>{
       const original=data.questions.find(q=>q.question===r.question.trim());
       return <details key={`${r.engine}-${i}`}>
         <summary><span className="report-pill warning">대조 필요</span><span className="report-summary-title">{r.question}</span><span>{r.engine}</span></summary>
         <div className="report-detail-body">
-          <ol className="report-verification-list">
-            <li>답변의 업체명과 출처에 적힌 업체명이 일치하는지 확인하세요.</li>
-            <li>소개된 서비스, 가격, 이용 조건을 우리 최신 안내 페이지와 대조하세요.</li>
-            <li>달라진 내용이 있다면 확인 날짜와 근거 URL을 기록하세요.</li>
-          </ol>
           {linkToObservations&&original
             ? <ReportJumpLink id={observationQuestionAnchor(original.id)}>대조할 AI 답변 원문과 출처 열기</ReportJumpLink>
             : <><blockquote className="report-answer">{r.answer}</blockquote><div className="report-source-list">{r.sources.map((s,index)=><Link key={`${s.url}-${index}`} url={s.url}>{s.title||s.url}</Link>)}</div></>}
@@ -75,12 +79,12 @@ export function BrandReview({data,linkToObservations=false}:{data:ReportInsights
   </article>;
 }
 export function SourceDirectory({data,linkToObservations=false}:{data:ReportInsights;linkToObservations?:boolean}) {
-  const [filter,setFilter]=useState('all'),[expanded,setExpanded]=useState(true);
+  const [filter,setFilter]=useState('all'),[expanded,setExpanded]=useState(false);
   const filtered=data.eligibleSources.filter(s=>filter==='all'||s.ownership===filter),shown=expanded?filtered:filtered.slice(0,6);
   return <article className="report-card" aria-label="AI 출처 검토함"><Heading label="SOURCE DIRECTORY" title="어떤 외부 페이지가 답변의 근거였나요?" note={insightNotes.sources}/>
-    <div className="report-filter-row" role="group" aria-label="출처 구분 필터">{([['all','전체'],['external','외부 도메인 확인'],['unresolved','도메인 미확인']] as const).map(([key,label])=><button type="button" key={key} aria-pressed={filter===key} onClick={()=>{setFilter(key);setExpanded(true);}}>{label}</button>)}<span role="status">{filtered.length}개 URL</span></div>
-    {shown.length?<div className="report-source-grid">{shown.map(s=><div className="report-source-item" key={s.url}><div className="report-source-meta"><span className="report-pill">{s.ownership==='unresolved'?'도메인 미확인':'외부'}</span><span>{s.observations.length}건의 관측</span></div><h4><Link url={s.url}>{s.title}</Link></h4><p className="report-note">{s.domain}</p><details><summary>연결된 질문 {s.questions.length}개</summary><ul>{s.questions.map(q=>{const original=data.questions.find(row=>row.question===q);return <li key={q}>{linkToObservations&&original?<ReportJumpLink id={observationQuestionAnchor(original.id)}>{q}</ReportJumpLink>:q}</li>;})}</ul></details></div>)}</div>:<Empty>{data.excludedSources.length?'자사몰·대형몰 등을 제외한 뒤 이 조건에 남는 출처가 없습니다. 아래 제외 내역에서 수집 여부를 확인할 수 있습니다.':data.reviewSummary.verified?'이 조건에 해당하는 출처 URL이 답변에 저장되지 않았습니다.':'검색·출처 확인이 완료된 답변이 없어 표시할 외부 출처가 없습니다.'}</Empty>}
-    {filtered.length>6&&<button type="button" className="report-secondary-button mt-4" onClick={()=>setExpanded(!expanded)}>{expanded?'출처 접기':`전체 ${filtered.length}개 출처 보기`}</button>}
+    <div className="report-filter-row" role="group" aria-label="출처 구분 필터">{([['all','전체'],['external','외부 도메인 확인'],['unresolved','도메인 미확인']] as const).map(([key,label])=><button type="button" key={key} aria-pressed={filter===key} onClick={()=>{setFilter(key);setExpanded(false);}}>{label}</button>)}<span role="status">{filtered.length}개 URL</span></div>
+    {shown.length?<div className="report-source-grid" id="report-source-filtered">{shown.map(s=><div className="report-source-item" key={s.url}><div className="report-source-meta"><span className="report-pill">{s.ownership==='unresolved'?'도메인 미확인':'외부'}</span><span>{s.observations.length}건의 관측</span></div><h4><Link url={s.url}>{s.title}</Link></h4><p className="report-note">{s.domain}</p><details><summary>연결된 질문 {s.questions.length}개</summary><ul>{s.questions.map(q=>{const original=data.questions.find(row=>row.question===q);return <li key={q}>{linkToObservations&&original?<ReportJumpLink id={observationQuestionAnchor(original.id)}>{q}</ReportJumpLink>:q}</li>;})}</ul></details></div>)}</div>:<Empty>{data.excludedSources.length?'자사몰·대형몰 등을 제외한 뒤 이 조건에 남는 출처가 없습니다. 아래 제외 내역에서 수집 여부를 확인할 수 있습니다.':data.reviewSummary.verified?'이 조건에 해당하는 출처 URL이 답변에 저장되지 않았습니다.':'검색·출처 확인이 완료된 답변이 없어 표시할 외부 출처가 없습니다.'}</Empty>}
+    {filtered.length>6&&<button type="button" className="report-secondary-button mt-4" aria-controls="report-source-filtered" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>{expanded?'출처 접기':`전체 ${filtered.length}개 출처 보기`}</button>}
     {!!data.eligibleSources.length&&<details className="report-inline-details report-section-reading-guide">
       <summary>외부 출처에서 참고할 수 있는 구성 보기</summary>
       <SourceReferenceDiagram details={<><h4>{sourceReferenceGuide.title}</h4><p>{sourceReferenceGuide.purpose}</p><p>{sourceReferenceGuide.examples}</p><p>{sourceReferenceGuide.check}</p></>}/>
@@ -139,8 +143,8 @@ export function KeywordOpportunities({data,compact=false}:{data:ReportInsights;c
  <p className="report-note">사용 횟수는 이 페이지에서 수집한 글의 빈도입니다. 검색량이나 인기 순위를 뜻하지 않습니다.</p></article>;
 }
 export function ActionBacklog({data}:{data:ReportInsights}) {
-  const [group,setGroup]=useState('전체');const [query,setQuery]=useState('');const [expanded,setExpanded]=useState(true);
+  const [group,setGroup]=useState('전체');const [query,setQuery]=useState('');const [expanded,setExpanded]=useState(false);
   const groups=['전체',...new Set(data.tasks.map(t=>t.group))];const filtered=data.tasks.filter(t=>(group==='전체'||t.group===group)&&`${t.title} ${t.evidence} ${t.action}`.toLowerCase().includes(query.trim().toLowerCase()));const shown=expanded?filtered:filtered.slice(0,6);
   const names={fail:'우선 보완',warning:'보완',review:'내용 검토'};
-  return <article className="report-card" aria-label="통합 보완 목록"><Heading label="ACTION BACKLOG" title="놓치지 않고 실행할 보완 목록" note={insightNotes.tasks}/><div className="report-backlog-controls"><label>보완 항목 검색<input type="search" placeholder="예: H1, 이미지, 출처" value={query} onChange={e=>{setQuery(e.target.value);setExpanded(true);}}/></label><p role="status"><strong>{filtered.length}</strong> / {data.tasks.length}개 항목</p></div><div className="report-backlog-distribution" role="group" aria-label="보완 분야 필터">{groups.map(g=>{const count=g==='전체'?data.tasks.length:data.tasks.filter(t=>t.group===g).length;return <button type="button" key={g} aria-pressed={g===group} onClick={()=>{setGroup(g);setExpanded(true);}}><span>{g}</span><strong>{count}<small>개</small></strong><span className="report-meter" aria-hidden="true"><i style={{width:`${data.tasks.length?100*count/data.tasks.length:0}%`}}/></span></button>;})}</div><div className="report-detail-list">{shown.map(t=><details key={t.id}><summary><span className={`report-pill ${t.status==='fail'?'danger':t.status==='warning'?'warning':''}`}>{names[t.status]}</span><span className="report-summary-title">{t.title}</span><span className="report-source-name">{t.group}</span></summary><div className="report-detail-body"><EvidenceFlow items={[{label:'확인 근거',role:'current',content:t.evidence},{label:'실행할 내용',role:'proposal',content:t.action}]}/><p className="report-note">진단 출처: {t.source} · 실제 수정 전 담당자 확인 필요</p><Guidebook title={t.title} scope={t.guideScope} instructions={t.instructions} completion={t.completion} current={t.current} evidence={t.evidence} proposal={t.action}/></div></details>)}</div>{!shown.length&&<Empty>이 조건에 해당하는 보완 항목이 없습니다.</Empty>}{filtered.length>6&&<button type="button" className="report-secondary-button mt-4" onClick={()=>setExpanded(!expanded)}>{expanded?'보완 목록 접기':`전체 ${filtered.length}개 보완 항목 보기`}</button>}</article>;
+  return <article className="report-card" aria-label="통합 보완 목록"><Heading label="ACTION BACKLOG" title="놓치지 않고 실행할 보완 목록" note={insightNotes.tasks}/><div className="report-backlog-controls"><label>보완 항목 검색<input type="search" placeholder="예: H1, 이미지, 출처" value={query} onChange={e=>{setQuery(e.target.value);setExpanded(true);}}/></label><p role="status"><strong>{filtered.length}</strong> / {data.tasks.length}개 항목</p></div><div className="report-backlog-distribution" role="group" aria-label="보완 분야 필터">{groups.map(g=>{const count=g==='전체'?data.tasks.length:data.tasks.filter(t=>t.group===g).length;return <button type="button" key={g} aria-pressed={g===group} onClick={()=>{setGroup(g);setExpanded(true);}}><span>{g}</span><strong>{count}<small>개</small></strong><span className="report-meter" aria-hidden="true"><i style={{width:`${data.tasks.length?100*count/data.tasks.length:0}%`}}/></span></button>;})}</div><div className="report-detail-list" id="report-backlog-filtered">{shown.map(t=><details key={t.id}><summary><span className={`report-pill ${t.status==='fail'?'danger':t.status==='warning'?'warning':''}`}>{names[t.status]}</span><span className="report-summary-title">{t.title}</span><span className="report-source-name">{t.group}</span></summary><div className="report-detail-body"><EvidenceFlow items={[{label:'확인 근거',role:'current',content:t.evidence},{label:'실행할 내용',role:'proposal',content:t.action}]}/><p className="report-note">진단 출처: {t.source} · 실제 수정 전 담당자 확인 필요</p><Guidebook title={t.title} scope={t.guideScope} instructions={t.instructions} completion={t.completion} current={t.current} evidence={t.evidence} proposal={t.action}/></div></details>)}</div>{!shown.length&&<Empty>이 조건에 해당하는 보완 항목이 없습니다.</Empty>}{filtered.length>6&&<button type="button" className="report-secondary-button mt-4" aria-controls="report-backlog-filtered" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>{expanded?'보완 목록 접기':`전체 ${filtered.length}개 보완 항목 보기`}</button>}</article>;
 }

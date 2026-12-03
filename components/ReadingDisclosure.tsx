@@ -12,7 +12,7 @@ export function ReadingToggle({variant='default'}:{variant?:'default'|'report'}=
 
 type Props = {
   title: string;
-  preview?: string;
+  preview?: React.ReactNode;
   defaultOpen?: boolean;
   index?: string;
   className?: string;

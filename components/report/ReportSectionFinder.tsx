@@ -19,7 +19,7 @@ const sectionAliases:Record<string,string>={
   'actions-board':'담당자 업무 배정 작업 지시서',
   'actions-copy':'CTA 행동 버튼 카피라이팅',
   'actions-schedule':'우선순위 로드맵',
-  'actions-kpi':'KPI 전환율',
+  'actions-kpi':'KPI 전환율 광고비 예산 목표 CPA 전환당 비용 시뮬레이션',
 };
 
 export default function ReportSectionFinder({report}:{report:MarketingReport}) {
@@ -34,7 +34,7 @@ export default function ReportSectionFinder({report}:{report:MarketingReport}) {
     const root=toggle.current?.closest('#report-area');
     if(!root)return;
     const sections=Array.from(root.querySelectorAll<HTMLElement>('[data-report-panel]'));
-    setEntries(sections.map(section=>{
+    setEntries(sections.flatMap(section=>{
       const chapterKey=section.closest<HTMLElement>('[data-chapter]')?.dataset.chapter;
       const chapter=REPORT_CHAPTERS.find(([key])=>key===chapterKey)?.[1]||'';
       const label=section.getAttribute('aria-label')||'';
@@ -43,7 +43,13 @@ export default function ReportSectionFinder({report}:{report:MarketingReport}) {
       if(/의료기관|병의원|진료 예약/.test(headings))aliases.push('병원 의원 병의원');
       if(section.querySelector('.work-ai-brief'))aliases.push('AI 요청문 복사');
       const preview=section.querySelector(':scope > .section-reading > summary .reading-preview')?.textContent||'';
-      return {id:section.id,label,labelKey:normalise(label),chapter,searchText:normalise([chapter,label,headings,preview,...aliases].join(' '))};
+      const entry={id:section.id,label,labelKey:normalise(label),chapter,searchText:normalise([chapter,label,headings,preview,...aliases].join(' '))};
+      const graphics=Array.from(section.querySelectorAll<HTMLElement>('[id][data-reading-topic]'));
+      return [entry,...graphics.map(graphic=>{
+        const title=graphic.dataset.readingTopic||'';
+        return {id:graphic.id,label:title,labelKey:normalise(title),chapter:chapter+' · '+label,
+          searchText:normalise([title,graphic.dataset.readingTerms].join(' '))};
+      })];
     }));
   },[open,report]);
   useEffect(()=>{if(open)input.current?.focus();},[open]);

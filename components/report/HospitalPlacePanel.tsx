@@ -49,9 +49,9 @@ export default function HospitalPlacePanel({review,webAllowed=true}:{review:Hosp
       </div>
       {review.coverage==='sample'?<>
         <div className="hp-list-title"><h4>홈페이지 키워드 후보</h4><span>{count}개</span></div>
-        <div className="hp-filters" role="group" aria-label="진료 키워드 분류 선택">
+        <div className="hp-filters hp-term-distribution" id="hospital-keyword-distribution" data-reading-topic="진료 키워드 후보 분포" data-reading-terms="병원 병의원 증상 질병 시술 검진 홈페이지 키워드" data-reading-graphic="keyword-distribution" role="group" aria-label="진료 키워드 분류 선택">
           <button type="button" aria-controls={resultsId} aria-pressed={filter==='전체'} onClick={()=>setFilter('전체')}>전체</button>
-          {review.groups.map(g=><button type="button" key={g.category} ref={button=>{filterButtons.current[g.category]=button;}} aria-controls={resultsId} aria-pressed={filter===g.category} onClick={()=>setFilter(g.category)}>{g.category} <b>{g.terms.length}</b></button>)}
+          {review.groups.map(g=><button type="button" key={g.category} ref={button=>{filterButtons.current[g.category]=button;}} aria-controls={resultsId} aria-pressed={filter===g.category} onClick={()=>setFilter(g.category)}><span>{g.category} <b>{g.terms.length}</b></span>{count>0&&<i className="hp-term-track" aria-hidden="true"><i style={{width:`${g.terms.length/count*100}%`}}/></i>}</button>)}
         </div>
         <div className="hp-category-list" id={resultsId} aria-live="polite">{groups.map(({category,terms})=>
           <article className="hp-category" key={category} data-filled={terms.length>0}>

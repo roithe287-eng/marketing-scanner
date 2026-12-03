@@ -1,4 +1,5 @@
-import React from 'react';
+'use client';
+import React,{createContext,useContext,useId} from 'react';
 import type {PageSketchKind} from '@/lib/reportPlainLanguage';
 
 const ink='#284f79',blue='#3769b7',muted='#afc0d5',teal='#168272',paper='#f3f7fc';
@@ -20,9 +21,11 @@ function Scene({type}:{type:PageSketchKind}){
  }
 }
 
-/** Scalable page models: decorative geometry only; readable labels live in HTML. */
-export default function PageModelGraphic({type}:{type:PageSketchKind}){
- return <svg className="report-source-sketch" data-page-model={type} viewBox="0 0 260 156" aria-hidden="true" focusable="false">
+const modelKinds:PageSketchKind[]=['hero','search','cost','faq','proof','action','image','settings','flow'];
+const ModelSet=createContext<string|null>(null);
+
+function ModelShape({type}:{type:PageSketchKind}){
+ return <>
   <rect x="17" y="18" width="228" height="126" rx="12" fill="#dfe7f1" opacity=".42"/>
   <rect x="15" y="12" width="230" height="128" rx="11" fill="white" stroke="#ccdaea"/>
   <path d="M16 39h228" stroke="#dce6f2"/><path d="M27 25h.01m8 0h.01m8 0h.01" stroke="#8faacb" strokeWidth="4" strokeLinecap="round"/>
@@ -30,5 +33,23 @@ export default function PageModelGraphic({type}:{type:PageSketchKind}){
   <path d="M69 26h90" stroke="#c6d3e3" strokeWidth="2" strokeLinecap="round"/>
   <path d="M220 23h12m-12 4h12" stroke="#b8c9df" strokeWidth="1.5" strokeLinecap="round"/>
   <Scene type={type}/>
+ </>;
+}
+
+/** One local vector definition per drawing, shared by all examples in a report. */
+export function ReportPageModels({children}:{children:React.ReactNode}){
+ const prefix=useId();
+ return <ModelSet.Provider value={prefix}>
+   <svg width="0" height="0" aria-hidden="true" focusable="false" style={{position:'absolute',pointerEvents:'none'}}>
+     <defs>{modelKinds.map(type=><symbol key={type} id={prefix+'-model-'+type} viewBox="0 0 260 156"><ModelShape type={type}/></symbol>)}</defs>
+   </svg>
+   {children}
+ </ModelSet.Provider>;
+}
+
+export default function PageModelGraphic({type}:{type:PageSketchKind}){
+ const prefix=useContext(ModelSet);
+ return <svg className="report-source-sketch" data-page-model={type} viewBox="0 0 260 156" aria-hidden="true" focusable="false">
+   {prefix?<use href={'#'+prefix+'-model-'+type} width="260" height="156"/>:<ModelShape type={type}/>}
  </svg>;
 }

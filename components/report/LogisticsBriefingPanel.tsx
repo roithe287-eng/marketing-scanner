@@ -2,6 +2,8 @@ import DraftText from './DraftText';
 import React from 'react';
 import type {LogisticsBriefing} from '@/lib/logisticsBriefing';
 import {safeHttpUrl} from '@/lib/citationMeasurement';
+import {StrategyDetail,StrategyField} from './StrategyDiagrams';
+import StrategyReadingTools from './StrategyReadingTools';
 
 function Link({url,children}:{url:string;children:React.ReactNode}){const href=safeHttpUrl(url);return href?<a href={href} target="_blank" rel="noopener noreferrer">{children} ↗</a>:<span>{children}</span>;}
 function Evidence({sources}:{sources:LogisticsBriefing['blocks'][number]['evidence']}){
@@ -15,15 +17,28 @@ export default function LogisticsBriefingPanel({plan}:{plan:LogisticsBriefing}){
     <p className="service-strategy-lead">{plan.strategy}</p>
     <aside className="logistics-briefing-reference"><strong>참고한 검색 화면의 구조</strong><p>{plan.reference}</p><p>{plan.scope}</p></aside>
     <h4 className="service-strategy-section-title">검색 사례의 구성 → 현재 원문 → 보완안</h4>
-    <div className="service-strategy-grid">{plan.blocks.map(s=><article key={s.id}>
-      <h4>{s.label}</h4><h5>검색 사례에서 보인 내용</h5><p>{s.example}</p>
-      <h5>자사에서 확인한 원문 단서</h5><p>{s.observed.join(' · ')||'수집 범위에서 미확인'}</p>
-      <h5>추가로 대조할 내용</h5><p>{s.review.length?`${s.review.join(' · ')} 관련 단서를 이번 수집에서 확인하지 못했습니다. 실제 안내의 존재 여부를 확인하세요.`:'관련 표현은 확인했습니다. 각 항목의 설명이 충분한지, 현재 조건과 일치하는지 대조하세요.'}</p>
-      <Evidence sources={s.evidence}/><h5>구체적인 보완 제안</h5><p>{s.action}</p><h5>적용 위치</h5><p>{s.placement}</p>
-      <div className="service-strategy-copy"><span>작성 초안 · 대괄호는 실제 운영 조건 확인 후 작성</span><p><DraftText text={s.draft}/></p></div>
+    <StrategyReadingTools scopeId="logistics-answer-comparison"/>
+    <div className="brief-placement-map" id="logistics-answer-comparison" data-reading-topic="검색 사례·자사 원문 비교" data-reading-terms="해외이사 브리핑 초안 조건 원문" data-reading-graphic="source-gap-map">{plan.blocks.map(s=><article key={s.id}>
+      <h5>{s.label}</h5>
+      <div className="strategy-test-pair"><StrategyField title="자사에서 확인한 원문 단서">{s.observed.join(' · ')||'수집 범위에서 미확인'}</StrategyField>
+        <StrategyField title="추가로 대조할 내용">{s.review.length?s.review.join(' · '):'현재 조건과 설명의 충분성'}</StrategyField></div>
+      <p className="brief-location"><b>적용 위치</b><span>{s.placement}</span></p>
+      <StrategyDetail label="검색 사례·보완안·작성 초안" subject={s.label}>
+        <StrategyField title="검색 사례에서 보인 내용">{s.example}</StrategyField>
+        <p>{s.review.length?'위 대조 항목의 단서를 이번 수집에서는 확인하지 못했습니다. 실제 안내의 존재 여부를 확인하세요.':'관련 표현은 확인했습니다. 각 항목의 설명이 충분한지, 현재 조건과 일치하는지 대조하세요.'}</p>
+        <Evidence sources={s.evidence}/><StrategyField title="구체적인 보완 제안">{s.action}</StrategyField>
+        <div className="strategy-landing-copy"><span>작성 초안 · 대괄호는 실제 운영 조건 확인 후 작성</span><p><DraftText text={s.draft}/></p></div>
+      </StrategyDetail>
     </article>)}</div>
-    <h4 className="service-strategy-section-title">5단계마다 고객 준비·업체 역할·확인 기준을 작성하세요</h4>
-    <ol className="service-strategy-funnel">{plan.steps.map((s,i)=><li key={s.title}><span>{String(i+1).padStart(2,'0')}</span><div><h4>{s.title}</h4><h5>고객이 준비할 일</h5><p>{s.customer}</p><h5>업체가 설명할 일</h5><p>{s.operator}</p><h5>작성 전 확인</h5><p>{s.verify}</p><Evidence sources={s.evidence}/></div></li>)}</ol>
+    <h4 className="service-strategy-section-title">{plan.steps.length}단계의 고객 준비·업체 역할·확인 기준</h4>
+    <table className="strategy-matrix logistics-lanes" id="logistics-step-roles" data-reading-topic="해외이사 단계별 고객·업체 역할" data-reading-terms="해외이사 준비 서류 상담 포장 고객 업체 준비 사항" data-reading-graphic="responsibility-swimlane">
+      <caption className="sr-only">단계마다 고객과 업체가 할 일</caption>
+      <thead><tr><th scope="col">단계</th><th scope="col">고객이 준비할 일</th><th scope="col">업체가 설명할 일</th></tr></thead>
+      <tbody>{plan.steps.map((s,i)=><tr key={i}><th scope="row"><strong>{i+1}. {s.title}</strong>
+        <StrategyDetail label="작성 전 확인·원문" subject={s.title}><p>{s.verify}</p><Evidence sources={s.evidence}/></StrategyDetail></th>
+        <td><span className="strategy-mobile-label" aria-hidden="true">고객이 준비할 일</span>{s.customer}</td>
+        <td><span className="strategy-mobile-label" aria-hidden="true">업체가 설명할 일</span>{s.operator}</td></tr>)}</tbody>
+    </table>
     <h4 className="service-strategy-section-title">홈페이지·블로그·사진에 맡길 역할</h4>
     <div className="service-strategy-grid">{plan.channels.map(c=><article key={c.name}><h4>{c.name}</h4><p className="service-strategy-role">{c.role}</p><h5>제작 내용</h5><p>{c.deliverable}</p><h5>원문과 상담 연결</h5><p>{c.connection}</p></article>)}</div>
     <h4 className="service-strategy-section-title">실제 자료를 갖춰 작성할 블로그 6편</h4>
