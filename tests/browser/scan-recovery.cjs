@@ -127,7 +127,8 @@ async function scanJourney(browser,origin,errors){
   // Opening the second topic must also expand the first, which now occupies its own row.
   const firstTopic=page.locator('#report-view-search-platforms');
   const nextTopic=page.locator('#report-view-search-edits > .section-reading > summary');
-  const sectionEdges=()=>firstTopic.evaluate(panel=>{
+  const sectionEdges=()=>firstTopic.evaluate(async panel=>{
+    await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
     const first=panel.getBoundingClientRect(),next=panel.nextElementSibling.getBoundingClientRect();
     const row=panel.parentElement.getBoundingClientRect();
     return {paired:Math.abs(first.top-next.top)<1&&Math.abs(first.width-next.width)<1,
