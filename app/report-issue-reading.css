@@ -134,3 +134,5 @@
   #report-area .report-responsive-source > [data-view="desktop"] { display: none; }
   #report-area .report-responsive-source > [data-view="mobile"] { display: inline-flex; }
 }
+
+@media (max-width: 991px) { #report-area .report-responsive-source > div[data-view="mobile"] { display: block; } }
