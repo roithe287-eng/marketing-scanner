@@ -61,3 +61,11 @@ test('old reports recover a quoted paragraph from its stored link association',(
  assert.equal(resolveEvidence(sources,{url:book,text:first}).group,undefined);
  assert.equal(resolveEvidence(sources,{url:'https://example.com/unrelated',text:first,legacyBody:true}).group,undefined);
 });
+
+test('responsive original links are independent of source order and keep single-device copy scoped',()=>{
+ const html='<section class="mobile_section"><div id="m"><p>24시간 빠른 문의</p></div><div id="only"><p>모바일 전용 문의</p></div></section><section class="mobile_hide"><div id="d"><h5>24시간 빠른 문의</h5></div></section>';
+ const parts=publicBusinessSections(html,true);
+ const shared=parts.find(s=>s.text==='24시간 빠른 문의');
+ assert.equal(shared?.anchor,'d');assert.equal(shared?.mobileAnchor,'m');
+ assert.equal(parts.find(s=>s.text==='모바일 전용 문의')?.anchorScope,'mobile');
+});
