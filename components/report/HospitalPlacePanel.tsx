@@ -1,4 +1,5 @@
 'use client';
+import EvidenceSource from './EvidenceSource';
 import React,{useId,useRef,useState} from 'react';
 import {
   PLACE_CATEGORIES,PLACE_TITLE,PLACE_LIMIT,PLACE_RULE,PLACE_ROLLOUT,PLACE_EXCLUSIONS,PLACE_NOTICE,
@@ -12,9 +13,8 @@ const listText=(values:string[])=>values.slice(0,5).join(', ')+(values.length>5?
 
 function TermLink({candidate}:{candidate:PlaceCandidate}){
   const reason={title:'페이지 제목에 표시',body:'본문에서 확인',context:'칼럼·방문·이력 문맥 확인'}[candidate.basis];
-  return <a className="hp-chip" data-basis={candidate.basis} href={candidate.url} target="_blank" rel="noopener noreferrer" title={reason+' · 원문 열기'}>
-    {candidate.term}{candidate.basis==='context'&&<small>문맥 확인</small>}<span aria-hidden="true">↗</span>
-  </a>;
+  return <EvidenceSource className="hp-chip" term={candidate.term} label={candidate.term+(candidate.basis==='context'?' · 문맥 확인':'')} url={candidate.url} text={candidate.term} locator={reason} metadata={candidate.basis==='title'}/>;
+
 }
 
 /** An original folded-map pictogram, with no geographic data. */

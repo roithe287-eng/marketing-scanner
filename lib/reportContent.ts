@@ -1,4 +1,4 @@
-import {elementLocation,excerptLocation,type SourcePosition} from './sourceLocation';
+import {elementLocation,excerptLocation,evidenceExcerpt,type SourcePosition} from './sourceLocation';
 import type {MarketingReport} from './reportSchema';
 import type {PageElement} from './siteEditingSchema';
 import {editingEvidence} from './siteGuidebook';
@@ -39,7 +39,7 @@ export function buildSourceLibrary(report:MarketingReport):SourceLibrary{
  function add(text:string,kind:PageElement['kind'],heading='',chrome=false,truncated=false,href?:string,sourceUrl=pageUrl,position?:SourcePosition){
   const value=clean(text);if(!value)return;rawCount++;
   const id=href&&sourcePageUrl(href)!==pageUrl?link(href,value,kind==='cta'&&/문의|상담|신청|예약|견적|접수|등록|contact|apply|book/i.test(value))?.id:undefined,key=value.normalize('NFKC').toLowerCase(),prior=byText.get(key);
-  const spot=position??{page:sourceUrl,href:!truncated&&(kind==='text'||kind==='heading')?excerptLocation(sourceUrl,value):null};
+  const spot=position??{page:sourceUrl,href:!truncated&&(kind==='text'||kind==='heading')?excerptLocation(sourceUrl,evidenceExcerpt(value)):null};
   if(prior){if(!prior.positions!.some(p=>p.page===spot.page&&p.href===spot.href&&p.selector===spot.selector))prior.positions!.push(spot);prior.occurrences++;if(!prior.kinds.includes(kind))prior.kinds.push(kind);if(id&&!prior.linkIds.includes(id))prior.linkIds.push(id);prior.chrome=prior.chrome&&chrome;prior.truncated=prior.truncated&&truncated;return;}
   const group={id:`S${String(groups.length+1).padStart(2,'0')}`,text:value,kinds:[kind],occurrences:1,sourceUrl,heading,chrome,truncated,positions:[spot],linkIds:id?[id]:[]};groups.push(group);byText.set(key,group);
  }
@@ -134,18 +134,18 @@ export function groupLocations(group:SourceGroup,page?:string,selector?:string){
    !href.includes(':~:text=')||spots.filter(p=>p.href===href&&p.selector).length<=1);
 }
 
-export type EvidenceRequest={url?:string;text:string;locator?:string;visible?:boolean;metadata?:boolean;partial?:boolean};
-export function resolveEvidence(library:SourceLibrary|null,{url,text,locator='',visible=false,metadata=false,partial=false}:EvidenceRequest){
+export type EvidenceRequest={url?:string;text:string;locator?:string;visible?:boolean;metadata?:boolean;partial?:boolean;anchor?:string;term?:string};
+export function resolveEvidence(library:SourceLibrary|null,{url,text,locator='',visible=false,metadata=false,partial=false,anchor,term}:EvidenceRequest){
  const page=url?safeHttpUrl(url):library?.pageUrl;
  const key=page&&sourcePageUrl(page),quote=clean(text);
  const hidden=metadata||/head\s*>|^title$|meta\[|검색 요약|페이지 설명|페이지 제목|속성값|JSON-LD|robots 메타/i.test(locator);
- const candidates=library?.groups.filter(g=>quote&&(g.text===quote||quote.length>=12&&g.text.includes(quote))&&
+ const literal=evidenceExcerpt(quote,partial);
+ const candidates=library?.groups.filter(g=>quote&&(g.text===quote||quote.length>=12&&g.text.includes(quote)||
+   literal!==quote&&literal.length>=4&&g.text.includes(literal)||term&&g.text.includes(term))&&
    (g.positions||[{page:g.sourceUrl}]).some(p=>key&&sourcePageUrl(p.page)===key))||[];
- const group=candidates.find(g=>g.text===quote)||(candidates.length===1?candidates[0]:undefined);
+ const group=candidates.find(g=>g.text===quote)||candidates.find(g=>g.text===literal)||(candidates.length===1?candidates[0]:undefined);
  const positions=group&&!hidden?groupLocations(group,page||undefined,locator):[];
- const words=quote.split(' ');
- // Substrings clipped from a larger passage can start or end halfway through a word.
- const excerpt=partial&&words.length>=4?words.slice(1,-1).join(' '):quote;
- const href=positions.length===1?positions[0]:!group&&visible&&!hidden&&page?excerptLocation(page,excerpt):null;
+ const href=page&&anchor&&!hidden?excerptLocation(page,'',anchor):positions.length===1?positions[0]:
+   !group&&visible&&!hidden&&page?excerptLocation(page,literal):null;
  return {page,group,href};
 }

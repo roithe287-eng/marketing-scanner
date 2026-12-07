@@ -22,12 +22,27 @@ export function excerptLocation(page:string,text:string,anchor?:string){
   return url.href;
 }
 
+/** Captured text may join separate HTML lines or table cells with a middle dot. */
+export function evidenceExcerpt(text:string,partial=false){
+  const parts=text.trim().split(/\s+·\s+/u);
+  if(parts.length>1)return parts.sort((a,b)=>b.length-a.length)[0].trim();
+  const words=text.trim().split(/\s+/u);
+  return partial&&text.length>=80&&words.length>=4?words.slice(1,-1).join(' '):text.trim();
+}
+
 export function elementLocation(page:string,element:PageElement){
   if(element.kind==='title'||element.kind==='description')return null;
   if(element.anchor)return excerptLocation(page,'',element.anchor);
   if(element.truncated||['image','form'].includes(element.kind))return null;
   if(element.kind==='cta'&&(element.tag==='input'||element.tag==='img'||element.attributes?.ariaLabel===element.text))return null;
-  return excerptLocation(page,element.text);
+  const text=excerptLocation(page,element.text);
+  const parent=element.selector?.match(/^#([A-Za-z_][\w-]*)\s*>/)?.[1];
+  if(text&&parent&&!/^(?:root|app|__next|wrap|wrapper|container|body|main|content|contents|page|site)$/i.test(parent)){
+    const url=new URL(text);
+    url.hash=encodeURIComponent(parent)+url.hash.slice(url.hash.indexOf(':~:'));
+    return url.href;
+  }
+  return text;
 }
 
 export type SourcePosition={page:string;href:string|null;selector?:string};

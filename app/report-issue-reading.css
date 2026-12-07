@@ -125,3 +125,12 @@
     .report-v2.report-focused .issue-reading-content {padding-inline:.5rem}
   }
 }
+.report-v2 .report-source-term {max-inline-size:100%;margin:.1rem 0;border-radius:.45rem;background:#f2f7f5;color:#264b40}
+.report-v2 .report-source-term[open] {flex-basis:100%}
+.report-v2.report-focused details.report-source-term>summary.simple-report-summary {padding:.25rem .45rem;min-height:36px;gap:.15rem;grid-template-columns:.65rem minmax(0,1fr) .65rem}
+
+#report-area .report-responsive-source > [data-view="mobile"] { display: none; }
+@media (max-width: 991px) {
+  #report-area .report-responsive-source > [data-view="desktop"] { display: none; }
+  #report-area .report-responsive-source > [data-view="mobile"] { display: inline-flex; }
+}

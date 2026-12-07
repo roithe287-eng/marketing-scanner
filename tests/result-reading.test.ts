@@ -5,6 +5,7 @@ import {renderToStaticMarkup} from 'react-dom/server';
 import {load} from 'cheerio';
 import {buildSourceLibrary,resolveEvidence} from '../lib/reportContent';
 import {captureSiteEditing} from '../lib/captureSiteEditing';
+import {publicBusinessSections} from '../lib/publicBusinessSections';
 import {draftEmphasis} from '../lib/reportEmphasis';
 import {groupIssues} from '../lib/issueReading';
 import {fixture} from './fixtures/report';
@@ -37,4 +38,16 @@ test('repeated issues retain link aliases, unique conditions and a single before
  assert.equal($('.issue-story details').length,0);assert.equal($('#report-issue-1').length,1);
  assert.equal($.text().split(issue.problem).length,2);
  assert.deepEqual(draftEmphasis('meta[name="description"] [0] [서비스 이름]과 [포함 범위]'),['[서비스 이름]','[포함 범위]']);
+});
+
+test('responsive duplicate pricing copy resolves to the matching widget, and a legacy quote retains its original words',()=>{
+ const text='미해결시 0원 · 못찾아도 0원';
+ const html='<section class="mobile_hide"><div id="price-desktop"><p>미해결시 0원<br>못찾아도 0원</p></div></section><section class="mobile_section"><div id="price-mobile"><h6>미해결시 0원<br>못찾아도 0원</h6></div></section>';
+ const section=publicBusinessSections(html,true).find(s=>s.text===text);
+ assert.equal(section?.anchor,'price-desktop');assert.equal(section?.mobileAnchor,'price-mobile');
+ assert.equal(resolveEvidence(null,{text,url:page,anchor:section.anchor}).href,page+'#price-desktop');
+ assert.equal(resolveEvidence(null,{text,url:page,anchor:section.mobileAnchor}).href,page+'#price-mobile');
+ assert.equal(decodeURIComponent(resolveEvidence(null,{text,url:page,visible:true,partial:true}).href!.split(':~:text=')[1]),'미해결시 0원');
+ const duplicates=publicBusinessSections('<div id="dup"><p>첫 번째 비용입니다.</p></div><div id="dup"><p>두 번째 비용입니다.</p></div>',true);
+ assert.ok(duplicates.every(d=>!d.anchor));
 });

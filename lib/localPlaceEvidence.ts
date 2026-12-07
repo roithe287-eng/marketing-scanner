@@ -66,7 +66,8 @@ export function captureLocalPlaceEvidence(html:string,url:string):LocalPlaceEvid
   const industryText=(value:string)=>value.replace(/(?:반려동물|반려견|애견|강아지|고양이)\s*동반/gu,'');
   const semantic=classificationText(industryText([identity,clean(entity?.name),ownTypes.join(' ')].join(' ')));
   const clinical=/진료(?:시간|과목|안내|예약)?|의료진|전문의|초진|재진|내원|백내장|시력검사/i;
-  const primaryBody=publicBusinessSections(html).filter(s=>!isSecondarySection(s.heading,s.text)).map(s=>s.text);
+  const primarySections=publicBusinessSections(html,true).filter(s=>!isSecondarySection(s.heading,s.text));
+  const primaryBody=primarySections.map(s=>s.text);
   const clinicalBody=clinical.test(classificationText([description,...primaryBody].join('\n')));
   const namedDept=/[가-힣A-Za-z]{1,24}(?:안과|내과)(?:의원)?(?=$|[\s|·-])/.test(title);
   const clinicalCandidate=!apparel&&(ownTypes.some(t=>placeSector('medical').types.includes(t))||clinicalBody);
@@ -117,7 +118,7 @@ export function captureLocalPlaceEvidence(html:string,url:string):LocalPlaceEvid
   if(branch)add('지역·지점',branch);
   const region=address.match(/^[가-힣]+\s+[가-힣]+(?:시|군|구)/u)?.[0];if(region)add('지역·지점',region);
   const specs:[string,string,RegExp][]=[['offer','상품·서비스 설명',new RegExp(sector.services.join('|'),'i')],['hours','운영시간 안내',/영업시간|진료시간|운영시간|휴무|브레이크타임|라스트오더/],['price','가격·비용 안내',/가격|요금|비용|비급여|진료비|금액\s*\(원\)|상담료|수강료|[\d,]+\s*원/],['visit','방문·주차 안내',/주차|오시는\s*길|찾아오시는|휠체어/],['booking','예약·문의 안내',/예약|방문\s*상담|문의|연락처/],['conditions','이용·취소 조건',/취소|환불|준비\s*(?:서류|사항|물)|이용\s*조건|포함|불포함/]];
-  const signals=specs.flatMap(([key,label,re])=>{const line=[...detailed,...lines].filter(v=>re.test(v)).sort((a,b)=>Number(b.length>=15)-Number(a.length>=15)||Number(/\d/.test(b))-Number(/\d/.test(a)))[0];if(!line)return [];const at=line.search(re);return [{key,label,excerpt:line.slice(Math.max(0,at-35),at+110).trim()}];});
+  const signals=specs.flatMap(([key,label,re])=>{const line=[...detailed,...lines].filter(v=>re.test(v)).sort((a,b)=>Number(b.length>=15)-Number(a.length>=15)||Number(/\d/.test(b))-Number(/\d/.test(a)))[0];if(!line)return [];const at=line.search(re);const section=primarySections.find(section=>section.text===line);return [{key,label,excerpt:line.slice(Math.max(0,at-35),at+110).trim(),...(section?.anchor?{anchor:section.anchor}:{}),...(section?.mobileAnchor?{mobileAnchor:section.mobileAnchor}:{})}];});
   const images=root.find('img').slice(0,200).toArray();
   const seasonal=captureSeasonalEvidence({sector:sector.id,identity,description,headings:root.find('h2,h3').slice(0,20).toArray().map(e=>clean($(e).text(),160)),lines});
   return {contextVersion:2,contextReviewed:true,...(repair?{repair}:{}),...(seasonal?{seasonal}:{}),sector:sector.id,name,identity,address,branch,franchise,...(branchHosts.length?{branchHosts}:{}),links,terms,signals,media:{images:images.length,described:images.filter(e=>!!clean($(e).attr('alt'))).length,videos:Math.min(100,root.find('video,iframe[src*="youtube"],iframe[src*="vimeo"]').length)}};
