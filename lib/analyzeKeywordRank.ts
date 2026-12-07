@@ -1,3 +1,4 @@
+import {repairQueries} from './homeRepair';
 import {naverReportSearchAllowed} from './naverReportPolicy';
 import {siteIdentity} from './siteIdentity';
 import {budgetFetch} from './runtime/budget';
@@ -22,6 +23,8 @@ const MAX_KEYWORDS = 5;
 async function generateKeywords(
   data: ExtractedWebsiteData
 ): Promise<string[]> {
+  const repair=data.diagnosticSeed?.page.localPlaceEvidence?.repair;
+  if(repair&&data.industryDecision?.status==='matched')return repairQueries(repair);
   const business=analyzeBusinessContext(data);
   if(business?.id==='international_logistics'||business?.industry==='fortune'){
     const brand=data.ogSiteName||data.title.split(/[|–·]/)[0].split(' - ')[0].trim();

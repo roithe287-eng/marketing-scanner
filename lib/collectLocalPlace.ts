@@ -12,7 +12,7 @@ export const LOCAL_PLACE_SCOPE='네이버 지역 검색 API의 최대 5개 결�
 /** Fixed credential destination; adapter is never selected by user input. */
 export const localPlaceHttp={fetch:budgetFetch};
 export function localPlaceQueries(evidence:LocalPlaceEvidence){
-  const region=evidence.address.match(/^[가-힣]+\s+[가-힣]+(?:시|군|구)(?:\s+[가-힣]+구)?(?=\s|$)/u)?.[0]||areaLabel(observedArea(evidence.address,evidence.name))||evidence.seasonal?.destinations[0]?.label||'';
+  const region=evidence.address.match(/^[가-힣]+\s+[가-힣]+(?:시|군|구)(?:\s+[가-힣]+구)?(?=\s|$)/u)?.[0]||areaLabel(observedArea(evidence.address,evidence.name))||areaLabel(evidence.repair?.areas[0])||evidence.seasonal?.destinations[0]?.label||'';
   return [...new Set([region?`${evidence.name} ${region}`:evidence.name,evidence.name])].map(q=>q.slice(0,180)).slice(0,2);
 }
 export function localPlaceItem(raw:unknown,evidence:LocalPlaceEvidence,url:string):LocalPlaceItem|null {
@@ -55,6 +55,6 @@ export async function collectLocalPlace(evidence:LocalPlaceEvidence|undefined,ur
   const results=await Promise.allSettled(requests),success=results.filter((r):r is PromiseFulfilledResult<LocalPlaceItem[]>=>r.status==='fulfilled');
   if(!success.length)return {...base,queries,status:'error',note:'지역 검색 API 응답 오류·시간 초과'};
   const unique=new Map<string,LocalPlaceItem>();for(const result of success)for(const item of result.value){const k=key(item.name)+'|'+key(item.roadAddress||item.address);if(!unique.has(k))unique.set(k,item);}
-  const items=rankedPlaceItems([...unique.values()],observedArea(evidence.address,evidence.name)).slice(0,5);
+  const items=rankedPlaceItems([...unique.values()],observedArea(evidence.address,evidence.repair?'':evidence.name)).slice(0,5);
   return {...base,queries,items,status:items.length?'observed':'empty',note:(items.length?'업체명·주소·홈페이지 대조 결과':'조회 결과 0건 · 검색어 확인 필요')+(success.length<results.length?' 일부 검색어는 응답을 확인하지 못했습니다.':'')};
 }

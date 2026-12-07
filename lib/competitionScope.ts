@@ -1,3 +1,5 @@
+import {captureRepairContext,repairServices,type RepairContext} from './homeRepair';
+import {RepairContextSchema} from './localPlaceSchema';
 import {observedArea,areaLabel} from './localArea';
 import {sameSite} from './siteIdentity';
 import {z} from 'zod';
@@ -23,7 +25,7 @@ export const CompetitionScopeSchema=z.object({
   retailFormats:z.array(z.string().max(60)).max(4).optional(),
   branchHosts:z.array(z.string().max(253)).max(12).optional(),
   area:z.string().max(100),district:z.string().max(40).optional(),destinations:z.array(z.string().max(60)).max(6),
-  nationwide:z.boolean(),
+  nationwide:z.boolean(),repair:RepairContextSchema.optional(),
 });
 export type CompetitionScope=z.infer<typeof CompetitionScopeSchema>;
 type Input=Partial<ExtractedWebsiteData>&{url:string;localPlaceEvidence?:LocalPlaceEvidence};
@@ -118,9 +120,12 @@ export function buildCompetitionScope(input:Input):CompetitionScope{
   let profile=business==='hairpieces_wigs'||business==='custom_apparel'?business:kind==='commerce'?'commerce':role==='manufacturing'?'manufacturing':book.local&&place&&place.sector!=='local'?place.sector:business||book.industry||book.id;
   if(profile.startsWith('place_'))profile=profile.slice(6);
   if(profile==='organization'&&role==='manufacturing')profile=role;
-  const specialties=providerSpecialties(profile,data);
+  const repair=['home','home_service'].includes(profile)
+    ?place?.repair||captureRepairContext({headings:[...data.h1,data.title],description:eligibleMetadata(data.description),lines:providerBody(data).split(/\n+/u),address:place?.address||'',detailPage:new URL(data.finalUrl).pathname!=='/'})
+    :undefined;
+  const specialties=repair?[]:providerSpecialties(profile,data);
   const declaredFocus=serviceSpecialties(profile,headings,providerBody(data));
-  const serviceFocus=declaredFocus.length?declaredFocus:serviceSpecialties(profile,identity);
+  const serviceFocus=repair?.services||(declaredFocus.length?declaredFocus:serviceSpecialties(profile,identity));
   const inventory=[...data.productDiscovery?.sources||[],...data.productContext?.sources||[]].filter(p=>sameSite(p.url,data.finalUrl));
   const items=profile==='commerce'?retailItems(identity,inventory,data.finalUrl):[];
   const formats=kind==='commerce'?retailFormats([identity,providerBody(data),...inventory.map(p=>p.name)].join('\n')):[];
@@ -130,11 +135,11 @@ export function buildCompetitionScope(input:Input):CompetitionScope{
   const destinations=specialties.includes('season:ski')?(headingDestinations.length?headingDestinations.map(d=>d.id):place?.seasonal?.destinations.map(d=>d.id)||[]):[];
   const fortuneConsult=profile==='fortune_consultation';
   const fortuneText=fortuneConsult?classificationText([identity,providerBody(data)].join('\n')):'';
-  const nationwide=profile==='fortune_digital'||(fortuneConsult?fortuneRemote.test(fortuneText):/(?:전국|온라인|비대면)\s*(?:출장|서비스|상담|수업|교육|진료|지원)/.test(identity));
+  const nationwide=repair?(!repair.areas.length&&/전국\s*(?:출장|출동)/u.test(identity)):profile==='fortune_digital'||(fortuneConsult?fortuneRemote.test(fortuneText):/(?:전국|온라인|비대면)\s*(?:출장|서비스|상담|수업|교육|진료|지원)/.test(identity));
   const local=(localProfiles.has(profile)&&!nationwide)||(fortuneConsult&&fortuneVisit.test(fortuneText));
-  const location=local?(observedArea(place?.address,place?.name||headings)||observedArea('',eligibleMetadata(data.description))):undefined;
+  const location=repair?repair.areas[0]:local?(observedArea(place?.address,place?.name||headings)||observedArea('',eligibleMetadata(data.description))):undefined;
   const area=location?.area||'';
-  return {version:1,sourceUrl:data.finalUrl,kind,profile,label:profiles[profile]||purpose.business?.label||book.label,specialties:[...new Set(specialties)].slice(0,16),...(serviceFocus.length?{serviceSpecialties:serviceFocus}:{}),...(formats.length?{retailFormats:formats}:{}),...(items.length?{retailItems:items}:{}),area,...(location&&place?.branchHosts?.length?{branchHosts:place.branchHosts}:{}),...(location?.district?{district:location.district}:{}),destinations:destinations.slice(0,6),nationwide};
+  return {version:1,sourceUrl:data.finalUrl,kind,profile,...(repair?{repair}:{}),label:repair?.services[0]||profiles[profile]||purpose.business?.label||book.label,specialties:[...new Set(specialties)].slice(0,16),...(serviceFocus.length?{serviceSpecialties:serviceFocus}:{}),...(formats.length?{retailFormats:formats}:{}),...(items.length?{retailItems:items}:{}),area,...(location&&place?.branchHosts?.length?{branchHosts:place.branchHosts}:{}),...(location?.district?{district:location.district}:{}),destinations:destinations.slice(0,6),nationwide};
 }
 
 /** Older scopes may omit specialties; retained original metadata can fill them. */
@@ -165,6 +170,10 @@ export function competitionMismatch(own:CompetitionScope,candidate:CompetitionSc
     const offered=candidate.serviceSpecialties||[];
     if(!own.serviceSpecialties.some(service=>offered.includes(service))&&(strict||offered.length>0))return '같은 세부 서비스를 후보 원문에서 확인하지 못함';
   }
+  if(own.repair&&candidate.repair&&own.repair.areas.length){
+    if(candidate.repair.areas.length&&repairAreaMatch(own.repair,candidate.repair))return;
+    if(strict||candidate.repair.areas.length)return '후보 원문에서 겹치는 출장 지역 또는 사업장 지역을 확인하지 못함';
+  }
   // A shared seasonal label cannot hide a conflicting service (and vice versa).
   for(const seasonal of [false,true]){
     const requested=own.specialties.filter(s=>s.startsWith('season:')===seasonal),offered=candidate.specialties.filter(s=>s.startsWith('season:')===seasonal);
@@ -186,6 +195,7 @@ export function competitionMismatch(own:CompetitionScope,candidate:CompetitionSc
 /** A client noun cannot be the whole query for a provider with a clear role. */
 export function scopeAllowsKeyword(query:string,scope?:CompetitionScope):boolean{
   if(!scope)return true;
+  if(scope.repair)return repairServices(query).some(s=>scope.repair!.services.includes(s));
   const queryRegion=scope.area&&!scope.nationwide?observedArea('',query):undefined;
   if(queryRegion&&queryRegion.area!==scope.area&&!scope.area.startsWith(queryRegion.area+' '))return false;
   if(profileTerms[scope.profile]&&['property_sales','franchise','startup','medical_consulting','study_abroad','business_services','event'].includes(scope.profile)&&!profileTerms[scope.profile].test(query))return false;
@@ -217,6 +227,7 @@ export function eligibleMetadata(text:string|undefined):string{
 export function scopedSearchTerms(text:string,scope:CompetitionScope|undefined):string[]{
   if(!scope)return [];
   if(scope.profile==='commerce')return retailSearchTerms(text,[...scope.specialties,...scope.retailItems||[],...scope.retailFormats||[]]);
+  if(scope.repair)return repairServices(text).filter(s=>scope.repair!.services.includes(s));
   const rule=profileTerms[scope.profile];
   return rule?[...text.matchAll(new RegExp(rule.source,rule.flags+'g'))].map(match=>match[0]):[];
 }
@@ -226,4 +237,16 @@ export function competitionScopeLabel(scope:CompetitionScope):string{
   const label=season&&seasonalProfile(season)?.label||scope.label;
   const destinations=scope.destinations.map(id=>SKI_DESTINATIONS.find(d=>d.id===id)?.label||id).filter(label=>!scope.area.split(' ').includes(label));
   return [...new Set([label,...scope.specialties.filter(s=>!s.startsWith('season:')),...scope.retailItems?.slice(0,5)||[],...scope.serviceSpecialties||[],...scope.retailFormats||[],areaLabel(scope),...destinations])].filter(Boolean).join(' · ');
+}
+
+/** Compare every advertised area, keeping a same-city match only if at least
+ * one scope actually describes the whole city. Office addresses are weaker. */
+export function repairAreaMatch(own:RepairContext,other:RepairContext){
+  return own.areas.flatMap(a=>other.areas.flatMap(b=>{
+    const ownJobs=a.services||own.services,otherJobs=b.services||other.services;
+    if(!ownJobs.some(job=>otherJobs.includes(job)))return [];
+    if(a.area!==b.area||a.town&&b.town&&a.town!==b.town||a.district&&b.district&&a.district!==b.district)return [];
+    const rank=(a.town&&b.town?6:a.district&&b.district?4:2)-(b.source==='사업장 주소'?1:0);
+    return [{area:b,rank}];
+  })).sort((a,b)=>b.rank-a.rank)[0];
 }

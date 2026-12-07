@@ -1,4 +1,5 @@
 'use client';
+import {repairAreaLabel} from '@/lib/homeRepair';
 import React,{useState} from 'react';
 import {LOCAL_PLACE_TITLE,LOOKUP_LABELS,PLACE_SCOPE,type LocalPlaceReview} from '@/lib/localPlaceReview';
 import SeasonalPlacePanel from './SeasonalPlacePanel';
@@ -21,10 +22,15 @@ export default function LocalPlacePanel({review}:{review:LocalPlaceReview}){
       </div>
       <p>홈페이지에서 확인한 업체 정보와 업종별 운영 제안</p>
     </header>
-    <div className="lp-identity"><div><small>{review.location?'기준 지역 · '+areaLabel(review.location):'홈페이지에서 식별한 업체'}</small><h4>{evidence.name}</h4><p>{sector.label}{!evidence.branch&&evidence.franchise?' · 본사·가맹점 구분':''}</p>{evidence.address&&<p>{evidence.address}</p>}
+    <div className="lp-identity"><div><small>{review.location?(evidence.repair?'사업장 주소 지역 · ':'기준 지역 · ')+areaLabel(review.location):'홈페이지에서 식별한 업체'}</small><h4>{evidence.name}</h4><p>{evidence.repair?.services.join(' · ')||sector.label}{!evidence.branch&&evidence.franchise?' · 본사·가맹점 구분':''}</p>{evidence.address&&<p>{evidence.address}</p>}
       <div className="lp-links"><a href={review.page.url} target="_blank" rel="noopener noreferrer">홈페이지 원문 ↗</a>
-        {review.mapQuery&&<a href={'https://map.naver.com/p/search/'+encodeURIComponent(review.mapQuery)} target="_blank" rel="noopener noreferrer">{review.mapQuery} 지도 검색 ↗</a>}</div>
+        {!evidence.repair&&review.mapQuery&&<a href={'https://map.naver.com/p/search/'+encodeURIComponent(review.mapQuery)} target="_blank" rel="noopener noreferrer">{review.mapQuery} 지도 검색 ↗</a>}</div>
     </div></div>
+    {evidence.repair&&<div className="lp-repair">
+      <h4>지역별 추천 검색어</h4>
+      <p>{evidence.repair.areas.map(a=>repairAreaLabel(a)+' ('+a.source+')').join(' · ')||'지역 근거 미확인 · 홈페이지에 출장 가능한 시·군·구를 안내해 주세요.'}</p>
+      <div className="lp-links">{review.localQueries.map(query=><a key={query} aria-label={query+' 네이버 지도 검색'} href={'https://map.naver.com/p/search/'+encodeURIComponent(query)} target="_blank" rel="noopener noreferrer">{query} ↗</a>)}</div>
+    </div>}
     <div className="lp-stats"><div><span>업체 조회</span><strong>{LOOKUP_LABELS[lookup.status]}</strong></div><div><span>조회 결과 표본</span><strong>{lookup.status==='observed'||lookup.status==='empty'?lookup.items.length+'개':'미조회'}</strong></div><div><span>적용 조건 검토 공지</span><strong>{review.policies.length}개</strong></div></div>
     <p className="lp-note">{lookup.note}</p>
     {!!lookup.items.length&&<div className="lp-candidates">{lookup.items.map((item,i)=><details className="lp-fold" key={item.name+item.roadAddress+item.address} open={i===0?true:undefined}>
