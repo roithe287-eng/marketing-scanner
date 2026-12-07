@@ -4,10 +4,12 @@ import {buildSourceLibrary,resolveEvidence} from './reportContent';
 import type {AnswerSource} from './answerContentSchema';
 import {buildHospitalPlaceReview,PLACE_TITLE,PLACE_RULE,PLACE_ROLLOUT,PLACE_EXCLUSIONS} from './hospitalPlace';
 import {comparisonTitle,comparisonScope} from './clinicPlaceInsights';
+import {buildLocalPriority,localPriorityBlocks} from './localPriority';
+import {buildLocalPlaceReview} from './localPlaceReview';
 import {buildLocalPlaceDocument} from './localPlaceDocument';
 import {ANSWER_CONTENT_TITLE,ANSWER_STATUS,answerQuestionText} from './answerContent';
 export function buildAnswerContentDocument(report:MarketingReport,opportunityFirst=false,library=buildSourceLibrary(report)):ReportBlock[]{
-  const place=buildHospitalPlaceReview(report.siteDiagnostics);
+  const place=buildHospitalPlaceReview(report.siteDiagnostics),local=buildLocalPlaceReview(report.siteDiagnostics);
   const hospitalBlocks:ReportBlock[]=place?[
     {kind:'subheading',text:PLACE_TITLE+' · 등록 상태는 관리 화면에서 확인'},
     {kind:'body',text:'홈페이지에서 확인한 병의원 · '+place.profile.name,href:place.page.url},
@@ -21,7 +23,7 @@ export function buildAnswerContentDocument(report:MarketingReport,opportunityFir
     {kind:'body',text:place.page.media?'홈페이지 HTML 표본 · 이미지 '+place.page.media.images+'개 / 설명 있는 이미지 '+place.page.media.described+'개 / 영상 요소 '+place.page.media.videos+'개':'홈페이지 미디어 · 미측정'},
     {kind:'body',text:comparisonScope+' 화면에서 직접 입력한 일반 결과와 비교 내용은 해당 화면에서 확인하세요.'}
   ]:[];
-  const placeBlocks:ReportBlock[]=[...buildLocalPlaceDocument(report),...hospitalBlocks];
+  const placeBlocks:ReportBlock[]=[...localPriorityBlocks(buildLocalPriority(report,local,place)),...buildLocalPlaceDocument(report,local),...hospitalBlocks];
   const plan=report.answerContentPlan;if(!plan)return placeBlocks;
   const location=(e:AnswerSource)=>resolveEvidence(library,{url:e.url||plan.targetUrl,text:e.text,legacyBody:e.kind==='body'&&!e.location.startsWith('보완 원문'),locator:e.selector||e.location,metadata:e.kind==='title'||e.kind==='description',visible:e.kind==='body'&&(!e.url||e.url===plan.targetUrl||e.location.startsWith('보완 원문'))}).href||undefined;
   const scope:ReportBlock[]=[{kind:'body',text:plan.notice},{kind:'body',text:`분석 범위: ${plan.scope==='submitted-page-and-business'?'입력 페이지·자사 상세·이용안내':plan.scope==='submitted-page-and-products'?'입력 페이지·자사 상품 표본':'입력 페이지'} · 실제 네이버 노출: 미측정 · ${plan.mode==='ai-assisted'?'페이지 맞춤 질문':plan.mode==='limited'?'제한된 내용으로 작성':'기본 질문 가이드'}`},{kind:'body',text:`분석 URL: ${plan.targetUrl}`,href:plan.targetUrl}];

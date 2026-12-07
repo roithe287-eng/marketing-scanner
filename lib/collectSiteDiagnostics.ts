@@ -100,9 +100,11 @@ export async function collectSiteDiagnostics(url:string,options:{seed?:SiteDiagn
       if(!pages.some(p=>p.url===seed.page.url)){pages.push(seed.page);seeds.push(seed);}
     }));
   };
+  const navigation=[...(options.seed?.localLinks||[]),...(options.seed?.medicalLinks||[]),...(options.seed?.links||[])];
+  const compareLocalPages=!!options.seed?.page.localPlaceEvidence&&!medical;
   if(!options.limited)try{await withBudget(options.budgetMs??6000,async()=>{
     await Promise.allSettled([
-      collectPages([...(options.seed?.localLinks||[]),...(options.seed?.medicalLinks||[]),...(options.seed?.links||[])],pageLimit),
+      collectPages(navigation,compareLocalPages?pageLimit-3:pageLimit),
       (async()=>{const result=await read(mapUrl,'xml');sitemap={...sitemap,...result.resource};if(result.text===undefined)return;let parsed=inspectSitemapXml(result.text,result.resource.url);if(!parsed){sitemap.status='unsupported';sitemap.note='XML urlset 또는 sitemapindex를 확인하지 못했습니다. 다른 형식은 직접 확인합니다.';return;}
         if(parsed.kind==='sitemapindex'){
           sitemap.note=`사이트맵 인덱스 ${parsed.entries}개 중 하위 문서 최대 1개 표본 검사`;
@@ -111,10 +113,14 @@ export async function collectSiteDiagnostics(url:string,options:{seed?:SiteDiagn
           parsed=inspectSitemapXml(childResult.text,childResult.resource.url);if(!parsed||parsed.kind!=='urlset'){sitemap.note+=' · 하위 URL 목록 미확인';return;}
         }
         sitemap={...sitemap,entries:parsed.entries,lastmod:parsed.lastmod,invalidDates:parsed.invalidDates,futureDates:parsed.futureDates,sampled:sitemap.sampled||parsed.sampled,note:sitemap.note==='HTTP 200'?'XML URL 목록 관측':sitemap.note};
-        if(visited.size===1)await collectPages(parsed.urls,pageLimit);
+        if(options.seed?.page.localPlaceEvidence){
+          sitemap.listedPages=[...new Set(parsed.urls.map(v=>diagnosticPageUrl(v,url)).filter((v):v is string=>!!v&&v.length<=2048))].slice(0,40);
+        }
+        if(compareLocalPages||visited.size===1)await collectPages(parsed.urls,Math.max(0,pageLimit+1-visited.size));
       })(),
       (async()=>{const result=await read(llms.url,'text');llms={...result.resource,note:result.resource.status==='observed'?'텍스트 응답 관측 · 내용 품질·표준 준수는 미검증. Google 검색 필수 파일이 아닙니다.':result.resource.note+' · 선택 파일이며 미감지에 감점하지 않습니다.'};})(),
     ]);
+    if(compareLocalPages&&visited.size<=pageLimit)await collectPages(navigation,pageLimit+1-visited.size);
     const edges=new Map<string,{source:string;target:string;anchor:string}>();
     for(const seed of seeds)for(const a of seed.anchors||[]){
       const target=diagnosticPageUrl(a.href,seed.page.url);

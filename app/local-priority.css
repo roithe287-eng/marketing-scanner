@@ -1,0 +1,54 @@
+#report-area .local-priority {
+  container: local-priority / inline-size; min-width: 0; overflow-wrap: anywhere;
+  color:#20394a; background:#fff; border:1px solid #c8d8dd; border-radius:1rem;
+  overflow:hidden; margin-block:0 1rem;
+}
+.local-priority .local-priority-intro {
+  text-align:center; padding:clamp(1.05rem,3vw,1.8rem) clamp(.85rem,3vw,2rem);
+  background:linear-gradient(112deg,#193a55,#245977); color:#fff;
+}
+#report-area .local-priority-intro h3 {color:inherit;margin:.22rem 0 .42rem;font-size:clamp(1.25rem,2.55vw,1.8rem);line-height:1.27;letter-spacing:-.045em}
+#report-area .local-priority-intro p {margin:0 auto;max-width:52rem;color:#f1f7fa;line-height:1.55;text-wrap:pretty}
+#report-area .local-priority-intro p:first-child {font-weight:700;color:#c4e6e7;font-size:.87rem}
+.local-priority-body {padding:clamp(.75rem,2.1vw,1.4rem)}
+#report-area .local-priority-body h4 {margin:0 0 .7rem;font-size:1.06rem;line-height:1.42;color:#173b50;text-align:center}
+.local-priority-table {table-layout:fixed;border-collapse:collapse;width:100%;font-size:.91rem;line-height:1.55}
+.local-priority-table thead th {padding:.48rem .75rem;background:#eef3f5;color:#3b5563;font-size:.82rem;text-align:left}
+.local-priority-table thead th:first-child {width:23%}
+.local-priority-table thead th:nth-child(2) {width:39%}
+.local-priority-table tbody :is(th,td) {text-align:left;vertical-align:top;border-bottom:1px solid #d6e2e5;padding:.75rem}
+.local-priority-table tbody td:last-child {background:#f3f9f7}
+#report-area .local-priority p {margin-block:0}
+.local-priority-table tbody th strong {display:block;font-weight:770;line-height:1.4}
+.local-priority-table td>small {display:none}
+.local-priority-badge {display:inline-flex;border-radius:.35rem;padding:.12rem .42rem;margin-bottom:.32rem;background:#fff0d5;color:#744408;font-size:.76rem;font-weight:750}
+.local-priority-badge[data-level="먼저 수정"] {color:#8b343b;background:#fbe8e8}
+.local-priority-badge[data-level="운영 점검"] {color:#30586b;background:#e8f1f6}
+.local-priority-refs {display:flex;align-items:center;flex-wrap:wrap;gap:.2rem .65rem;margin-top:.25rem}
+.local-priority-refs a {font-size:.81rem;color:#185c78;text-decoration:underline;text-underline-offset:.15em;max-width:100%}
+.local-page-plan {margin-top:1.25rem}
+.local-page-plan ul {margin:0;padding:0;display:grid;gap:.45rem;list-style:none}
+.local-page-plan li {display:grid;grid-template-columns:.95fr 1.1fr 1.45fr;align-items:start;gap:.6rem 1rem;padding:.72rem .8rem;background:#f6f9fa;border:1px solid #d5e1e4;border-left:3px solid #42847a;border-radius:.55rem;line-height:1.5}
+.local-page-plan li>div {min-width:0}
+.local-page-plan small {display:block;font-size:.77rem;color:#4c6270;font-weight:650;margin-bottom:.2rem}
+.local-page-plan strong,.local-page-plan p {font-size:.91rem}
+.local-page-plan .local-query strong {color:#15564d}
+@container local-priority (max-width:42rem) {
+  .local-priority-table,.local-priority-table tbody,.local-priority-table tr,.local-priority-table tbody th,.local-priority-table tbody td {display:block;width:auto}
+  .local-priority-table thead {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .local-priority-table tbody {display:grid;gap:.6rem}
+  .local-priority-table tbody tr {border:1px solid #d5e1e4;border-radius:.55rem;overflow:hidden}
+  .local-priority-table tbody :is(th,td) {border:0;padding:.55rem .7rem}
+  .local-priority-table tbody th {display:flex;align-items:center;gap:.45rem;flex-wrap:wrap;background:#f3f6f7}
+  .local-priority-badge {margin:0}
+  .local-priority-table td>small {display:block;font-size:.76rem;font-weight:750;color:#4c6270}
+  .local-page-plan li {grid-template-columns:minmax(0,1fr);gap:.5rem}
+}
+@media print {
+  .local-priority {break-inside:auto}
+  .local-priority-table tr,.local-page-plan li {break-inside:avoid}
+}
+
+.local-priority-refs:empty {display:none}
+.local-priority-scope {display:flex;align-items:center;justify-content:flex-end;gap:.5rem;padding:.45rem .15rem 0;color:#506571;font-size:.78rem}
+.local-priority-scope a {color:#185c78;text-decoration:underline;text-underline-offset:.15em}
