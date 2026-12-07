@@ -75,7 +75,7 @@ export function ReportWorkspace({children}:{children:React.ReactNode}){
  return <WorkspaceContext.Provider value={selection}>{children}</WorkspaceContext.Provider>;
 }
 export function useReportSelection(){return useContext(WorkspaceContext);}
-export function ReportSections({chapter,items,diagrams={},briefs={},facts={}}:{chapter:string;facts?:ReadingFacts;briefs?:Record<string,string>;items:{id:string;label:string;children:React.ReactNode;defaultOpen?:boolean;embedded?:boolean}[];diagrams?:Record<string,ReportDiagram>}){
+export function ReportSections({chapter,items,diagrams={},briefs={},facts={}}:{chapter:string;facts?:ReadingFacts;briefs?:Record<string,string>;items:{id:string;label:string;children:React.ReactNode;leading?:React.ReactNode;defaultOpen?:boolean;embedded?:boolean}[];diagrams?:Record<string,ReportDiagram>}){
  const selection=useReportSelection();
  const selected=selection?.chapter===chapter?selection.panels[chapter]||items[0]?.id:undefined;
  const chapterLabel=REPORT_CHAPTERS.find(([id])=>id===chapter)?.[1]||chapter;
@@ -90,6 +90,7 @@ export function ReportSections({chapter,items,diagrams={},briefs={},facts={}}:{c
     </>;
     return <section key={item.id} id={`report-view-${item.id}`} data-report-panel={item.id}
       data-visual-treatment={diagram?.inline?'inline':diagram?'guide':'embedded'} aria-label={item.label} className="report-section-panel">
+      {item.leading}
       {diagram?.inline&&<ReportSectionDiagram diagram={diagram} id={item.id}/>}
       {brief
         ? <ReadingDisclosure defaultOpen={item.defaultOpen||item.id==='overview-questions'} title={diagram?.inline?`${item.label} 상세 보기`:item.label} index={diagram?.inline?undefined:String(i+1).padStart(2,'0')} preview={diagram?.inline?undefined:sectionFacts?<><span className="section-fact-strip" data-reading-graphic="section-facts">{sectionFacts.map(f=><span key={f.label}>{f.label} <b>{f.count.toLocaleString('ko-KR')}<small>{f.unit}</small></b></span>)}</span><span className="section-fact-note">{brief}</span></>:brief} className="section-reading">{content}</ReadingDisclosure>

@@ -33,7 +33,7 @@ export const SiteDiagnosticsSchema=z.object({
   version:z.literal(1),observedAt:z.string(),targetUrl:HttpUrl,limited:z.boolean(),
   scopeNote:z.string().max(1500),pages:z.array(DiagnosticPageSchema).max(8),
   attempts:z.array(DiagnosticResourceSchema).max(14),
-  sitemap:DiagnosticResourceSchema.extend({declared:z.boolean(),entries:z.number().int().nonnegative(),lastmod:z.number().int().nonnegative(),invalidDates:z.number().int().nonnegative(),futureDates:z.number().int().nonnegative(),sampled:z.boolean()}),
+  sitemap:DiagnosticResourceSchema.extend({listedPages:z.array(HttpUrl).max(40).optional(),declared:z.boolean(),entries:z.number().int().nonnegative(),lastmod:z.number().int().nonnegative(),invalidDates:z.number().int().nonnegative(),futureDates:z.number().int().nonnegative(),sampled:z.boolean()}),
   llms:DiagnosticResourceSchema,
   crawlers:z.array(z.object({agent:z.string().max(80),role:z.string().max(150),status:z.enum(['allowed','blocked','unknown']),rule:z.string().max(600),note:z.string().max(700),source:HttpUrl})).max(12),
   findings:z.array(DiagnosticFindingSchema).max(50),

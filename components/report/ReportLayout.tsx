@@ -26,6 +26,8 @@ import LogisticsBriefingPanel from './LogisticsBriefingPanel';
 import {buildHospitalPlaceReview} from '@/lib/hospitalPlace';
 import {buildLocalPlaceReview} from '@/lib/localPlaceReview';
 import LocalPlacePanel from './LocalPlacePanel';
+import LocalPriorityPanel from './LocalPriorityPanel';
+import {buildLocalPriority} from '@/lib/localPriority';
 import {TodayWork,PageEditPreview,PageWorkMap,ExecutionBoard} from './ExecutionWorkflow';
 import DiagnosisComparisonPanel from './DiagnosisComparisonPanel';
 import {buildExecutionPlan,buildPageEdits} from '@/lib/reportExecution';
@@ -86,6 +88,7 @@ export default function ReportLayout({report:storedReport,actions,allowAiBrief=f
   const data=useMemo(()=>buildReportInsights(report),[report]);
   const placeReview=useMemo(()=>buildHospitalPlaceReview(report.siteDiagnostics),[report.siteDiagnostics]);
   const localPlaceReview=useMemo(()=>buildLocalPlaceReview(report.siteDiagnostics),[report.siteDiagnostics]);
+  const localPriority=useMemo(()=>buildLocalPriority(report,localPlaceReview,placeReview),[report,localPlaceReview,placeReview]);
   const sources=useMemo(()=>buildSourceLibrary(report),[report]);
   const execution=useMemo(()=>buildExecutionPlan(report,data),[report,data]);
   const diagrams=useMemo(()=>buildReportDiagrams(report,data,sources,execution),[report,data,sources,execution]);
@@ -121,7 +124,7 @@ export default function ReportLayout({report:storedReport,actions,allowAiBrief=f
       <ReportSections chapter="overview" diagrams={diagrams} briefs={briefs} facts={facts} items={[
         {id:'overview-main',label:'홈페이지 내용',defaultOpen:!!wigPurpose,embedded:!!wigPurpose,children:<>{wigPurpose&&<WigPurchaseJourney purpose={wigPurpose}/>}<SiteContentOverview report={report} sources={sources}/></>},
         ...(report.serviceStrategy?[{id:'overview-services',label:report.serviceStrategy.industry==='noncommerce'?'고객의 선택 기준':'서비스·고객별 전략',children:<ServiceStrategyPanel embedded plan={report.serviceStrategy} view="segments" purpose={report.sitePurpose}/>}]:[]),
-        {id:'overview-questions',label:placeReview||localPlaceReview?'플레이스·고객 질문':'고객 질문·답변',children:<>{localPlaceReview&&<LocalPlacePanel key={localPlaceReview.page.url} review={localPlaceReview}/>}<AnswerContentPanel plan={report.answerContentPlan} opportunityFirst placeReview={placeReview} clinicWebAllowed={clinicWebAllowed}/></>},
+        {id:'overview-questions',leading:localPriority&&<LocalPriorityPanel brief={localPriority}/>,label:placeReview||localPlaceReview?'플레이스·고객 질문':'고객 질문·답변',children:<>{localPlaceReview&&<LocalPlacePanel key={localPlaceReview.page.url} review={localPlaceReview}/>}<AnswerContentPanel plan={report.answerContentPlan} opportunityFirst placeReview={placeReview} clinicWebAllowed={clinicWebAllowed}/></>},
         {id:'overview-priority',label:'우선 할 일',children:<TodayWork plan={execution} reportUrl={allowAiBrief?report.url:undefined}/>},
         ...(report.sitePurpose?.sector||report.siteDiagnostics?.medicalAudit?[{id:'overview-sector',label:'업종별 확인',children:<>{report.sitePurpose&&<NonCommerceSectorPanel purpose={report.sitePurpose}/>}<MedicalAuditPanel audit={report.siteDiagnostics?.medicalAudit}/></>}]:[]),
         {id:'overview-observations',label:'영역별 근거',children:<>{report.evidenceReview&&<EvidenceReviewPanel review={report.evidenceReview}/>}<ConversionPath data={data}/></>},
