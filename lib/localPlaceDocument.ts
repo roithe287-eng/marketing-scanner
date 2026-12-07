@@ -4,8 +4,8 @@ import type {ReportBlock} from './reportDocument';
 import {buildLocalPlaceReview,LOCAL_PLACE_TITLE,LOOKUP_LABELS,PLACE_SCOPE} from './localPlaceReview';
 import {buildSeasonalPlaceDocument} from './seasonalPlaceDocument';
 import {policyPhase} from './localPlaceCatalog';
-export function buildLocalPlaceDocument(report:MarketingReport):ReportBlock[]{
-  const r=buildLocalPlaceReview(report.siteDiagnostics);if(!r)return [];
+export function buildLocalPlaceDocument(report:MarketingReport,r=buildLocalPlaceReview(report.siteDiagnostics)):ReportBlock[]{
+  if(!r)return [];
   const blocks:ReportBlock[]=[{kind:'heading',text:LOCAL_PLACE_TITLE},{kind:'body',text:r.evidence.name+' · '+r.sector.label+(r.evidence.franchise?' · 본사·가맹점 구분':''),href:r.page.url},{kind:'body',text:LOOKUP_LABELS[r.lookup.status]+' · '+r.lookup.note},{kind:'body',text:PLACE_SCOPE},{kind:'body',text:'조회 시각: '+r.lookup.observedAt+' · 검색어: '+(r.lookup.queries.join(' / ')||'미조회')}];
   if(r.evidence.repair){
     const repair=r.evidence.repair;

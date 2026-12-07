@@ -45,7 +45,7 @@ function planPages(local:LocalPlaceReview|undefined,clinic:HospitalPlaceReview|u
   const subject=category||name;
   const first:PagePlan={basis:region?(addr?'사업장 주소 기준':'업체명에서 확인 · 주소 대조'):'주소 확인 후 제안',
     query:(region||'[확인한 지역]')+' '+subject,title:[region||'[지역]',name].join(' ')+' | '+sector.fields[0].split('·')[0]+' 안내',
-    content:sector.fields.slice(0,2).join(', ')+'을 먼저 안내하고 '+(local?.evidence.franchise?'해당 지점의 주소와 이용 경로를 연결하세요.':'주소와 방문·문의 경로를 연결하세요.')};
+    content:koreanParticle(sector.fields.slice(0,2).join(', '),'object')+' 먼저 안내하고 '+(local?.evidence.franchise?'해당 지점의 주소와 이용 경로를 연결하세요.':'주소와 방문·문의 경로를 연결하세요.')};
   if(!addr)return [first];
   return [first,{basis:'기존 지점 페이지의 방문 안내',query:name+' 오시는 길',title:name+' | 위치·방문 안내',
     content:'실제 주소와 출입구를 보여주고 대중교통·주차 조건, 방문 전 연락할 방법을 함께 안내하세요.'}];
