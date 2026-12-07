@@ -1,4 +1,5 @@
 'use client';
+import DraftText from './DraftText';
 import EvidenceSource from './EvidenceSource';
 import React from 'react';
 import type {MedicalAudit} from '@/lib/medicalAuditSchema';
@@ -42,7 +43,7 @@ export default function MedicalAuditPanel({audit}:{audit?:MedicalAudit}){
         <div className="medical-topic-body">
           <p className="medical-topic-detail">{check.detail}</p>
           {check.evidence.length>0&&<EvidenceFlow items={check.evidence.map(e=>({label:'원문 · '+e.locator,role:'current' as const,content:e.text}))}/>}
-          <RoleBox role="proposal" label="실행·완료 확인"><p>{check.action}</p></RoleBox>
+          <RoleBox role="proposal" label="실행·완료 확인"><p><DraftText text={check.action}/></p></RoleBox>
           {(check.evidence.length>0||check.sources.length>0)&&<div className="naver-sources medical-topic-sources">
             {check.evidence.map((e,i)=><EvidenceSource key={i} url={e.url} text={e.text} locator={e.locator} label={`근거 ${i+1} 원문 위치`}/>)}
             {check.sources.map(id=>audit.sources.find(s=>s.id===id)).filter((s):s is MedicalAudit['sources'][number]=>!!s).map(s=><a key={s.id} href={s.url} target="_blank" rel="noopener noreferrer">{s.title} ↗</a>)}

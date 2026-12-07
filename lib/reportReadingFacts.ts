@@ -1,3 +1,4 @@
+import {groupIssues} from './issueReading';
 import type {MarketingReport} from './reportSchema';
 import type {ReportInsights} from './reportInsights';
 
@@ -20,10 +21,10 @@ export function reportReadingFacts(report:MarketingReport,data:ReportInsights):R
   }
   if(data.competitorCount)result['competition-pages']=[fact('비교 후보',data.competitorCount,'곳'),fact('원문 단서 확보',data.metadataCount,'곳')];
   if(report.criticalIssues.length){
-    const issues=report.criticalIssues;
+    const issues=groupIssues(report.criticalIssues);
     // A deferred source takes precedence over the proposed priority, as it does on the issue card.
     const counts={high:0,medium:0,low:0,review:0};
-    for(const issue of issues)counts[issue.evidenceStatus==='review'?'review':issue.priority]++;
+    for(const {issue} of issues)counts[issue.evidenceStatus==='review'?'review':issue.priority]++;
     result['actions-issues']=[fact('긴급',counts.high),fact('중요',counts.medium),fact('보강',counts.low),fact('근거 재확인',counts.review)].filter(f=>f.count>0);
   }
   return result;

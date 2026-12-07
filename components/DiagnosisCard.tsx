@@ -5,25 +5,15 @@ import type {MarketingReport} from '@/lib/reportSchema';
 import EvidenceFlow,{LongReadingText} from './report/EvidenceFlow';
 import ReportJumpLink from './report/ReportJumpLink';
 import DraftText from './report/DraftText';
-import {reportPhraseKey} from '@/lib/conciseReport';
-import {issueExpectedEffect} from '@/lib/issueReading';
+import {issueExpectedEffect,issueReading} from '@/lib/issueReading';
 
 type Props={issue:MarketingReport['criticalIssues'][number];index:number;number?:number;aliases?:number[];taskAnchor?:string;fold?:boolean};
 export default function DiagnosisCard({issue,index,number=index+1,aliases=[],taskAnchor,fold=false}:Props) {
   const labels={high:'긴급',medium:'중요',low:'보강'};
-  const seen=new Set<string>();
-  function distinct(text?:string){
-    const key=reportPhraseKey(text);
-    if(!key||seen.has(key))return undefined;
-    seen.add(key);
-    return text;
-  }
-  const before=distinct(issue.problem),after=distinct(issue.recommendation),reason=distinct(issue.reason);
-  const beforeSample=distinct(issue.badExample),afterSample=distinct(issue.goodExample);
-  const evidenceNote=distinct(issue.evidenceNote),exampleNote=distinct(issue.exampleNote);
+  const {before,after,reason,beforeSample,afterSample,evidenceNote,exampleNote}=issueReading(issue);
   const heading=<><span className="report-index">{String(number).padStart(2,'0')}</span><h3>{issue.title}</h3><span className={`report-pill ${issue.priority==='high'?'danger':issue.priority==='medium'?'warning':''}`}>{issue.evidenceStatus==='review'?'근거 재확인':labels[issue.priority]}</span></>;
   const content=<div className="issue-story">
-    {aliases.map(alias=><span id={'report-issue-'+alias} key={alias} className="issue-alias"/>)}
+    {aliases.map(alias=><span id={'report-issue-'+alias} key={alias} data-report-alias={'report-issue-'+index} className="issue-alias"/>)}
     {evidenceNote&&<p className="report-note issue-evidence-note">{evidenceNote}</p>}
     <EvidenceFlow label="변경 전과 변경 후, 기대효과" items={[
       {label:'변경 전',role:'current',content:<>

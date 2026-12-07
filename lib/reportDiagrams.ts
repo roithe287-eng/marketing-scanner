@@ -1,3 +1,4 @@
+import {groupIssues} from './issueReading';
 import type {MarketingReport} from './reportSchema';
 import type {ReportInsights} from './reportInsights';
 import type {ReportRole} from './reportRoles';
@@ -186,7 +187,7 @@ export function buildReportDiagrams(report:MarketingReport,data:ReportInsights,s
  }
  result['actions-board'].inline=execution.tasks.length>0;
  if(result['actions-board'].inline)result['actions-board'].chart={kind:'workload',counts:ownerCounts,totalLabel:'배정할 작업',unit:'개'};
- set('actions-issues',0,`${report.criticalIssues.length}개 이슈`);
+ set('actions-issues',0,`${groupIssues(report.criticalIssues).length}개 이슈`);
  for(const [i,key] of (['immediately','thisWeek','thisMonth'] as const).entries()){
    const tasks=report.priorityRoadmap[key];
    set('actions-schedule',i,`${tasks.length}개 항목`);

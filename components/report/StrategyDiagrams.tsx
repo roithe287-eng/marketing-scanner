@@ -19,11 +19,11 @@ export function StrategyDetail({label,subject,children,defaultOpen=false}:{label
 }
 
 export function StrategyField({title,children}:{title:string;children:React.ReactNode}){
-  return <div className="strategy-field"><strong>{title}</strong><div>{children}</div></div>;
+  return <div className="strategy-field"><strong>{title}</strong><div>{typeof children==="string"?<DraftText text={children}/>:children}</div></div>;
 }
 
 function WordList({items}:{items:string[]}){
-  return <ul className="strategy-keywords" aria-label="찾을 만한 검색어">{items.map((text,index)=><li key={index}>{text}</li>)}</ul>;
+  return <ul className="strategy-keywords" aria-label="찾을 만한 검색어">{items.map((text,index)=><li key={index}><DraftText text={text}/></li>)}</ul>;
 }
 
 export function DecisionJourney({segments,generic}:{segments:ServiceStrategy['segments'];generic:boolean}){

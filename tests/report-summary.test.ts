@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
+import {load} from 'cheerio';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {fixture} from './fixtures/report';
 import {buildReportSummaryPage} from '../lib/reportSummaryPdf';
@@ -30,7 +31,8 @@ test('brief names missing word data without inventing TO-BE suggestions',()=>{
 });
 test('template highlighting retains literal wording without a duplicate generic placement map',()=>{
  const r={...fixture,keywordFrequency:frequency},html=renderToStaticMarkup(React.createElement(KeywordRewritePanel,{report:r}));
- assert.match(html,/<mark>\[운영 대상\]<\/mark>/);assert.doesNotMatch(html,/문구 적용 위치 선택/);
+ const $=load(html);
+ assert.ok($('.report-rewrite-template strong.report-input-needed').toArray().some(el=>$(el).text()==='[운영 대상]'));assert.doesNotMatch(html,/문구 적용 위치 선택/);
  assert.equal((html.match(/class="report-wirezone report-wirezone-/g)||[]).length,0);
  const text=html.replace(/<[^>]+>/g,'');for(const p of buildKeywordRewrites(frequency).singles)assert.ok(text.includes(p.template));
 });

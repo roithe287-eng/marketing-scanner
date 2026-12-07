@@ -73,7 +73,7 @@ function LlmCitationCard({citation:storedCitation,showActionPlan=true}:{citation
         ['측정 실패·미설정','구분되지 않음'],
       ].map(([label,value]) => <div key={label} className="rounded-2xl bg-neutral-50 border p-4"><p className="text-sm text-jm-gray">{label}</p><p className="text-2xl font-black mt-2">{value}</p></div>)}
     </div>}
-    {modern && <details className="report-text-detail mb-5"><summary>집계 기준과 관측 날짜<ReadingToggle variant="report"/></summary><div className="text-xs text-jm-gray leading-6">
+    {modern && <details className="report-text-detail mb-5"><summary className="report-caption-fold"><span>집계 기준과 관측 날짜</span><ReadingToggle variant="report"/></summary><div className="text-xs text-jm-gray leading-6">
       <p>정상 답변 {citation.validTests}건 · 검색 출처 판정 {citation.citationValidTests}건. 실패·검색 미확인 응답은 인용률 분모에서 제외합니다.</p>
       <p>관측 날짜 {readingTime(citation.measuredAt)||'기록 없음'}{citation.questionSetId&&` · 질문 세트 ${citation.questionSetId}`}{citation.cacheHit?' · 저장된 관측 결과':''}</p>
       <CompactText text={citation.summary}/>

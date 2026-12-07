@@ -40,13 +40,6 @@
   .scanner-gate-entry .scanner-advanced[open]>details.scanner-form-option:not([open]) {
     inline-size:min(100%,26rem); margin-inline:auto;
   }
-  .report-v2.report-focused .report-section-diagram-entry:not([open]) {
-    inline-size:fit-content; max-inline-size:100%; margin-inline:auto;
-  }
-  .report-v2.report-focused .report-supporting-detail:not([open]) {
-    inline-size:min(100%,22rem); margin-inline:auto;
-  }
-
   /* Keep a secondary evidence label and its chevron on the same baseline. */
   .report-v2.report-focused details>summary.simple-report-summary,
   .smartstore-report details>summary.simple-report-summary {

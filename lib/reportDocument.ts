@@ -1,3 +1,5 @@
+import {groupIssues,issueExpectedEffect,issueReading} from './issueReading';
+import {draftEmphasis} from './reportEmphasis';
 import {sameSite} from './siteIdentity';
 import {describeCoverageWarning} from './reportCoverage';
 import {readinessItems} from './reportVisuals';
@@ -16,7 +18,7 @@ import {keywordFrequencyScope,keywordDensityNote} from './keywordFrequencyPresen
 import {presentBenchmark} from './benchmarkPresentation';
 import {AD_BUDGET_NOTE} from './adBudgetScenario';
 import {buildNaverReportDocument} from './naverReportDocument';
-import {buildContentFacets,buildSourceLibrary} from './reportContent';
+import {buildContentFacets,buildSourceLibrary,groupLocations,resolveEvidence} from './reportContent';
 import {buildExecutionDocument} from './executionDocument';
 import {buildSiteGuidebookDocument} from './siteGuidebookDocument';
 import {buildPlatformApplicationDocument} from './platformApplicationDocument';
@@ -47,6 +49,7 @@ Object.assign(labels, {metadataTruncated:'검색 제목·설명 일부만 보관
 Object.assign(values, {not_applicable:'해당 없음',body:'수집 본문',review:'재확인 필요',keyword_match:'검색어 관련 신호 확인',needs_review:'서비스 일치 검토 필요'});
 export function buildReportDocument(report:MarketingReport):ReportBlock[] {
   report=reportForPresentation(activeCitationReport(report));
+  const library=buildSourceLibrary(report);
   const opening=nonCommerceOpening(report);
   const expiry=reportExpiry(report);
   const blocks:ReportBlock[] = [
@@ -64,7 +67,7 @@ export function buildReportDocument(report:MarketingReport):ReportBlock[] {
       for(const c of sector.checks){blocks.push({kind:'subheading',text:`${c.label} · ${c.status==='observed'?'문구 확인':'근거 미수집'}`});for(const e of c.evidence)blocks.push({kind:'body',text:`원문: ${e.text}`});}
 
     }
-    blocks.push(...buildAnswerContentDocument(report,true));
+    blocks.push(...buildAnswerContentDocument(report,true,library));
   }
   if(report.industryDecision){
     const industry=report.industryDecision;
@@ -74,11 +77,11 @@ export function buildReportDocument(report:MarketingReport):ReportBlock[] {
       if(sameSite(offer.url,industry.sourceUrl))blocks.push({kind:'body',text:offer.title,href:safeHttpUrl(offer.url)||undefined});
     }
     if(industry.status==='matched'&&industry.serviceSpecialties?.length)blocks.push({kind:'body',text:`확인한 세부 서비스 · ${industry.serviceSpecialties.join(' / ')}`});
-    for(const item of industry.evidence)blocks.push({kind:'body',text:item.text,href:safeHttpUrl(item.url)||undefined});
+    for(const item of industry.evidence)blocks.push({kind:'body',text:item.text,href:resolveEvidence(library,{url:item.url,text:item.text,metadata:item.field==='title'||item.field==='description',visible:item.field==='heading'||item.field==='body',partial:item.field==='body'}).href||undefined});
   }
   if(report.sitePurpose){const p=report.sitePurpose;blocks.push({kind:'heading',text:'페이지 목적별 분석'},{kind:'body',text:`분류 후보: ${p.label} · 다음 행동 후보: ${p.goal.label}`},{kind:'body',text:`원문 ${p.sourceUrl} · 수집 ${p.capturedAt||'미기록'}`});for(const c of p.checks){blocks.push({kind:'subheading',text:c.label+' · '+({observed:'원문 신호 확인',review:'추가 확인',not_applicable:'해당 없음'}[c.status])});for(const e of c.evidence)blocks.push({kind:'body',text:`원문: ${e.text} · 위치: ${e.locator}`});}}
   if(report.sitePurpose?.community){const c=report.sitePurpose.community;blocks.push({kind:'subheading',text:`커뮤니티 공개 페이지 표본 ${c.pages.length}개`});for(const page of c.pages)blocks.push({kind:'body',text:`${page.pageType} · ${page.title} · ${page.url}`,href:safeHttpUrl(page.url)||undefined});for(const attempt of c.attempts.filter(a=>a.status!=='observed'))blocks.push({kind:'body',text:`추가 확인 필요: ${attempt.url} · ${attempt.note}`});}
-  blocks.push(...buildServiceStrategyDocument(report.serviceStrategy));
+  blocks.push(...buildServiceStrategyDocument(report.serviceStrategy,library));
   if(report.productContext&&showProductCollection(report.sitePurpose)){const p=report.productContext;blocks.push({kind:'heading',text:p.sources.length?`상품 정보 보완 · 공개 상품 표본 ${p.sources.length}개`:'상품 정보 수집 범위와 확인 상태'});for(const s of p.sources)blocks.push({kind:'body',text:s.name+' · '+s.url,href:safeHttpUrl(s.url)||undefined});}
   blocks.push({kind:'heading',text:'광고비·목표 CPA 시나리오'},{kind:'body',text:AD_BUDGET_NOTE+' 화면 입력값은 저장되지 않습니다. CPA=광고비÷전환 수, 목표 예산=직접 정한 목표 CPA×현재 전환 수입니다. 절감 효과 예측이 아닙니다.'});
   if(report.integrity){blocks.push({kind:'heading',text:'결과의 근거와 검증 범위'},{kind:'body',text:report.integrity.note});for(const warning of report.integrity.warnings)blocks.push({kind:'body',text:warning.message});}
@@ -96,12 +99,12 @@ export function buildReportDocument(report:MarketingReport):ReportBlock[] {
   if(report.keywordFrequency)blocks.push({kind:'heading',text:'반복 표현 집계 범위'},{kind:'body',text:keywordFrequencyScope(report.keywordFrequency)},{kind:'body',text:keywordDensityNote(report.keywordFrequency,false)},{kind:'body',text:keywordDensityNote(report.keywordFrequency,true)});
   blocks.push(...buildInsightsDocument(report));
   blocks.push(...buildGrowthDocument(report));
-  const facets=buildContentFacets(buildSourceLibrary(report));
+  const facets=buildContentFacets(library);
   const quotes=new Map(facets.flatMap(f=>f.evidence.map(e=>[e.id,e] as const)));
   if(quotes.size){
     blocks.push({kind:'heading',text:'홈페이지 문구와 진단 근거'});
     for(const f of facets.filter(f=>f.evidence.length))blocks.push({kind:'subheading',text:f.label},{kind:'body',text:`관련 원문 ${f.evidence.map(e=>e.id).join(' · ')} · ${f.why}`},{kind:'body',text:f.action});
-    for(const e of quotes.values())blocks.push({kind:'subheading',text:`${e.id} · ${e.heading||'수집 원문'}`},{kind:'body',text:e.text},{kind:'body',text:`${e.truncated?'일부 저장 · ':''}수집 위치 · ${e.sourceUrl}`,href:e.sourceUrl||undefined});
+    for(const e of quotes.values())blocks.push({kind:'subheading',text:`${e.id} · ${e.heading||'수집 원문'}`},{kind:'body',text:e.text},{kind:'body',text:`${e.truncated?'일부 저장 · ':''}수집 위치 · ${e.sourceUrl}`,href:groupLocations(e)[0]||undefined});
   }
   blocks.push(...buildExecutionDocument(report));
   blocks.push(...buildPlatformApplicationDocument(report),...buildSiteGuidebookDocument(report));
@@ -191,13 +194,26 @@ export function buildReportDocument(report:MarketingReport):ReportBlock[] {
         focus.questions.forEach(question => blocks.push({kind:'body',text:question}));
       }
     }
+    if(data===report.criticalIssues){
+      for(const {issue} of groupIssues(report.criticalIssues)){
+        const read=issueReading(issue);
+        const status=issue.evidenceStatus==='review'?'근거 재확인':{high:'긴급',medium:'중요',low:'보강'}[issue.priority];
+        blocks.push({kind:'subheading',text:issue.title+' · '+status});
+        const lines=[['수집 범위',read.evidenceNote],['변경 전',read.before],['판단 이유',read.reason],
+          ['기존 표현 예시',read.beforeSample],['변경 후 · 제안',read.after],['적용 문구 예시',read.afterSample],
+          ['적용 조건',read.exampleNote],['기대효과',issueExpectedEffect(issue.title)]];
+        for(const [label,value] of lines)if(value)blocks.push({kind:'body',text:label+': '+value,
+          ...(label==='변경 후 · 제안'||label==='적용 문구 예시'?{emphasis:draftEmphasis(value)}:{})});
+      }
+      continue;
+    }
     if (data === report.competitorAnalysis) {blocks.push(...buildCompetitorDocument(report));continue;}
     walk(data);
   }
   blocks.push(...buildNaverReportDocument(report));
   blocks.push(...buildOfficialSeoDocument(report));
   blocks.push(...buildSiteDiagnosticsDocument(report));
-  if(!opening)blocks.push(...buildAnswerContentDocument(report));
+  if(!opening)blocks.push(...buildAnswerContentDocument(report,false,library));
   blocks.push({kind:'heading',text:REPORT_NOTICE_TITLE},{kind:'body',text:REPORT_NOTICE_LEAD});
   for(const item of REPORT_NOTICE_ITEMS) blocks.push({kind:'subheading',text:item.title},{kind:'body',text:item.text});
   blocks.push({kind:'body',text:REPORT_NOTICE_END});

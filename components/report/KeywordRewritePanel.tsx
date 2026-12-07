@@ -1,5 +1,6 @@
 "use client";
 
+import DraftText from './DraftText';
 import React, {useMemo, useState} from 'react';
 import {keywordFrequencyScope} from '@/lib/keywordFrequencyPresentation';
 import {buildExecutableRewrites, rewriteInstruction, type ExecutableRewrite, type RewriteValues} from '@/lib/keywordExecution';
@@ -52,9 +53,7 @@ function RewriteDetails({plan, values, onChange}: {
       </div> : <>
         <div className="report-rewrite-template">
           <RoleLabel role="proposal" label="작성 예시 · 대괄호에 실제 정보 입력"/>
-          <p>{plan.template.split(/(\[[^\]\n]+\])/g).map((part, index) =>
-            part.startsWith('[') && part.endsWith(']') ? <mark key={index}>{part}</mark> : part
-          )}</p>
+          <p><DraftText text={plan.template}/></p>
           <p className="report-rewrite-placement"><strong>수정 위치</strong> {plan.placement}</p>
         </div>
         {mounted && <>
@@ -102,7 +101,7 @@ function RewriteRow({plan, values, onChange}: {
       </div>
       <div>
         <strong className="keyword-rewrite-direction">{reviewOnly ? '의미 확인' : kindLabels[kind]}</strong>
-        <p>{action}</p>
+        <p><DraftText text={action}/></p>
       </div>
     </div>
     <RewriteDetails plan={plan} values={values} onChange={onChange}/>
