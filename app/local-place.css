@@ -27,3 +27,8 @@
   .local-place .lp-guide-pairs .lp-field-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr));gap:8px}
   .local-place .lp-guide-pairs .lp-field-grid article {gap:6px;padding:12px 9px}
 }
+
+.local-place .lp-repair{margin:16px 0;padding:18px;border:1px solid var(--lp-line);border-radius:14px;text-align:center}
+.local-place .lp-repair p{margin:6px 0;color:#456157}
+.local-place .lp-repair .lp-links{justify-content:center}
+.local-place .lp-repair .lp-links a{display:inline-flex;align-items:center;padding:7px 12px;border-radius:8px;background:#eff6f2;font-weight:700}

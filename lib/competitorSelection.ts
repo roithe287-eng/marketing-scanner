@@ -1,3 +1,4 @@
+import {repairAreaMatch} from './competitionScope';
 import {areaPriority,observedArea,areaLabel} from './localArea';
 import {buildCompetitionScope,competitionMismatch,eligibleMetadata,type CompetitionScope} from './competitionScope';
 import {isContextOnlyEvidence,classificationText} from './websiteIdentity';
@@ -105,7 +106,8 @@ export function finalizeSearchCandidates<T extends SearchCandidate & {metaTitle?
 ){
   const kept:(T&SearchCandidate)[]=[],seen=new Set<string>(),canonicals=new Set<string>();
   // Competing branches can share a domain. Deduplicate after preferring the locally verified page.
-  const byArea=(a:T,b:T)=>areaPriority(ownScope,b.scope)-areaPriority(ownScope,a.scope);
+  const rankArea=(scope:CompetitionScope|undefined)=>ownScope?.repair&&scope?.repair?repairAreaMatch(ownScope.repair,scope.repair)?.rank||0:areaPriority(ownScope,scope);
+  const byArea=(a:T,b:T)=>rankArea(b.scope)-rankArea(a.scope);
   const ordered=ownScope?.area?[...candidates].sort(byArea):candidates;
   for(const candidate of ordered){
     const title=candidate.metaTitle||candidate.title;
@@ -134,12 +136,13 @@ export function finalizeSearchCandidates<T extends SearchCandidate & {metaTitle?
     canonicals.add(canonical||domain);
     const relevanceBasis=matches&&metaMatch.matched.length===metaMatch.terms.length?'page_metadata' as const:'page_content' as const;
     const serviceEvidence=overlap.length?`공통 상품·서비스 · ${overlap.join(' / ')}`:`업체 원문에서 “${query}” 확인${ownScope?' · '+scope.label:''}`;
-    const locationEvidence=ownScope?.area&&scope.area?'후보 지역 '+areaLabel(scope):'';
+    const repairMatch=ownScope?.repair&&scope.repair&&repairAreaMatch(ownScope.repair,scope.repair);
+    const locationEvidence=repairMatch?repairMatch.area.source+' · '+areaLabel(repairMatch.area):ownScope?.area&&scope.area?'후보 지역 '+areaLabel(scope):'';
     kept.push({...candidate,domain,link,scope,relevance:'keyword_match',matchedTerms:match.matched,relevanceBasis,...(overlap.length?{matchedOffer:overlap}:{}),
       selectionEvidence:[serviceEvidence,locationEvidence,ownScope?.destinations.length?'이용 목적지 일치':''].filter(Boolean).join(' · ')});
   }
   kept.sort((a,b)=>{
-    const byLocation=areaPriority(ownScope,b.scope)-areaPriority(ownScope,a.scope);
+    const byLocation=byArea(a,b);
     if(byLocation)return byLocation;
     if(!matchVerifiedScope)return (a.searchRank??0)-(b.searchRank??0);
     return (b.matchedOffer?.length||0)-(a.matchedOffer?.length||0)||(b.matchedTerms?.length||0)-(a.matchedTerms?.length||0);

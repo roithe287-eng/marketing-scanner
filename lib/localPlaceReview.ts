@@ -1,3 +1,4 @@
+import {repairQueries} from './homeRepair';
 import {findPlaceTerms} from './hospitalPlaceTerms';
 import {observedArea,areaLabel,rankedPlaceItems} from './localArea';
 import type {SiteDiagnostics} from './siteDiagnosticsSchema';
@@ -23,7 +24,7 @@ export function buildLocalPlaceReview(diagnostics?:SiteDiagnostics|null){
     booking:['예약·문의','실제 이용 가능한 예약 또는 문의 경로를 연결하고 홈페이지에서도 같은 절차를 안내하세요.'],
     conditions:['이용 조건','취소·환불·대상·준비사항 등 방문 전 필요한 조건을 상품·서비스와 함께 설명하세요.'],
   };
-  const location=observedArea(evidence.address,evidence.name);
+  const location=observedArea(evidence.address,evidence.repair?'':evidence.name);
   const saved:LocalPlaceLookup=diagnostics.localPlaceLookup||{status:'not_queried',observedAt:diagnostics.observedAt,queries:[],items:[],note:'저장된 보고서에 API 조회 기록 없음'};
   const lookup={...saved,items:rankedPlaceItems(saved.items,location)};
   const checks=Object.entries(info).map(([key,[label,action]])=>{
@@ -35,8 +36,10 @@ export function buildLocalPlaceReview(diagnostics?:SiteDiagnostics|null){
   const searchService=root.medicalEvidence?.place?.terms.find(t=>root.title.includes(t.term))?.term||
     (sector.id==='medical'?findPlaceTerms([{text:root.title}])[0]?.term:undefined)||
     sector.services.find(term=>root.title.includes(term))||sector.label.split('·')[0];
-  const mapQuery=location?[areaLabel(location),searchService].join(' '):'';
-  return {location,mapQuery,evidence,sector,terms,checks,lookup,seasonal,page:{url:root.url,title:root.title,description:root.description},policies:[...placePolicies(sector.id),...(seasonal?SEASONAL_PLACE_POLICIES:[])],reviewedOn:PLACE_POLICY_REVIEWED,apiDoc:PLACE_API_DOC,
+  const repair=evidence.repair;
+  const localQueries=repair?.areas.length?repairQueries(repair):[];
+  const mapQuery=repair?localQueries[0]||'':location?[areaLabel(location),searchService].join(' '):'';
+  return {location,mapQuery,localQueries,evidence,sector,terms,checks,lookup,seasonal,page:{url:root.url,title:root.title,description:root.description},policies:[...placePolicies(sector.id),...(seasonal?SEASONAL_PLACE_POLICIES:[])],reviewedOn:PLACE_POLICY_REVIEWED,apiDoc:PLACE_API_DOC,
     steps:[
       {title:'업체·지점 식별',text:evidence.franchise?'본사와 가맹점을 구분하고 각 지점의 고유 이름·주소·전화·공식 매장 페이지를 대조하세요. 본사의 주소를 모든 지점에 복사하지 마세요.':'API 후보의 이름·주소·업종·홈페이지를 함께 대조하고 우리 업체의 스마트플레이스 관리 화면을 여세요.'},
       {title:'업종별 정보 정리',text:sector.fields.join(' / ')+' 항목을 관리 화면과 홈페이지에 일관되게 반영하세요.'},

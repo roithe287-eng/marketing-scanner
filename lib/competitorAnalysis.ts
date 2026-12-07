@@ -1,3 +1,4 @@
+import {repairAreaLabel,repairSearchAreas,repairServices} from './homeRepair';
 import {localSearchTerms,withoutAreaPrefix} from './localArea';
 import {clipMetadata,METADATA_LIMITS,type MetadataTruncation} from './metadataCoverage';
 import {readWebsiteSchema} from './websiteSchema';
@@ -334,6 +335,8 @@ export async function analyzeCompetitors(siteData: {
     if(scope.profile==='fortune_consultation'&&scope.area&&!scope.nationwide){
       businessKeywords.unshift(...businessKeywords.map(k=>scope.area+' '+k));
     }
+    const repair=scope.repair;
+    if(repair)businessKeywords.unshift(...repair.services.filter(s=>!repair.areas.length||repairSearchAreas(repair,s).length));
     const querySite:QuerySite={...siteData,scope,productSources:productContext.sources,businessDocuments:scopedDocuments,businessKeywords};
     // Source labels describe the path actually used; business rules are not AI output.
     let keyword:string|null|undefined=(siteData.communityContext?marketKeywordCandidates(querySite)[0]?.keyword:undefined)||businessKeywords.find(k=>usableMarketKeyword(k,querySite));
@@ -360,11 +363,12 @@ export async function analyzeCompetitors(siteData: {
       ourDomain = new URL(siteData.url).hostname.replace(/^www\./, "");
     } catch {}
 
-    if (!keyword || keyword.length < 2) {
+    const missingRepairArea=!!scope.repair&&!scope.nationwide&&!repairSearchAreas(scope.repair,keyword||'').length;
+    if (!keyword || keyword.length < 2 || missingRepairArea) {
       return {searchKeyword:'',keywordSource:'fallback',competitors:[],filtering:{policyVersion:3,reviewedCount:0,metadataCheckedCount:0,excluded:[]},
         research:{version:2,provider:canUseNaver?'naver_web':'public_web',capturedAt:new Date().toISOString(),requestedCount:0,returnedCount:0,apiStart:1,totalDocuments:null,
-          ...(!skipProductCollection?{productContext}:{}),searchVolumeStatus:'not_measured',keywordReason:'회사명 외에 판매 상품·서비스를 확인할 원문 근거가 부족해 경쟁사 검색을 보류했습니다.',keywordEvidence:[],alternatives:[],attemptedKeywords:[],eligibleCount:0,budgetDeferredCount:0,successfulPages:0,selectedCount:0,
-          selectionStatus:'insufficient_source',selectionMessage:scope.kind==='commerce'
+          ...(!skipProductCollection?{productContext}:{}),searchVolumeStatus:'not_measured',keywordReason:missingRepairArea?'원문에서 출장 지역이나 사업장 주소를 확인하지 못했습니다.':'회사명 외에 판매 상품·서비스를 확인할 원문 근거가 부족해 경쟁사 검색을 보류했습니다.',keywordEvidence:[],alternatives:[],attemptedKeywords:[],eligibleCount:0,budgetDeferredCount:0,successfulPages:0,selectedCount:0,
+          selectionStatus:'insufficient_source',selectionMessage:missingRepairArea?'비교할 지역을 확인할 수 없습니다. 출장 가능 지역을 안내하는 서비스 URL로 다시 진단해 주세요.':scope.kind==='commerce'
             ?'공개 원문에서 비교할 상품군을 확인하지 못했습니다. 대표 상품이나 카테고리 상세 URL로 다시 진단해 주세요.'
             :'공개 원문에서 비교할 업무 범위를 확인하지 못했습니다. 제공 서비스가 적힌 상세 URL로 다시 진단해 주세요.'},
         ourSite:{scope,url:siteData.url,domain:ourDomain,title:rawSite.title,metaDescription:rawSite.description,metadataTruncated:rawSite.metadataTruncated,h1:rawSite.h1[0]||''}};
@@ -376,6 +380,13 @@ export async function analyzeCompetitors(siteData: {
     const destination=scope.destinations.map(id=>SKI_DESTINATIONS.find(d=>d.id===id)?.label).find(Boolean);
     const localSearch=!!scope.area&&!scope.nationwide&&!commerce&&!destination;
     const searchQueries=(term:string)=>{
+      if(localSearch&&repair?.areas.length){
+        const core=repairServices(term).find(job=>repair.services.includes(job));
+        if(!core)return [];
+        const areas=repairSearchAreas(repair,core);
+        if(!areas.length)return [];
+        return [...new Set([...areas.map(area=>repairAreaLabel(area)+' '+core),...localSearchTerms(core,areas[0])])].slice(0,2);
+      }
       if(localSearch)return localSearchTerms(term,scope);
       const region=destination||scope.area;
       const query=region&&!term.includes(region)?region+' '+term:term;
@@ -412,7 +423,7 @@ export async function analyzeCompetitors(siteData: {
     }
     const limit=provider==='public_web'?24:30;
     if(provider==='public_web'){
-      const alternatives=availableAlternatives().slice(0,2).map(candidate=>searchQueries(candidate.keyword)[0]);
+      const alternatives=availableAlternatives().slice(0,2).flatMap(candidate=>searchQueries(candidate.keyword).slice(0,1));
       attemptedKeywords.splice(0,attemptedKeywords.length,...[...new Set([...searchQueries(keyword),...alternatives])].slice(0,3));
       try{response=await searchPublicCompetitorLinks(attemptedKeywords,scope,siteData.url);}catch{response=undefined;}
     }
@@ -422,12 +433,12 @@ export async function analyzeCompetitors(siteData: {
     }
     const selection=selectSearchCandidates(response.items,ourDomain,keyword,8,commerce,scope,true);
     const start=response.start;
-    const candidates:Competitor[]=selection.candidates.map(c=>({...c,searchRank:provider==='naver_web'&&!(localSearch&&scope.district)?(c.searchRank||1)+start-1:undefined}));
+    const candidates:Competitor[]=selection.candidates.map(c=>({...c,searchRank:provider==='naver_web'&&!(localSearch&&attemptedKeywords.length>1)?(c.searchRank||1)+start-1:undefined}));
     await Promise.all(candidates.map(candidate=>fetchCompetitorMeta(candidate,provider)));
     const competitors=finalizeSearchCandidates(candidates,localSearch?withoutAreaPrefix(keyword,scope):keyword,selection.excluded,5,commerce,scope,ourDomain,true);
 
     return reviewCandidateCoverage<CompetitorAnalysisResult>({
-      searchKeyword: keyword,
+      searchKeyword: scope.repair&&localSearch?attemptedKeywords[0]:keyword,
       keywordSource,
       research:{version:2,provider,capturedAt:response.capturedAt,requestedCount:limit,returnedCount:response.items.length,apiStart:response.start,totalDocuments:response.total,
         ...(!skipProductCollection?{productContext}:{}),searchVolumeStatus:'not_measured',keywordReason:business?'현재 원문에서 확인한 업종·서비스와 고객의 이용 목적에 맞는 검색어를 사용합니다. 검색량이나 주력 매출 순위는 측정하지 않았습니다.':productContext?.sources.length?'자사 상품 원문에서 여러 상품명에 공통으로 확인되는 구체적인 품목을 우선했습니다. 한 상품의 넓은 분류보다 상품명 근거를 우선하며, 전체 쇼핑몰의 매출·주력 순위를 뜻하지 않습니다.':keywordSource==='ai'?'페이지에 실제 있는 상품·서비스 표현으로 AI가 업종 검색어를 제안하고 원문 포함 여부와 회사명 단독 검색 여부를 확인했습니다.':'제목·설명·H1·H2·메타 키워드·수집 본문의 상품·서비스 관련성을 규칙으로 비교하고 회사명 단독 검색어는 제외했습니다.',

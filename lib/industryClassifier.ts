@@ -1,3 +1,4 @@
+import {repairServices} from './homeRepair';
 import {INDUSTRY_LABELS} from './industryCategory';
 export {INDUSTRY_LABELS} from './industryCategory';
 import {industryDocuments,isIndustryOverview} from './industrySourceScope';
@@ -215,7 +216,9 @@ export function reviewIndustry(input:IndustryInput):IndustryDecision{
   const specialists=[...purpose.business?.evidence||[],...purpose.sector?.evidence||[],...purpose.community?.evidence||[]];
   const direct=selected?rows.filter(row=>providerClaims(row).some(category=>comparableCategory(category)===selected)):[];
   const specialistEvidence=rows.filter(row=>specialists.some(s=>s.text.replace(/\s+/g,' ').includes(row.text)));
-  const matched=selected?rows.filter(row=>matchingHints(classificationText(row.text),concreteHints(selected)).length):[];
+  const repair=selected==='interior'&&purpose.kind==='service'?place?.repair:undefined;
+  const matched=selected?rows.filter(row=>matchingHints(classificationText(row.text),concreteHints(selected)).length||
+    repair&&repairServices(classificationText(row.text)).some(s=>repair.services.includes(s))):[];
   const products=rows.filter(row=>row.field==='product');
   const verifiedProducts=products.length>0&&(purpose.kind==='commerce'||purpose.kind==='mixed'||data.productContext?.discovery==='public_catalog');
   const corroboratingFields=new Set(matched.map(row=>row.field==='heading'?'title':row.field));
@@ -233,7 +236,7 @@ export function reviewIndustry(input:IndustryInput):IndustryDecision{
     :undefined;
   const items=purpose.kind==='commerce'?retailItems(providerIdentity(data),inventory,sourceUrl):[];
   const retail=families.length===1?`${families[0]} 판매`:undefined;
-  const label=purpose.business?.label||purpose.sector?.label||(purpose.community?'커뮤니티':retail||local||INDUSTRY_LABELS[candidate]);
+  const label=(local&&place?.repair?.services[0])||purpose.business?.label||purpose.sector?.label||(purpose.community?'커뮤니티':retail||local||INDUSTRY_LABELS[candidate]);
   return {status:'matched',category:candidate,sourceUrl,label,evidence,...(items.length?{retailItems:items}:{}),...(families.length>1?{retailSpecialties:families.slice(0,8)}:{})};
 }
 

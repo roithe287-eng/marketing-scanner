@@ -7,9 +7,19 @@ export const SeasonalPlaceEvidenceSchema=z.object({
   seasonLabels:z.array(z.string().max(30)).max(6),
   signals:z.array(z.object({key:z.string().max(40),label:z.string().max(80),excerpt:z.string().max(220)})).max(7),
 });
+export const RepairAreaSchema=z.object({
+  area:z.string().min(1).max(100),district:z.string().max(40).optional(),town:z.string().max(20).optional(),
+  services:z.array(z.string().min(1).max(60)).max(8).optional(),
+  source:z.enum(['페이지 제목','구조화 데이터','출장 안내','사업장 주소']),
+});
+export const RepairContextSchema=z.object({
+  services:z.array(z.string().min(1).max(60)).min(1).max(8),
+  areas:z.array(RepairAreaSchema).max(6),
+});
 export const LocalPlaceEvidenceSchema=z.object({
   contextReviewed:z.literal(true).optional(),
   contextVersion:z.literal(2).optional(),
+  repair:RepairContextSchema.optional(),
   seasonal:SeasonalPlaceEvidenceSchema.optional(),
   sector:z.string().max(40),name:z.string().max(120),identity:z.string().max(500),address:z.string().max(300),
   branch:z.string().max(80),franchise:z.boolean(),branchHosts:z.array(z.string().max(253)).max(12).optional(),
