@@ -39,7 +39,7 @@ function BriefingEvidence({evidence,targetUrl,quotedAbove}:{evidence:AnswerSourc
     {evidence.length>1&&<div className="briefing-source-picker" role="group" aria-label="답변 근거 선택">{evidence.map((e,i)=>
       <button type="button" key={e.id} aria-controls={excerptId} aria-pressed={item.id===e.id} onClick={()=>setSelected(e.id)}>근거 {i+1}</button>)}</div>}
     <div id={excerptId} className="briefing-excerpt" aria-live="polite"><strong>{item.location}</strong>{!quotedAbove&&<blockquote>{item.text}</blockquote>}
-      {href&&<EvidenceSource shown url={href} text={item.text} locator={item.selector||item.location} metadata={item.kind==='title'||item.kind==='description'} visible={item.kind==='body'&&(item.location.startsWith('보완 원문')||!item.url||item.url===targetUrl)}/>}</div>
+      {href&&<EvidenceSource shown url={href} text={item.text} legacyBody={item.kind==='body'&&!item.location.startsWith('보완 원문')} locator={item.selector||item.location} metadata={item.kind==='title'||item.kind==='description'} visible={item.kind==='body'&&(item.location.startsWith('보완 원문')||!item.url||item.url===targetUrl)}/>}</div>
   </details>;
 }
 
@@ -49,7 +49,7 @@ function BriefingQuestion({q,targetUrl}:{q:AnswerQuestion;targetUrl:string}){
     <div className="briefing-query"><BriefIcon kind="question"/><h4>{q.question}</h4></div>
 
     <div className="briefing-answer"><div className="briefing-answer-meta"><span><BriefIcon kind="answer"/>{quotedAbove?'홈페이지에서 확인한 문구':q.draft?'원문 기반 답변 초안':'확인 후 채울 답변 예시'}</span><small data-state={q.status}>{ANSWER_STATUS[q.status]}</small></div>
-      {quotedAbove?<blockquote className="briefing-answer-text">{q.draft}</blockquote>:<p className="briefing-answer-text">{<DraftText text={q.draft||q.template}/>}</p>}
+      {quotedAbove?<blockquote className="briefing-answer-text">{q.draft}</blockquote>:<p className="briefing-answer-text"><DraftText text={q.draft||q.template}/></p>}
       {!q.draft&&<small>대괄호는 실제 운영 정보로 채우세요.</small>}
       {q.explanation&&q.explanation!==q.draft&&<div className="briefing-interpretation"><strong>이 질문을 확인하는 이유</strong><LongReadingText text={q.explanation}/></div>}
       {!!q.missingFacts.length&&<p className="briefing-review-link"><ReportJumpLink id={`report-question-check-${q.id}`}>게시 전 확인할 항목 {q.missingFacts.length}개</ReportJumpLink></p>}

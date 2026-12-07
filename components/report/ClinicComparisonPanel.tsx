@@ -160,7 +160,7 @@ export default function ClinicComparisonPanel({review,entries,webAllowed}:{revie
           <div><dt>메타 설명</dt><dd>{ours.description||'표본에서 미확인'}</dd></div>
           <div><dt>진료 표현</dt><dd>{ours.terms?.length?ours.terms.map(t=>t.term).join(', '):ours.terms?'표본에서 미확인':'미측정'}</dd></div>
           {ours.media&&<div><dt>이미지 설명</dt><dd>{ours.media.images}개 중 {ours.media.described}개{ours.media.subjects.length?' · '+ours.media.subjects.join(', '):''}</dd></div>}
-        </dl><a href={ours.url} target="_blank" rel="noopener noreferrer">홈페이지 원문 ↗</a></div></details>
+        </dl><a href={ours.url} target="_blank" rel="noopener noreferrer">수집한 홈페이지 열기 ↗</a></div></details>
       <details className="hp-disclosure hp-own"><summary><span>우리 플레이스 관찰값 추가</span><small>선택</small></summary><PlaceNotes notes={ownNotes} onChange={setOwnNotes} owner/></details>
     </div>
     <p className="hp-scope">{comparisonScope} 비교 입력값과 결과는 현재 화면에서만 사용합니다.</p>
