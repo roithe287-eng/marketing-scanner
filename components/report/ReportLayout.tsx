@@ -1,4 +1,6 @@
 "use client";
+import {groupIssues} from '@/lib/issueReading';
+import {SourceContext} from './EvidenceSource';
 import ReadingDisclosure from '../ReadingDisclosure';
 import {ReportPageModels} from './PageModelGraphic';
 import {SiteGuideProvider,SiteGuidebookOverview} from './SiteGuidebook';
@@ -90,6 +92,7 @@ export default function ReportLayout({report:storedReport,actions,allowAiBrief=f
   const briefs=useMemo(()=>buildSectionBriefs(report,data,sources),[report,data,sources]);
   const facts=useMemo(()=>reportReadingFacts(report,data),[report,data]);
   const pageEdits=useMemo(()=>buildPageEdits(report),[report]);
+  const issues=useMemo(()=>groupIssues(report.criticalIssues),[report]);
   const issueTasks=new Map(execution.tasks.filter(task=>task.group==='핵심 개선').map(task=>[task.id,task.anchor]));
   const searchTarget=report.pageEvidence?.finalUrl||report.url;
   const productPages=report.siteDiagnostics?.pages.filter(page=>page.productOffer).slice(0,3)||[];
@@ -106,7 +109,7 @@ export default function ReportLayout({report:storedReport,actions,allowAiBrief=f
     <ReadingDisclosure title="수집 근거와 측정 범위" preview="관측값과 실제 화면 확인 항목"><CollectionCoverage data={data}/></ReadingDisclosure>
     {productContextInScope&&<section id="report-scope-product-originals" className="report-card" aria-label="상품 정보 보완"><h3>공개 경로에서 확인한 상품 정보</h3><ProductCollection context={productContextInScope}/></section>}
   </>;
-  return <SiteGuideProvider report={report}><ReportWorkspace key={`${report.url}:${report.pageEvidence?.capturedAt||'legacy'}`}><ReportPageModels><div className="report-v2 report-focused report-continuous" id="report-area">
+  return <SourceContext.Provider value={sources}><SiteGuideProvider report={report}><ReportWorkspace key={`${report.url}:${report.pageEvidence?.capturedAt||'legacy'}`}><ReportPageModels><div className="report-v2 report-focused report-continuous" id="report-area">
     <div className="report-opening-radar" id="report-top">
       <nav className="report-opening-links" aria-label="보고서 빠른 이동" data-hide-on-export><ReportJumpLink id="report-toc">보고서 목차로 이동</ReportJumpLink>{execution.first.length>0&&<ReportJumpLink id="report-view-overview-priority">우선 할 일 바로 보기</ReportJumpLink>}</nav>
       <ScoreRadar diagnosis={report.diagnosis} plan={execution} review={report.evidenceReview} featured siteName={report.meta?.siteName||report.meta?.domain||report.url}/>
@@ -164,12 +167,12 @@ export default function ReportLayout({report:storedReport,actions,allowAiBrief=f
         ...(!report.evidenceReview&&report.industryBenchmark?[{id:'competition-benchmark',label:'업종 표본',children:<IndustryBenchmarkCard benchmark={report.industryBenchmark}/>}]:[]),
       ]}/>
     </Chapter>
-    <Chapter id="actions" number="05" title="진단에서 실행으로 옮기기" note="담당자를 정하고 작업을 시작하세요. 일정과 완료 기준을 함께 확인할 수 있습니다.">
+    <Chapter id="actions" number="05" title="진단에서 실행으로 옮기기" note="핵심 이슈에서 무엇을 바꾸면 좋을지 살펴보세요. 이어서 담당자와 수정 위치를 정하고, 실행 일정에서 완료 기준을 확인하세요.">
       <ReportSections chapter="actions" diagrams={diagrams} briefs={briefs} facts={facts} items={[
+        {id:'actions-issues',label:'핵심 이슈',children:report.criticalIssues.length?<><StrategyReadingTools scopeId="report-issue-list"/><div className="report-stack" id="report-issue-list">{issues.map(({issue,index,aliases},order)=><DiagnosisCard fold={issues.length>1} issue={issue} index={index} number={order+1} aliases={aliases} taskAnchor={issueTasks.get(`critical-${index}`)} key={`${issue.title}-${index}`}/>)}</div></>:<p className="report-empty">저장된 핵심 이슈가 없습니다. ‘영역별 근거’에서 실제 수집 범위를 확인할 수 있습니다.</p>},
         {id:'actions-board',label:'담당자별 작업',children:<><ExecutionBoard report={report} plan={execution} linkIssueDetails/><PageWorkMap plan={execution}/></>},
         ...(report.serviceStrategy?[{id:'actions-acquisition',label:'광고·콘텐츠 실행',children:<ServiceStrategyPanel embedded plan={report.serviceStrategy} view="acquisition" allowAiBrief={allowAiBrief}/>},{id:'actions-conversion',label:report.serviceStrategy.industry==='noncommerce'?'완료 기준과 측정':'상담 전환·검증',children:<ServiceStrategyPanel embedded plan={report.serviceStrategy} view="conversion" allowAiBrief={allowAiBrief}/>}]:[]),
         {id:'actions-guide',label:'검색·AI 작업 가이드',children:<GrowthPlanPanel key={`growth:${report.url}:${report.pageEvidence?.capturedAt||'legacy'}`} report={report}/>},
-        {id:'actions-issues',label:'핵심 이슈',children:report.criticalIssues.length?<><StrategyReadingTools scopeId="report-issue-list"/><div className="report-stack" id="report-issue-list">{report.criticalIssues.map((issue,index)=><DiagnosisCard fold={report.criticalIssues.length>1} issue={issue} index={index} taskAnchor={issueTasks.get(`critical-${index}`)} key={`${issue.title}-${index}`}/>)}</div></>:<p className="report-empty">저장된 핵심 이슈가 없습니다. ‘영역별 근거’에서 실제 수집 범위를 확인할 수 있습니다.</p>},
         {id:'actions-copy',label:'첫 화면 문구 조합',children:<CopyImprovement exampleCopy={report.exampleCopy} competitorAnalysis={report.competitorAnalysis} pageEdits={pageEdits}/>},
         {id:'actions-schedule',label:'실행 일정',children:<><PriorityMatrix roadmap={report.priorityRoadmap} quickWins={report.quickWinsDetailed} legacyQuickWins={report.quickWins}/>{report.quickWinsDetailed?.length?<QuickWinsFlow quickWins={report.quickWinsDetailed}/>:report.quickWins?.length?<section className="report-card"><h3>저장된 빠른 개선 작업</h3><ol className="report-legacy-wins">{report.quickWins.map((w,i)=><li key={i} id={`report-quick-win-${i}`}>{w}</li>)}</ol></section>:null}</>},
         {id:'actions-kpi',label:'목표·예산 계산',children:<><GrowthKpiPanel key={`kpi:${report.url}:${report.pageEvidence?.capturedAt||'legacy'}`} targetUrl={report.url} goal={reportGoal(report.sitePurpose)}/><AdWasteCalculator/></>},
@@ -177,5 +180,5 @@ export default function ReportLayout({report:storedReport,actions,allowAiBrief=f
       ]}/>
     </Chapter>
     <ReportRetentionNotice report={report}/><div className="report-ending"><FinalCTA report={report}/><Disclaimer/></div>
-  </div></ReportPageModels></ReportWorkspace></SiteGuideProvider>;
+  </div></ReportPageModels></ReportWorkspace></SiteGuideProvider></SourceContext.Provider>;
 }

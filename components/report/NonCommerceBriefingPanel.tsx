@@ -1,3 +1,4 @@
+import EvidenceSource from './EvidenceSource';
 import React from 'react';
 import DraftText from './DraftText';
 import StrategyReadingTools from './StrategyReadingTools';
@@ -17,7 +18,7 @@ export default function NonCommerceBriefingPanel({plan}:{plan:NonCommerceBriefin
         <StrategyField title="실행 제안"><DraftText text={block.action}/></StrategyField>
         <div className="strategy-landing-copy"><span>작성 초안 · 조건 확인 후 사용</span><p><DraftText text={block.draft}/></p></div>
         {block.evidence.length>0?<StrategyField title={'판단에 사용한 자사 원문 '+block.evidence.length+'개'}>
-          {block.evidence.map((s,j)=><div key={j}><blockquote>{s.text}</blockquote><StrategySource url={s.url}>{s.title||`원문 ${j+1}`}</StrategySource></div>)}
+          {block.evidence.map((s,j)=><div key={j}><blockquote>{s.text}</blockquote><EvidenceSource shown url={s.url} text={s.text}/></div>)}
         </StrategyField>:<p className="report-note">이 초안에 연결된 자사 원문이 없습니다.</p>}
       </StrategyDetail>
     </article>)}</div>

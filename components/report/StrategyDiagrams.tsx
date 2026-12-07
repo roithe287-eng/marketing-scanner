@@ -1,3 +1,4 @@
+import EvidenceSource from './EvidenceSource';
 import React from 'react';
 import type {ServiceStrategy} from '@/lib/serviceStrategy';
 import {reportPhraseKey} from '@/lib/conciseReport';
@@ -18,11 +19,11 @@ export function StrategyDetail({label,subject,children,defaultOpen=false}:{label
 }
 
 export function StrategyField({title,children}:{title:string;children:React.ReactNode}){
-  return <div className="strategy-field"><strong>{title}</strong><div>{children}</div></div>;
+  return <div className="strategy-field"><strong>{title}</strong><div>{typeof children==="string"?<DraftText text={children}/>:children}</div></div>;
 }
 
 function WordList({items}:{items:string[]}){
-  return <ul className="strategy-keywords" aria-label="찾을 만한 검색어">{items.map((text,index)=><li key={index}>{text}</li>)}</ul>;
+  return <ul className="strategy-keywords" aria-label="찾을 만한 검색어">{items.map((text,index)=><li key={index}><DraftText text={text}/></li>)}</ul>;
 }
 
 export function DecisionJourney({segments,generic}:{segments:ServiceStrategy['segments'];generic:boolean}){
@@ -32,7 +33,7 @@ export function DecisionJourney({segments,generic}:{segments:ServiceStrategy['se
       <div className="strategy-stage"><h5>{s.label}</h5><LongReadingText text={s.audience}/>
         {s.questions.length>0&&<ul className="strategy-questions" aria-label="고객이 결정하기 전에 묻는 내용">{s.questions.map((q,i)=><li key={i}>{q}</li>)}</ul>}
         {!generic&&<StrategyDetail label="관련 원문과 성과 지표" subject={s.label}>
-          {s.evidence.map((e,i)=><div key={i}><blockquote>{e.text}</blockquote><StrategySource url={e.url}>{e.title||'판단 근거 원문'}</StrategySource></div>)}
+          {s.evidence.map((e,i)=><div key={i}><blockquote>{e.text}</blockquote><EvidenceSource shown url={e.url} text={e.text}/></div>)}
           <StrategyField title="성과 확인">{s.metric}</StrategyField>
         </StrategyDetail>}
       </div>

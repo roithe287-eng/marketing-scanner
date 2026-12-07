@@ -30,7 +30,7 @@ export function buildLocalPlaceReview(diagnostics?:SiteDiagnostics|null){
   const checks=Object.entries(info).map(([key,[label,action]])=>{
     const hits=pages.flatMap(p=>(p.localPlaceEvidence?.signals||[]).filter(s=>s.key===key).map(s=>({signal:s,url:p.url}))).sort((a,b)=>Number(b.signal.excerpt.length>=20)-Number(a.signal.excerpt.length>=20)||b.signal.excerpt.length-a.signal.excerpt.length);
     const hit=hits[0],item=key==='visit'?lookup.items.find(i=>i.match==='consistent'&&(i.roadAddress||i.address)):undefined;
-    return {key,label,status:hit?'홈페이지 확인':item?'네이버 API 확인':'수집된 근거 없음',excerpt:hit?.signal.excerpt||(item?item.roadAddress||item.address:'수집된 근거 없음'),url:hit?.url||item?.mapUrl||root.url,action};
+    return {key,label,anchor:hit?.signal.anchor,mobileAnchor:hit?.signal.mobileAnchor,status:hit?'홈페이지 확인':item?'네이버 API 확인':'수집된 근거 없음',excerpt:hit?.signal.excerpt||(item?item.roadAddress||item.address:'수집된 근거 없음'),url:hit?.url||item?.mapUrl||root.url,action};
   });
   const seasonal=buildSeasonalPlaceReview(evidence,root.url,lookup.observedAt);
   const searchService=root.medicalEvidence?.place?.terms.find(t=>root.title.includes(t.term))?.term||

@@ -57,18 +57,7 @@ export function editorRoute(platform:PlatformId|undefined,topic:GuideTopic,url:s
  if(platform==='wix')return seo?{path:['사이트 에디터','페이지 및 메뉴','해당 페이지 → SEO basics',field],instruction:'일반 페이지 SEO 기준입니다. 동적 페이지나 상품이면 연결된 콘텐츠의 SEO 패널을 확인하세요.',sources:['wixSeo'],scope}:{path:['사이트 에디터','입력 URL의 페이지','원문과 일치하는 요소 선택'],instruction:'텍스트·버튼·이미지의 해당 속성을 편집하세요. 동적 콘텐츠는 연결된 컬렉션을 확인합니다. 요소별 메뉴와 테마는 실제 에디터에서 확인이 필요합니다.',sources:[],scope:'요소별 편집 경로는 실제 에디터 확인이 필요한 안내입니다. 계정 권한·테마·버전에 따라 달라질 수 있습니다.'};
  return {path:['운영 관리자·제작 담당자에게 해당 URL 전달',seo?'이 URL의 SEO 제목·설명 설정 찾기':'아래 원문·선택자로 콘텐츠 또는 템플릿 검색','해당 항목만 수정 → 미리보기'],instruction:seo?'HTML을 직접 관리한다면 이 URL을 출력하는 head의 title 또는 meta name="description" 값을 수정합니다. CMS 설정이 따로 있다면 코드 중복 삽입보다 기존 설정을 우선하세요.':'제작 도구가 확인되지 않았으므로 특정 관리자 메뉴나 소스 파일명은 제시하지 않습니다. 원문과 HTML 선택자를 전달해 실제 페이지를 출력하는 편집 위치부터 확인하세요.',sources:[],scope:'편집 도구 미확인 · 공개 페이지에서 찾은 위치만 연결합니다.'};
 }
-export function elementLink(url:string,e:PageElement){
- const safe=safeHttpUrl(url);if(!safe)return null;
- const u=new URL(safe);
- if(['title','description'].includes(e.kind))return null;
- if(e.anchor){u.hash=encodeURIComponent(e.anchor);return u.href;}
- // Metadata, alt text and generated form labels are not visible page text.
- if(['title','description','image','form'].includes(e.kind)||e.truncated||e.text.trim().length<4)return null;
- const text=e.text.replace(/\s+/g,' ').trim();
- const encode=(value:string)=>encodeURIComponent(value).replace(/-/g,'%2D');
- u.hash=':~:text='+encode(text.length>180?text.slice(0,80):text)+(text.length>180?','+encode(text.slice(-80)):'');
- return u.href;
-}
+export {elementLocation as elementLink} from './sourceLocation';
 export function buildSiteGuide(report:MarketingReport,request:GuideRequest){
  const page=editingEvidence(report),capture=page?.siteEditing,topic=request.scope==='account'?'account':request.topic||guideTopic(request.title),platform=editingPlatform(report),url=safeHttpUrl(page?.finalUrl||report.url)||'',effect=GUIDE_EFFECTS[topic];
  const candidates=capture?.elements||[],word=request.keyword?.trim().toLowerCase();

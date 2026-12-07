@@ -21,6 +21,7 @@ let navigation=0;
 export function revealReportTarget(id:string,updateHistory=true) {
  const location:ReportLocation={id};
  let target=document.getElementById(id);
+ if(target?.dataset.reportAlias){id=target.dataset.reportAlias;target=document.getElementById(id);}
  if(!target){
   document.dispatchEvent(new CustomEvent('report:locate',{detail:location}));
   target=location.container||null;

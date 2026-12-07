@@ -11,7 +11,7 @@ export default function PositionEvidenceReview({row}:{row:PositionRow}){
     <div><h6>메타 설명{row.clipped.description&&' · 일부 저장'}</h6><blockquote>{row.description||'원문 미확보'}</blockquote></div>
    </div>
    <p>{row.sourceLabel}{row.sourceLabel?' · ':''}{row.own?'입력한 페이지의 저장된 원문입니다.':'비교 후보의 저장된 원문입니다.'}</p>
-   {row.url&&<a href={row.url} target="_blank" rel="noopener noreferrer">원문 페이지 확인 ↗</a>}
+   {row.url&&<a href={row.url} target="_blank" rel="noopener noreferrer">비교 페이지 열기 ↗</a>}
   </section>
   <div className="position-reading-guide"><h5>관점별로 이렇게 읽으세요</h5><p>{POSITION_CHECK_SCOPE}</p><p>{POSITION_DRAFT_NOTE}</p></div>
   <div className="position-checks">{row.checks.map(check=><PositionCheckCard key={`${row.id}-${check.id}`} row={row} check={check}/>)}</div>

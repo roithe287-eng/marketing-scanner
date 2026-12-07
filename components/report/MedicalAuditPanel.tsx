@@ -1,4 +1,6 @@
 'use client';
+import DraftText from './DraftText';
+import EvidenceSource from './EvidenceSource';
 import React from 'react';
 import type {MedicalAudit} from '@/lib/medicalAuditSchema';
 import {MEDICAL_STATUS_LABELS} from '@/lib/medicalAudit';
@@ -33,7 +35,7 @@ export default function MedicalAuditPanel({audit}:{audit?:MedicalAudit}){
           <h4>{profile.label}</h4><p>{profile.focus}</p>
           <strong>방문 전 답할 질문</strong><ul>{profile.questions.map(q=><li key={q}>{q}</li>)}</ul>
           <p className="report-note">{profile.schemaHint}</p>
-          <div className="naver-sources">{profile.evidence.map((e,i)=><a key={i} href={e.url} target="_blank" rel="noopener noreferrer">분류 근거 · {e.locator} ↗</a>)}</div>
+          <div className="naver-sources">{profile.evidence.map((e,i)=><EvidenceSource key={i} url={e.url} text={e.text} locator={e.locator}/>)}</div>
         </article>)}</div></div>
       </details>}
       {audit.checks.map(check=><details key={check.id} id={'medical-check-'+check.id} className="medical-topic medical-topic-check" data-status={check.status}>
@@ -41,9 +43,9 @@ export default function MedicalAuditPanel({audit}:{audit?:MedicalAudit}){
         <div className="medical-topic-body">
           <p className="medical-topic-detail">{check.detail}</p>
           {check.evidence.length>0&&<EvidenceFlow items={check.evidence.map(e=>({label:'원문 · '+e.locator,role:'current' as const,content:e.text}))}/>}
-          <RoleBox role="proposal" label="실행·완료 확인"><p>{check.action}</p></RoleBox>
+          <RoleBox role="proposal" label="실행·완료 확인"><p><DraftText text={check.action}/></p></RoleBox>
           {(check.evidence.length>0||check.sources.length>0)&&<div className="naver-sources medical-topic-sources">
-            {[...new Set(check.evidence.map(e=>e.url))].map(url=><a key={url} href={url} target="_blank" rel="noopener noreferrer">관측 원문 ↗</a>)}
+            {check.evidence.map((e,i)=><EvidenceSource key={i} url={e.url} text={e.text} locator={e.locator} label={`근거 ${i+1} 원문 위치`}/>)}
             {check.sources.map(id=>audit.sources.find(s=>s.id===id)).filter((s):s is MedicalAudit['sources'][number]=>!!s).map(s=><a key={s.id} href={s.url} target="_blank" rel="noopener noreferrer">{s.title} ↗</a>)}
           </div>}
         </div>

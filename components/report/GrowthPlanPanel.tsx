@@ -43,7 +43,7 @@ export default function GrowthPlanPanel({report}:{report:MarketingReport}) {
           <RoleBox role="current" label="이 URL에서 확인한 근거" kicker="AS-IS"><CompactText text={task.evidence} verbatim/></RoleBox>
           <h5>이 순서대로 진행하세요</h5>
           <ol className="growth-steps">{task.steps.map((step,n)=><li key={step}><span>{n+1}</span><p>{step}</p></li>)}</ol>
-          <RoleBox role="proposal" label="사이트에서 기대하는 변화"><CompactText text={task.change} verbatim/></RoleBox>
+          <RoleBox role="proposal" label="사이트에서 기대하는 변화"><CompactText text={task.change}/></RoleBox>
           <Guidebook compact title={task.title} evidence={task.evidence} instructions={task.steps} topic={growthGuideTopic(task.id)} proposal={task.toBe}/>
           <div className="naver-sources">{task.sources.map(id=><a href={GROWTH_SOURCES[id].url} key={id} target="_blank" rel="noopener noreferrer">{GROWTH_SOURCES[id].title} ↗</a>)}</div>
         </ReadingDisclosure>

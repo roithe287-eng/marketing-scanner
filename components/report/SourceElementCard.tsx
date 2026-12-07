@@ -21,7 +21,7 @@ export default function SourceElementCard({element,url}:{element:PageElement;url
  return <article className="guide-element" data-element-key={element.key} data-kind={element.kind}>
   <header className="guide-element-heading"><SourceGraphic kind={element.kind}/><strong>{labels[element.kind]||'수집 원문'}</strong><span className="guide-source-badge">원문</span></header>
   <blockquote>{element.text||(element.kind==='image'?'이미지 설명이 비어 있습니다.':'저장된 문구가 없습니다.')}</blockquote>
-  <footer className="guide-original-actions">{element.text&&<button type="button" onClick={copy}><span aria-hidden="true">⧉</span> 원문 복사</button>}{href&&<a href={href} target="_blank" rel="noopener noreferrer">페이지 열기 ↗</a>}</footer>
+  <footer className="guide-original-actions">{element.text&&<button type="button" onClick={copy}><span aria-hidden="true">⧉</span> 원문 복사</button>}{href&&<a href={href} target="_blank" rel="noopener noreferrer">원문 위치 보기 ↗</a>}</footer>
   {message&&<p role="status" className="guide-note">{message}</p>}
   {copyFallback&&<textarea readOnly aria-label="직접 복사할 원문" value={copyFallback} rows={3}/>}
  </article>;

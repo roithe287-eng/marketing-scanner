@@ -1,3 +1,4 @@
+import EvidenceSource from './EvidenceSource';
 import React from 'react';
 import StrategyReadingTools from './StrategyReadingTools';
 import {strategyRequest} from '@/lib/strategyRequest';
@@ -11,10 +12,6 @@ import type {WebsitePurpose} from '@/lib/websitePurpose';
 import {safeHttpUrl} from '@/lib/citationMeasurement';
 
 type View='segments'|'search'|'acquisition'|'conversion';
-function SourceLink({url,label}:{url:string;label:string}){
-  const href=safeHttpUrl(url);
-  return href?<a href={href} target="_blank" rel="noopener noreferrer">{label} ↗</a>:<span>{label}</span>;
-}
 
 function matchingCheck(f:ServiceStrategy['findings'][number],purpose?:WebsitePurpose){
   if(!purpose)return -1;
@@ -57,7 +54,7 @@ export default function ServiceStrategyPanel({plan,view,purpose,allowAiBrief=fal
               <h4><u className="service-fact-title">{f.title}</u></h4>
               {index>=0?
                 <ReportJumpLink id={purposeCheckAnchor(index)}>{f.title} 근거와 확인 방법</ReportJumpLink>:
-                f.evidence.length?<ul className="service-source-quotes">{f.evidence.map((e,i)=><li key={i}><blockquote>{e.text}</blockquote><SourceLink url={e.url} label={`${f.title} 원문 ${i+1}`}/></li>)}</ul>:<p>이번 수집에서 관련 문구를 찾지 못했습니다.</p>}
+                f.evidence.length?<ul className="service-source-quotes">{f.evidence.map((e,i)=><li key={i}><blockquote>{e.text}</blockquote><EvidenceSource shown url={e.url} text={e.text} label={`${f.title} 원문 ${i+1}`}/></li>)}</ul>:<p>이번 수집에서 관련 문구를 찾지 못했습니다.</p>}
               {!!separatelyRecorded&&<LongReadingText text={f.observed}/>}
               {f.interpretation&&<><h5>관측 해석</h5><LongReadingText text={f.interpretation}/></>}
               {f.action&&<><h5>수정 제안</h5><LongReadingText text={f.action}/></>}

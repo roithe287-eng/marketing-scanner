@@ -1,4 +1,5 @@
 'use client';
+import DraftText from './DraftText';
 import ReportChoice from './ReportChoice';
 import {RoleBox,RoleLabel} from './ReportRole';
 import EvidenceFlow from './EvidenceFlow';
@@ -31,9 +32,9 @@ function GuidebookContent(props:GuidebookProps){
      const location=g.targets.filter(t=>t.text===e.text).length>1?` · ${e.section?.label||e.href||e.tag.toUpperCase()}`:'';
      return {value:e.key,label:`${i+1}. ${e.text.slice(0,90)||'이미지'}${location}`};
    })}/></label>}
-   <div className="guide-field-list">{g.fields.map((f,i)=><article key={f.label+i}><h6><span>{String(i+1).padStart(2,'0')}</span>{f.label}</h6><EvidenceFlow label={`${f.label} 현재와 수정안`} items={[{label:"현재 값",kicker:"AS-IS",role:"current",content:f.before},{label:"수정 방법",kicker:"TO-BE · 제안",role:"proposal",content:f.action},{label:"완료 조건",role:"verify",content:f.done}]}/></article>)}</div>
+   <div className="guide-field-list">{g.fields.map((f,i)=><article key={f.label+i}><h6><span>{String(i+1).padStart(2,'0')}</span>{f.label}</h6><EvidenceFlow label={`${f.label} 현재와 수정안`} items={[{label:"변경 전",kicker:"AS-IS",role:"current",content:f.before},{label:"변경 후 · 적용 방법",kicker:"TO-BE · 제안",role:"proposal",content:f.action},{label:"완료 조건",role:"verify",content:f.done}]}/></article>)}</div>
    {g.missing&&g.topic!=='account'&&<p className="guide-unconfirmed">저장된 HTML에서 일치하는 요소를 확인하지 못했습니다. 실제 페이지를 확인한 뒤 적용하세요.</p>}
-   {g.proposal&&!props.hideRepeatedProposal&&<RoleBox className="guide-proposal" role="proposal" label="적용할 문구" kicker="TO-BE · 제안"><p>{g.proposal}</p></RoleBox>}
+   {g.proposal&&!props.hideRepeatedProposal&&<RoleBox className="guide-proposal" role="proposal" label="적용할 문구" kicker="TO-BE · 제안"><p><DraftText text={g.proposal}/></p></RoleBox>}
    {status&&<p role="status" className="guide-note">{status}</p>}{fallback&&<label className="guide-fallback">전체 작업 지시서<textarea readOnly rows={8} value={guideInstruction(g)}/></label>}
   </section>}
   <div className="guide-outcomes">

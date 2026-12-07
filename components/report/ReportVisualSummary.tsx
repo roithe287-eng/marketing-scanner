@@ -1,3 +1,4 @@
+import DraftText from './DraftText';
 import React from 'react';
 import ReadingDisclosure from '../ReadingDisclosure';
 import DiagnosisIcon from './DiagnosisIcon';
@@ -10,17 +11,17 @@ export function CompactText({text,summary,verbatim=false,className='',label}:{te
   if(!text)return null;
   const long=text.trim().length>220 || text.trim().split(/\n+/).length>4;
   if(verbatim)return <p className={`report-compact-text ${className}`}>{text}</p>;
-  if(!long&&(!summary||summary.trim()===text.trim()))return <p className={`report-compact-text ${className}`}>{text}</p>;
+  if(!long&&(!summary||summary.trim()===text.trim()))return <p className={`report-compact-text ${className}`}><DraftText text={text}/></p>;
 
   const points=reportReadingPoints(text);
   const first=points[0]||text.trim();
   const preview=summary || (first.length<=110?first:undefined);
   const detail=points.length>1&&preview&&reportPhraseKey(preview)===reportPhraseKey(first)?points.slice(1):points;
-  if(detail.length===1&&preview&&reportPhraseKey(detail[0])===reportPhraseKey(preview))return <p className={`report-compact-text ${className}`}>{detail[0]}</p>;
-  return <ReadingDisclosure title={label||'상세 설명'} preview={preview} className={`prose-reading ${className}`}>
+  if(detail.length===1&&preview&&reportPhraseKey(detail[0])===reportPhraseKey(preview))return <p className={`report-compact-text ${className}`}><DraftText text={detail[0]}/></p>;
+  return <ReadingDisclosure title={label||'상세 설명'} preview={preview?<DraftText text={preview}/>:undefined} className={`prose-reading ${className}`}>
     {detail.length>1
-      ? <ul className="report-compact-text report-reading-points">{detail.map((point,i)=><li key={i}>{point}</li>)}</ul>
-      : <p className="report-compact-text">{detail[0]||text}</p>}
+      ? <ul className="report-compact-text report-reading-points">{detail.map((point,i)=><li key={i}><DraftText text={point}/></li>)}</ul>
+      : <p className="report-compact-text"><DraftText text={detail[0]||text}/></p>}
   </ReadingDisclosure>;
 }
 

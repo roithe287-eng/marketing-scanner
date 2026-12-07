@@ -3,6 +3,7 @@ import {ReadingToggle} from '../ReadingDisclosure';
 import type {WebsitePurpose} from '@/lib/websitePurpose';
 import ReportJumpLink from './ReportJumpLink';
 import {purposeCheckAnchor} from './WebsitePurposePanel';
+import EvidenceSource from './EvidenceSource';
 import {safeHttpUrl} from '@/lib/citationMeasurement';
 
 export default function NonCommerceSectorPanel({purpose}:{purpose:WebsitePurpose}){
@@ -18,7 +19,7 @@ export default function NonCommerceSectorPanel({purpose}:{purpose:WebsitePurpose
         <span className="sector-status">{c.status==='observed'?'문구 확인':'근거 미수집'}</span></span><ReadingToggle/></summary>
       <div className="reading-body">
         <div className="sector-current">{index>=0?<><span>{c.evidence.length?`원문 근거 ${c.evidence.length}개`:'수집된 근거 없음'}</span><ReportJumpLink id={purposeCheckAnchor(index)}>{c.label} 확인 방법과 근거 보기</ReportJumpLink></>:<><span>홈페이지에서 읽은 내용</span>{c.evidence.length
-          ? c.evidence.map((e,i)=><blockquote key={i}>{e.text}{safeHttpUrl(e.locator)&&<a href={e.locator} target="_blank" rel="noopener noreferrer"> 원문 ↗</a>}</blockquote>)
+          ? c.evidence.map((e,i)=><blockquote key={i}>{e.text}<EvidenceSource shown url={safeHttpUrl(e.locator)||purpose.sourceUrl} locator={e.locator} text={e.text}/></blockquote>)
           : <p>수집된 근거 없음</p>}</>}</div>
 
       </div>

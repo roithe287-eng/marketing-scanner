@@ -1,3 +1,4 @@
+import {groupIssues} from './issueReading';
 import type {MarketingReport} from './reportSchema';
 import type {ReportInsights} from './reportInsights';
 import {buildPageEdits} from './reportExecution';
@@ -18,7 +19,7 @@ export function buildSectionBriefs(report: MarketingReport, data: ReportInsights
   const edits = buildPageEdits(report).filter(item => item.after);
   const schedule = report.priorityRoadmap;
   const checks = report.checklist || [];
-  const firstIssue = report.criticalIssues[0];
+  const issueCount=groupIssues(report.criticalIssues).length;
   const firstGap = data.gaps[0];
   const goal=reportGoal(report.sitePurpose);
   return {
@@ -83,7 +84,7 @@ export function buildSectionBriefs(report: MarketingReport, data: ReportInsights
     'actions-acquisition':'채널마다 만들 소재와 운영 방법을 확인하세요. 실제 집행 결과와 대조할 지표도 정리했습니다.',
     'actions-conversion':goal?`‘${goal.label}’까지의 단계와 집계 기준을 확인하세요. 측정 이름은 예시이며, 필요한 운영 데이터를 함께 확인할 수 있습니다.`:'클릭, 접수, 유효 상담을 어떻게 구분해 기록할지 확인하세요.',
     'actions-guide': `검색 수집과 고객 질문에 답할 페이지를 점검하세요. 마지막에 ${goal?`‘${goal.label}’`:'문의·구매'}를 확인하는 방법도 볼 수 있습니다.`,
-    'actions-issues': firstIssue ? `핵심 이슈 ${report.criticalIssues.length}개입니다. 확인한 내용과 고객에게 줄 수 있는 영향을 살펴보세요.` : '저장된 핵심 이슈가 없습니다.',
+    'actions-issues': issueCount ? `핵심 이슈 ${issueCount}개를 변경 전, 변경 후, 기대효과 순으로 확인하세요.` : '저장된 핵심 이슈가 없습니다.',
     'actions-copy': '제목이 약속한 내용부터 버튼을 누른 뒤의 행동까지 자연스럽게 이어지는지 확인하세요.',
     'actions-schedule': schedule.immediately.length+schedule.thisWeek.length+schedule.thisMonth.length
       ? '작업을 시작할 시점과 먼저 끝낼 항목을 확인하세요. 연결된 개선 작업에는 적용 순서가 있습니다.'

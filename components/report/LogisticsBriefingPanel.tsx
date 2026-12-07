@@ -1,3 +1,4 @@
+import EvidenceSource from './EvidenceSource';
 import DraftText from './DraftText';
 import React from 'react';
 import type {LogisticsBriefing} from '@/lib/logisticsBriefing';
@@ -7,7 +8,7 @@ import StrategyReadingTools from './StrategyReadingTools';
 
 function Link({url,children}:{url:string;children:React.ReactNode}){const href=safeHttpUrl(url);return href?<a href={href} target="_blank" rel="noopener noreferrer">{children} ↗</a>:<span>{children}</span>;}
 function Evidence({sources}:{sources:LogisticsBriefing['blocks'][number]['evidence']}){
-  return sources.length?<details className="logistics-briefing-evidence"><summary className="simple-report-summary"><span>판단에 사용한 자사 원문 {sources.length}개</span></summary>{sources.map(s=><div key={s.url+'#'+s.text}><blockquote>{s.text}</blockquote><Link url={s.url}>{s.title||'자사 원문'}</Link></div>)}</details>:<p className="report-note">이번 수집에서는 연결할 자사 원문을 확보하지 못했습니다. 실제 내용의 존재 여부를 추가 확인하세요.</p>;
+  return sources.length?<details className="logistics-briefing-evidence"><summary className="simple-report-summary"><span>판단에 사용한 자사 원문 {sources.length}개</span></summary>{sources.map(s=><div key={s.url+'#'+s.text}><blockquote>{s.text}</blockquote><EvidenceSource shown url={s.url} text={s.text}/></div>)}</details>:<p className="report-note">이번 수집에서는 연결할 자사 원문을 확보하지 못했습니다. 실제 내용의 존재 여부를 추가 확인하세요.</p>;
 }
 
 export default function LogisticsBriefingPanel({plan}:{plan:LogisticsBriefing}){

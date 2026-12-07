@@ -28,7 +28,7 @@ export default function EvidenceReviewPanel({review}:{review:EvidenceReview}) {
           </div>
           <div className="report-evidence-next">
             <strong className="report-evidence-next-label">추가로 확인할 것</strong>
-            <CompactText text={axis.nextStep} verbatim/>
+            <CompactText text={axis.nextStep}/>
             <ReadingDisclosure title={`${axis.label} 관측 근거`} className="report-supporting-detail">
               <CompactText text={axis.evidence} verbatim/>
             </ReadingDisclosure>

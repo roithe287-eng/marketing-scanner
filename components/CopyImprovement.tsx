@@ -1,3 +1,4 @@
+import DraftText from './report/DraftText';
 import React from 'react';
 import {RoleBox} from './report/ReportRole';
 import ReadingDisclosure from './ReadingDisclosure';
@@ -33,11 +34,11 @@ export default function CopyImprovement({exampleCopy,competitorAnalysis,pageEdit
         <h4><DiagnosisIcon axis={item.axis}/>{item.label}</h4>
         <p className="report-note">{item.hint}</p>
         {((item.current&&!sameCurrent)||!sameProposal)&&<div className="report-copy-pair">
-          {item.current&&!sameCurrent&&<RoleBox role="current" label="저장된 현재 문구"><p>{item.current}</p></RoleBox>}
-          {!sameProposal&&<RoleBox role="proposal" label="문구 제안"><p>{item.proposed||'저장된 제안이 없습니다.'}</p></RoleBox>}
+          {item.current&&!sameCurrent&&<RoleBox role="current" label="변경 전 · 수집 문구"><p>{item.current}</p></RoleBox>}
+          {!sameProposal&&<RoleBox role="proposal" label="변경 후 · 문구 제안"><p><DraftText text={item.proposed||'저장된 제안이 없습니다.'}/></p></RoleBox>}
         </div>}
         {sameProposal||sameCurrent?<p className="report-related-link"><ReportJumpLink id={`report-edit-${item.id}`}>{item.label} 원문과 수정 위치 비교</ReportJumpLink></p>
-          :<ReadingDisclosure title={`${item.label} 작성과 적용 방법`}><Guidebook title={item.label} current={item.current} proposal={item.proposed}/></ReadingDisclosure>}
+          :<ReadingDisclosure title={`${item.label} 작성과 적용 방법`}><Guidebook title={item.label} current={item.current} hideRepeatedProposal proposal={item.proposed}/></ReadingDisclosure>}
       </article>;
     })}</div>
     {exampleCopy.competitorCopyInsight&&<div className="report-callout"><strong>비교 후보에서 참고할 표현</strong><p>{exampleCopy.competitorCopyInsight}</p>{competitorAnalysis?.searchKeyword&&<p className="report-note">검색 키워드 · {competitorAnalysis.searchKeyword}</p>}</div>}
