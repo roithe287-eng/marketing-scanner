@@ -134,8 +134,8 @@ export function groupLocations(group:SourceGroup,page?:string,selector?:string){
    !href.includes(':~:text=')||spots.filter(p=>p.href===href&&p.selector).length<=1);
 }
 
-export type EvidenceRequest={url?:string;text:string;locator?:string;visible?:boolean;metadata?:boolean;partial?:boolean;anchor?:string;term?:string};
-export function resolveEvidence(library:SourceLibrary|null,{url,text,locator='',visible=false,metadata=false,partial=false,anchor,term}:EvidenceRequest){
+export type EvidenceRequest={url?:string;text:string;locator?:string;visible?:boolean;metadata?:boolean;partial?:boolean;anchor?:string;term?:string;legacyBody?:boolean};
+export function resolveEvidence(library:SourceLibrary|null,{url,text,locator='',visible=false,metadata=false,partial=false,anchor,term,legacyBody=false}:EvidenceRequest){
  const page=url?safeHttpUrl(url):library?.pageUrl;
  const key=page&&sourcePageUrl(page),quote=clean(text);
  const hidden=metadata||/head\s*>|^title$|meta\[|검색 요약|페이지 설명|페이지 제목|속성값|JSON-LD|robots 메타/i.test(locator);
@@ -143,9 +143,16 @@ export function resolveEvidence(library:SourceLibrary|null,{url,text,locator='',
  const candidates=library?.groups.filter(g=>quote&&(g.text===quote||quote.length>=12&&g.text.includes(quote)||
    literal!==quote&&literal.length>=4&&g.text.includes(literal)||term&&g.text.includes(term))&&
    (g.positions||[{page:g.sourceUrl}]).some(p=>key&&sourcePageUrl(p.page)===key))||[];
- const group=candidates.find(g=>g.text===quote)||candidates.find(g=>g.text===literal)||(candidates.length===1?candidates[0]:undefined);
- const positions=group&&!hidden?groupLocations(group,page||undefined,locator):[];
+ let group=candidates.find(g=>g.text===quote)||candidates.find(g=>g.text===literal)||(candidates.length===1?candidates[0]:undefined);
+ let capturedPage=page;
+ // Older answer plans stored the destination of an in-paragraph link as the quotation URL.
+ if(!group&&legacyBody&&library&&key&&key!==library.pageUrl&&!hidden&&quote){
+   const linked=library.links.find(link=>sourcePageUrl(link.url)===key);
+   const matches=linked?library.groups.filter(g=>g.sourceUrl===library.pageUrl&&g.linkIds.includes(linked.id)&&g.kinds.includes('text')&&(g.text===quote||quote.length>=12&&g.text.includes(quote))):[];
+   if(matches.length===1){group=matches[0];capturedPage=library.pageUrl;}
+ }
+ const positions=group&&!hidden?groupLocations(group,capturedPage||undefined,locator):[];
  const href=page&&anchor&&!hidden?excerptLocation(page,'',anchor):positions.length===1?positions[0]:
    !group&&visible&&!hidden&&page?excerptLocation(page,literal):null;
- return {page,group,href};
+ return {page:capturedPage,group,href};
 }

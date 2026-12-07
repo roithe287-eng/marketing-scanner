@@ -51,3 +51,13 @@ test('responsive duplicate pricing copy resolves to the matching widget, and a l
  const duplicates=publicBusinessSections('<div id="dup"><p>첫 번째 비용입니다.</p></div><div id="dup"><p>두 번째 비용입니다.</p></div>',true);
  assert.ok(duplicates.every(d=>!d.anchor));
 });
+
+test('old reports recover a quoted paragraph from its stored link association',()=>{
+ const book='https://example.com/book';
+ const saved={...report,pageEvidence:{...report.pageEvidence,siteEditing:{...capture,contentSections:[{id:'sec',heading:'누수탐지 비용',text:first,url:book,truncated:false}]}}};
+ const sources=buildSourceLibrary(saved);
+ const resolved=resolveEvidence(sources,{url:book,text:first,legacyBody:true});
+ assert.equal(resolved.page,page);assert.equal(resolved.href,page+'#estimate');
+ assert.equal(resolveEvidence(sources,{url:book,text:first}).group,undefined);
+ assert.equal(resolveEvidence(sources,{url:'https://example.com/unrelated',text:first,legacyBody:true}).group,undefined);
+});
