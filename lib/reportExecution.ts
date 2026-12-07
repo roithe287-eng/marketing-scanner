@@ -82,7 +82,7 @@ export function buildPageEdits(report:MarketingReport) {
 // Word-level LCS; retain every character and bound work for unusually long snapshots.
 export function changedText(before:string,after:string):{text:string;changed:boolean}[] {
  if(!after)return [];
- const a=before.match(/\s+|[^\s]+/gu)||[],b=after.match(/\s+|[^\s]+/gu)||[];
+ const a=before.match(/\[[^\]\n]+\]|\s+|[^\s[\]]+|[[\]]/gu)||[],b=after.match(/\[[^\]\n]+\]|\s+|[^\s[\]]+|[[\]]/gu)||[];
  if(a.length*b.length>160_000)return [{text:after,changed:before!==after}];
  const table=Array.from({length:a.length+1},()=>new Uint16Array(b.length+1));
  for(let i=a.length-1;i>=0;i--)for(let j=b.length-1;j>=0;j--)table[i][j]=a[i]===b[j]?table[i+1][j+1]+1:Math.max(table[i+1][j],table[i][j+1]);

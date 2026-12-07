@@ -65,7 +65,7 @@ export function answerSources(data:AnswerPageData):AnswerSource[]{
     add([p.name,...p.categories].join(' · '),'product','확인한 자사 상품',undefined,p.url);
   }
   for(const section of data.siteEditing?.contentSections||[])if(!section.truncated&&!isSecondarySection(section.heading,section.text,section.url)){
-    for(const line of section.text.split(/(?<=[.!?。])\s+/u))add(line,'body',section.heading||'서비스 본문',undefined,section.url);
+    for(const line of section.text.split(/(?<=[.!?。])\s+/u))add(line,'body',section.heading||'서비스 본문',undefined,data.finalUrl||data.url);
   }
   const elements=data.siteEditing?.elements||[];
   const contextTexts=(data.siteEditing?.contentSections||[]).filter(s=>isSecondarySection(s.heading,s.text,s.url)).map(s=>s.text);

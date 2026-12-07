@@ -56,7 +56,10 @@ test('content explanations are traceable to literal source words and do not turn
 test('source browser bounds the list, preserves a readable original and centralizes external links',()=>{
  const report=serviceReviewReport(),$=load(renderToStaticMarkup(React.createElement(ReportSourceLibrary,{report})));
  assert.ok($('.source-browser-list button').length<=8);assert.equal($('.source-browser-detail blockquote').length,1);
- assert.equal($('.source-library a[target=_blank]').length,0,'links live in the dedicated link directory, not repeated source cards');
+ const targets=$('.source-library a[target=_blank]').toArray().map(a=>new URL($(a).attr('href')!));
+ assert.ok(targets.length);
+ assert.ok(targets.every(url=>url.origin===new URL(report.url).origin&&url.hash),'only the exact location of the selected text opens here');
+ assert.equal($('.source-browser-list a').length,0);
  assert.equal($('.guide-element').length,0);assert.ok($('.source-library-stats').text().includes('건 중복 정리'));
 });
 

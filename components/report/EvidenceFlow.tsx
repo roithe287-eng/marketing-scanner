@@ -5,7 +5,7 @@ import {RoleLabel,reportRoleStyle} from './ReportRole';
 import {reportReadingPoints} from '@/lib/conciseReport';
 import DraftText from './DraftText';
 
-export function LongReadingText({text,draft=false}:{text:string;draft?:boolean}) {
+export function LongReadingText({text,draft=true}:{text:string;draft?:boolean}) {
   const points=reportReadingPoints(text);
   const render=(point:string)=>draft?<DraftText text={point}/>:point;
   if(points.length<=1)return <p className="report-compact-text">{render(points[0]||text)}</p>;

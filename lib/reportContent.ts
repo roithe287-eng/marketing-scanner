@@ -1,3 +1,4 @@
+import {elementLocation,excerptLocation,type SourcePosition} from './sourceLocation';
 import type {MarketingReport} from './reportSchema';
 import type {PageElement} from './siteEditingSchema';
 import {editingEvidence} from './siteGuidebook';
@@ -6,7 +7,7 @@ import {industryDocuments} from './industrySourceScope';
 import {isConsentBoilerplate} from './contentBoilerplate';
 
 const clean=(text:string)=>text.replace(/\s+/g,' ').trim();
-export type SourceGroup={id:string;text:string;kinds:PageElement['kind'][];occurrences:number;sourceUrl:string;heading:string;chrome:boolean;truncated:boolean;linkIds:string[]};
+export type SourceGroup={id:string;text:string;kinds:PageElement['kind'][];occurrences:number;sourceUrl:string;heading:string;chrome:boolean;truncated:boolean;positions?:SourcePosition[];linkIds:string[]};
 export type SourceLink={id:string;url:string;labels:string[];category:'page'|'action'|'internal'|'external';occurrences:number;references?:{heading:string;text:string}[]};
 export type SourceLibrary={groups:SourceGroup[];links:SourceLink[];rawCount:number;pageUrl:string;capturedAt?:string;newCapture:boolean};
 /** Preserve functional queries and anchors; remove tracking and synthetic text fragments only. */
@@ -35,14 +36,15 @@ export function buildSourceLibrary(report:MarketingReport):SourceLibrary{
   links.push(entry);byUrl.set(url,entry);return entry;
  }
  if(pageUrl)link(pageUrl,'분석한 페이지');
- function add(text:string,kind:PageElement['kind'],heading='',chrome=false,truncated=false,href?:string,sourceUrl=pageUrl){
+ function add(text:string,kind:PageElement['kind'],heading='',chrome=false,truncated=false,href?:string,sourceUrl=pageUrl,position?:SourcePosition){
   const value=clean(text);if(!value)return;rawCount++;
   const id=href&&sourcePageUrl(href)!==pageUrl?link(href,value,kind==='cta'&&/문의|상담|신청|예약|견적|접수|등록|contact|apply|book/i.test(value))?.id:undefined,key=value.normalize('NFKC').toLowerCase(),prior=byText.get(key);
-  if(prior){prior.occurrences++;if(!prior.kinds.includes(kind))prior.kinds.push(kind);if(id&&!prior.linkIds.includes(id))prior.linkIds.push(id);prior.chrome=prior.chrome&&chrome;prior.truncated=prior.truncated&&truncated;return;}
-  const group={id:`S${String(groups.length+1).padStart(2,'0')}`,text:value,kinds:[kind],occurrences:1,sourceUrl,heading,chrome,truncated,linkIds:id?[id]:[]};groups.push(group);byText.set(key,group);
+  const spot=position??{page:sourceUrl,href:!truncated&&(kind==='text'||kind==='heading')?excerptLocation(sourceUrl,value):null};
+  if(prior){if(!prior.positions!.some(p=>p.page===spot.page&&p.href===spot.href&&p.selector===spot.selector))prior.positions!.push(spot);prior.occurrences++;if(!prior.kinds.includes(kind))prior.kinds.push(kind);if(id&&!prior.linkIds.includes(id))prior.linkIds.push(id);prior.chrome=prior.chrome&&chrome;prior.truncated=prior.truncated&&truncated;return;}
+  const group={id:`S${String(groups.length+1).padStart(2,'0')}`,text:value,kinds:[kind],occurrences:1,sourceUrl,heading,chrome,truncated,positions:[spot],linkIds:id?[id]:[]};groups.push(group);byText.set(key,group);
  }
  const elements=page?.siteEditing?.elements||[];
- for(const e of elements)add(e.text,e.kind,e.section?.label||e.heading||'',!!e.region&&['nav','header','footer'].includes(e.region),e.truncated,e.kind==='cta'?e.href:undefined);
+ for(const e of elements)add(e.text,e.kind,e.section?.label||e.heading||'',!!e.region&&['nav','header','footer'].includes(e.region),e.truncated,e.kind==='cta'?e.href:undefined,pageUrl,{page:pageUrl,href:elementLocation(pageUrl,e),selector:e.selector});
  if(page){
   if(!elements.some(e=>e.kind==='title'))add(page.title,'title');
   if(!elements.some(e=>e.kind==='description'))add(page.description,'description');
@@ -52,7 +54,10 @@ export function buildSourceLibrary(report:MarketingReport):SourceLibrary{
    if(!prior){add(section.text,'text',section.heading,false,section.truncated,section.url);continue;}
    // The same captured node may appear in both inventories: enrich it without counting it twice.
    prior.chrome=false;prior.truncated=prior.truncated&&section.truncated;
-   if(!prior.kinds.includes('text'))prior.kinds.push('text');
+   if(!prior.kinds.includes('text')){
+    prior.kinds.push('text');
+    if(!section.truncated)prior.positions?.push({page:pageUrl,href:excerptLocation(pageUrl,section.text)});
+   }
    if(!prior.heading)prior.heading=section.heading;
    const id=section.url&&sourcePageUrl(section.url)!==pageUrl?link(section.url,section.text)?.id:undefined;
    if(id&&!prior.linkIds.includes(id))prior.linkIds.push(id);
@@ -117,4 +122,30 @@ export function buildContentFacets(library:SourceLibrary){
   const words=[...new Set(evidence.map(e=>e.text.match(f.match)?.[0]).filter((v):v is string=>!!v))];
   return {...f,count:matches.length,evidence:evidence.map(e=>{const at=Math.max(0,e.text.search(f.match));const start=e.text.length>240?Math.max(0,at-60):0;const end=Math.min(e.text.length,start+240);return {...e,excerpt:(start?'…':'')+e.text.slice(start,end)+(end<e.text.length?'…':''),excerpted:start>0||end<e.text.length};}),why:words.length?`원문에 ${words.map(w=>`‘${w}’`).join('·')} 표현이 있습니다. ‘${f.label}’ 항목에 연결했습니다. 실제 제공 범위와 조건은 본문과 대조하세요.`:'수집한 원문에서 이 내용을 찾지 못했습니다. 실제 페이지에 있는지 먼저 확인하세요.'};
  });
+}
+
+/** Only positions on the cited document can substantiate a quotation. */
+export function groupLocations(group:SourceGroup,page?:string,selector?:string){
+ const key=page&&sourcePageUrl(page);
+ const spots=(group.positions||[]).filter(p=>!page||sourcePageUrl(p.page)===key);
+ const exact=selector&&spots.find(p=>p.selector===selector);
+ if(exact&&exact.href&&!exact.href.includes(':~:text='))return [exact.href];
+ return [...new Set(spots.flatMap(p=>p.href?[p.href]:[]))].filter(href=>
+   !href.includes(':~:text=')||spots.filter(p=>p.href===href&&p.selector).length<=1);
+}
+
+export type EvidenceRequest={url?:string;text:string;locator?:string;visible?:boolean;metadata?:boolean;partial?:boolean};
+export function resolveEvidence(library:SourceLibrary|null,{url,text,locator='',visible=false,metadata=false,partial=false}:EvidenceRequest){
+ const page=url?safeHttpUrl(url):library?.pageUrl;
+ const key=page&&sourcePageUrl(page),quote=clean(text);
+ const hidden=metadata||/head\s*>|^title$|meta\[|검색 요약|페이지 설명|페이지 제목|속성값|JSON-LD|robots 메타/i.test(locator);
+ const candidates=library?.groups.filter(g=>quote&&(g.text===quote||quote.length>=12&&g.text.includes(quote))&&
+   (g.positions||[{page:g.sourceUrl}]).some(p=>key&&sourcePageUrl(p.page)===key))||[];
+ const group=candidates.find(g=>g.text===quote)||(candidates.length===1?candidates[0]:undefined);
+ const positions=group&&!hidden?groupLocations(group,page||undefined,locator):[];
+ const words=quote.split(' ');
+ // Substrings clipped from a larger passage can start or end halfway through a word.
+ const excerpt=partial&&words.length>=4?words.slice(1,-1).join(' '):quote;
+ const href=positions.length===1?positions[0]:!group&&visible&&!hidden&&page?excerptLocation(page,excerpt):null;
+ return {page,group,href};
 }

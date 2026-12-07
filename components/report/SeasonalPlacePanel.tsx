@@ -1,3 +1,4 @@
+import EvidenceSource from './EvidenceSource';
 import React from 'react';
 import {SEASONAL_TITLE,type SeasonalPlaceReview} from '@/lib/seasonalPlaceReview';
 export default function SeasonalPlacePanel({review:r}:{review:SeasonalPlaceReview}){
@@ -14,7 +15,7 @@ export default function SeasonalPlacePanel({review:r}:{review:SeasonalPlaceRevie
     <h4>시즌 연도 확인</h4><p>{r.seasonLabels.length?'홈페이지 표기: '+r.seasonLabels.join(' · '):'시즌 연도 표기를 수집 표본에서 확인하지 못했습니다. 해당 시즌의 기간과 상품을 구분해 안내하세요.'}</p>
     {!!r.oldLabels.length&&<p className="lp-evidence">이전 연도 표기 확인: {r.oldLabels.join(' · ')}. 과거 안내인지 현재 예약 상품인지 원문에서 대조하세요. 이 표기만으로 폐업·시즌 종료를 판단하지 않습니다.</p>}
     {r.profiles.map(p=><article key={p.id} className="lp-season-profile"><h4>{p.label}에서 먼저 채울 내용</h4><p className="lp-evidence">관측 문구: {p.observation.excerpt}</p><div className="lp-field-grid">{p.fields.map((f,i)=><article key={f}><b>{String(i+1).padStart(2,'0')}</b><h4>{f}</h4></article>)}</div><p><b>사진·설명</b> {p.photo}</p>{p.questions.map(q=><p key={q}><b>고객 질문</b> {q}</p>)}</article>)}
-    <details className="lp-fold"><summary><span>시즌 운영 정보 대조</span><small>{r.checks.length}개 점검</small></summary><div className="lp-fold-body lp-checks">{r.checks.map(c=><article key={c.key}><header><h4>{c.label}</h4><span>{c.status}</span></header><p className="lp-evidence">{c.excerpt}</p><p>{c.action}</p></article>)}<a href={r.sourceUrl} target="_blank" rel="noopener noreferrer">홈페이지 관측 원문 ↗</a></div></details>
+    <details className="lp-fold"><summary><span>시즌 운영 정보 대조</span><small>{r.checks.length}개 점검</small></summary><div className="lp-fold-body lp-checks">{r.checks.map(c=><article key={c.key}><header><h4>{c.label}</h4><span>{c.status}</span></header><p className="lp-evidence">{c.excerpt}</p><p>{c.action}</p>{c.status==='홈페이지 문구 관측'&&<EvidenceSource shown visible partial url={r.sourceUrl} text={c.excerpt} locator={c.label}/>}</article>)}</div></details>
     <ol className="lp-steps">{r.stages.map((s,i)=><li key={s.title}><span>{i+1}</span><div><h4>{s.title}</h4><p>{s.text}</p></div></li>)}</ol>
     <p className="lp-note">아래 ‘네이버 공식 공지 → 우리 업체 실행’에서 영업시간·예약 유형·휴무·재고·새소식의 적용 조건과 관리 방법을 확인하세요.</p>
   </div></details>;

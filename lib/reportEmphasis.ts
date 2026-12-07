@@ -13,4 +13,7 @@ export function reportEmphasisParts(text:string,terms:string[]=[]){
  if(at<text.length)parts.push({text:text.slice(at),emphasis:false});
  return parts;
 }
-export function draftEmphasis(text:string){return text.match(/\[[^\]\n]+\]/g)||[];}
+export function draftEmphasis(text:string){return Array.from(text.matchAll(/\[([^\[\]\n]+)\]/gu)).filter(match=>{
+ const before=text.slice(0,match.index),after=text.slice(match.index+match[0].length);
+ return !/^[\d\s]+$/.test(match[1])&&!/^[\w:-]+(?:[~|^$*]?=|$)/.test(match[1])&&!/\($/.test(before)&&!after.startsWith('(');
+ }).map(match=>match[0]);}

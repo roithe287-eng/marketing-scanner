@@ -1,3 +1,4 @@
+import EvidenceSource from './EvidenceSource';
 import ReportJumpLink from './ReportJumpLink';
 import React from 'react';
 import type {WebsitePurpose} from '@/lib/websitePurpose';
@@ -43,12 +44,12 @@ export default function WebsitePurposePanel({purpose}:{purpose:WebsitePurpose}){
       <p className="report-note">{purpose.note}</p>
       <p className="report-note">수집 시각 {captured}</p>
       <ol className="report-purpose-originals report-pair-grid">{Array.from(sources,([key,e])=>{
-        const url=safeHttpUrl(e.locator);
+        const url=safeHttpUrl(e.locator)||purpose.sourceUrl;
         const context=[classified.has(key)&&'분류 근거',goal.has(key)&&'다음 행동 근거'].filter(Boolean).join(' · ');
         return <li key={key} id={e.id}>
           <strong>근거 {e.number}{context&&` · ${context}`}</strong>
           <blockquote>{e.text}</blockquote>
-          {url?<a href={url} target="_blank" rel="noopener noreferrer">이 근거의 원문 페이지 열기 ↗</a>:<small>확인 위치 {e.locator}</small>}
+          <EvidenceSource shown url={url} text={e.text} locator={e.locator}/>
         </li>;
       })}</ol>
       <ReportJumpLink id="report-site-guide">수집한 전체 원문·링크 모음</ReportJumpLink>

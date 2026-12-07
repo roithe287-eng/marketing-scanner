@@ -1,3 +1,4 @@
+import EvidenceSource from './EvidenceSource';
 import React from 'react';
 import type {MarketingReport} from '@/lib/reportSchema';
 import {safeHttpUrl} from '@/lib/citationMeasurement';
@@ -39,7 +40,7 @@ export default function ReportIndustryEvidence({report,linkToPurpose=false}:{rep
       {(held&&review.reason==='redirected'&&original)&&<p className="industry-review-note"><a href={original} target="_blank" rel="noopener noreferrer">최종 주소 열기 · {new URL(original).host} ↗</a></p>}
       {review.evidence.length>0&&<details><summary className="simple-report-summary"><span>{confirmed?'업종 판단 근거 보기':pageType?'URL 유형 판정 근거 보기':'수집한 페이지 문구 보기'}</span></summary>
         <dl>{review.evidence.map(item=>{const url=safeHttpUrl(item.url);return <div key={item.text}>
-          <dt>{fieldNames[item.field]}{url&&<a className="industry-evidence-link" href={url} target="_blank" rel="noopener noreferrer" aria-label={`${fieldNames[item.field]} 원문 열기`}>원문 ↗</a>}</dt><dd>{item.text}</dd>
+          <dt>{fieldNames[item.field]}{url&&<EvidenceSource shown className="industry-evidence-link" url={url} text={item.text} locator={fieldNames[item.field]} metadata={item.field==="title"||item.field==="description"} visible={item.field==="heading"||item.field==="body"} partial={item.field==="body"}/>}</dt><dd>{item.text}</dd>
         </div>;})}</dl>
         {linkToPurpose&&<p className="report-related-link"><ReportJumpLink id="report-view-search-scope">페이지 목적과 항목별 판단 근거 보기</ReportJumpLink></p>}
       </details>}
