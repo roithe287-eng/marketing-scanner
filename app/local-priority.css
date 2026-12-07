@@ -48,3 +48,7 @@
   .local-priority {break-inside:auto}
   .local-priority-table tr,.local-page-plan li {break-inside:avoid}
 }
+
+.local-priority-refs:empty {display:none}
+.local-priority-scope {display:flex;align-items:center;justify-content:flex-end;gap:.5rem;padding:.45rem .15rem 0;color:#506571;font-size:.78rem}
+.local-priority-scope a {color:#185c78;text-decoration:underline;text-underline-offset:.15em}
