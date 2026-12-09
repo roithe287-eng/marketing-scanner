@@ -11,7 +11,7 @@ import type {MarketingReport} from './reportSchema';
 import type {DiagnosticPage} from './siteDiagnosticsSchema';
 import type {ReportBlock} from './reportDocument';
 
-export const LOCAL_PRIORITY_TITLE='플레이스 점검 전, 홈페이지 보완 순서';
+export const LOCAL_PRIORITY_TITLE='방문·문의 전, 홈페이지 보완 순서';
 type Reference={label:string;url:string;quote?:string};
 type Finding={title:string;summary:string;level:'먼저 수정'|'우선 확인'|'운영 점검';observed:string;action:string;refs:Reference[]};
 type PagePlan={basis:string;query:string;title:string;content:string};

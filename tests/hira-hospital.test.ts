@@ -21,6 +21,7 @@ test('registry data requires independent facility corroboration and a complete, 
   assert.ok(!JSON.stringify(result).includes('omitted'));
   assert.equal(readHospitalRegistry(response(item),{...clinic,address:'부산광역시 서구 구덕로 1790'},home).status,'unconfirmed');
   assert.equal(readHospitalRegistry(response(item),{...clinic,address:''},'https://other.example').status,'unconfirmed');
+  assert.equal(readHospitalRegistry(response(item),{...clinic,address:'인천광역시 서구 구덕로 179'},home).status,'unconfirmed');
   assert.equal(readHospitalRegistry(response(item+item,2),clinic,home).status,'unconfirmed');
   assert.equal(readHospitalRegistry(response(item,101),clinic,home).status,'unconfirmed');
   assert.equal(readHospitalRegistry('<OpenAPI_ServiceResponse><cmmMsgHeader/></OpenAPI_ServiceResponse>',clinic,home).status,'unavailable');
@@ -61,4 +62,21 @@ test('quarterly backup matches the registered address and attributes its own dat
   assert.ok(!blocks.some(row=>row.href===HIRA_SOURCE));
   const mismatch=await collectHospitalRegistry({...evidence,name:'부산대학교병원',address:'서울특별시 중구 세종대로 110'},'https://other.example');
   assert.notEqual(mismatch?.status,'matched');
+});
+
+test('hospital registry sends the documented query and accepts only a corroborated live response',async t=>{
+  const saved=process.env.HIRA_SERVICE_KEY;
+  process.env.HIRA_SERVICE_KEY='local-test-only';
+  t.after(()=>{if(saved===undefined)delete process.env.HIRA_SERVICE_KEY;else process.env.HIRA_SERVICE_KEY=saved;});
+  let query:URL|undefined;
+  t.mock.method(globalThis,'fetch',async(input:URL)=>{
+    query=new URL(input);
+    return new Response(response(item),{headers:{'Content-Type':'application/xml'}});
+  });
+  const evidence=hospitalPlaceReport().siteDiagnostics!.pages[0].localPlaceEvidence!;
+  const result=await collectHospitalRegistry({...evidence,...clinic},'https://clinic.example.com/');
+  assert.equal(query?.searchParams.get('ServiceKey'),'local-test-only');
+  assert.equal(query?.searchParams.get('yadmNm'),'다온의원');
+  assert.equal(result?.status,'matched');
+  if(result?.status==='matched')assert.equal(result.quarter,undefined);
 });

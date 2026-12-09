@@ -41,10 +41,10 @@ export function buildReportSummaryPage(report:MarketingReport,measure:TextMeasur
   if(local){
     const booking=local.checks.find(check=>check.key==='booking')!;
     text(local.medical?'기본정보 저작자 · 건강보험심사평가원':'업체 기본정보 · 업체 홈페이지',48,530,236,10,700,muted,1,local.medical?local.credit.url:local.page.url);
-    if(local.medical)text(local.credit.title+' · '+(report.siteDiagnostics?.hospitalRegistry?.status==='matched'&&report.siteDiagnostics.hospitalRegistry.quarter?local.credit.date:'공공누리 제1유형'),48,545,236,9,400,muted,1,HIRA_LICENSE);
+    if(local.medical)text(local.credit.title+' · '+(report.siteDiagnostics?.hospitalRegistry?.status==='matched'&&report.siteDiagnostics.hospitalRegistry.quarter?report.siteDiagnostics.hospitalRegistry.quarter+' · ':'')+'공공누리 제1유형',48,545,236,9,400,muted,1,HIRA_LICENSE);
     text('예약·문의 · '+booking.source,294,530,228,10,700,muted,1,booking.url);
     text(booking.value,294,545,228,9,400,muted,1,booking.url);
-    text('플레이스 원문 · '+(local.place[0].value==='원문 열기'?'링크 확인':'링크 미확인'),534,530,205,10,700,muted,1,local.place[0].url);
+    text('플레이스 원문 · '+(local.place[0].value==='원문 열기'?'링크 확인':'링크 미확인'),534,530,205,10,700,muted,1,local.place[0].value==='원문 열기'?local.place[0].url:undefined);
   }
   if(opening){
     const blue='#174ca5',teal='#126477',questions=opening.questions.slice(0,3);
