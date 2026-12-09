@@ -141,7 +141,8 @@
   .report-v2.report-focused .naver-sources {
     align-items: stretch;
   }
-  .report-v2.report-focused .naver-sources > a {
+  .report-v2.report-focused .naver-sources > a,
+  .report-v2.report-focused .lp-facts .lp-source > a {
     display: inline-flex;
     align-items: center;
     min-inline-size: 44px;
