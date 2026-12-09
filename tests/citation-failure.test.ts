@@ -71,7 +71,7 @@ test('non-JSON, oversized and unrecognized provider error fields are bounded and
 test('failure summary groups repeated reasons and keeps older reports honest',()=>{
   const old={...fixture.llmCitationTest!,measurementVersion:2 as const,results:[0,1,2,3,4].map(i=>({engine:'chatgpt' as const,question:`질문 ${i}`,questionType:'service' as const,cited:false,status:'error' as const,errorMessage:'측정에 실패했습니다.'}))};
   const html=renderToStaticMarkup(React.createElement(LlmCitationCard,{citation:old}));
-  assert.equal((html.match(/OpenAI · 5건 관측 실패/g)||[]).length,1);assert.ok(html.includes('상세 코드 기록 없음'));assert.ok(html.includes('다시 진단해야 원인을 확인'));
+  assert.equal((html.match(/OpenAI · 호출 오류 · 5건/g)||[]).length,1);assert.ok(html.includes('상세 코드 기록 없음'));assert.ok(html.includes('다시 진단해야 원인을 확인'));
   old.results[0].errorMessage='측정에 실패했습니다 (HTTP 429).';
   const legacy429=renderToStaticMarkup(React.createElement(LlmCitationCard,{citation:old}));assert.ok(legacy429.includes('분당·일일 한도'));assert.ok(legacy429.includes('HTTP 429'));
 });
