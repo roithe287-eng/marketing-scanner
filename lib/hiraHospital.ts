@@ -69,12 +69,20 @@ export async function collectHospitalRegistry(evidence:LocalPlaceEvidence|undefi
         // Keep credentials, request URLs and facility data out of application logs.
         const code=xml.match(/<(?:returnReasonCode|resultCode)>\s*(\d{1,3})\s*<\//i)?.[1];
         const total=Number(xml.match(/<totalCount>\s*(\d{1,8})\s*<\/totalCount>/i)?.[1]);
-        console.info('[hira] lookup', {http:res.status,code:code??'unknown',rows});
-        return {ok:res.ok,xml,code,total};
+        const message=xml.match(/<(?:returnAuthMsg|resultMsg)>\s*([^<]{1,300})</i)?.[1]??'';
+        const reason=/UNREGISTERED.?IP|IP.?등록|허용.*IP/i.test(message)?'ip'
+          :/KEY|인증|AUTH|APPROV|승인/i.test(message)?'authorization'
+          :/LIMIT|QUOTA|트래픽|초과/i.test(message)?'quota'
+          :/PARAMETER|파라미터|요청변수|요청 변수/i.test(message)?'parameters'
+          :/DATABASE|서버|INTERNAL|시스템|APPLICATION.?ERROR/i.test(message)?'provider':'unspecified';
+        console.info('[hira] lookup', {http:res.status,code:code??'unknown',rows,...(code==='00'||code==='0'?{}:{reason})});
+        return {ok:res.ok,http:res.status,xml,code,total};
       };
       let page=await request(10);
       if(['10','11','30'].includes(page.code??'')){
         keyParam='serviceKey';
+        page=await request(10);
+      }else if(page.code==='99'||page.http>=500){
         page=await request(10);
       }
       if(page.ok&&/^(?:00|0)$/.test(page.code??'')&&page.total>10&&page.total<=100)page=await request(100);
