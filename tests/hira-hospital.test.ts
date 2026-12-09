@@ -1,0 +1,46 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createElement} from 'react';
+import {renderToStaticMarkup} from 'react-dom/server';
+import {readHospitalRegistry,collectHospitalRegistry} from '../lib/hiraHospital';
+import {commercialSearchSnapshot} from '../lib/naverReportPolicy';
+import {buildLocalPlaceReview} from '../lib/localPlaceReview';
+import {buildLocalPlaceDocument} from '../lib/localPlaceDocument';
+import LocalPlacePanel from '../components/report/LocalPlacePanel';
+import {hospitalPlaceReport} from './fixtures/hospital-place-report';
+import {HIRA_SOURCE,HIRA_LICENSE,HIRA_ATTRIBUTION} from '../lib/localSourceRows';
+
+const item='<item><yadmNm>다온의원</yadmNm><addr>부산광역시 서구 구덕로 179</addr><telno>051-123-4567</telno><hospUrl>https://clinic.example.com/</hospUrl><ykiho>omitted</ykiho></item>';
+const response=(items:string,total=1)=>'<response><header><resultCode>00</resultCode></header><body><items>'+items+'</items><totalCount>'+total+'</totalCount></body></response>';
+const clinic={name:'다온의원-메인',address:'부산광역시 서구 구덕로 179'};
+
+test('registry data requires independent facility corroboration and a complete, unique result',()=>{
+  const home='https://clinic.example.com/';
+  const result=readHospitalRegistry(response(item),clinic,home);
+  assert.equal(result.status,'matched');
+  assert.ok(!JSON.stringify(result).includes('omitted'));
+  assert.equal(readHospitalRegistry(response(item),{...clinic,address:'부산광역시 서구 구덕로 1790'},home).status,'unconfirmed');
+  assert.equal(readHospitalRegistry(response(item),{...clinic,address:''},'https://other.example').status,'unconfirmed');
+  assert.equal(readHospitalRegistry(response(item+item,2),clinic,home).status,'unconfirmed');
+  assert.equal(readHospitalRegistry(response(item,101),clinic,home).status,'unconfirmed');
+  assert.equal(readHospitalRegistry('<OpenAPI_ServiceResponse><cmmMsgHeader/></OpenAPI_ServiceResponse>',clinic,home).status,'unavailable');
+});
+
+test('screen and PDF attribute the same fields and discard legacy Place observations even with approval enabled',async t=>{
+  const report=hospitalPlaceReport(),d=report.siteDiagnostics!;
+  d.hospitalRegistry=readHospitalRegistry(response(item),clinic,'https://clinic.example.com/');
+  d.localPlaceLookup={status:'observed',observedAt:d.observedAt,queries:['legacy-query'],items:[],note:'legacy-payload'};
+  const saved=process.env.NAVER_REPORT_SEARCH_AUTHORIZED;process.env.NAVER_REPORT_SEARCH_AUTHORIZED='true';
+  t.after(()=>{if(saved===undefined)delete process.env.NAVER_REPORT_SEARCH_AUTHORIZED;else process.env.NAVER_REPORT_SEARCH_AUTHORIZED=saved;});
+  assert.equal(commercialSearchSnapshot(report).siteDiagnostics?.localPlaceLookup,undefined);
+  const review=buildLocalPlaceReview(d)!;
+  const html=renderToStaticMarkup(createElement(LocalPlacePanel,{review}));
+  const blocks=buildLocalPlaceDocument(report);
+  for(const value of [HIRA_ATTRIBUTION,HIRA_SOURCE,HIRA_LICENSE,'051-123-4567','병원 공식 홈페이지','원문 열기']){
+    assert.ok(html.includes(value),value);assert.ok(JSON.stringify(blocks).includes(value),value);
+  }
+  const e=d.pages[0].localPlaceEvidence!;
+  assert.equal(await collectHospitalRegistry({...e,sector:'veterinary'},report.url),undefined);
+  assert.equal(await collectHospitalRegistry(e,report.url,true),undefined);
+  assert.ok(!html.includes('legacy-payload'));assert.ok(!JSON.stringify(blocks).includes('legacy-payload'));
+});

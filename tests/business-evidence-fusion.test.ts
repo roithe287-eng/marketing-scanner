@@ -13,7 +13,7 @@ import {buildServiceStrategyDocument} from '../lib/serviceStrategyDocument';
 import {reportForPresentation} from '../lib/reportPresentation';
 import {capturePageEvidence} from '../lib/pageEvidence';
 import {captureLocalPlaceEvidence} from '../lib/localPlaceEvidence';
-import {localPlaceItem} from '../lib/collectLocalPlace';
+import {localPlaceItem} from './helpers/legacyPlace';
 import {PLACE_SECTORS} from '../lib/localPlaceCatalog';
 import {SEASONAL_PROFILES} from '../lib/seasonalPlaceCatalog';
 import {fixture} from './fixtures/report';

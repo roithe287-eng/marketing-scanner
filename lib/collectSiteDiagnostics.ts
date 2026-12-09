@@ -10,7 +10,7 @@ import {captureSiteDiagnosticSeed,buildSiteDiagnosticFindings,inspectCrawlerPoli
 import type {DiagnosticResource,SiteDiagnostics} from './siteDiagnosticsSchema';
 import {buildMedicalAudit} from './medicalAudit';
 import {medicalSensitiveUrl} from './medicalEvidence';
-import {collectLocalPlace} from './collectLocalPlace';
+import {collectHospitalRegistry} from './hiraHospital';
 import type {InternalLinkAudit} from './searchEvidenceSchema';
 
 const UA=`JinjjaScanner/1.0 (+${getScannerContactUrl()})`;
@@ -51,7 +51,7 @@ export function inspectSitemapXml(text:string,url:string,now=Date.now()){
 /** Bounded public samples: 3 supplemental HTML pages, or 7 for medical facilities; same deadline. */
 export async function collectSiteDiagnostics(url:string,options:{seed?:SiteDiagnosticSeed;robots?:RobotsObservation;limited?:boolean;budgetMs?:number}={}):Promise<SiteDiagnostics>{
   // Start alongside HTML samples. Lookup errors never fail the diagnosis.
-  const placeLookup=collectLocalPlace(options.seed?.page.localPlaceEvidence,url,!!options.limited);
+  const registry=collectHospitalRegistry(options.seed?.page.localPlaceEvidence,url,!!options.limited);
   const medical=!!options.seed?.page.medicalEvidence?.facilityCandidate,pageLimit=medical||options.seed?.page.localPlaceEvidence?7:3;
   const observedAt=new Date().toISOString(),pages=options.seed?[options.seed.page]:[],attempts:DiagnosticResource[]=[];
   const seeds=options.seed?[options.seed]:[];
@@ -155,7 +155,7 @@ export async function collectSiteDiagnostics(url:string,options:{seed?:SiteDiagn
     evidence:product.productOffer.fields.filter(f=>f.state==='mismatch').map(f=>f.label+' · 화면 '+f.page+' / Offer '+f.markup).join(' · '),
     action:'해당 상품의 운영값을 확정하고 상품 관리 화면과 JSON-LD를 같은 값으로 맞춘 뒤 다시 검사합니다.',urls:[product.url]});
   const medicalAudit=buildMedicalAudit(snapshot,limited,url);
-  const localPlaceLookup=await placeLookup;
+  const hospitalRegistry=await registry;
   if(sitemap.invalidDates||sitemap.futureDates)findings.push({id:'sitemap-dates',title:'사이트맵 변경일 확인',status:'review',evidence:`검사 표본 ${sitemap.entries}개 · lastmod ${sitemap.lastmod}개 · 형식·날짜 이상 ${sitemap.invalidDates}개 · 미래 날짜 ${sitemap.futureDates}개`,action:'실제 주요 콘텐츠가 변경된 날짜만 반영합니다. 모든 페이지를 오늘 날짜로 바꾸거나 오래되었다는 이유만으로 갱신하지 않습니다.',urls:[sitemap.url]});
-  return {version:1,observedAt,targetUrl:url,limited,internalLinks,...(localPlaceLookup?{localPlaceLookup}:{}),scopeNote:limited?'원문 수집이 제한되어 추가 페이지 검사를 수행하지 않았습니다. 미측정을 결함·0점으로 표시하지 않습니다.':`입력 페이지와 내부 링크·사이트맵에서 선택한 최대 ${pageLimit}개 HTML을 비교합니다. 현재 ${snapshot.length}개 수집. 전체 사이트, 브라우저 렌더링, 외부 CSS, 실제 태그 전송·보안 취약점·면허는 검사하지 않습니다. 사이트맵은 최대 2개 문서·URL 1,500개 표본입니다.`,pages:snapshot,attempts:attempts.slice(0,pageLimit===7?14:8),sitemap:{...sitemap},llms:{...llms},crawlers:inspectCrawlerPolicies(robots,url),findings:findings.slice(0,50),...(medicalAudit?{medicalAudit}:{})};
+  return {version:1,observedAt,targetUrl:url,limited,internalLinks,...(hospitalRegistry?{hospitalRegistry}:{}),scopeNote:limited?'원문 수집이 제한되어 추가 페이지 검사를 수행하지 않았습니다. 미측정을 결함·0점으로 표시하지 않습니다.':`입력 페이지와 내부 링크·사이트맵에서 선택한 최대 ${pageLimit}개 HTML을 비교합니다. 현재 ${snapshot.length}개 수집. 전체 사이트, 브라우저 렌더링, 외부 CSS, 실제 태그 전송·보안 취약점·면허는 검사하지 않습니다. 사이트맵은 최대 2개 문서·URL 1,500개 표본입니다.`,pages:snapshot,attempts:attempts.slice(0,pageLimit===7?14:8),sitemap:{...sitemap},llms:{...llms},crawlers:inspectCrawlerPolicies(robots,url),findings:findings.slice(0,50),...(medicalAudit?{medicalAudit}:{})};
 }

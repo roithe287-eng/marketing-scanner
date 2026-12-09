@@ -32,3 +32,10 @@
 .local-place .lp-repair p{margin:6px 0;color:#456157}
 .local-place .lp-repair .lp-links{justify-content:center}
 .local-place .lp-repair .lp-links a{display:inline-flex;align-items:center;padding:7px 12px;border-radius:8px;background:#eff6f2;font-weight:700}
+
+.local-place .lp-facts dd>.lp-source{display:block;margin-top:4px}
+.local-place .lp-facts dd>.lp-source a{font-size:12px}
+.local-place .lp-guide-pairs>article{min-width:0;margin:0}
+.local-place .lp-guide-pairs>article>h4{text-align:center}
+
+.local-place .lp-credit{margin:16px 0;color:var(--lp-ink)}

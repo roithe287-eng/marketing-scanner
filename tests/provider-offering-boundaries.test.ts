@@ -4,7 +4,7 @@ import {captureCompetitorPage} from '../lib/competitorAnalysis';
 import {buildCompetitionScope,scopeAllowsKeyword} from '../lib/competitionScope';
 import {finalizeSearchCandidates} from '../lib/competitorSelection';
 import {captureLocalPlaceEvidence} from '../lib/localPlaceEvidence';
-import {localPlaceItem} from '../lib/collectLocalPlace';
+import {localPlaceItem} from './helpers/legacyPlace';
 import {analyzeWebsitePurpose} from '../lib/websitePurpose';
 import {nonCommercePlaybook} from '../lib/nonCommercePlaybook';
 import {classificationText,offeringClauses,providerIdentity} from '../lib/websiteIdentity';

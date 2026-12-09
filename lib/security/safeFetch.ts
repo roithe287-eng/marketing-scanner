@@ -35,6 +35,8 @@ export function publicUrl(input: string): URL {
     .replace(/^\[|\]$/g, "")
     .replace(/\.$/, "")
     .toLowerCase();
+  if (/(^|\.)(?:place\.naver\.com|map\.naver\.com|naver\.me|booking\.naver\.com|map\.kakao\.com|place\.map\.kakao\.com)$/.test(host))
+    throw new AccessError(422, "지도·플레이스는 원문 링크로만 제공합니다. 업체 공식 홈페이지를 입력해 주세요.");
   if (
     !["http:", "https:"].includes(url.protocol) ||
     url.username ||

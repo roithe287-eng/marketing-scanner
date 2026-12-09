@@ -4,7 +4,7 @@ import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {load} from 'cheerio';
 import {captureLocalPlaceEvidence} from '../lib/localPlaceEvidence';
-import {collectLocalPlace,localPlaceHttp,localPlaceItem} from '../lib/collectLocalPlace';
+import {localPlaceItem} from './helpers/legacyPlace';
 import {buildLocalPlaceReview} from '../lib/localPlaceReview';
 import {PLACE_SECTORS,PLACE_POLICIES,placePolicies,policyPhase} from '../lib/localPlaceCatalog';
 import {captureSiteDiagnosticSeed} from '../lib/siteDiagnostics';
@@ -84,27 +84,13 @@ test('name alone does not confirm identity; API text is escaped and private sche
   assert.equal(candidate.name,e.name);assert.equal(candidate.link,'');assert.equal(candidate.match,'candidate');assert.equal(candidate.description,'상담');assert.ok(!JSON.stringify(candidate).includes('999'));assert.ok(!JSON.stringify(candidate).includes('010-'));
   assert.equal(localPlaceItem({...raw,roadAddress:e.address},e,url)?.match,'consistent');
 });
-test('API collector is bounded, deduplicates, distinguishes empty/failure, and never forwards snippets to AI',async t=>{
-  const oldId=process.env.NAVER_CLIENT_ID,oldSecret=process.env.NAVER_CLIENT_SECRET;
-  process.env.NAVER_CLIENT_ID='test-id';process.env.NAVER_CLIENT_SECRET='test-secret';
-  t.after(()=>{if(oldId===undefined)delete process.env.NAVER_CLIENT_ID;else process.env.NAVER_CLIENT_ID=oldId;if(oldSecret===undefined)delete process.env.NAVER_CLIENT_SECRET;else process.env.NAVER_CLIENT_SECRET=oldSecret;});
-  const e=captureLocalPlaceEvidence(html('새길 식당'),url)!;
-  const requests:URL[]=[];
-  const mock=t.mock.method(localPlaceHttp,'fetch',async(input:URL,init:RequestInit)=>{requests.push(new URL(input));assert.equal(new Headers(init.headers).get('X-Naver-Client-Secret'),'test-secret');assert.equal(init.redirect,'error');return Response.json({items:Array.from({length:10},(_,i)=>({title:i===0?e.name:'다른 식당 '+i,roadAddress:e.address,link:url}))});});
-  const result=await collectLocalPlace(e,url);assert.equal(requests.length,2);assert.equal(result?.items.length,5);assert.equal(result?.status,'observed');
-  assert.ok(requests.every(u=>u.origin==='https://openapi.naver.com'&&u.searchParams.get('display')==='5'&&u.searchParams.get('start')==='1'&&u.searchParams.get('sort')==='random'));
-  mock.mock.restore();
-  const empty=t.mock.method(localPlaceHttp,'fetch',async()=>Response.json({items:[]}));assert.equal((await collectLocalPlace(e,url))?.status,'empty');empty.mock.restore();
-  const failure=t.mock.method(localPlaceHttp,'fetch',async()=>new Response('bad',{status:429}));assert.equal((await collectLocalPlace(e,url))?.status,'error');failure.mock.restore();
-  delete process.env.NAVER_CLIENT_ID;assert.equal((await collectLocalPlace(e,url))?.status,'unavailable');assert.equal((await collectLocalPlace(e,url,true))?.status,'limited');
-});
 test('diagnosis persists lookup and source facts, with old reports remaining readable',async t=>{
   const seed=captureSiteDiagnosticSeed(html('새길 법률사무소','형사 상담 · 예약과 주차 안내'),url);
   t.mock.method(websiteHttp,'fetch',async()=>new Response('',{status:404}));
   const diag=await collectSiteDiagnostics(url,{seed,robots:{url:url+'robots.txt',observedAt:'2026-11-12T00:00:00Z',status:'missing'}});
-  const parsed=SiteDiagnosticsSchema.parse(diag);assert.ok(parsed.localPlaceLookup);assert.equal(parsed.pages[0].localPlaceEvidence?.sector,'legal');
-  const report={...hospitalPlaceReport(),url,siteDiagnostics:parsed};assert.ok(MarketingReportSchema.parse(report).siteDiagnostics?.localPlaceLookup);
-  delete parsed.localPlaceLookup;assert.equal(buildLocalPlaceReview(parsed)?.lookup.status,'not_queried');
+  const parsed=SiteDiagnosticsSchema.parse(diag);assert.equal(parsed.localPlaceLookup,undefined);assert.equal(parsed.pages[0].localPlaceEvidence?.sector,'legal');
+  const report={...hospitalPlaceReport(),url,siteDiagnostics:parsed};assert.equal(MarketingReportSchema.parse(report).siteDiagnostics?.localPlaceLookup,undefined);
+  delete parsed.localPlaceLookup;assert.equal(buildLocalPlaceReview(parsed)?.medical,false);
   delete parsed.pages[0].localPlaceEvidence;assert.equal(buildLocalPlaceReview(parsed),undefined);
 });
 test('screen and document show matching policy scope, status and conservative observations',()=>{
@@ -113,9 +99,13 @@ test('screen and document show matching policy scope, status and conservative ob
   report.siteDiagnostics!.localPlaceLookup={status:'observed',observedAt:'2026-11-12T01:00:00Z',queries:['새길 식당'],items:[localPlaceItem({title:'새길 식당',link:url,roadAddress:'부산광역시 해운대구 센텀로 12',category:'음식점>한식'},report.siteDiagnostics!.pages[0].localPlaceEvidence!,url)!],note:'검색 표본'};
   const review=buildLocalPlaceReview(report.siteDiagnostics)!;
   const $=load(renderToStaticMarkup(React.createElement(LocalPlacePanel,{review})));
-  assert.equal($('.lp-candidates details').length,1);assert.equal($('.lp-checks article').length,6);
-  assert.equal($('.lp-policies article').length,review.policies.length);assert.match($.text(),/등록 상태는 자동 조회되지 않습니다/);assert.match($.text(),/시행 예정/);assert.ok($('.lp-fold:not(.lp-candidates .lp-fold)').toArray().every(el=>$(el).attr('open')===undefined));
-  const blocks=buildAnswerContentDocument(report);assert.ok(blocks.some(b=>b.text.includes('동일 업체 근거 일치')));assert.ok(blocks.some(b=>b.href?.endsWith('/1155')));assert.ok(blocks.some(b=>b.text.includes('시행 예정')));
+  assert.equal($('.lp-candidates').length,0);
+  assert.equal(review.checks.length,6);
+  assert.match($.text(),/업체 홈페이지/);
+  const blocks=buildAnswerContentDocument(report);
+  assert.ok(blocks.some(b=>b.text.includes('홈페이지 보완 제안')));
+  assert.ok(!JSON.stringify(blocks).includes('음식점>한식'));
+
 });
 test('policy registry has valid scopes and preserves KST effective dates',()=>{
   assert.equal(new Set(PLACE_POLICIES.map(p=>p.id)).size,PLACE_POLICIES.length);

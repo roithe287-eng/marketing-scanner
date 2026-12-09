@@ -161,7 +161,6 @@ export async function POST(req: NextRequest) {
     const pageIdentified=industryDecision.status!=='review';
     const competitionScope=industryMatched?buildCompetitionScope(websiteData):undefined;
     const hasMedicalService=industryMatched&&industryDecision.category==='medical'&&competitionScope?.profile==='medical';
-    const rootIsMedical=siteDiagnostics.pages.find(page=>page.url===siteDiagnostics.targetUrl)?.localPlaceEvidence?.sector==='medical';
     if(hasMedicalService&&siteDiagnostics.medicalAudit)websiteData.medicalAudit=siteDiagnostics.medicalAudit;
     const deferred={value:null};
     const pageEvidence=capturePageEvidence(websiteData);
@@ -187,7 +186,7 @@ export async function POST(req: NextRequest) {
     report.pageEvidence=pageEvidence;
     report.siteDiagnostics={...siteDiagnostics,
       medicalAudit:websiteData.medicalAudit,
-      localPlaceLookup:industryMatched&&(!rootIsMedical||hasMedicalService)?siteDiagnostics.localPlaceLookup:undefined,
+      hospitalRegistry:hasMedicalService?siteDiagnostics.hospitalRegistry:undefined,
       pages:siteDiagnostics.pages.map(page=>({...page,
         localPlaceEvidence:industryMatched&&(hasMedicalService||page.localPlaceEvidence?.sector!=='medical')?page.localPlaceEvidence:undefined,
         medicalRelevant:hasMedicalService&&page.medicalRelevant,

@@ -66,8 +66,8 @@ test('page and export carry the same suggested searches and their geographical e
   report.siteDiagnostics!.targetUrl=url;
   report.siteDiagnostics!.pages=[captureSiteDiagnosticSeed(html,url).page];
   const review=buildLocalPlaceReview(report.siteDiagnostics)!;
-  assert.equal(review.mapQuery,'부산 해운대구 좌동 누수탐지');
-  assert.ok(JSON.stringify(buildLocalPlaceDocument(report)).includes(review.mapQuery));
+  assert.equal(review.regional[0],'부산 해운대구 좌동 누수탐지');
+  assert.ok(JSON.stringify(buildLocalPlaceDocument(report)).includes(review.regional[0]));
   const e=report.siteDiagnostics!.pages[0].localPlaceEvidence!;
   delete e.repair;
   assert.doesNotThrow(()=>buildLocalPlaceDocument(report));

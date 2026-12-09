@@ -62,49 +62,26 @@ test('manual observations do not acquire homepage facts or provider-supplied reg
   assert.deepEqual(captureClinicMedia(load('<main><div hidden><img src="/x.jpg"></div></main>')),{images:0,described:0,videos:0,subjects:[]});
 });
 
-test('homepage findings and editable Place notes remain independent side-by-side disclosures',()=>{
+test('answer content excludes comparison and editable Place observations',()=>{
   const report=hospitalPlaceReport();
   const placeReview=buildHospitalPlaceReview(report.siteDiagnostics)!;
   const $=load(renderToStaticMarkup(React.createElement(AnswerContentPanel,{placeReview})));
-  const pair=$('.hp-peer .hp-detail-pair');
-  assert.equal(pair.children('details').length,2);
-  assert.equal(pair.children('.hp-baseline').find('a[href]').attr('href'),placeReview.page.url);
-  assert.equal(pair.children('.hp-own').find('textarea').length,1);
-  assert.equal(pair.children('[name]').length,0,'both sources can stay open during comparison');
-  const overview=$('.hp-peer .hp-overview');
-  assert.equal(overview.children('.hp-controls').find('.hp-add').length,1);
-  assert.equal(overview.children('.hp-reference').find('.hp-media-counts').length,1);
+  assert.equal($('.hp-peer, .hospital-place').length,0);
 });
 
-test('keyword cards precede the comparison on a clinic report, including older snapshots and PDFs',()=>{
+test('legacy clinic comparisons stay out of the screen and PDF',()=>{
   const report=hospitalPlaceReport(),review=buildHospitalPlaceReview(report.siteDiagnostics)!;
   const render=(r:typeof review|undefined)=>load(renderToStaticMarkup(React.createElement(AnswerContentPanel,{plan:report.answerContentPlan,placeReview:r})));
-  const $=render(review);assert.equal($('.hospital-place .hp-category').length,4);
-  assert.equal($('.hospital-place').next().attr('aria-labelledby'),'hospital-place-comparison');
-  assert.equal($('.hp-profile-name strong').text(),'예시 이비인후과의원');
-  assert.equal($('.hp-profile .hp-place-link').attr('href'),review.link?.url);
-  assert.equal($('.hospital-place .hp-filters button').length,5);
-  assert.equal($('.hp-entry [hidden] textarea').length,3);
-  assert.equal($('.hp-peer').next().attr('id'),'answer-content');
-  assert.ok(buildAnswerContentDocument(report).some(x=>x.text==='플레이스 일반검색 비교'));
-  const old=structuredClone(report);delete old.siteDiagnostics!.pages[0].medicalEvidence!.place!.media;
-  assert.equal(buildHospitalPlaceReview(old.siteDiagnostics)?.page.media,null);
-  assert.equal(render(undefined)('.hp-peer,.hospital-place').length,0);
+  assert.equal(render(review)('.hp-peer, .hospital-place').length,0);
+  assert.ok(!buildAnswerContentDocument(report).some(x=>x.text==='플레이스 일반검색 비교'));
 });
 
-test('read-only viewers can compare observations and see stored evidence without an account-only fetch button',()=>{
+test('clinic comparison controls stay unavailable in both viewer modes',()=>{
   const report=hospitalPlaceReport(),page=report.siteDiagnostics!.pages[0];
   delete page.medicalEvidence!.place!.media;
   page.description='진료시간과 방문 안내';
   const review=buildHospitalPlaceReview(report.siteDiagnostics)!;
   const render=(webAllowed:boolean)=>load(renderToStaticMarkup(React.createElement(AnswerContentPanel,{plan:report.answerContentPlan,placeReview:review,clinicWebAllowed:webAllowed})));
-  assert.match(render(false)('.hp-baseline').text(),/진료시간과 방문 안내/);
-  assert.equal(render(false)('.hp-reference button').length,0);
-  assert.equal(render(true)('.hp-reference button').length,1);
-  const features={competitor:false,reports:true,deepdive:false};
-  assert.equal(canReadClinicWebsite(null),false);
-  assert.equal(canReadClinicWebsite({kind:'guest'}),false);
-  assert.equal(canReadClinicWebsite({kind:'account',account:{role:'customer',features}}),false);
-  assert.equal(canReadClinicWebsite({kind:'account',account:{role:'customer',features:{...features,competitor:true}}}),true);
-  assert.equal(canReadClinicWebsite({kind:'internal'}),true);
+  assert.equal(render(false)('.hp-reference').length,0);
+  assert.equal(render(true)('.hp-reference').length,0);
 });
