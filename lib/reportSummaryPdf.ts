@@ -1,6 +1,6 @@
 import {reportForPresentation} from './reportPresentation';
 import {buildLocalPlaceReview} from './localPlaceReview';
-import {HIRA_SOURCE,HIRA_LICENSE} from './localSourceRows';
+import {HIRA_LICENSE} from './localSourceRows';
 import {nonCommerceOpening} from './reportOpening';
 import {safeHttpUrl} from './citationMeasurement';
 import {evidencePriorities} from './evidenceReview';
@@ -40,8 +40,8 @@ export function buildReportSummaryPage(report:MarketingReport,measure:TextMeasur
   const local=buildLocalPlaceReview(report.siteDiagnostics);
   if(local){
     const booking=local.checks.find(check=>check.key==='booking')!;
-    text(local.medical?'기본정보 저작자 · 건강보험심사평가원':'업체 기본정보 · 업체 홈페이지',48,530,236,10,700,muted,1,local.medical?HIRA_SOURCE:local.page.url);
-    if(local.medical)text('병원정보서비스 · 공공누리 제1유형',48,545,236,9,400,muted,1,HIRA_LICENSE);
+    text(local.medical?'기본정보 저작자 · 건강보험심사평가원':'업체 기본정보 · 업체 홈페이지',48,530,236,10,700,muted,1,local.medical?local.credit.url:local.page.url);
+    if(local.medical)text(local.credit.title+' · '+(report.siteDiagnostics?.hospitalRegistry?.status==='matched'&&report.siteDiagnostics.hospitalRegistry.quarter?local.credit.date:'공공누리 제1유형'),48,545,236,9,400,muted,1,HIRA_LICENSE);
     text('예약·문의 · '+booking.source,294,530,228,10,700,muted,1,booking.url);
     text(booking.value,294,545,228,9,400,muted,1,booking.url);
     text('플레이스 원문 · '+(local.place[0].value==='원문 열기'?'링크 확인':'링크 미확인'),534,530,205,10,700,muted,1,local.place[0].url);
