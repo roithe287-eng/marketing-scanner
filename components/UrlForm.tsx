@@ -13,9 +13,10 @@ type Props = {
   loading:boolean;
   submittedUrl?:string;
   singleUse?:boolean;
+  showOptions:boolean;
   feedback?:ReactNode;
 };
-export default function UrlForm({onSubmit,loading,submittedUrl,feedback,singleUse=false}:Props) {
+export default function UrlForm({onSubmit,loading,submittedUrl,feedback,singleUse=false,showOptions}:Props) {
   const [url,setUrl]=useState(submittedUrl ?? '');
   const smartstore=isSmartstoreUrl(url);
   const unsupportedStore=smartstore && singleUse;
@@ -60,10 +61,10 @@ export default function UrlForm({onSubmit,loading,submittedUrl,feedback,singleUs
     </div>
     {url.trim() === submittedUrl && feedback}
     <p id="scanner-url-help" className="scanner-url-help">{singleUse?'홈페이지·서비스 소개·광고 랜딩 URL을 입력해 주세요.':'홈페이지·서비스 소개·광고 랜딩·스마트스토어·브랜드스토어 URL을 입력해 주세요.'}</p>
-    {!loading&&!baseline&&<LocalDirectory selectWebsite={value=>{setUrl(value);setMessage('');document.getElementById('scanner-url')?.focus();}}/>}
+    {showOptions&&!loading&&!baseline&&<LocalDirectory selectWebsite={value=>{setUrl(value);setMessage('');document.getElementById('scanner-url')?.focus();}}/>}
     {unsupportedStore&&<aside id="smartstore-url-notice" className="smartstore-notice" role="status"><strong>1회 진단권은 일반 웹사이트용입니다.</strong><p>업체 홈페이지나 자사몰 주소를 입력해 주세요. 스토어 제한 분석은 월정액에서 이용할 수 있습니다.</p></aside>}
     {smartstore&&!singleUse&&<aside id="smartstore-url-notice" className="smartstore-notice" role="status"><strong><span aria-hidden="true">⚠️ </span>{storePlatformLabel(url)} · 콘텐츠 분석 대부분 제한</strong><p>{SMARTSTORE_NOTICE}</p><p>주소 입력 예: {storePlatformLabel(url)==='브랜드스토어'?'brand.naver.com/dongwon':'smartstore.naver.com/wodkq'} · 상품 주소도 분석 범위는 동일하게 제한됩니다.</p></aside>}
-    {!smartstore&&<details className="scanner-advanced">
+    {showOptions&&!smartstore&&<details className="scanner-advanced">
       <summary className="scanner-option-heading"><span>{singleUse?'GEO 고객 질문 설정':'질문 설정·이전 보고서 비교'} <small>(선택)</small></span></summary>
     {!singleUse&&<details className="scanner-form-option">
       <summary className="scanner-option-heading"><span>이전 보고서와 재진단 비교하기</span></summary>

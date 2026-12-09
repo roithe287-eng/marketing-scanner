@@ -17,9 +17,8 @@ const origin='http://127.0.0.1:3022',server=spawn(process.execPath,['node_module
  const preview=page.locator('.scanner-radar-preview');await preview.waitFor();
  await preview.screenshot({path:folder+'/landing-radar-desktop.png'});
  await page.screenshot({path:folder+'/landing-desktop.png',fullPage:true});
- await page.getByText('GEO 질문·이전 보고서 비교',{exact:false}).click();await page.getByText('이전 보고서와 재진단 비교하기',{exact:true}).click();
- await page.getByText('공유 보고서는 최대 7일간 보관됩니다.',{exact:false}).waitFor();
- await page.getByLabel('분석할 웹사이트 URL',{exact:true}).fill(fixture.url);await page.getByRole('button',{name:'내 사이트 진단 시작',exact:true}).click();
+ assert.equal(await page.locator('#scanner-start details').count(),0);
+ await page.getByLabel('분석할 웹사이트 URL',{exact:true}).fill(fixture.url);await page.getByRole('button',{name:'진단 시작',exact:true}).click();
  await page.getByText(fixture.oneLineSummary,{exact:true}).waitFor();
  assert.doesNotMatch(await page.locator('body').innerText(),/Gemini|gemini|제미나이/);
  const radar=page.locator('.report-radar');
@@ -49,7 +48,7 @@ const origin='http://127.0.0.1:3022',server=spawn(process.execPath,['node_module
  assert.equal(saves.length,2);assert.equal(saves[1].sharedRetention.reportId,'saved123');assert.equal(saves[1].sharedRetention.expiresAt,savedExpiry);
  // Exercise the visible expiry guard without waiting seven days, using Playwright's clock.
  const expiry=Date.now()+2000;fixture.sharedRetention={reportId:'saved123',createdAt:Date.now()-604798000,expiresAt:expiry};
- await page.reload();await page.getByLabel('분석할 웹사이트 URL',{exact:true}).fill(fixture.url);await page.getByRole('button',{name:'내 사이트 진단 시작',exact:true}).click();
+ await page.reload();await page.getByLabel('분석할 웹사이트 URL',{exact:true}).fill(fixture.url);await page.getByRole('button',{name:'진단 시작',exact:true}).click();
  await page.getByRole('heading',{name:'보고서 보관 기간이 만료되었습니다',exact:true}).waitFor({timeout:7000});assert.equal(await page.locator('.report-radar').count(),0);
  assert.deepEqual(errors,[]);console.log(JSON.stringify({widths,directions:directions.length,labels:'inside compact boxes',arrow:'all 8 directions clipped inside radar',expired:'results unmounted',uncaughtErrors:errors},null,2));
 }finally{if(browser)await browser.close();server.kill();}})().catch(e=>{console.error(e);process.exitCode=1;});

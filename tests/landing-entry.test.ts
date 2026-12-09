@@ -25,8 +25,11 @@ test('entry respects access state without presenting a fake URL input to guests'
   assert.equal(allowed('#scanner-url').length,1);
   assert.equal(allowed('#scanner-url[required]').length,1);
   assert.equal(allowed('#scanner-url').attr('disabled'),undefined);
-  assert.equal(allowed('.scanner-advanced[open]').length,0);
-  assert.equal(allowed('#geo-questions').length,1);
+  for(const singleUse of [true,false]){
+    const main=render({allowed:true,singleUse});
+    assert.equal(main('#scanner-start details, #geo-questions, .local-directory').length,0);
+    assert.equal(main('.scanner-capability-link').length,3);
+  }
   assert.equal(render({allowed:true,loading:true})('#scanner-start button[type="submit"][disabled]').length,1);
 });
 
@@ -49,6 +52,7 @@ test('retry entry retains the real form without duplicating the marketing page',
   assert.equal($('#scanner-url').length,1);
   assert.equal($('.scanner-gate-details, .scanner-entry-links, .scanner-gate-art, h1').length,0);
   assert.equal($('#scanner-heading').text(),'다른 웹사이트 진단하기');
+  assert.equal($('.local-directory, #geo-questions').length,2);
   assert.equal($('#scanner-live-title').length,0);
 });
 

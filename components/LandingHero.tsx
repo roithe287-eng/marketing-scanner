@@ -40,7 +40,7 @@ export default function LandingHero({ onSubmit, loading, allowed = false, checki
             <Image src="/images/scanner-gate.webp" alt="" width={1942} height={809} priority sizes="(max-width: 1440px) 100vw, 1400px" />
           </div>}
           <div className="scanner-gate-entry" id="scanner-start" tabIndex={-1}>
-            {checking ? <div className="scanner-entry-checking" role="status" aria-live="polite">이용 권한을 확인하고 있습니다.</div> : allowed ? <UrlForm onSubmit={onSubmit} loading={loading} singleUse={singleUse} submittedUrl={submittedUrl} feedback={feedback} /> : <div className="scanner-url-form scanner-gated-form">
+            {checking ? <div className="scanner-entry-checking" role="status" aria-live="polite">이용 권한을 확인하고 있습니다.</div> : allowed ? <UrlForm showOptions={compact} onSubmit={onSubmit} loading={loading} singleUse={singleUse} submittedUrl={submittedUrl} feedback={feedback} /> : <div className="scanner-url-form scanner-gated-form">
               <div className="scanner-url-row">
                 <div className="scanner-url-input scanner-gated-input"><span aria-hidden="true">↗</span><span>웹사이트 URL로 시작하세요</span></div>
                 <a href="/inquiry" className="jm-button scanner-submit">진단 이용 문의<span aria-hidden="true">→</span></a>
