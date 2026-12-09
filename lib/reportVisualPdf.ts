@@ -4,8 +4,7 @@ import {buildInsightsPdfPages} from './reportInsightsPdf';
 import {buildNaverVisualPage} from './naverVisualPdf';
 import {buildCompetitorVisualPage} from './competitorVisualPdf';
 import type {MarketingReport} from './reportSchema';
-import {buildObservationVisual,engineNames,engines,observationStates,readinessItems,readinessColors,readinessLabels,percentageChange} from './reportVisuals';
-import {buildGeoComparison,GEO_COMPARISON_NOTE} from './geoComparison';
+import {buildObservationVisual,engineNames,engines,observationStates,readinessItems,readinessColors,readinessLabels} from './reportVisuals';
 import {buildGeoFocus} from './geoFocus';
 import {PDF_PAGE,wrapPdfText,type PdfPage,type PdfTextStyle,type TextMeasurer} from './pdfLayout';
 
@@ -72,21 +71,6 @@ export function buildVisualPdfPages(report:MarketingReport,measure:TextMeasurer)
       engines.forEach((engine,i)=>{const c=q.cells[engine],state=observationStates[c.state],x=64+i*339;rect(x,top,662,66,state.background,8);text(`${engineNames[engine]} · ${state.label}`,x+12,top+11,638,13,state.color,700);text(`브랜드 ${c.mentioned===null?'미확인':c.mentioned?'언급 있음':'언급 없음'}`,x+12,top+36,638,12,state.color);});
       y+=height+14;
     }
-  }
-  const comparison=buildGeoComparison(report);
-  if(comparison) {
-    newPage('GEO 이전·현재 비교',GEO_COMPARISON_NOTE);
-    for(const m of [{label:'자사 출처 인용률',before:comparison.beforeRate,after:comparison.afterRate,count:comparison.matched},{label:'브랜드 언급률',before:comparison.beforeMention,after:comparison.afterMention,count:comparison.mentionCount}]) {
-      rect(48,y,694,154,'#f3f5f8');text(`${m.label} · 동일한 ${m.count}쌍`,64,y+14,420,16,ink,700);text(percentageChange(m.before,m.after),490,y+14,232,13,gray,700);
-      ([['이전',m.before,'#94a3b8'],['현재',m.after,blue]] as const).forEach(([label,value,color],i)=>{const top=y+55+i*38;text(label,64,top,42,13,gray);rect(112,top+5,518,12,'#dfe4ec',5);if(value!==null&&value>0)rect(112,top+5,518*value/100,12,color,5);text(value===null?'비교 불가':`${value}%`,644,top,82,13,ink,700);});
-      y+=176;
-    }
-    const total=comparison.matched+comparison.excluded;
-    y=text(`${comparison.matched}쌍 비교 · ${comparison.excluded}쌍 제외`,48,y,694,18,ink,700)+16;
-    rect(48,y,694,18,'#e5e9ef',5);if(total) {const w=694*comparison.matched/total;if(w)rect(48,y,w,18,green,0);if(w<694)rect(48+w,y,694-w,18,'#e0b764',0);}y+=42;
-    if(comparison.matched)comparison.outcomes.forEach(({label,count},i)=>{const x=48+i*177;rect(x,y,163,90,'#f3f5f8');text(label,x+12,y+13,139,12,gray);text(`${count}쌍`,x+12,y+39,139,23,ink,700);});
-    else text('비교 가능한 관측이 없어 변화 수치를 표시하지 않습니다.',48,y,694,14,gray);
-    y+=115;text('각 질문의 제외 이유와 이전·현재 답변·출처는 상세 보고서에서 확인할 수 있습니다.',48,y,694,12,gray);
   }
   const focus=buildGeoFocus(report);
   if(focus?.tasks.length) {

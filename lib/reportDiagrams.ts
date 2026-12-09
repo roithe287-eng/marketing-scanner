@@ -4,8 +4,6 @@ import type {ReportInsights} from './reportInsights';
 import type {ReportRole} from './reportRoles';
 import {buildSourceLibrary} from './reportContent';
 import {naverCounts} from './naverKnowledge';
-import {buildDiagnosisComparison} from './diagnosisComparison';
-import {buildGeoComparison} from './geoComparison';
 import {readinessItems} from './reportVisuals';
 import {buildExecutionPlan,workOwners} from './reportExecution';
 import {reportGoal} from './reportGoal';
@@ -24,13 +22,11 @@ const diagram=(title:string,nodes:DiagramNode[],note:string,kind:ReportDiagram['
 const guides:Record<string,ReportDiagram>={
  'overview-sector':diagram('우리 업종에서 고객이 확인할 세 가지',[node('이용 대상','누구에게 해당하는지','firstView'),node('제공 범위','무엇을 제공하고 제외하는지','copywriting','review'),node('다음 행동','문의·신청 방법과 조건','cta','proposal')],'업종별 조건을 실제 안내 문구와 대조하세요.'),
  'overview-observations':diagram('HTML에서 확인한 내용과 실제 이용 점검',[node('저장된 원문','제목·설명·본문과 코드 항목의 상태를 확인합니다.','copywriting'),node('화면에서 직접 확인','휴대폰에서 열고 버튼을 눌러 문의나 구매 단계까지 이동합니다.','mobileUx','verify')],'문구 수집 결과와 실제 사용 확인에는 서로 다른 기준을 적용합니다.','compare'),
- 'overview-comparison':diagram('같은 페이지에서 상태가 달라진 항목',[node('이전 기록','같은 주소에서 이전에 확인한 항목입니다.','copywriting'),node('현재 기록','같은 기준으로 확인한 현재 항목입니다.','trust','verify'),node('재확인 항목','현재 기록에서 빠졌거나 조건이 다른 항목을 직접 확인합니다.','seo','review')],'기준이 다른 항목은 재확인 대상으로 분류합니다.','compare'),
  'geo-observations':diagram('AI 답변의 세 가지 확인 범위',[node('저장된 답변 관측','질문에 대해 AI가 반환한 기록입니다.','conversionFlow'),node('우리 이름이 나왔는지','브랜드 언급 여부를 판정한 답변을 확인합니다.','firstView','review'),node('우리 페이지가 근거였는지','검색·출처를 판정한 답변에서 자사 페이지 링크를 확인합니다.','seo','verify')],'브랜드 언급과 자사 출처는 판정 가능한 답변 수가 서로 다를 수 있습니다.','branch'),
  'geo-questions':diagram('고객 질문별 자사 페이지 인용 상태와 다음 행동',[node('자사 페이지가 인용된 질문','AI가 이미 연결한 페이지에서 답변과 조건을 먼저 확인합니다.','seo'),node('자사 페이지가 연결되지 않은 질문','고객 질문을 설명할 수 있는 기존 페이지를 후보로 검토합니다.','copywriting','location'),node('판정할 수 없는 질문','검색과 출처를 확인한 뒤 답변할 페이지를 정합니다.','trust','verify')],'페이지 후보는 현재 사이트의 제공 내용과 일치하는지 검토하세요.','branch'),
  'geo-brand':diagram('답변의 업체명과 조건을 대조하는 법',[node('AI가 쓴 업체명과 서비스','어떤 업체를 어떤 서비스와 연결했는지 읽습니다.','conversionFlow'),node('우리의 최신 안내','실제 서비스 범위와 조건을 대조합니다.','trust','verify')],'일치 여부를 확인한 날짜와 근거 페이지를 함께 기록하세요.','compare'),
  'geo-sources':diagram('외부 링크가 어떤 질문에 쓰였는지 확인하기',[node('확인할 외부 페이지','질문과 관련된 설명 구조를 살펴봅니다.','seo'),node('별도로 보관한 출처','자사 사이트나 제외한 대형몰 등의 원문 기록을 확인합니다.','trust','review')],'출처가 어떤 질문에 연결됐는지 먼저 읽고 참고 범위를 정하세요.','branch'),
  'geo-readiness':diagram('답변에 필요한 정보를 어느 위치에 둘까요?',[node('서비스 소개','대상과 제공 범위를 본문에 씁니다.','copywriting'),node('질문 바로 아래','가장 중요한 답변을 먼저 쓰고 적용 조건을 덧붙입니다.','conversionFlow','proposal'),node('주장 옆 근거','가까운 위치에 확인 날짜와 원출처를 연결합니다.','trust','location')],'작성한 내용은 실제 값과 대조하고, AI 사용 여부는 같은 질문으로 따로 재측정하세요.','flow'),
- 'geo-comparison':diagram('같은 질문을 조건이 맞는 경우에 비교',[node('비교 가능한 관측','질문·엔진·요청 조건이 같고 양쪽 출처가 판정된 관측입니다.','conversionFlow'),node('비교에서 제외된 관측','실패, 미확인, 측정 조건이 바뀐 이유를 확인합니다.','trust','review')],'AI 답변은 사이트를 수정하지 않은 기간에도 달라질 수 있습니다.','compare'),
  'search-platforms':diagram('내 제작 도구에서 해당 페이지로',[node('제작 도구 확인','감지된 플랫폼과 실제 관리자','mobileUx'),node('수정 항목 찾기','해당 URL의 입력란·원문','seo','location'),node('적용 후 확인','PC·모바일과 최종 출력','trust','verify')],'공통 설정과 개별 페이지 설정을 구분해 적용하세요.'),
  'search-edits':diagram('수정하려는 문구의 위치를 고르세요',[node('검색에서 보이는 문구','검색 제목과 설명의 입력란을 확인합니다.','seo','location'),node('사이트에서 읽는 문구','페이지 대표 제목과 버튼의 문구를 확인합니다.','copywriting','location'),node('저장한 뒤 확인','검색 설정과 실제 화면이 바뀌었는지 확인합니다.','trust','verify')],'제목·설명을 바꾼 뒤 화면과 설정을 각각 대조하세요.','branch'),
  'search-sources':diagram('수집한 문구와 이동 주소는 이렇게 연결됩니다',[node('고유 문구','중복을 정리한 원문','copywriting'),node('원문 종류','제목·본문·버튼·설정','firstView','review'),node('이동 주소','사이트 안팎의 목적별 링크','seo','location')],'원문은 그대로 확인하고, 주소는 연결된 목적에 맞게 열어보세요.','branch'),
@@ -60,8 +56,6 @@ export function buildReportDiagrams(report:MarketingReport,data:ReportInsights,s
  const review=report.evidenceReview;
  const concernCount=report.analysisWarnings?.length||0;
  const observation=data.obs;
- const diagnosisComparison=buildDiagnosisComparison(report);
- const geoComparison=buildGeoComparison(report);
  const goal=reportGoal(report.sitePurpose);
  if(goal){
    result['overview-observations'].nodes[1].detail=goal.start;
@@ -80,10 +74,6 @@ export function buildReportDiagrams(report:MarketingReport,data:ReportInsights,s
    if(review.unknown>0)html.detail+=` HTML에서 확인하지 못한 항목은 ${review.unknown}개입니다.`;
    link('overview-observations',0,'report-html-observations','항목별 HTML 근거 보기');
    link('overview-observations',1,'report-conversion-verification','직접 확인할 순서 보기');
- }
- if(diagnosisComparison){
-   set('overview-comparison',2,diagnosisComparison.blocked?'비교 보류':`재확인 ${diagnosisComparison.items.filter(item=>item.group==='unknown').length}개`);
-   link('overview-comparison',2,'report-recheck','이전 결과와 대조하기');
  }
  if(observation?.total){
    set('geo-observations',0,`${observation.total}건`);
@@ -112,12 +102,6 @@ export function buildReportDiagrams(report:MarketingReport,data:ReportInsights,s
    }
  }
  if(report.discoverability)set('geo-readiness',0,`${readinessItems(report.discoverability).length}개 점검`);
- if(geoComparison){
-   set('geo-comparison',0,`${geoComparison.matched}쌍`);
-   set('geo-comparison',1,`${geoComparison.excluded}쌍`);
-   result['geo-comparison'].inline=true;
-   if(geoComparison.matched+geoComparison.excluded>0)result['geo-comparison'].chart={kind:'ring',counts:[geoComparison.matched,geoComparison.excluded],totalLabel:'관측 비교',unit:'쌍'};
- }
  link('search-edits',0,'report-edit-title','검색 제목 수정안 보기');
  link('search-edits',1,'report-edit-hero','대표 제목 수정안 보기');
  if(sources.groups.length||sources.links.length||report.pageEvidence){

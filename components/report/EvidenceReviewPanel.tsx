@@ -9,12 +9,15 @@ export default function EvidenceReviewPanel({review}:{review:EvidenceReview}) {
   const criterionLabels={pass:'충족',warning:'보완 검토',fail:'미충족',review:'미확인'};
   return <section id="report-html-observations" className="report-card report-evidence-review" aria-label="8개 영역 근거와 측정 범위">
     <div className="report-card-heading">
-      <p className="report-eyebrow">EVIDENCE &amp; REVIEW</p>
       <h3>확인한 사실과 더 확인할 부분</h3>
-      <p className="report-note">{review.assessed ? `판정한 HTML 기본 항목 ${review.assessed}개 중 ${review.passed}개가 기준을 충족했습니다.` : 'HTML 기본 항목 판정을 보류했습니다.'} 미확인 {review.unknown}개입니다. 실제 화면과 전환은 아래 안내에 따라 직접 확인하세요.</p>
+      <dl className="criterion-totals">
+        <div><dt>판정한 항목</dt><dd>{review.assessed}개</dd></div>
+        <div><dt>그중 기준 충족</dt><dd>{review.passed}개</dd></div>
+        <div><dt>미확인</dt><dd>{review.unknown}개</dd></div>
+      </dl>
     </div>
     {review.criteria.length>0&&<nav className="report-criterion-map" style={{'--group-columns':review.criteria.length} as React.CSSProperties} aria-label="HTML 항목별 판정 근거">
-      {review.criteria.map((item,i)=><a key={item.id} href={`#${criterionId}-${i}`} data-status={item.status}>
+      {review.criteria.map((item,i)=><a key={item.id} aria-label={`${item.label} · ${criterionLabels[item.status]} 판정 근거 보기`} href={`#${criterionId}-${i}`} data-status={item.status}>
         <strong>{item.label}</strong><span>{criterionLabels[item.status]}</span>
       </a>)}
     </nav>}
@@ -38,12 +41,12 @@ export default function EvidenceReviewPanel({review}:{review:EvidenceReview}) {
     </div>}
     <ReadingDisclosure title="HTML 항목 충족률의 산식과 원문 근거" className="report-supporting-detail">
       <p className="report-note">{review.note}</p>
-      <p className="report-note">수집 시각: {new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',dateStyle:'medium',timeStyle:'short'}).format(new Date(review.capturedAt))} KST · <ReportJumpLink id="report-site-guide">원문·링크 모음</ReportJumpLink></p>
+      <p className="report-note">수집 시각(한국시간) {Number.isFinite(Date.parse(review.capturedAt))?<time dateTime={review.capturedAt}>{new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',dateStyle:'medium',timeStyle:'short'}).format(new Date(review.capturedAt))}</time>:'기록 없음'}</p>
+      <p className="report-note"><ReportJumpLink id="report-site-guide">원문·링크 모음</ReportJumpLink></p>
       <div className="report-evidence-criteria">
         {review.criteria.map((criterion,i) => <article key={criterion.id} id={`${criterionId}-${i}`}>
           <h4>{criterion.label} · {criterionLabels[criterion.status]}</h4>
-          <p><strong>기준</strong> {criterion.rule}</p>
-          <p><strong>원문 관측</strong> {criterion.evidence}</p>
+          <dl className="criterion-basis"><div><dt>판정 기준</dt><dd>{criterion.rule}</dd></div><div><dt>원문 관측</dt><dd>{criterion.evidence}</dd></div></dl>
         </article>)}
       </div>
     </ReadingDisclosure>

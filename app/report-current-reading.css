@@ -1,0 +1,59 @@
+/* Section headings use the card outline as their one visible boundary. */
+@media screen {
+  .report-v2.report-focused .report-section-panel > .section-reading > .reading-summary {box-shadow:none}
+  .report-v2.report-focused .report-section-workspace > :is([data-report-panel="search-scope"],[data-report-panel="search-checklist"]) {
+    flex:0 0 100%; min-inline-size:100%; width:100%; align-self:flex-start; min-height:0;
+  }
+  .report-v2.report-focused :is([data-report-panel="search-scope"],[data-report-panel="search-checklist"]) > .section-reading {
+    display:block; min-block-size:0; border:1px solid var(--chapter-line); border-radius:.7rem; background:white;
+  }
+  .report-v2.report-focused :is([data-report-panel="search-scope"],[data-report-panel="search-checklist"]) > .section-reading > .reading-summary {
+    --fold-slot:3rem;
+    display:grid; grid-template-columns:var(--fold-slot) minmax(0,1fr) var(--fold-slot);
+    column-gap:.45rem; row-gap:.15rem; align-items:center;
+    padding:.7rem clamp(.6rem,2vw,1.25rem); min-height:4.5rem;
+    box-shadow:none; background:transparent;
+  }
+  .report-v2.report-focused :is([data-report-panel="search-scope"],[data-report-panel="search-checklist"]) > .section-reading > .reading-summary .reading-caption > strong {
+    display:flex; flex-wrap:wrap; align-items:baseline; gap:.4rem; line-height:1.35; align-self:end;
+  }
+  .report-v2.report-focused :is([data-report-panel="search-scope"],[data-report-panel="search-checklist"]) > .section-reading > .reading-summary .reading-preview {
+    grid-column:2; max-inline-size:100%; color:#47606b; line-height:1.45; word-break:keep-all; overflow-wrap:anywhere;
+  }
+  .report-v2.report-focused :is([data-report-panel="search-scope"],[data-report-panel="search-checklist"]) > .section-reading > .reading-summary > .reading-toggle {
+    grid-area:1/3/3/4; align-self:center; width:2.75rem; min-height:2.75rem; border:none; background:transparent;
+  }
+  .report-v2.report-focused :is([data-report-panel="search-scope"],[data-report-panel="search-checklist"]) > .section-reading > .reading-summary > .reading-toggle > span {
+    position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%);
+  }
+  .report-v2.report-focused :is([data-report-panel="search-scope"],[data-report-panel="search-checklist"]) > .section-reading[open] > .reading-summary {
+    border-bottom:1px solid var(--chapter-line); background:var(--chapter-surface);
+  }
+  .report-v2.report-focused .report-section-panel > .section-reading > summary:focus-visible {outline:2px solid var(--chapter-accent);outline-offset:-3px}
+}
+.report-v2 .source-search-label {display:grid;gap:.22rem;text-align:start}
+.report-v2 .source-search-label>span,.report-v2 .candidate-terms>strong {font-size:.86rem;font-weight:700;color:#354c63}
+.report-v2 .source-library-toolbar button small {font-variant-numeric:tabular-nums}
+.report-v2 .source-browser-list button strong {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.report-v2 .source-capture-url a,.report-v2 .site-diagnostics .naver-sources a,.report-v2 .report-competitor-exclusions li {overflow-wrap:anywhere;word-break:normal}
+.report-v2 .source-capture-url a {text-decoration:underline;text-underline-offset:.18em}
+.report-v2 .criterion-totals {display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:.5rem 1.25rem;margin:.7rem 0 0}
+.report-v2 .criterion-totals div {display:flex;align-items:baseline;gap:.38rem}
+.report-v2 .criterion-totals dd {font-weight:750;font-variant-numeric:tabular-nums}
+.report-v2 .criterion-basis {display:grid;gap:.45rem;margin-top:.55rem;text-align:start}
+.report-v2 .criterion-basis div {display:grid;grid-template-columns:minmax(3.7rem,auto) minmax(0,1fr);align-items:baseline;gap:.55rem}
+.report-v2 .criterion-basis dt {font-weight:700}
+.report-v2 .criterion-basis dd {overflow-wrap:anywhere}
+.report-v2 .request-record {display:grid;gap:.25rem;padding:.65rem 0;text-align:start}
+.report-v2 .request-record+.request-record {border-top:1px solid #d3dfdf}
+.report-v2 .request-record strong {justify-self:start;color:#295969}
+.report-v2 .request-record span,.report-v2 .candidate-address {overflow-wrap:anywhere}
+.report-v2 .request-record p {margin:0}
+.report-v2 .report-competitor-url-card h4>small,.report-v2 .candidate-address small {display:block;color:#40596a;font-size:.82rem;font-weight:500}
+.report-v2 .report-competitor-url-card h4>small {margin-bottom:.2rem}
+.report-v2 .candidate-terms {display:grid;gap:.26rem}
+.report-v2 .candidate-terms summary,.report-v2 .simple-kpi-help summary {cursor:pointer;text-decoration:underline;text-underline-offset:.2em}
+.report-v2 .report-competitor-exclusions li>ul {margin:.3rem 0 .6rem;padding-inline-start:1em}
+.report-v2 .simple-kpi-fields input {font-variant-numeric:tabular-nums}
+.report-v2 .simple-kpi-fields input[aria-invalid="true"] {border:2px solid #a93530}
+.report-v2 .simple-kpi-fields input[aria-invalid="true"]+small {color:#902b27;font-weight:650}

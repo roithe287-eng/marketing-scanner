@@ -71,7 +71,7 @@ export function ReportSections({chapter,items,diagrams={},briefs={},facts={}}:{c
  const selection=useReportSelection();
  const selected=selection?.chapter===chapter?selection.panels[chapter]||items[0]?.id:undefined;
  const chapterLabel=REPORT_CHAPTERS.find(([id])=>id===chapter)?.[1]||chapter;
- return <div className="report-section-workspace"><nav className="report-section-nav" aria-label={`${chapterLabel} 세부 목차`}>{items.map(item=><a key={item.id} href={`#report-view-${item.id}`} aria-current={selected===item.id?'location':undefined} onClick={event=>{if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;if(revealReportTarget(`report-view-${item.id}`,true,event.currentTarget))event.preventDefault();}}>{item.label}</a>)}</nav>
+ return <div className="report-section-workspace"><nav className="report-section-nav" aria-label={`${chapterLabel} 세부 목차`}>{items.map(item=><a key={item.id} href={`#report-view-${item.id}`} aria-current={selected===item.id?'location':undefined} onClick={event=>{if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;if(revealReportTarget(`report-view-${item.id}`))event.preventDefault();}}>{item.label}</a>)}</nav>
   {items.map((item,i)=>{
     const diagram=item.embedded?undefined:diagrams[item.id], brief=briefs[item.id];
     const sectionFacts=facts[item.id];
@@ -93,5 +93,5 @@ export function ReportSections({chapter,items,diagrams={},briefs={},facts={}}:{c
 }
 export function ReportNavigation({chapters}:{chapters:readonly (readonly [string,string])[]}){
  const selection=useReportSelection();
- return <nav id="report-toc" className="report-nav" aria-label="보고서 목차">{chapters.map(([id,label],i)=><a key={id} href={`#report-${id}`} data-chapter-link={id} aria-current={selection?.chapter===id?'location':undefined} onClick={event=>{if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;if(revealReportTarget(`report-${id}`,true,event.currentTarget))event.preventDefault();}}><span aria-hidden="true">{String(i+1).padStart(2,'0')}</span>{label}</a>)}</nav>;
+ return <nav id="report-toc" className="report-nav" aria-label="보고서 목차">{chapters.map(([id,label],i)=><a key={id} href={`#report-${id}`} data-chapter-link={id} aria-current={selection?.chapter===id?'location':undefined} onClick={event=>{if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;if(revealReportTarget(`report-${id}`))event.preventDefault();}}><span aria-hidden="true">{String(i+1).padStart(2,'0')}</span>{label}</a>)}</nav>;
 }

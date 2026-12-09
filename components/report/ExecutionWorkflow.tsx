@@ -124,6 +124,6 @@ export function ExecutionBoard({report,plan,linkIssueDetails=false}:{report:Mark
    {!plan.tasks.length&&<p className="work-empty">저장된 실행 과제가 없습니다.</p>}
   </div>
   <ReadingDisclosure title="작업 배정과 완료 확인 순서" className="report-supporting-detail"><VisualSteps kind="execution" label="작업 배정과 완료 확인"/></ReadingDisclosure>
-  <div className="work-finish"><div><span className="work-kicker">작업을 마쳤다면</span><h4>같은 URL로 다시 진단하세요.</h4><p>이전 결과와 비교해 진단 변화와 실제 사업 성과를 각각 확인하세요.</p></div><a className="work-link" href="/">새 진단 시작하기 <span aria-hidden="true">→</span></a></div>
+  <div className="work-finish"><div><span className="work-kicker">작업을 마쳤다면</span><h4>같은 URL로 다시 진단하세요.</h4><p>수정한 페이지에서 버튼과 문의 양식을 직접 확인하고 집계 기간과 완료 수를 기록하세요.</p></div><a className="work-link" href="/">새 진단 시작하기 <span aria-hidden="true">→</span></a></div>
  </section>;
 }

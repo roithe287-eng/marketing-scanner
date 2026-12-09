@@ -31,9 +31,6 @@ export function buildSectionBriefs(report: MarketingReport, data: ReportInsights
       ? review.assessed?`판정한 HTML 항목 ${review.assessed}개 중 ${review.passed}개가 기준을 충족했습니다. 미확인 ${review.unknown}개는 별도입니다.`
         : `판정 가능한 HTML 항목이 없습니다. 직접 확인할 항목은 ${review.unknown}개입니다.`
       : '페이지 진단을 방문부터 문의·구매까지의 흐름에 맞춰 확인하세요.',
-    'overview-comparison': report.diagnosisBaseline
-      ? '이전 진단과 이번 진단에서 어떤 항목이 개선되거나 악화됐는지 확인하세요.'
-      : '이전 보고서를 연결하면 같은 주소에서 달라진 항목을 확인할 수 있습니다.',
     'geo-noncommerce-briefing':'고객 질문을 홈페이지의 답변으로 바꾸는 방법을 살펴보세요. 게시 후 검색 노출을 확인하는 순서도 있습니다.',
     'geo-observations': !obs
       ? (report.llmCitationTest ? '이전 형식의 AI 관측 기록입니다. 현재 기준의 인용률은 계산할 수 없습니다.' : '저장된 AI 답변 관측이 없습니다.')
@@ -53,7 +50,6 @@ export function buildSectionBriefs(report: MarketingReport, data: ReportInsights
     'geo-readiness': ready.length
       ? `준비도 점검 ${ready.length}개입니다. 질문에 답할 본문, 사실을 뒷받침할 출처, 찾기 쉬운 위치를 확인하세요.`
       : '우리 페이지가 질문에 답할 내용과 근거를 갖추었는지 확인하세요.',
-    'geo-comparison': '같은 질문을 다시 물었을 때 언급과 출처가 어떻게 달라졌는지 확인하세요.',
     'search-platforms': `${editingPlatform(report).label} 기준의 수정 안내입니다. 공통 설정과 해당 페이지의 개별 설정을 확인하세요.`,
     'search-edits': edits.length ? `문구 적용안 ${edits.length}개입니다. 현재 문구를 유지할지, 바꿀지, 새로 작성할지 비교하세요.` : '저장된 수정 제안이 없습니다. 수집된 원문과 적용 위치를 확인하세요.',
     'search-sources': report.pageEvidence || sources.groups.length || sources.links.length
@@ -71,9 +67,9 @@ export function buildSectionBriefs(report: MarketingReport, data: ReportInsights
       ? `수집한 페이지 ${audit.pages.length}개 · 기술 점검 결과 ${audit.findings.length}개`
       : '수집된 페이지·기술 점검 기록이 없습니다.',
     'search-scope': report.analysisWarnings?.length
-      ? `확인이 제한된 항목 ${report.analysisWarnings.length}건입니다. 결과에 미치는 영향과 이어서 확인할 항목을 보세요.`
+      ? `수집 제한 ${report.analysisWarnings.length}건 · 결과에 미치는 영향과 확인 방법`
       : '페이지에서 읽은 정보, 실제 화면과 광고 계정에서 확인할 정보를 살펴보세요.',
-    'search-checklist': `기본 점검 ${checks.length}개 · 보완·검토 ${checks.filter(c=>['fail','warning','review'].includes(c.status)).length}개`,
+    'search-checklist': `전체 ${checks.length}개 중 보완·검토 ${checks.filter(c=>['fail','warning','review'].includes(c.status)).length}개`,
     'competition-map': data.competitorCount?`후보 ${data.competitorCount}곳입니다. 우리와 비슷한 고객을 대상으로 하는지 선정 근거부터 확인하세요.`:'후보 검색과 페이지 수집이 어디까지 진행됐는지 확인하세요.',
     'competition-messages': data.competitorCount
       ? '가격·혜택, 상담 안내처럼 고객이 비교하는 표현을 봅니다. 제목과 설명을 모두 확보한 후보만 비교합니다.' : '자사 메시지와 비교할 후보 페이지 기록이 없습니다.',

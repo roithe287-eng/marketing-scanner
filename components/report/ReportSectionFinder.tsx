@@ -11,7 +11,6 @@ const chapterAliases:Record<string,string>={geo:'GEO 생성형 엔진 최적화'
 const sectionAliases:Record<string,string>={
   'overview-priority':'오늘 할 일 우선순위',
   'overview-questions':'AEO 답변 엔진 최적화 FAQ 자주 묻는 질문',
-  'overview-comparison':'재진단 수정 전후',
   'geo-questions':'AEO 답변 엔진 최적화 고객 질문 FAQ',
   'geo-readiness':'AEO 답변 엔진 최적화',
   'search-edits':'수정 위치 CTA 행동 버튼 메타 설명 title description H1',
@@ -101,7 +100,7 @@ export default function ReportSectionFinder({report}:{report:MarketingReport}) {
       {terms.length>0&&<p role="status">{results.length?`${results.length}개 항목`:'일치하는 항목이 없습니다. 다른 단어로 찾아보세요.'}</p>}
       {results.length>0&&<ul>{results.map(item=><li key={item.id}><a href={`#${item.id}`} onClick={event=>{
         if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
-        if(revealReportTarget(item.id,true,event.currentTarget)){event.preventDefault();setOpen(false);}
+        if(revealReportTarget(item.id)){event.preventDefault();setOpen(false);}
       }}><strong>{highlightedTitle(item.label,terms)}</strong><span>{item.chapter}</span></a></li>)}</ul>}
     </div>
   </div>;

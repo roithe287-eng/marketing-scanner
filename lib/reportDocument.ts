@@ -24,7 +24,6 @@ import {buildSiteGuidebookDocument} from './siteGuidebookDocument';
 import {buildPlatformApplicationDocument} from './platformApplicationDocument';
 import {REPORT_NOTICE_TITLE,REPORT_NOTICE_LEAD,REPORT_NOTICE_ITEMS,REPORT_NOTICE_END} from './reportNotice';
 import {buildInsightsDocument} from './reportInsightsDocument';
-import {buildGeoComparison,changeLabels,comparisonRate,comparisonReasons,comparisonTime,GEO_COMPARISON_NOTE,GEO_COMPARISON_TITLE,observationLabel} from './geoComparison';
 import type { MarketingReport } from './reportSchema';
 import { safeHttpUrl } from './citationMeasurement';
 import {GEO_TITLE,GEO_DESCRIPTION,GEO_METRICS} from './geoPresentation';
@@ -140,25 +139,6 @@ export function buildReportDocument(report:MarketingReport):ReportBlock[] {
     if (text.trim()) {
       const paragraphs=href ? [text] : text.split(/\n+/).filter(Boolean);
       paragraphs.forEach((paragraph,i) => blocks.push({kind:'body',text:key && i===0 ? `${labels[key] || key}: ${paragraph}` : paragraph,href}));
-    }
-  }
-  const comparison=buildGeoComparison(report);
-  if (comparison) {
-    blocks.push({kind:'heading',text:GEO_COMPARISON_TITLE},{kind:'body',text:GEO_COMPARISON_NOTE},
-      {kind:'body',text:`기준 보고서 ID: ${comparison.baseline.reportId}`},
-      {kind:'body',text:`이전 ${comparisonTime(comparison.beforeInScope?comparison.baseline.citation.measuredAt:undefined)} / 현재 ${comparisonTime(comparison.current?.measuredAt)}`},
-      {kind:'body',text:`자사 출처 인용률: ${comparisonRate(comparison.beforeRate)} → ${comparisonRate(comparison.afterRate)} · 같은 ${comparison.matched}쌍`},
-      {kind:'body',text:`브랜드 언급률: ${comparisonRate(comparison.beforeMention)} → ${comparisonRate(comparison.afterMention)} · 같은 ${comparison.mentionCount}쌍`},
-      {kind:'body',text:`${comparison.matched}쌍 비교 · ${comparison.excluded}쌍 제외`});
-    if (comparison.matched) blocks.push({kind:'body',text:comparison.outcomes.map(item=>`${item.label} ${item.count}쌍`).join(' · ')});
-    for (const pair of comparison.pairs) {
-      blocks.push({kind:'subheading',text:`OpenAI · ${pair.question}`},
-        {kind:'body',text:pair.reason?`비교 제외 · ${comparisonReasons[pair.reason]}`:changeLabels[pair.change!]},
-        {kind:'body',text:`이전: ${observationLabel(pair.before)} / 현재: ${observationLabel(pair.after)}`});
-    }
-    if(comparison.beforeInScope){
-      blocks.push({kind:'heading',text:'비교 기준의 이전 답변·출처 원본'},{kind:'body',text:'기준 링크가 만료되어도 이 보고서에 저장된 이전 관측은 유지됩니다. 현재 답변은 다음 GEO 상세에 포함됩니다.'});
-      walk(comparison.baseline.citation);
     }
   }
   const sections:[string,unknown][] = [

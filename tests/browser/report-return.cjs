@@ -32,16 +32,10 @@ async function verify(browser,width,report){
     }
     const source=section.getByRole('link',{name:/원문을 확인할 항목 보기/}).first();
     await source.scrollIntoViewIfNeeded();await source.focus();
-    const top=await source.evaluate(el=>el.getBoundingClientRect().top);
     await source.press('Enter');
     await page.waitForFunction(()=>document.activeElement?.id==='report-issue-0');
-    assert.equal(await back.evaluate(el=>getComputedStyle(el).position),'fixed');
-    await back.click();
-    await page.waitForFunction(()=>document.activeElement?.closest('.report-evidence-details'));
-    assert.ok(Math.abs(await source.evaluate(el=>el.getBoundingClientRect().top)-top)<3);
-    await back.click();await page.waitForURL('**/#report-search');
-    await back.click();await page.waitForURL(url=>!url.hash);
-    await back.waitFor({state:'hidden'});
+    assert.equal(await back.count(),0);
+    assert.equal(await page.locator('#report-view-overview-comparison,#report-view-geo-comparison').count(),0);
   }finally{await page.close();}
 }
 (async()=>{

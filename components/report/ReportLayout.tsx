@@ -1,5 +1,5 @@
 "use client";
-import ReportReturnButton from './ReportReturnButton';
+import ReportAnchorNavigation from './ReportAnchorNavigation';
 import {groupIssues} from '@/lib/issueReading';
 import {SourceContext} from './EvidenceSource';
 import ReadingDisclosure from '../ReadingDisclosure';
@@ -30,7 +30,6 @@ import LocalPlacePanel from './LocalPlacePanel';
 import LocalPriorityPanel from './LocalPriorityPanel';
 import {buildLocalPriority} from '@/lib/localPriority';
 import {TodayWork,PageEditPreview,PageWorkMap,ExecutionBoard} from './ExecutionWorkflow';
-import DiagnosisComparisonPanel from './DiagnosisComparisonPanel';
 import {buildExecutionPlan,buildPageEdits} from '@/lib/reportExecution';
 import {buildSourceLibrary} from '@/lib/reportContent';
 import {buildSectionBriefs} from '@/lib/reportSectionBriefs';
@@ -41,7 +40,7 @@ import {reportGoal} from '@/lib/reportGoal';
 import ReportSectionFinder from './ReportSectionFinder';
 import {ReportReadingKey} from './ReportSectionDiagram';
 import React,{useEffect,useMemo,useState} from 'react';
-import type {MarketingReport,DiagnosisBaseline} from '@/lib/reportSchema';
+import type {MarketingReport} from '@/lib/reportSchema';
 import {reportForPresentation} from '@/lib/reportPresentation';
 import {buildReportInsights} from '@/lib/reportInsights';
 import {CollectionCoverage,ConversionPath,AnswerPageMap,BrandReview,SourceDirectory,MessageMap} from './InsightPanels';
@@ -59,7 +58,6 @@ import CopyImprovement from '@/components/CopyImprovement';
 import DiscoverabilityPanel from '@/components/DiscoverabilityPanel';
 import LlmCitationCard,{CitationActionPlan} from '@/components/LlmCitationCard';
 import GeoIntroduction from '@/components/GeoIntroduction';
-import GeoComparisonPanel from '@/components/GeoComparisonPanel';
 import GeoFocusPanel from '@/components/GeoFocusPanel';
 import AdWasteCalculator from '@/components/AdWasteCalculator';
 import NaverOptimizationPanel from './NaverOptimizationPanel';
@@ -75,7 +73,7 @@ import Disclaimer from '@/components/Disclaimer';
 import GrowthPlanPanel from './GrowthPlanPanel';
 import GrowthKpiPanel from './GrowthKpiPanel';
 import {REPORT_CHAPTERS as chapters,ReportChapter as Chapter} from './ReportChapter';
-export default function ReportLayout({report:storedReport,actions,allowAiBrief=false,canDeepDive=false,clinicWebAllowed=true,searchEvidenceAllowed=false,competitorLoading=false,onRetry,onComparisonChange}:{report:MarketingReport;actions?:React.ReactNode;allowAiBrief?:boolean;canDeepDive?:boolean;clinicWebAllowed?:boolean;searchEvidenceAllowed?:boolean;competitorLoading?:boolean;onRetry?:()=>void;onComparisonChange?:(baseline?:DiagnosisBaseline)=>void}) {
+export default function ReportLayout({report:storedReport,actions,allowAiBrief=false,canDeepDive=false,clinicWebAllowed=true,searchEvidenceAllowed=false,competitorLoading=false,onRetry}:{report:MarketingReport;actions?:React.ReactNode;allowAiBrief?:boolean;canDeepDive?:boolean;clinicWebAllowed?:boolean;searchEvidenceAllowed?:boolean;competitorLoading?:boolean;onRetry?:()=>void}) {
   const report=useMemo(()=>reportForPresentation(storedReport),[storedReport]);
   const expiry=reportExpiry(report);
   const [expired,setExpired]=useState(false);
@@ -100,7 +98,7 @@ export default function ReportLayout({report:storedReport,actions,allowAiBrief=f
   const issueTasks=new Map(execution.tasks.filter(task=>task.group==='핵심 개선').map(task=>[task.id,task.anchor]));
   const searchTarget=report.pageEvidence?.finalUrl||report.url;
   const productPages=report.siteDiagnostics?.pages.filter(page=>page.productOffer).slice(0,3)||[];
-  if(expired)return <section className="report-card" role="status"><h2 className="text-xl font-bold">보고서 보관 기간이 만료되었습니다</h2><p className="mt-3">이 결과에 포함된 보관·비교 자료는 더 이상 열람할 수 없습니다. 새 진단으로 현재 상태를 확인해 주세요.</p><a className="jm-button mt-4" href="/">새로 진단하기</a></section>;
+  if(expired)return <section className="report-card" role="status"><h2 className="text-xl font-bold">보고서 보관 기간이 만료되었습니다</h2><p className="mt-3">새 진단으로 현재 상태를 확인해 주세요.</p><a className="jm-button mt-4" href="/">새로 진단하기</a></section>;
   const wigPurpose=report.sitePurpose?.business?.id==='hairpieces_wigs'?report.sitePurpose:undefined;
   const competition=report.competitorAnalysis;
   const detailedMap=competition?.research?.provider==='naver_web'&&data.competitorCount>0;
@@ -129,7 +127,6 @@ export default function ReportLayout({report:storedReport,actions,allowAiBrief=f
         {id:'overview-questions',leading:localPriority&&<LocalPriorityPanel brief={localPriority}/>,label:placeReview||localPlaceReview?'방문·예약과 고객 질문':'고객 질문·답변',children:<>{localPlaceReview&&<LocalPlacePanel key={localPlaceReview.page.url} review={localPlaceReview}/>}<AnswerContentPanel plan={report.answerContentPlan} opportunityFirst placeReview={placeReview} clinicWebAllowed={clinicWebAllowed}/></>},
         ...(report.sitePurpose?.sector||report.siteDiagnostics?.medicalAudit?[{id:'overview-sector',label:'업종별 확인',children:<>{report.sitePurpose&&<NonCommerceSectorPanel purpose={report.sitePurpose}/>}<MedicalAuditPanel audit={report.siteDiagnostics?.medicalAudit}/></>}]:[]),
         {id:'overview-observations',label:'영역별 근거',children:<>{report.evidenceReview&&<EvidenceReviewPanel review={report.evidenceReview}/>}<ConversionPath data={data}/></>},
-        ...(report.diagnosisBaseline||onComparisonChange?[{id:'overview-comparison',label:'이전 결과 비교',children:<DiagnosisComparisonPanel report={report} onChange={onComparisonChange}/>}]:[]),
       ]}/>
     </Chapter>
     <Chapter id="geo" number="02" title="AI가 답한 내용과 연결한 출처" note="질문별 답변과 실제 출처를 볼 수 있습니다. 답변 속 업체명과 서비스 안내가 우리 정보와 일치하는지도 확인하세요.">
@@ -141,7 +138,6 @@ export default function ReportLayout({report:storedReport,actions,allowAiBrief=f
         {id:'geo-brand',label:'우리 정보와 대조',children:<BrandReview data={data} linkToObservations/>},
         {id:'geo-sources',label:'AI 인용 출처',children:<SourceDirectory data={data} linkToObservations/>},
         {id:'geo-readiness',label:'페이지 정보 준비도',children:<>{report.discoverability?<DiscoverabilityPanel discoverability={report.discoverability} observedOnly={!!report.evidenceReview}/>:<p className="report-empty">저장된 콘텐츠 준비도 점검이 없습니다.</p>}<GeoIntroduction/></>},
-        ...(report.geoBaseline?[{id:'geo-comparison',label:'이전 관측 비교',children:<GeoComparisonPanel report={report}/>}]:[]),
       ]}/>
     </Chapter>
     <Chapter id="search" number="03" title="검색 결과와 홈페이지 바로 다듬기" note="바꾸려는 문구를 원문과 비교하세요. 검색엔진 기준, 제작 도구의 수정 위치, 직접 점검할 항목도 확인할 수 있습니다.">
@@ -184,6 +180,6 @@ export default function ReportLayout({report:storedReport,actions,allowAiBrief=f
       ]}/>
     </Chapter>
     <ReportRetentionNotice report={report}/><div className="report-ending"><FinalCTA report={report}/><Disclaimer/></div>
-    <ReportReturnButton/>
+    <ReportAnchorNavigation/>
   </div></ReportPageModels></ReportWorkspace></SiteGuideProvider></SourceContext.Provider>;
 }

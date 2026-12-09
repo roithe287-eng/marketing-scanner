@@ -30,11 +30,11 @@ export async function saveSharedReport(
   const references=[report.sharedRetention?.reportId,report.diagnosisBaseline?.reportId,report.geoBaseline?.reportId].filter((id):id is string=>!!id);
   for(const sourceId of new Set(references)) {
     const source=await getSharedReport(sourceId,principal);
-    if(!source?.sharedRetention)throw new AccessError(410,'기준 보고서가 만료되었거나 열람 권한이 없습니다. 비교 연결을 해제하고 새로 진단해 주세요.');
+    if(!source?.sharedRetention)throw new AccessError(410,'보고서가 만료되었거나 열람 권한이 없습니다. 새로 진단해 주세요.');
     expiresAt=Math.min(expiresAt,source.sharedRetention.expiresAt);
   }
   if(expiresAt<=Date.now())throw new AccessError(410,'보고서의 보관 기간이 만료되었습니다. 새로 진단해 주세요.');
-  const {sharedRetention:_retention,...snapshot}=commercialSearchSnapshot(report);
+  const {sharedRetention:_retention,diagnosisBaseline:_diagnosis,geoBaseline:_geo,...snapshot}=commercialSearchSnapshot(report);
   for (let i = 0; i < 5; i++) {
     const id = generateReportId();
     const stored: Stored = {
@@ -64,7 +64,7 @@ export async function getSharedReport(
 }
 
 /** A share URL grants read-only access until the original retention deadline.
- * Keep owner-scoped reads separate for comparison, account lists and mutations. */
+ * Keep owner-scoped reads separate for account lists and mutations. */
 export async function getPublicSharedReport(id: string): Promise<MarketingReport | null> {
   return readSharedReport(id, null);
 }
@@ -77,10 +77,10 @@ async function readSharedReport(id: string, principal: Principal | null): Promis
   if(!principal&&record.visibility==='private')return null;
   const parsed=MarketingReportSchema.safeParse(record.report);
   if(!parsed.success)return null;
-  const report=reconcileStoredIndustry(commercialSearchSnapshot(parsed.data));
+  const {diagnosisBaseline:_diagnosis,geoBaseline:_geo,...current}=parsed.data;
+  const report=reconcileStoredIndustry(commercialSearchSnapshot(current));
   return {...report,sharedRetention:{reportId:id,createdAt:stored[1],expiresAt:stored[2]},adWasteSimulation:null,industryBenchmark:presentBenchmark(report.industryBenchmark),
-    llmCitationTest:reviewStoredCitation(report.llmCitationTest,report.url),
-    geoBaseline:report.geoBaseline?{...report.geoBaseline,citation:reviewStoredCitation(report.geoBaseline.citation,report.geoBaseline.url)!}:undefined};
+    llmCitationTest:reviewStoredCitation(report.llmCitationTest,report.url)};
 }
 export async function updateSharedReportCompetitor(
   id: string,

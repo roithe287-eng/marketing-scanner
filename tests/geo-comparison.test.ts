@@ -1,13 +1,10 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import React from 'react';
-import {renderToStaticMarkup} from 'react-dom/server';
 import {fixture} from './fixtures/report';
 import {MarketingReportSchema,type MarketingReport,type LlmCitationQuestionResult as Row} from '../lib/reportSchema';
 import {baselineQuestions,buildGeoComparison,parseReportReference} from '../lib/geoComparison';
 import {buildReportDocument} from '../lib/reportDocument';
 import {reportExpiry,retentionTime} from '../lib/reportRetention';
-import GeoComparisonPanel from '../components/GeoComparisonPanel';
 import {analyzeCitation} from '../lib/analyzeCitation';
 import type {ExtractedWebsiteData} from '../lib/extractWebsite';
 const row=(question:string,extra:Partial<Row>={}):Row=>({engine:'chatgpt',question,questionType:'industry',journey:'비교',status:'ok',cited:false,brandMentioned:false,searchUsed:true,citationVerified:true,model:'test-model',requestFingerprint:'a'.repeat(24),measuredAt:'2026-10-01T00:00:00Z',...extra});
@@ -50,17 +47,16 @@ test('reference parsing only accepts this scanner and preserves fixed question t
   assert.deepEqual(baselineQuestions(baseline),[{question:q,type:'industry',journey:'비교'}]);
   assert.throws(()=>baselineQuestions({...baseline,citation:{...baseline.citation,results:[]}}));
 });
-test('share roundtrip, visible panel and PDF retain both observations and failure reasons',()=>{
+test('share roundtrip, retains legacy records while the PDF includes only current observations',()=>{
   const r=report([row(q,{responseText:'이전 답변 보존',sources:[{url:'https://example.com/old-evidence',title:'이전 근거',ownership:'own'}]})],[row(q,{status:'error',errorMessage:'HTTP 429',measuredAt:'2026-10-02'})]);
   const restored=MarketingReportSchema.parse(JSON.parse(JSON.stringify(r)));
   assert.deepEqual(restored.geoBaseline?.citation.results,r.geoBaseline?.citation.results);
   assert.equal(restored.geoBaseline?.citation.unbrandedTests,0);
   assert.equal(restored.geoBaseline?.citation.unclassifiedTests,1);
   const pdf=buildReportDocument(restored);const text=pdf.map(b=>b.text).join('\n');
-  for(const value of ['GEO 이전·현재 비교','이전 답변 보존','HTTP 429','실패 또는 검색·출처 미확인','비교 불가']) assert.ok(text.includes(value),value);
-  assert.ok(pdf.some(b=>b.href==='https://example.com/old-evidence'));
-  const html=renderToStaticMarkup(React.createElement(GeoComparisonPanel,{report:restored}));
-  assert.ok(html.includes('비교 가능한 관측이 없습니다'));assert.ok(!html.includes('0% → 0%'));assert.ok(html.includes('이전 답변 보존'));assert.ok(html.includes('HTTP 429'));
+  for(const value of ['GEO 이전·현재 비교','이전 답변 보존']) assert.ok(!text.includes(value),value);
+  assert.ok(text.includes('HTTP 429'));
+  assert.ok(!pdf.some(b=>b.href==='https://example.com/old-evidence'));
 });
 test('fresh fixed-question runs bypass stored observations and preserve measurement settings',async()=>{
   const keys=['OPENAI_API_KEY','GEMINI_API_KEY','ENABLE_LLM_CITATION','UPSTASH_REDIS_REST_URL','UPSTASH_REDIS_REST_TOKEN'];
@@ -103,10 +99,10 @@ test('analysis rejects changed baseline URL, changed questions and expired IDs b
   };
   const submit=(body:object)=>POST(new NextRequest('https://www.mktscanner.com/api/analyze',{method:'POST',body:JSON.stringify(body),headers:{'Content-Type':'application/json','origin':'https://www.mktscanner.com','x-vercel-forwarded-for':'203.0.113.10',cookie:SESSION_COOKIE+'='+'a'.repeat(43)}}));
   try {
-    assert.equal((await submit({url:fixture.url,baselineId:'invalid-id'})).status,400);
-    assert.equal((await submit({url:'https://other.example',baselineId:'abc123'})).status,400);
-    assert.equal((await submit({url:fixture.url,baselineId:'abc123',geoQuestions:['기준과 다른 질문입니다.']})).status,400);
-    missing=true;assert.equal((await submit({url:fixture.url,baselineId:'abc123'})).status,422);
+    assert.equal((await submit({url:fixture.url,baselineId:'invalid-id'})).status,410);
+    assert.equal((await submit({url:'https://other.example',baselineId:'abc123'})).status,410);
+    assert.equal((await submit({url:fixture.url,baselineId:'abc123',geoQuestions:['기준과 다른 질문입니다.']})).status,410);
+    missing=true;assert.equal((await submit({url:fixture.url,baselineId:'abc123'})).status,410);
     assert.equal(providerCalls,0);
   } finally {globalThis.fetch=original;for (const k of keys) if(saved[k]===undefined) delete process.env[k];else process.env[k]=saved[k];}
 });
@@ -118,10 +114,9 @@ test('four citation outcomes account for every comparable pair in the web view a
   const snapshot=report(before,after),comparison=buildGeoComparison(snapshot)!;
   assert.deepEqual(comparison.outcomes.map(item=>item.count),[1,1,1,1]);
   assert.equal(comparison.matched,4);assert.equal(comparison.excluded,1);
-  const html=renderToStaticMarkup(React.createElement(GeoComparisonPanel,{report:snapshot}));
   const document=buildReportDocument(snapshot).map(b=>b.text).join(' ');
-  for(const {label} of comparison.outcomes){assert.ok(html.includes(label));assert.ok(document.includes(label+' 1쌍'));}
-  assert.ok(html.includes('전체 5쌍'));assert.ok(!html.includes('이번에 미확인'));
+  assert.ok(!document.includes('GEO 이전·현재 비교'));
+  for(const {label} of comparison.outcomes)assert.ok(!document.includes(label+' 1쌍'));
 });
 
 test('the displayed report deadline follows its earliest baseline even before a new share is saved',()=>{

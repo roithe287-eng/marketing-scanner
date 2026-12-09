@@ -43,6 +43,7 @@ import "./report-section-layout.css";
 import "./report-issue-reading.css";
 import "./local-priority.css";
 import "./report-detail-reading.css";
+import "./report-current-reading.css";
 
 export const metadata: Metadata = {
   title: "마케팅스캐너 | URL 하나로 확인하는 우리 사이트의 마케팅 약점",

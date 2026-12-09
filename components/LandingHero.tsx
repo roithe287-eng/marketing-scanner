@@ -6,7 +6,7 @@ import LandingPricing from '@/components/LandingPricing';
 import LandingActivityPanel from '@/components/LandingActivity';
 
 type Props = {
-  onSubmit: (url: string, questions?: string[], baselineId?: string) => void;
+  onSubmit: (url: string, questions?: string[]) => void;
   loading: boolean;
   allowed?: boolean;
   checking?: boolean;

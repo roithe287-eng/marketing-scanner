@@ -109,7 +109,7 @@ test('one-time plans expose the regular URL and customer questions; store-only s
   const store=form('https://smartstore.naver.com/sample',true);
   assert.equal(store('button[type=submit][disabled]').length,1);assert.match(store('#smartstore-url-notice').text(),/1회 진단권/);
   assert.equal(form('https://brand.naver.com/sample',false)('button[type=submit][disabled]').length,0);
-  assert.equal(form(url,false)('input[aria-label="기준 보고서 공유 링크 또는 ID"]').length,1);
+  assert.equal(form(url,false)('input[aria-label="기준 보고서 공유 링크 또는 ID"]').length,0);
 });
 
 test('a reader keeps the candidate source link; the analysis action requires entitlement and public sharing explains who can open the link',()=>{
