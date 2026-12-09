@@ -107,7 +107,7 @@ export function finalizeReportEvidence(report:MarketingReport,data:ExtractedWebs
     finalCta:{...report.finalCta,title:'확인한 근거로 다음 실행을 정하세요',description:`${measured.length?`수집한 HTML 기본 항목 ${measured.length}개 중 ${passed}개가 점검 기준을 충족했습니다.`:'HTML 기본 항목의 충족 여부를 판정할 근거가 부족합니다.'} ${goal} 목적과 실제 화면·진행 과정·계정 데이터를 함께 대조해 필요한 개선 순서를 정리하세요.`},
     priorityRoadmap:industryHeld?{immediately:purpose.checks.map(check=>check.guide),thisWeek:facts.filter(f=>f.id in rules&&f.status==='warning').map(f=>f.guide),thisMonth:[]}:data.collectionNotice?{immediately:['사이트 운영자가 JinjjaScanner의 공개 경로 수집을 허용한 뒤 같은 URL을 재진단하세요.'],thisWeek:purpose.checks.slice(0,2).map(c=>c.guide),thisMonth:['광고 계정에서 실제 예약 확정·구매 이벤트와 금액·통화·중복 수신을 대조하세요.']}:{immediately:scoped(report.priorityRoadmap.immediately),thisWeek:scoped(report.priorityRoadmap.thisWeek),thisMonth:scoped(report.priorityRoadmap.thisMonth)},
     quickWins:industryHeld?undefined:report.quickWins?.filter(applicable),
-    quickWinsDetailed:report.quickWinsDetailed?.filter(q=>applicable(q.title+' '+q.steps.join(' '))).map(q=>{const f=canonical(q.title);return f?{...q,title:`${f.label} 확인`,beforeExample:f.value,steps:[f.guide],afterExample:'실제 누락·문제 여부를 확인한 뒤 필요한 부분만 보완하세요.'}:{...q,steps:['실제 원문·화면에서 문제 여부를 확인한 뒤 다음 AI 검토 제안의 적용 여부를 결정하세요.',...q.steps]};}),
+    quickWinsDetailed:report.quickWinsDetailed?.filter(q=>applicable(q.title+' '+q.steps.join(' '))).map(q=>{const f=canonical(q.title);return f?{...q,title:f.label.endsWith('확인')?f.label:`${f.label} 확인`,beforeExample:f.value,steps:[f.guide],afterExample:'실제 누락·문제 여부를 확인한 뒤 필요한 부분만 보완하세요.'}:{...q,steps:['실제 원문·화면에서 문제 여부를 확인한 뒤 다음 AI 검토 제안의 적용 여부를 결정하세요.',...q.steps]};}),
   };
 }
 
