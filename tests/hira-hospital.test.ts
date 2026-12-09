@@ -8,6 +8,7 @@ import {buildLocalPlaceReview} from '../lib/localPlaceReview';
 import {buildLocalPlaceDocument} from '../lib/localPlaceDocument';
 import LocalPlacePanel from '../components/report/LocalPlacePanel';
 import {hospitalPlaceReport} from './fixtures/hospital-place-report';
+import {MarketingReportSchema} from '../lib/reportSchema';
 import {HIRA_SOURCE,HIRA_LICENSE,HIRA_ATTRIBUTION} from '../lib/localSourceRows';
 
 const item='<item><yadmNm>다온의원</yadmNm><addr>부산광역시 서구 구덕로 179</addr><telno>051-123-4567</telno><hospUrl>https://clinic.example.com/</hospUrl><ykiho>omitted</ykiho></item>';
@@ -56,6 +57,10 @@ test('quarterly backup matches the registered address and attributes its own dat
   if(d.hospitalRegistry?.status!=='matched')throw Error('공표본 매칭 실패');
   assert.ok(d.hospitalRegistry.quarter);
   assert.equal(d.hospitalRegistry.record.name,'부산대학교병원');
+  assert.equal(d.hospitalRegistry.record.url,'');
+  assert.ok(MarketingReportSchema.safeParse(report).success);
+  const recordWithInvalidUrl={...d.hospitalRegistry,record:{...d.hospitalRegistry.record,url:'invalid URL'}};
+  assert.equal(MarketingReportSchema.safeParse({...report,siteDiagnostics:{...d,hospitalRegistry:recordWithInvalidUrl}}).success,false);
   const review=buildLocalPlaceReview(d)!,blocks=buildLocalPlaceDocument(report);
   assert.ok(review.basic.every(row=>row.url===review.credit.url&&row.source.includes('월 기준')));
   assert.ok(blocks.some(row=>row.href?.includes('/15051059/')));
