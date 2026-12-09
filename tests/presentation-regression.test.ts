@@ -26,7 +26,7 @@ test('evidence and copy stay exact while explanations preserve every distinct re
   const components=[
     {element:React.createElement(DiagnosisCard,{issue,index:0}),values:[issue.title,issue.problem,...reportReadingPoints(issue.reason),...reportReadingPoints(issue.recommendation),issue.badExample,issue.goodExample,issue.exampleNote]},
     {element:React.createElement(CopyImprovement,{exampleCopy:{...fixture.exampleCopy,currentHeroHeadline:long,heroHeadline:long+'개선',competitorCopyInsight:long+'비교'}}),values:[long,long+'개선',long+'비교']},
-    {element:React.createElement(PriorityMatrix,{roadmap:{immediately:[long+'첫째',long+'둘째'],thisWeek:[long+'이번 주'],thisMonth:[]}}),values:[...reportReadingPoints(long+'첫째'),...reportReadingPoints(long+'둘째'),...reportReadingPoints(long+'이번 주'),'해당 항목이 없습니다.']},
+    {element:React.createElement(PriorityMatrix,{roadmap:{immediately:[long+'첫째',long+'둘째'],thisWeek:[long+'이번 주'],thisMonth:[]}}),values:[...reportReadingPoints(long+'첫째'),...reportReadingPoints(long+'둘째'),...reportReadingPoints(long+'이번 주'),'예정 작업 없음']},
     {element:React.createElement(QuickWinsFlow,{quickWins:[{title:long+'빠른 개선',steps:[long+'1단계',long+'2단계'],beforeExample:long+'이전',afterExample:long+'이후'}]}),values:[long+'빠른 개선',...reportReadingPoints(long+'1단계'),...reportReadingPoints(long+'2단계'),long+'이전',long+'이후']},
   ];
   for(const c of components){const html=renderToStaticMarkup(c.element),$=load(html),text=$.text();for(const value of c.values)assert.ok(text.includes(value),value.slice(-24));assert.equal($('script').length,0);}
