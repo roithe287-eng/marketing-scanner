@@ -54,7 +54,7 @@ export default function CompetitorComparison({competitorAnalysis:storedAnalysis,
                     {comp.selectionEvidence && <p className="text-sm text-jm-gray leading-6">{comp.selectionEvidence}</p>}
                     {comp.searchRank && <p className="mt-2 text-sm text-jm-gray">네이버 웹문서 검색 응답에서 {comp.searchRank}번째 항목</p>}
                   </div> : null}
-                  {!comp.metaDescription && comp.description && <div className="mt-3 rounded-lg bg-neutral-50 p-3"><p className="font-bold">네이버 검색 요약 · 좌표 계산에서는 제외</p><p>{comp.description}</p></div>}
+                  {!comp.metaDescription && comp.description && <div className="mt-3 rounded-lg bg-neutral-50 p-3"><p className="font-bold">네이버 검색 요약 · 도표 계산에서 제외</p><p>{comp.description}</p></div>}
                   {comp.metaDescription && (
                     <div className="mt-2"><p className="text-sm font-semibold">수집한 메타 설명</p><p className="text-sm text-jm-gray leading-7">{comp.metaDescription}</p></div>
                   )}
@@ -71,7 +71,7 @@ export default function CompetitorComparison({competitorAnalysis:storedAnalysis,
                   {comp.keyMessage && (
                     <div className="mt-3 rounded-xl bg-gradient-to-br from-jm-red/[0.08] to-jm-red/[0.04] p-3 border-l-4 border-jm-red">
                       <p className="text-[10px] font-black tracking-wider text-jm-red">
-                        AI가 해석한 핵심 메시지
+                        AI가 요약한 페이지의 핵심 메시지
                       </p>
                       <CompactText className="mt-1 text-sm leading-7" text={comp.keyMessage} verbatim/>
                     </div>
@@ -79,7 +79,7 @@ export default function CompetitorComparison({competitorAnalysis:storedAnalysis,
                   {comp.differentiation && reportPhraseKey(comp.differentiation)!==reportPhraseKey(comp.keyMessage) && (
                     <div className="mt-3 rounded-xl bg-jm-light-gray p-3">
                       <p className="text-[10px] font-black tracking-wider text-jm-gray">
-                        AI가 해석한 차별점
+                        AI가 읽은 차별화 요소
                       </p>
                       <CompactText className="mt-1 text-sm leading-7" text={comp.differentiation} verbatim/>
                     </div>
@@ -122,7 +122,7 @@ export default function CompetitorComparison({competitorAnalysis:storedAnalysis,
         </div>
 
     </div>
-    {(competitorAnalysis.ourPositioning||competitorAnalysis.overallComparison)&&<details className="position-method"><summary className="simple-report-summary"><span>저장된 AI 비교·포지셔닝 해석</span></summary><div><p>아래는 기존 보고서의 AI 해석이며 새 도표의 좌표 계산에는 사용하지 않습니다. 실제 상품·서비스와 맞는지 확인하세요.</p>{competitorAnalysis.overallComparison&&<p>{competitorAnalysis.overallComparison}</p>}{competitorAnalysis.ourPositioning&&<p>{competitorAnalysis.ourPositioning}</p>}</div></details>}
+    {(competitorAnalysis.ourPositioning||competitorAnalysis.overallComparison)&&<details className="position-method"><summary className="simple-report-summary"><span>저장된 AI 비교·포지셔닝 해석</span></summary><div><p>이전 보고서에 저장된 AI 해석입니다. 실제 제공하는 상품·서비스와 대조하세요. 현재 도표는 별도의 원문 기준으로 계산합니다.</p>{competitorAnalysis.overallComparison&&<p>{competitorAnalysis.overallComparison}</p>}{competitorAnalysis.ourPositioning&&<p>{competitorAnalysis.ourPositioning}</p>}</div></details>}
       {/* v45-W2: 경쟁사 딥다이브 모달 */}
       {deepDiveTarget && (
         <CompetitorDeepDiveModal

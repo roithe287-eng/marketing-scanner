@@ -37,7 +37,7 @@ export default function CompetitorUrlPanel({analysis:stored,linkToDetails=false}
   return <section className="report-card report-competitor-urls" data-page-model="competitor-urls" aria-label={official?'가발·헤어피스 경쟁사':'경쟁사 원문 URL'}>
     <header><h3>{!candidates.length?'경쟁사 후보 확인 결과':official?'같은 상품군을 판매하는 공식몰':confirmed?'원문으로 확인한 경쟁사':'저장된 경쟁사 후보'}</h3></header>
     {regional&&<div className="competitor-local-area"><div><span>비교 기준 지역</span><strong>{areaLabel(regional)}</strong></div>
-      <p>{regional.district?'같은 구·군의 업체를 먼저 표시합니다. 같은 도시의 다른 구·군은 후보별 지역에서 확인할 수 있습니다.':'같은 지역에서 해당 상품·서비스를 제공하는 업체를 비교합니다.'}</p></div>}
+      <p>{regional.district?'같은 구·군의 업체부터 보여 줍니다. 후보의 지역 표시에서 같은 도시의 다른 구·군도 확인할 수 있습니다.':'같은 지역에서 해당 상품·서비스를 제공하는 업체를 비교합니다.'}</p></div>}
     <ol className="report-competitor-flow" aria-label="경쟁사 선정 과정">
       {steps.map(({label,value})=><li key={label}><span>{label}</span><strong>{value}</strong></li>)}
     </ol>
@@ -52,7 +52,7 @@ export default function CompetitorUrlPanel({analysis:stored,linkToDetails=false}
         return <li key={candidate.url} className="report-competitor-url-card">
           {regional&&<span className="competitor-area-tag" data-near={!!regional.district&&regional.area===candidate.scope?.area&&regional.district===candidate.scope?.district}>{[areaLabel(candidate.scope),areaRelation(regional,candidate.scope)].filter(Boolean).join(' · ')}</span>}
           <h4><small>후보 {index+1} / {candidates.length}</small>{name}</h4>
-          {terms.length>0?<div className="candidate-terms"><strong>{common.length?'공통 상품·서비스':'원문 확인 표현'}</strong><ul className="report-competitor-common" aria-label={common.length?'공통 상품·서비스':'원문 확인 표현'}>{terms.slice(0,4).map(term=><li key={term}>{term}</li>)}</ul>{terms.length>4&&<details><summary>표현 {terms.length-4}개 더 보기</summary><ul className="report-competitor-common">{terms.slice(4).map(term=><li key={term}>{term}</li>)}</ul></details>}</div>:null}
+          {terms.length>0?<div className="candidate-terms"><strong>{common.length?'공통 상품·서비스':'두 사이트에서 확인한 표현'}</strong><ul className="report-competitor-common" aria-label={common.length?'공통 상품·서비스':'두 사이트에서 확인한 표현'}>{terms.slice(0,4).map(term=><li key={term}>{term}</li>)}</ul>{terms.length>4&&<details><summary>표현 {terms.length-4}개 더 보기</summary><ul className="report-competitor-common">{terms.slice(4).map(term=><li key={term}>{term}</li>)}</ul></details>}</div>:null}
           <a className="report-competitor-original" href={candidate.url} target="_blank" rel="noopener noreferrer" aria-label={`${official?candidate.title:candidate.domain} ${official?'공식몰':'원문'} 열기`}>
             <span className="candidate-address"><b>{url.host}</b>{path&&<small>{path}</small>}</span> <span aria-hidden="true">↗</span>
           </a>

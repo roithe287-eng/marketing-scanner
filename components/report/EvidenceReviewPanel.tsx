@@ -10,10 +10,10 @@ export default function EvidenceReviewPanel({review}:{review:EvidenceReview}) {
   const criterionLabels={pass:'충족',warning:'보완 검토',fail:'미충족',review:'미확인'};
   return <section id="report-html-observations" className="report-card report-evidence-review" aria-label="8개 영역 근거와 측정 범위">
     <div className="report-card-heading">
-      <h3>확인한 사실과 더 확인할 부분</h3>
+      <h3>원문에서 확인한 사실과 남은 질문</h3>
       <dl className="criterion-totals">
-        <div><dt>판정 가능한 HTML 항목</dt><dd>{review.assessed}개</dd></div>
-        <div><dt>그중 기준 충족</dt><dd>{review.passed}개</dd></div>
+        <div><dt>기준을 판정할 수 있는 HTML 항목</dt><dd>{review.assessed}개</dd></div>
+        <div><dt>기준을 충족한 항목</dt><dd>{review.passed}개</dd></div>
         <div><dt>미확인</dt><dd>{review.unknown}개</dd></div>
       </dl>
     </div>
@@ -27,15 +27,15 @@ export default function EvidenceReviewPanel({review}:{review:EvidenceReview}) {
       </a>)}
     </nav>}
     {review.axes.length > 0 && <div className="report-evidence-overview">
-      <div className="report-evidence-columns" aria-hidden="true"><span>진단 영역</span><span>추가로 확인할 것</span></div>
-      <ul role="list" aria-label="영역별 다음 확인 항목">
+      <div className="report-evidence-columns" aria-hidden="true"><span>진단 영역</span><span>담당자가 추가로 확인할 점</span></div>
+      <ul role="list" aria-label="영역별로 다음에 확인할 내용">
         {review.axes.map(axis => <li key={axis.key} className="report-evidence-row">
           <div className="report-evidence-topic">
             <h4>{axis.label}</h4>
             <span className="report-pill">{axis.status === 'unmeasured' ? '미측정' : '원문 관측·검토'}</span>
           </div>
           <div className="report-evidence-next">
-            <strong className="report-evidence-next-label">추가로 확인할 것</strong>
+            <strong className="report-evidence-next-label">담당자가 추가로 확인할 점</strong>
             <CompactText text={axis.nextStep}/>
             <ReadingDisclosure title={`${axis.label} 관측 근거`} className="report-supporting-detail">
               <CompactText text={axis.evidence} verbatim/>

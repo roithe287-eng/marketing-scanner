@@ -40,7 +40,7 @@ export function TodayWork({plan,reportUrl}:{plan:ExecutionPlan;reportUrl?:string
     <ReadingDisclosure title="작업 상세 · 위치와 완료 기준" className="task-reading"><RoleBox role="location" label="확인할 곳"><p>{t.location}</p></RoleBox><p className="report-action-line"><strong>완료 기준</strong><span>{t.completion}</span></p>{t.related.map(link=><WorkLink key={link.anchor} id={link.anchor}>{t.related.length===1?'실행 계획에서 작업 열기':link.title}</WorkLink>)}</ReadingDisclosure>
 
    </li>;
-  })}</ol>:<p className="work-empty">현재 저장된 진단에 보완 항목이 없습니다.</p>}
+  })}</ol>:<p className="work-empty">이 보고서에는 보완이 필요한 작업이 저장돼 있지 않습니다.</p>}
   {brief&&<div className="work-ai-brief" data-hide-on-export>
     <div className="work-ai-intro"><strong>우선 작업을 AI에 전달하기</strong>
       <p>위 {plan.first.length}개 작업의 진단 근거와 수정 위치, 완료 기준을 요청문으로 복사합니다.</p></div>
@@ -56,7 +56,7 @@ export function PageEditPreview({report}:{report:MarketingReport}) {
  return <section className="report-card report-workflow" id="report-page-edits" aria-label="내 페이지 개선 전후">
   <Heading eyebrow="문구 수정" title={<>원문과 <span className="report-type-highlight">수정 제안</span> 비교</>} note="원문을 확보한 항목은 추가하거나 바꾼 표현에 밑줄을 표시합니다. 변경은 실제 사이트 관리자에서 적용하세요."/>
   <div className="work-tabs" role="group" aria-label="개선 전후 항목 선택">{items.map(t=><button type="button" key={t.id} id={`report-edit-${t.id}`} data-report-tab="true" aria-pressed={selected===t.id} aria-controls={id} onClick={()=>setSelected(t.id)}>{t.label}</button>)}</div>
-  <div id={id} className="work-edit-content" aria-live="polite"><p className="work-location"><b>수정 위치</b> {item.location}</p><div className="work-before-after"><RoleBox role="current" label={item.before?"변경 전":"변경 전 · 원문 미확인"} kicker="AS-IS"><h4>{item.label}</h4><p>{item.before||item.missing}</p><small>{item.source}</small></RoleBox><RoleBox role="proposal" label="변경 후 · 제안" kicker="TO-BE · 제안"><h4>{unchanged?'현재 문구 유지':item.after.includes('[')?'사실로 채울 작성 틀':'수정 제안'}</h4>{!unchanged&&<p>{item.after?(item.before?changedText(item.before,item.after).map((part,i)=>part.changed?<mark key={i}><DraftText text={part.text}/></mark>:<DraftText key={i} text={part.text}/>):<DraftText text={item.after}/>):'저장된 제안이 없습니다.'}</p>}<small>{item.before?(unchanged?'이 항목은 문구를 바꿀 필요가 없습니다.':item.after?'추가되거나 바뀐 표현에 밑줄을 표시했습니다.':''): `확인 범위: ${item.source}. 비교할 원문이 확보되지 않아 전후 차이를 표시하지 않았습니다. ‘변경 후’는 새로 작성할 문구입니다. ${item.id==='hero'?'화면에는 제목이 있어도 스크립트·이미지로 표시되면 H1 수집에 포함되지 않을 수 있습니다. 실제 화면의 제목과 HTML의 H1을 함께 확인하세요.':item.id==='cta'?'실제 화면의 버튼을 먼저 확인한 뒤 제안과 대조하세요.':'페이지 관리자 SEO 설정에서 현재 값을 확인한 뒤 제안과 대조하세요.'}`}</small></RoleBox></div><p className="report-action-line"><strong>완료 기준</strong><span>{item.check}</span></p><ReadingDisclosure key={item.id} title={`${item.label} 수정 방법과 화면 예시`} className="report-supporting-detail"><Guidebook title={item.label} current={item.before} topic={item.id==='hero'?'heading':item.id==='title'?'title':item.id==='description'?'description':'cta'} proposal={item.after} hideRepeatedProposal/></ReadingDisclosure><CopyWork key={item.id} label={`${item.label} 수정안 복사`} text={()=>`대상 URL: ${report.url}\n위치: ${item.location}\n원문 출처: ${item.source}\n현재: ${item.before||item.missing}\n제안·작성 틀: ${item.after}\n완료 확인: ${item.check}\n\n${guideInstruction(buildSiteGuide(report,{title:item.label,current:item.before,proposal:item.after,topic:item.id==='hero'?'heading':item.id==='title'?'title':item.id==='description'?'description':'cta'}))}`}/></div>
+  <div id={id} className="work-edit-content" aria-live="polite"><p className="work-location"><b>수정 위치</b> {item.location}</p><div className="work-before-after"><RoleBox role="current" label={item.before?"변경 전":"변경 전 · 원문 미확인"} kicker="AS-IS"><h4>{item.label}</h4><p>{item.before||item.missing}</p><small>{item.source}</small></RoleBox><RoleBox role="proposal" label="변경 후 · 제안" kicker="TO-BE · 제안"><h4>{unchanged?'현재 문구 유지':item.after.includes('[')?'실제 정보를 넣어 완성할 문장':'수정 제안'}</h4>{!unchanged&&<p>{item.after?(item.before?changedText(item.before,item.after).map((part,i)=>part.changed?<mark key={i}><DraftText text={part.text}/></mark>:<DraftText key={i} text={part.text}/>):<DraftText text={item.after}/>):'저장된 제안이 없습니다.'}</p>}<small>{item.before?(unchanged?'이 항목은 문구를 바꿀 필요가 없습니다.':item.after?'새로 넣거나 고친 표현에는 밑줄이 있습니다.':''): `확인 범위: ${item.source}. 비교할 원문이 확보되지 않아 전후 차이를 표시하지 않았습니다. ‘변경 후’는 새로 작성할 문구입니다. ${item.id==='hero'?'스크립트·이미지로 표시한 제목은 수집에서 빠질 수 있습니다. 화면 제목과 HTML의 H1을 함께 확인하세요.':item.id==='cta'?'현재 페이지에서 보이는 버튼 문구를 수정 제안과 비교하세요.':'관리자 화면의 SEO 설정을 열고, 현재 입력값과 수정 제안을 비교하세요.'}`}</small></RoleBox></div><p className="report-action-line"><strong>완료 기준</strong><span>{item.check}</span></p><ReadingDisclosure key={item.id} title={`${item.label} 수정 방법과 화면 예시`} className="report-supporting-detail"><Guidebook title={item.label} current={item.before} topic={item.id==='hero'?'heading':item.id==='title'?'title':item.id==='description'?'description':'cta'} proposal={item.after} hideRepeatedProposal/></ReadingDisclosure><CopyWork key={item.id} label={`${item.label} 수정안 복사`} text={()=>`대상 URL: ${report.url}\n위치: ${item.location}\n원문 출처: ${item.source}\n현재: ${item.before||item.missing}\n제안·작성 틀: ${item.after}\n완료 확인: ${item.check}\n\n${guideInstruction(buildSiteGuide(report,{title:item.label,current:item.before,proposal:item.after,topic:item.id==='hero'?'heading':item.id==='title'?'title':item.id==='description'?'description':'cta'}))}`}/></div>
  </section>;
 }
 export function PageWorkMap({plan}:{plan:ExecutionPlan}) {
@@ -66,7 +66,7 @@ export function PageWorkMap({plan}:{plan:ExecutionPlan}) {
  return <section className="report-card report-workflow" id="report-work-map" aria-label="페이지 수정 위치 안내">
   <Heading eyebrow="WHERE TO EDIT" title={<>어디를 바꿀지, <span className="report-type-highlight">위치로</span> 살펴보세요</>} note="보완 항목을 수정 위치별로 연결한 추천 구조도입니다."/>
   <div className="work-map-layout"><div className="work-wireframe" role="group" aria-label="수정 위치 선택"><div className="work-window" aria-hidden="true"><i/><i/><i/></div>{visibleWorkZones(plan).map((z,i)=><button type="button" key={z.id} data-zone={z.id} aria-pressed={selected===z.id} aria-controls={id} onClick={()=>setChosen(z.id)}><span className="work-number" aria-hidden="true">{String(i+1).padStart(2,'0')}</span><strong>{z.label}<small>{z.hint}</small></strong><b>{plan.tasks.filter(t=>t.zone===z.id).length}<small>개</small></b></button>)}</div>
-   <div className="work-map-detail" id={id}><span className="work-kicker">선택한 위치</span><h4>{zone.label}</h4><p>{zone.hint}</p><p className="work-map-count" role="status">{zone.label}에 해당하는 작업 {tasks.length}개</p>{tasks.length?<ul>{tasks.map(t=><li key={t.id}><WorkLink id={t.anchor}>{t.title}</WorkLink><p>담당 {t.ownerLabel} · 근거 {t.source}</p></li>)}</ul>:<p className="work-empty">이 위치로 분류된 보완 항목이 없습니다.</p>}<RoleBox role="verify" className="work-check" label="완료 확인"><p>{zone.check}</p></RoleBox></div>
+   <div className="work-map-detail" id={id}><span className="work-kicker">선택한 위치</span><h4>{zone.label}</h4><p>{zone.hint}</p><p className="work-map-count" role="status">{zone.label}에 해당하는 작업 {tasks.length}개</p>{tasks.length?<ul>{tasks.map(t=><li key={t.id}><WorkLink id={t.anchor}>{t.title}</WorkLink><p>담당 {t.ownerLabel} · 근거 {t.source}</p></li>)}</ul>:<p className="work-empty">선택한 위치에서 먼저 보완할 작업을 찾지 못했습니다.</p>}<RoleBox role="verify" className="work-check" label="완료 확인"><p>{zone.check}</p></RoleBox></div>
   </div>
  </section>;
 }
@@ -100,17 +100,17 @@ export function ExecutionBoard({report,plan,linkIssueDetails=false}:{report:Mark
          <strong>{task.title}</strong><span aria-hidden="true">＋</span>
         </summary>
         <div className="work-detail">
-         <EvidenceFlow label="실행 과제의 근거와 완료 조건" items={facts}/>
+         <EvidenceFlow label="무엇을 근거로 고치고 어떻게 완료를 확인할까?" items={facts}/>
          {task.ownerHint&&<p className="report-note">추천 담당 · {task.ownerLabel}</p>}
-         {linkIssueDetails&&task.evidenceAnchor&&<p className="report-related-link"><WorkLink id={task.evidenceAnchor}>이 작업의 점검 근거 열기</WorkLink></p>}
-         {issueAnchor&&<p className="report-related-link"><WorkLink id={issueAnchor}>이 이슈의 관측 내용과 수정 제안 보기</WorkLink></p>}
-         <ReadingDisclosure title="작업 적용 방법과 예시" className="report-supporting-detail"><Guidebook title={task.title} scope={task.guideScope} instructions={task.instructions} completion={task.completion} current={task.current} evidence={task.evidence} proposal={task.action} hideRepeatedProposal/></ReadingDisclosure>
+         {linkIssueDetails&&task.evidenceAnchor&&<p className="report-related-link"><WorkLink id={task.evidenceAnchor}>이 작업이 필요한 이유 보기</WorkLink></p>}
+         {issueAnchor&&<p className="report-related-link"><WorkLink id={issueAnchor}>페이지에서 확인한 문제와 수정안 보기</WorkLink></p>}
+         <ReadingDisclosure title="작업 순서와 적용 예시" className="report-supporting-detail"><Guidebook title={task.title} scope={task.guideScope} instructions={task.instructions} completion={task.completion} current={task.current} evidence={task.evidence} proposal={task.action} hideRepeatedProposal/></ReadingDisclosure>
          {related.map(other=>{
           const otherIssue=linkIssueDetails?taskIssueAnchor(other):undefined;
           return <details key={other.id} id={other.anchor} className="work-related-task"><summary><span>함께 발견된 내용 · {other.title}</span><ReadingToggle variant="report"/></summary><div>
            <p><strong>출처</strong>{other.source}</p>
            {otherIssue?<WorkLink id={otherIssue}>이 이슈의 관측 내용과 수정 제안</WorkLink>:<><p><strong>확인 근거</strong>{other.evidence}</p><p><strong>추가할 작업</strong><DraftText text={other.action}/></p></>}
-           {linkIssueDetails&&other.evidenceAnchor&&<WorkLink id={other.evidenceAnchor}>이 작업의 점검 근거 열기</WorkLink>}
+           {linkIssueDetails&&other.evidenceAnchor&&<WorkLink id={other.evidenceAnchor}>이 작업이 필요한 이유 보기</WorkLink>}
            <p><strong>완료 확인</strong>{other.completion}</p>
            <Guidebook title={other.title} scope={other.guideScope} instructions={other.instructions} completion={other.completion} current={other.current} evidence={other.evidence} proposal={other.action} hideRepeatedProposal/>
           </div></details>;
@@ -121,9 +121,9 @@ export function ExecutionBoard({report,plan,linkIssueDetails=false}:{report:Mark
       </section>};
     });
    })}/>
-   {!plan.tasks.length&&<p className="work-empty">저장된 실행 과제가 없습니다.</p>}
+   {!plan.tasks.length&&<p className="work-empty">이 보고서에 저장된 실행 작업이 없습니다.</p>}
   </div>
   <ReadingDisclosure title="작업 배정과 완료 확인 순서" className="report-supporting-detail"><VisualSteps kind="execution" label="작업 배정과 완료 확인"/></ReadingDisclosure>
-  <div className="work-finish"><div><span className="work-kicker">작업을 마쳤다면</span><h4>같은 URL로 다시 진단하세요.</h4><p>수정한 페이지에서 버튼과 문의 양식을 직접 확인하고 집계 기간과 완료 수를 기록하세요.</p></div><a className="work-link" href="/">새 진단 시작하기 <span aria-hidden="true">→</span></a></div>
+  <div className="work-finish"><div><span className="work-kicker">작업을 마쳤다면</span><h4>같은 URL로 다시 진단하세요.</h4><p>수정한 페이지에서 버튼을 누르고 문의 양식을 테스트하세요. 이어서 측정 기간과 완료 건수를 기록하세요.</p></div><a className="work-link" href="/">새 진단 시작하기 <span aria-hidden="true">→</span></a></div>
  </section>;
 }

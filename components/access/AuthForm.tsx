@@ -98,7 +98,7 @@ export default function AuthForm({
             {startGrant ? " 메일에 표시된 만료 시각 전에 링크를 열어 주세요." : " 15분 이내에 등록된 네트워크에서 열어 주세요."}
           </p>
         ) : remoteOnly && !startGrant ? (
-          <p className="access-muted">외부에서는 전달받은 복구 시작 링크나 관리자 이메일의 재설정 링크를 열어 주세요.</p>
+          <p className="access-muted">외부에서 접속할 때는 전달받은 복구 시작 링크나 관리자 이메일의 재설정 링크를 여세요.</p>
         ) : (
           <button className="jm-button" disabled={busy}>
             {busy ? "보내는 중…" : "재설정 링크 보내기"}
@@ -190,7 +190,7 @@ export default function AuthForm({
       )}
       {mode === "activate" && !invite && (
         <p className="access-error">
-          담당자가 전달한 전체 활성화 링크로 접속해 주세요.
+          담당자가 보낸 활성화 주소를 처음부터 끝까지 그대로 여세요.
         </p>
       )}
       {error && (

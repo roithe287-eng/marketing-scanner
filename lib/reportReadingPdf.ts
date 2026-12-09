@@ -294,6 +294,10 @@ export function buildReadingPdfPages(sections:ReadingSection[],measure:TextMeasu
       const block=section.blocks[i];
       if(block.kind==='heading')continue; // Literal section heading is printed in the running title.
       if(block.kind==='subheading')ensure(isHandoff?handoffCardHeight(section.blocks,i):followingHeight(section.blocks,i));
+      const source=section.blocks[i+1];
+      if(block.kind==='body'&&block.text.length<=160&&source?.kind==='body'&&source.text.length<=180&&/^(출처|직접 확인) · /.test(source.text)){
+        ensure(bodyStartHeight(block)+bodyStartHeight(source));
+      }
       if(block.references){renderReferences(block);continue;}
       const paired=pairedFields(block,section.blocks[i+1]);
       if(paired){

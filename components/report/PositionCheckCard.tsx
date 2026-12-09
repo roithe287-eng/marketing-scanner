@@ -17,7 +17,7 @@ export default function PositionCheckCard({row,check}:{row:PositionRow;check:Pos
       <p className="position-draft-caption">작성 예시 · <strong>[대괄호]</strong>를 확인한 사실로 바꿔 쓰세요.</p>
       <div className="position-rewrite-field"><h6>페이지 제목 제안</h6><p><ReportEmphasis text={draft.title} terms={draftEmphasis(draft.title)}/></p></div>
       <div className="position-rewrite-field"><h6>메타 설명 제안</h6><p><ReportEmphasis text={draft.description} terms={draftEmphasis(draft.description)}/></p></div>
-    </section>:<p className="position-rewrite-pending">{row.x===null?'원문 확보 후 제목·설명 수정안을 제시합니다.':'현재 미제공·예정으로 적힌 내용을 긍정 문구로 바꾸지 않습니다. 운영 상태를 확인한 후 수정안을 작성하세요.'}</p>}
+    </section>:<p className="position-rewrite-pending">{row.x===null?'원문 확보 후 제목·설명 수정안을 제시합니다.':'‘제공 예정’ 또는 ‘미제공’으로 안내된 항목은 먼저 운영 상태를 확인하세요. 제공 여부가 확정되면 수정안을 작성하세요.'}</p>}
     <div className="position-next-step"><h5>이 항목에서 확인할 일</h5><p>{positionCheckNextStep(row,check)}</p></div>
     <details className="position-check-detail">
       <summary className="simple-report-summary"><span>{check.label} · 탐지 기준과 편집 방향</span></summary>

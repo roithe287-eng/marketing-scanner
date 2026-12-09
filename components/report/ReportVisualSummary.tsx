@@ -50,10 +50,10 @@ const sourceCards=[
 ] as const;
 export function SourceReferenceDiagram({details}:{details:React.ReactNode}){
  return <aside className="report-source-reference" aria-label="외부 출처 활용 안내">
-  <div className="report-source-rule"><div data-kind="use"><span>참고할 것</span><strong>정보를 보여주는 구성</strong></div><div data-kind="skip"><span>업종이 다르면 비교 제외</span><strong>상품·가격·경쟁력</strong></div></div>
+  <div className="report-source-rule"><div data-kind="use"><span>이 출처에서 살펴볼 점</span><strong>페이지에서 정보를 보여 주는 순서</strong></div><div data-kind="skip"><span>업종이 다르면 비교 제외</span><strong>상품·가격·경쟁력</strong></div></div>
   <div className="report-source-patterns">{sourceCards.map(c=><div key={c.type}><SourceSketch type={c.type}/><strong>{c.title}</strong><small>{c.detail}</small></div>)}</div>
   <VisualSteps kind="sources" label="외부 출처 검토 순서"/>
-  <p className="report-visual-caution">경쟁사·추천 사례로 검증한 목록이 아닙니다. 무관한 출처는 건너뛰세요.</p>
-  <details className="report-text-detail"><summary className="simple-report-summary"><span>활용 기준 자세히 보기</span></summary><div>{details}</div></details>
+  <p className="report-visual-caution">AI 답변이 인용한 출처입니다. 경쟁사나 추천 사례로 검증한 목록이 아닙니다.</p>
+  <details className="report-text-detail"><summary className="simple-report-summary"><span>외부 출처를 활용하는 방법</span></summary><div>{details}</div></details>
  </aside>;
 }

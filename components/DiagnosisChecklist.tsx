@@ -25,7 +25,7 @@ export default function DiagnosisChecklist({checklist,issues=[]}:{checklist:Chec
   const selected=groups.some(group=>group.id===filter&&group.count>0)?filter:null;
   const priority={fail:0,warning:1,review:2,pass:3,not_applicable:4};
   const visible=scoped.filter(item=>!selected||item.status===selected).sort((a,b)=>priority[a.status]-priority[b.status]);
-  return <section className="report-checklist" aria-label="기본 진단 체크리스트 상세"><div className="report-card-heading"><h3>기본 진단 체크리스트</h3><p className="report-note">미충족·보완 검토 항목부터 표시합니다. 분야와 상태를 선택해 원문과 수정 방법을 확인하세요.</p></div>
+  return <section className="report-checklist" aria-label="기본 진단 체크리스트 상세"><div className="report-card-heading"><h3>기본 진단 체크리스트</h3><p className="report-note">기준 미충족과 보완 검토 항목을 먼저 보여 줍니다. 분야나 상태를 고르면 원문과 수정 방법을 볼 수 있습니다.</p></div>
     {available.length>1&&<label className="checklist-category">점검 분야 <select value={category} aria-controls={listId} onChange={e=>{setCategory(e.target.value);setFilter(null);}}><option value="">전체 분야 ({checklist.length})</option>{available.map(c=><option key={c} value={c}>{categories[c]||c} ({checklist.filter(item=>item.category===c).length})</option>)}</select></label>}
     <ReportDistribution title="기본 점검 상태" groups={groups} selection={selected} onSelect={setFilter} controls={listId}/>
     <div className="report-checklist-rows" id={listId}>{visible.map((item,i)=>{
@@ -38,7 +38,7 @@ export default function DiagnosisChecklist({checklist,issues=[]}:{checklist:Chec
       const related=guide?issues.flatMap((issue,index)=>reportPhraseKey(issue.recommendation)===guide?[{issue,index}]:[]):[];
       const match=related.length===1?related[0]:undefined;
       if(!guide||(guide!==current&&guide!==diagnosis)){
-        facts.push({label:match?'관련 이슈의 수정 방향':'다음에 할 일',role:'proposal',content:match
+        facts.push({label:match?'연결된 문제를 고치는 방법':'다음에 할 일',role:'proposal',content:match
           ?<ReportJumpLink id={`report-issue-${match.index}`}>{match.issue.title} · 수정 제안 보기</ReportJumpLink>
           :<ReadingPoints points={instructions}/>});
       }

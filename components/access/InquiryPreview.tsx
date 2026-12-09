@@ -7,7 +7,7 @@ export default function InquiryPreview() {
     <header className="inquiry-preview-header">
       <div className="inquiry-preview-kicker"><span>REPORT PREVIEW</span><b>진단 결과 예시</b></div>
       <h2 id="inquiry-preview-title">무엇이 부족한지,<br />어떻게 바꿀지까지.</h2>
-      <p>긴 분석을 읽기 전에 핵심부터.<br />근거와 실행안이 이어지는 보고서를 만나보세요.</p>
+      <p>긴 분석을 읽기 전에 핵심부터.<br />진단 근거에서 실제 수정 작업까지 확인하세요.</p>
       <a href="#inquiry-request">우리 사이트도 진단 문의 <span aria-hidden="true">↗</span></a>
     </header>
 

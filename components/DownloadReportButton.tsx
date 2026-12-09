@@ -83,14 +83,14 @@ export default function DownloadReportButton({report,direct=false,pending=false,
   }
   return <div className="report-download flex flex-col gap-2 max-w-md" data-hide-on-export>
     <div className="report-pdf-scope" role="group" aria-label="PDF 범위"><span className="pdf-scope-label">PDF에 담을 내용</span><button type="button" disabled={downloading||saving||pending} aria-pressed={scope==='full'} onClick={()=>setScope('full')}>전체 상세</button><button type="button" disabled={downloading||saving||pending} aria-pressed={scope==='summary'} onClick={()=>setScope('summary')}>한 장 요약</button></div>
-    {!ready&&<button type="button" className="jm-button" disabled={downloading || pending} onClick={()=>direct?void runDownload():setOpen(true)}>{pending?'추가 분석 완료 후 PDF 가능':downloading?'PDF 생성 중…':scope==='summary'?'한 장 요약 PDF 만들기':'PDF 리포트 다운로드'}</button>}
+    {!ready&&<button type="button" className="jm-button" disabled={downloading || pending} onClick={()=>direct?void runDownload():setOpen(true)}>{pending?'추가 분석이 끝나면 PDF 생성 가능':downloading?'PDF 생성 중…':scope==='summary'?'한 장 요약 PDF 만들기':'PDF 리포트 다운로드'}</button>}
     <p role="status" aria-live="polite" className={ready && progress==='PDF 생성 완료'?'sr-only':'text-xs text-jm-gray'}>{progress}</p>
     {ready&&<div className="report-pdf-ready">
-      <p className="pdf-file-facts"><strong>{ready.filename}</strong><span>{ready.pages.toLocaleString('ko-KR')}쪽 · {(ready.blob.size/1048576).toLocaleString('ko-KR',{maximumFractionDigits:2})} MB</span></p>
+      <p className="pdf-file-facts"><strong>{ready.filename.split(/(?<=_)/).map((part,i)=><span key={i}>{i>0&&<wbr/>}{part}</span>)}</strong><span>{ready.pages.toLocaleString('ko-KR')}쪽 · {(ready.blob.size/1048576).toLocaleString('ko-KR',{maximumFractionDigits:2})} MB</span></p>
       <div className="report-pdf-actions"><button type="button" className="jm-button" disabled={saving} onClick={()=>void saveFile()}>{saving?'PDF 저장 중…':'PDF 파일 저장'}</button><a className="report-secondary-button" href={ready.url} target="_blank" rel="noopener noreferrer" onClick={()=>void trackClick(ready.ticket,'open')}>PDF 열어보기</a></div>
-      <details className="pdf-save-help"><summary>파일 저장이 시작되지 않나요?</summary><p>‘PDF 열어보기’를 누른 뒤 브라우저의 저장·공유 메뉴를 이용하세요.</p></details>
+      <details className="pdf-save-help"><summary>파일 저장이 시작되지 않나요?</summary><p>‘PDF 열어보기’를 누른 뒤 열린 PDF의 저장 또는 공유 메뉴를 선택하세요.</p></details>
     </div>}
     {error && <p role="alert" className="text-xs text-jm-red">{error}</p>}
-    {!direct && <LeadModal open={open} onClose={()=>setOpen(false)} onSubmit={handleLeadSubmit} title="PDF 리포트를 받아보세요" description={scope==='summary'?'정보를 입력하시면 핵심 진단과 대표 TO-BE를 한 장으로 정리합니다.':'정보를 입력하시면 전체 상세 내용이 포함된 PDF를 생성합니다. 생성 후 파일을 저장할 수 있습니다.'} submitLabel="PDF 만들기" />}
+    {!direct && <LeadModal open={open} onClose={()=>setOpen(false)} onSubmit={handleLeadSubmit} title="진단 결과를 PDF로 받기" description={scope==='summary'?'정보를 입력하면 핵심 진단과 대표 수정 예시를 한 장에 담습니다.':'정보를 입력하면 상세 보고서를 PDF로 만듭니다. 다음 화면에서 파일을 저장하세요.'} submitLabel="PDF 만들기" />}
   </div>;
 }

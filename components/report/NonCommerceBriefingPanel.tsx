@@ -19,7 +19,7 @@ export default function NonCommerceBriefingPanel({plan}:{plan:NonCommerceBriefin
         <div className="strategy-landing-copy"><span>작성 초안 · 조건 확인 후 사용</span><p><DraftText text={block.draft}/></p></div>
         {block.evidence.length>0?<StrategyField title={'판단에 사용한 자사 원문 '+block.evidence.length+'개'}>
           {block.evidence.map((s,j)=><div key={j}><blockquote>{s.text}</blockquote><EvidenceSource shown url={s.url} text={s.text}/></div>)}
-        </StrategyField>:<p className="report-note">이 초안을 뒷받침할 홈페이지 문구가 없습니다. 게시 전에 운영 조건을 확인하세요.</p>}
+        </StrategyField>:<p className="report-note">홈페이지에서 이 초안의 근거 문구를 찾지 못했습니다. 게시 전에 실제 운영 조건을 확인하세요.</p>}
       </StrategyDetail>
     </article>)}</div>
     {plan.channels.length>0&&<><h4 className="service-strategy-section-title">채널별 만들 자료와 역할 · {plan.channels.length}개 채널</h4>

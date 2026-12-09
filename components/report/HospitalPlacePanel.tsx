@@ -59,7 +59,7 @@ export default function HospitalPlacePanel({review,webAllowed=true}:{review:Hosp
             {terms.length?<div className="hp-chips">{terms.slice(0,filter==='전체'?3:terms.length).map(c=><TermLink key={c.term} candidate={c}/>)}
               {filter==='전체'&&terms.length>3&&<button className="hp-view-all" type="button" onClick={()=>{setFilter(category);filterButtons.current[category]?.focus();}}>+{terms.length-3}개 보기</button>}</div>:<p className="hp-empty">표본에서 미확인</p>}
           </article>)}</div>
-      </>:<p className="hp-note">{review.coverage==='limited'?'수집 제한 · 공개 진료 문구를 확인하지 못했습니다.':'같은 URL로 다시 진단하면 홈페이지 후보를 확인할 수 있습니다.'}</p>}
+      </>:<p className="hp-note">{review.coverage==='limited'?'수집이 제한되어 홈페이지의 진료 안내 문구를 읽지 못했습니다.':'같은 URL로 다시 진단하면 홈페이지 후보를 확인할 수 있습니다.'}</p>}
       <dl className="hp-tally" aria-label="홈페이지 후보와 등록값 대조">
         <div><dt>홈페이지 후보</dt><dd>{review.coverage==='sample'?count+'개':'미확인'}</dd></div>
         <div><dt>등록 목록</dt><dd>{comparison.count?comparison.count+' / '+PLACE_LIMIT+'개':'관리자 확인'}</dd></div>
@@ -67,7 +67,7 @@ export default function HospitalPlacePanel({review,webAllowed=true}:{review:Hosp
       </dl>
       <div className="report-pair-grid hp-detail-pair">
         <details className="hp-disclosure hp-entry"><summary><span>등록한 키워드와 대조하기</span><small>4개 분류 · 합계 30개</small></summary>
-          <div className="hp-disclosure-body"><p>관리 화면의 등록값을 분류별로 입력하세요. 쉼표나 줄바꿈으로 나눌 수 있습니다.</p>
+          <div className="hp-disclosure-body"><p>관리 화면의 등록값을 분류별로 적어 주세요. 값이 여러 개면 쉼표나 줄바꿈으로 구분하세요.</p>
             <div className="hp-edit-choices" role="group" aria-label="등록 키워드 입력 분류">{PLACE_CATEGORIES.map(category=>
               <button type="button" key={category} aria-controls={inputsId} aria-pressed={editCategory===category} onClick={()=>setEditCategory(category)}>{category}</button>)}</div>
             <div id={inputsId}>{PLACE_CATEGORIES.map(category=><div key={category} hidden={editCategory!==category}><label><span>{category} 등록값</span><textarea rows={2} maxLength={1800} value={entries[category]} placeholder={category+' 키워드'} onChange={e=>{const value=e.target.value;setEntries(prev=>({...prev,[category]:value}));}}/></label></div>)}</div>

@@ -37,6 +37,8 @@ export function wrapPdfText(text:string,style:PdfTextStyle,measure:TextMeasurer,
         for(let i=low-1;i>=Math.floor(low*0.6);i--) {
           if(/\s/.test(parts[offset+i])) {take=i+1;break;}
         }
+        // Move the preceding grapheme along with closing punctuation when space allows.
+        while(take>1 && (/^[,.;:!?%)\]〉》」』’”。，、]/u.test(parts[offset+take]) || /[(\[〈《「『‘“]$/u.test(parts[offset+take-1]))) take--;
       }
       const end=offset+take;
       lines.push({text:parts.slice(offset,end).join(''),newlineAfter:end===parts.length && paragraphIndex<paragraphs.length-1});

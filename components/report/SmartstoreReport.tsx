@@ -29,14 +29,14 @@ export default function SmartstoreReport({report}:{report:Report}) {
       </details>
       <p className="smartstore-time">확인 시각 · {new Date(report.observedAt).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})} (한국시간)</p>
     </header>
-    <aside className="store-report-legend" aria-label="결과 읽는 방법"><span><i className="store-live-dot"/>실제 관측 · 확인한 정보</span><span><i className="store-manual-dot"/>직접 입력 · 계산 도구</span><span><i className="store-locked-dot"/>미적용 · 블러 처리된 예시</span><p>확인 불가능한 항목을 0점이나 개선 필요로 표시하지 않습니다.</p></aside>
+    <aside className="store-report-legend" aria-label="결과 읽는 방법"><span><i className="store-live-dot"/>실제 관측 · 확인한 정보</span><span><i className="store-manual-dot"/>직접 입력 · 계산 도구</span><span><i className="store-locked-dot"/>미적용 · 블러 처리된 예시</span><p>확인하지 못한 항목은 점수 집계에서 제외합니다. 0점이나 개선 필요로 표시하지 않습니다.</p></aside>
     <nav className="report-nav" aria-label="보고서 목차">{REPORT_CHAPTERS.map(([id,label],i)=><a key={id} href={`#report-${id}`}><span>{String(i+1).padStart(2,'0')}</span>{label}</a>)}</nav>
     <Chapter id="overview" number="01" title="먼저 파악할 핵심" note="입력한 스토어와 실제 확인 범위를 먼저 살펴보세요.">
       <article id="store-collection-coverage" className="report-card" data-store-section="coverage" data-applicability="observed">
         <span className="store-live-label">수집 범위 확인</span>
-        <h3>{report.status==='observed'?'공개 페이지에서 확인한 항목':'페이지 콘텐츠 확인이 제한되었습니다'}</h3>
+        <h3>{report.status==='observed'?'공개 페이지에서 확인한 항목':'이번에 읽을 수 있었던 페이지 내용이 제한적입니다'}</h3>
         <p role="status" className="smartstore-reason">{report.reason}</p>
-        {report.observations.length>0?<div className="smartstore-empty"><strong>입력한 페이지에서 {report.observations.length}개 항목을 확인했습니다.</strong><p>제목·설명 등 실제 관측 내용은 ‘검색·페이지’에서 확인하세요. 스토어 전체 상품·후기·화면·매출을 조사한 결과는 아닙니다.</p><a href="#report-search">확인한 정보 보기 ↓</a></div>:<div className="smartstore-empty"><strong>주소 형식과 업체 식별자만 확인했습니다.</strong><p>스토어가 정상 운영되는지, 상품 내용이 적절한지는 아직 판단하지 않았습니다. 콘텐츠 미확인 결과는 진단 한도에서 차감하지 않습니다.</p></div>}
+        {report.observations.length>0?<div className="smartstore-empty"><strong>입력한 페이지에서 {report.observations.length}개 항목을 확인했습니다.</strong><p>‘검색·페이지’에서 수집한 제목과 설명을 확인하세요. 이번 점검 범위는 입력한 공개 페이지이며 스토어 전체 상품·후기·매출은 포함하지 않습니다.</p><a href="#report-search">확인한 정보 보기 ↓</a></div>:<div className="smartstore-empty"><strong>주소 형식과 업체 식별자만 확인했습니다.</strong><p>스토어 운영 상태와 상품 내용은 확인하지 못했습니다. 이런 결과는 진단 한도에서 차감하지 않습니다.</p></div>}
         <a className="report-secondary-button" href={report.url} target="_blank" rel="noopener noreferrer">입력한 스토어·상품 페이지 열기 ↗</a>
       </article>
       <StoreUnavailableSections chapter="overview"/>
@@ -45,16 +45,16 @@ export default function SmartstoreReport({report}:{report:Report}) {
     <Chapter id="search" number="03" title="검색과 페이지의 연결" note="공개 페이지에서 확인된 원문을 보여드립니다. 검색 노출·순위나 플랫폼의 기술 SEO를 평가하지 않습니다.">
       <article id="store-observed-metadata" className="report-card" data-store-section="metadata" data-applicability={report.observations.length?'observed':'unavailable-data'}>
         <span className="store-live-label">{report.observations.length?'실제 관측':'자료 확인 불가'}</span><h3>공개 제목·설명·상품 정보</h3>
-        {report.observations.length>0?<div className="smartstore-observations">{report.observations.map(item=><section key={item.id}><h4>{item.label}</h4><p className="smartstore-value">{item.value}</p><p>{item.note}</p></section>)}</div>:<div className="smartstore-empty"><strong>표시할 공개 콘텐츠를 확보하지 못했습니다.</strong><p>제목·설명이 없거나 품질이 낮다는 뜻은 아닙니다. 수집 제한 사유는 ‘핵심 요약’에서 확인할 수 있습니다.</p></div>}
-        <p className="smartstore-reason">공유용 정보와 상품 데이터는 입력한 한 페이지의 관측입니다. 실제 검색 결과 화면이나 검색 순위를 의미하지 않습니다.</p>
+        {report.observations.length>0?<div className="smartstore-observations">{report.observations.map(item=><section key={item.id}><h4>{item.label}</h4><p className="smartstore-value">{item.value}</p><p>{item.note}</p></section>)}</div>:<div className="smartstore-empty"><strong>입력한 페이지에서 표시할 공개 콘텐츠를 읽지 못했습니다.</strong><p>제목과 설명의 품질은 판정하지 못했습니다. ‘핵심 요약’에서 수집이 제한된 이유를 확인하세요.</p></div>}
+        <p className="smartstore-reason">공유용 정보와 상품 데이터는 입력한 페이지에서 읽은 값입니다. 검색 순위와 실제 검색결과 화면은 별도로 확인하세요.</p>
       </article>
-      <article className="report-card" data-store-section="seller-guide" data-applicability="manual"><span className="store-manual-label">직접 확인 안내</span><h3>이 스토어는 어디서 수정할까요?</h3><p className="smartstore-reason">상품명·카테고리·속성·브랜드·설명은 판매자센터의 등록 내용과 대조하세요. 실제 수정 가능 범위는 계정 권한과 제공 메뉴에서 확인할 수 있습니다.</p><a className="report-secondary-button" href="https://sell.smartstore.naver.com/" target="_blank" rel="noopener noreferrer">네이버 판매자센터 열기 ↗</a></article>
+      <article className="report-card" data-store-section="seller-guide" data-applicability="manual"><span className="store-manual-label">직접 확인 안내</span><h3>이 스토어는 어디서 수정할까요?</h3><p className="smartstore-reason">판매자센터에서 상품명·카테고리·속성·브랜드·설명을 대조하세요. 수정할 수 있는 항목은 내 계정의 권한과 관리자 메뉴에서 확인하세요.</p><a className="report-secondary-button" href="https://sell.smartstore.naver.com/" target="_blank" rel="noopener noreferrer">네이버 판매자센터 열기 ↗</a></article>
       <StoreUnavailableSections chapter="search"/>
     </Chapter>
     <Chapter id="competition" number="04" title="비교 후보에서 찾는 차이" note="경쟁 스토어 자료를 수집하지 않았습니다. 아래 업체·수치는 화면 이해를 돕는 가상 예시입니다."><StoreUnavailableSections chapter="competition"/></Chapter>
     <Chapter id="actions" number="05" title="확인한 내용을 실행으로" note="직접 확인할 목록과 입력형 계산기를 사용할 수 있습니다. 자동 개선안은 이번 진단에 적용하지 않습니다.">
-      <article id="store-manual-checklist" className="report-card" data-store-section="seller-checklist" data-applicability="manual"><span className="store-manual-label">직접 확인 안내</span><h3>판매자센터에서 이어서 확인하세요</h3><p className="smartstore-reason">아래 목록은 이 스토어에서 발견한 오류나 자동 개선안이 아닙니다.</p><ol className="smartstore-next"><li><strong>등록 정보 확인</strong><p>상품명·카테고리·속성·브랜드·설명을 실제 상품 정보와 대조하세요.</p></li><li><strong>고객이 받는 정보 확인</strong><p>옵션·가격·배송·반품 안내가 상품 상세 화면에서 명확한지 확인하세요.</p></li><li><strong>성과 확인</strong><p>유입·검색·구매 성과는 판매자센터 통계에서 확인하세요. 이번 공개 URL 분석은 계정이나 커머스API를 연결하지 않습니다.</p></li></ol></article>
-      <div className="store-manual-tool" data-store-section="goal-calculator" data-applicability="manual"><p className="store-tool-note"><span className="store-manual-label">직접 입력 도구</span>자동 분석 결과가 아닙니다. 실제 수치를 직접 입력하면 계산됩니다.</p><GrowthKpiPanel targetUrl={report.url} platform="naver-store"/></div>
+      <article id="store-manual-checklist" className="report-card" data-store-section="seller-checklist" data-applicability="manual"><span className="store-manual-label">직접 확인 안내</span><h3>판매자센터에서 이어서 확인하세요</h3><p className="smartstore-reason">판매자가 직접 확인할 목록입니다. 각 항목이 이 스토어에 해당하는지 살펴보세요.</p><ol className="smartstore-next"><li><strong>등록 정보 확인</strong><p>실제 상품과 판매자센터의 상품명·분류·속성·브랜드·설명을 나란히 확인하세요.</p></li><li><strong>고객이 받는 정보 확인</strong><p>상품 상세 화면에서 고객이 옵션·가격·배송·반품 조건을 찾을 수 있는지 확인하세요.</p></li><li><strong>성과 확인</strong><p>방문·검색·구매 성과는 판매자센터 통계에서 확인하세요. 공개 URL 진단에서는 계정과 커머스API 데이터에 접근하지 않습니다.</p></li></ol></article>
+      <div className="store-manual-tool" data-store-section="goal-calculator" data-applicability="manual"><p className="store-tool-note"><span className="store-manual-label">직접 입력 도구</span>직접 입력한 수치로 계산합니다. 사용할 기간과 집계 기준을 먼저 맞추세요.</p><GrowthKpiPanel targetUrl={report.url} platform="naver-store"/></div>
       <div className="store-manual-tool" data-store-section="budget-calculator" data-applicability="manual"><p className="store-tool-note"><span className="store-manual-label">직접 입력 도구</span>광고비·전환 수·목표 CPA를 직접 입력하세요.</p><AdWasteCalculator/></div>
       <StoreUnavailableSections chapter="actions"/>
     </Chapter>

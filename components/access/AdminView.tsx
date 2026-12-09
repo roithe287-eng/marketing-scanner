@@ -72,7 +72,7 @@ export function GrantFields({ account, planId }: { account?: SafeAccount; planId
       <p className="access-muted">
         경쟁사 비교 한도 = 사이트 진단 한도 / 상세 분석 한도 = 사이트 진단
         한도의 5배. PDF는 열람 가능한 결과에서 생성합니다.
-      </p></>:<p className="access-muted">종합 진단 1회가 제공됩니다. 이용 기간 변경이나 활성화 링크 재발급 후에도 사용 횟수는 유지됩니다. {plan==='single-pdf'&&'완료한 결과는 내 계정에 자동 보관되며 최대 7일 안에 PDF로 다시 받을 수 있습니다.'}</p>}
+      </p></>:<p className="access-muted">종합 진단을 한 번 이용할 수 있습니다. 기간을 바꾸거나 활성화 링크를 재발급해도 이미 사용한 횟수는 유지됩니다. {plan==='single-pdf'&&'완료한 결과는 내 계정에 자동 보관되며 최대 7일 안에 PDF로 다시 받을 수 있습니다.'}</p>}
     </>
   );
 }
@@ -197,7 +197,7 @@ export default function AdminView() {
       {owner&&overviewSelected&&<section ref={overviewDetailRef} className="admin-overview-detail"><div className="admin-section-head"><h2>{overviewSelected===NETWORK_ACTIVITY_ID?'허용 네트워크 이용 상세':'고객별 이용 상세'}</h2><button className="access-secondary" onClick={()=>setOverviewSelected('')}>닫기</button></div><UserActivityView id={overviewSelected} revision={revision}/></section>}
       <section id="admin-create">
         <h2>계정 직접 생성</h2>
-        <p className="access-muted">문의 접수 없이도 고객 계정을 만들 수 있습니다. 신규 고객은 발급 후 최대 48시간 동안 유효한 전용 링크에서 비밀번호를 설정해야 로그인할 수 있습니다.</p>
+        <p className="access-muted">문의 기록이 없어도 계정을 발급할 수 있습니다. 신규 고객은 전용 링크에서 비밀번호를 설정한 뒤 로그인합니다. 링크는 발급 후 최대 48시간 동안 유효합니다.</p>
         <details className="access-admin-card"><summary><strong>새 고객 계정 만들기</strong><span>관리자 전용</span></summary><div>
           <form className="access-form" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);void action({action:'create',name:f.get('name'),email:f.get('email'),company:f.get('company'),contactVerified:f.has('contactVerified'),...grant(f)});}}>
             <div className="access-form-grid"><label>고객 이름<input name="name" required maxLength={80}/></label><label>로그인 이메일<input name="email" type="email" required maxLength={254}/></label></div>
@@ -215,7 +215,7 @@ export default function AdminView() {
         {inquiryEmail && <div className="admin-inquiry-email">
           <strong>이메일 알림 · {inquiryEmail.enabled ? '발송 설정됨' : inquiryEmail.configured ? '운영 환경에서만 발송' : '설정 필요'}</strong>
           <p>수신 주소: {inquiryEmail.recipient}</p>
-          <p>{inquiryEmail.enabled ? '새 문의가 저장되면 이 주소로 알림 메일을 요청합니다. 실제 수신 여부는 메일함과 스팸함에서 확인해 주세요.' : '현재 문의는 관리자 화면에 저장됩니다. 자동 알림을 시작하려면 메일 발송 서비스 연결이 필요합니다.'}</p>
+          <p>{inquiryEmail.enabled ? '새 문의를 저장하면 이 주소로 알림 발송을 요청합니다. 실제로 도착했는지는 받은편지함과 스팸함에서 확인하세요.' : '문의 내용은 관리자 화면에서 확인할 수 있습니다. 자동 이메일 알림을 받으려면 메일 발송 서비스를 연결하세요.'}</p>
         </div>}
         {loading ? (
           <p>불러오는 중…</p>

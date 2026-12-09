@@ -24,10 +24,10 @@ export default function MedicalAuditPanel({audit}:{audit?:MedicalAudit}){
   return <section className="report-card official-seo medical-audit" aria-labelledby="medical-audit-title">
     <div className="report-card-heading"><div><p className="report-eyebrow">병의원 맞춤 진단</p><h3 id="medical-audit-title"><span className="report-type-highlight">진료분야·의료진</span>·검색 정보</h3></div><span className="report-note">진단 기준 확인일 <time dateTime={audit.reviewedOn}>{audit.reviewedOn}</time></span></div>
     <p className="report-note">{audit.scopeNote}</p>
-    <div className="medical-classification"><strong>{audit.systems.join(' · ')||'의료체계 확인 필요'}</strong><span>{audit.institutions.join(' · ')||'기관 종별 확인 필요'}</span><p>안내된 진료분야, 실제 제공하는 시술, 의료진의 전문의 자격은 각각 확인하세요.</p></div>
+    <div className="medical-classification"><strong>{audit.systems.join(' · ')||'의료체계 확인 필요'}</strong><span>{audit.institutions.join(' · ')||'기관 종별 확인 필요'}</span><p>홈페이지가 안내하는 진료 분야, 실제 제공 시술, 의료진의 전문의 자격을 나눠 확인하세요.</p></div>
     <div className="naver-counts"><div data-state="observed"><span>홈페이지 문구 확인</span><strong>{observed}<small>항목</small></strong></div><div data-state="manual"><span>보강·전문 검토</span><strong>{review}<small>항목</small></strong></div><div><span>추가 자료 필요</span><strong>{audit.checks.filter(c=>c.status==='unverified').length}<small>항목</small></strong></div></div>
-    <p className="report-note">항목 수는 병원 신뢰도·의학적 정확성·검색 순위·AI 추천 확률 점수가 아닙니다.</p>
-    {!audit.profiles.length&&<p className="report-empty">기관 관련 정보는 관측했지만 세부 진료분야를 확정하지 않았습니다. 실제 제공 진료를 먼저 확인하세요.</p>}
+    <p className="report-note">숫자는 페이지에서 찾은 항목 수입니다. 병원 신뢰도·의학적 정확성·검색 순위·AI 추천 확률은 평가 범위 밖입니다.</p>
+    {!audit.profiles.length&&<p className="report-empty">기관 정보는 찾았지만 세부 진료 분야는 확인하지 못했습니다. 실제 제공하는 진료부터 확인하세요.</p>}
     <div className="medical-checks report-pair-grid" id="medical-audit-topics" role="group" aria-label="병의원 진단 주제">
       {audit.profiles.length>0&&<details className="medical-topic medical-profile-topic">
         <TopicSummary title="진료분야별 안내" status={audit.profiles.length===1?audit.profiles[0].label:audit.profiles.length+'개 분야'}/>

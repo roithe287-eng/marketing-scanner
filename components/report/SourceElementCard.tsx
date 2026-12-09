@@ -23,6 +23,6 @@ export default function SourceElementCard({element,url}:{element:PageElement;url
   <blockquote>{element.text||(element.kind==='image'?'이미지 설명이 비어 있습니다.':'저장된 문구가 없습니다.')}</blockquote>
   <footer className="guide-original-actions">{element.text&&<button type="button" onClick={copy}><span aria-hidden="true">⧉</span> 원문 복사</button>}{href&&<a href={href} target="_blank" rel="noopener noreferrer">원문 위치 보기 ↗</a>}</footer>
   {message&&<p role="status" className="guide-note">{message}</p>}
-  {copyFallback&&<textarea readOnly aria-label="직접 복사할 원문" value={copyFallback} rows={3}/>}
+  {copyFallback&&<textarea readOnly aria-label="선택해서 복사할 원문" value={copyFallback} rows={3}/>}
  </article>;
 }

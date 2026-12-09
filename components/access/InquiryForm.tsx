@@ -45,7 +45,7 @@ export default function InquiryForm({ selectedPlan, selectedPlanId }: { selected
           {services.includes('no-agency')
             ? '광고대행 상담 없이 마케팅스캐너 이용에 대해 안내해 드립니다. '
             : '입력한 연락처로 선택하신 서비스와 문의 내용을 확인한 뒤 안내해 드립니다. '}
-          마케팅스캐너 이용 승인이 필요한 경우 계정 활성화 링크를 함께 안내합니다.
+          이용 승인이 필요한 경우 계정을 활성화할 링크를 함께 보내드립니다.
         </p>
         <p>문의 접수만으로 진단이나 결제가 시작되지 않습니다.</p>
         <a href="/" className="jm-button">
@@ -68,7 +68,7 @@ export default function InquiryForm({ selectedPlan, selectedPlanId }: { selected
       {selectedPlan ? <p className="scanner-inquiry-plan"><span>선택한 이용 안내</span><strong>{selectedPlan}</strong><a href="/pricing">다른 이용권 보기</a></p> : null}
       <fieldset className="access-inquiry-services" aria-describedby="inquiry-services-help">
         <legend>어떤 안내를 원하시나요? <span className="inquiry-optional">선택</span></legend>
-        <p id="inquiry-services-help">광고대행은 복수 선택 가능하며, ‘필요없음’과는 함께 선택되지 않습니다.</p>
+        <p id="inquiry-services-help">필요한 광고대행을 여러 개 고를 수 있습니다. ‘필요없음’은 단독으로 선택하세요.</p>
         <div>
           {inquiryServices.map(service => (
             <label key={service.id} data-service={service.id}>

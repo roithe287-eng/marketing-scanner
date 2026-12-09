@@ -28,8 +28,8 @@ function AnswerRecord({row, multiple, index}:{row:LlmCitationQuestionResult;mult
   });
   const metadata = [row.model, readingTime(row.measuredAt), row.durationMs == null ? undefined : `${(row.durationMs/1000).toFixed(1)}초`].filter(Boolean);
   return <section className="citation-record">
-    <h5>{multiple && `기록 ${index + 1} · `}{row.responseText ? 'AI 답변 원문' : row.responseSnippet ? '저장된 답변 발췌' : 'AI 답변'}</h5>
-    {answer ? <blockquote className="citation-answer">{answer}</blockquote> : <p className="citation-note">수신한 답변이 없습니다.</p>}
+    <h5>{multiple && `기록 ${index + 1} · `}{row.responseText ? 'AI 답변 원문' : row.responseSnippet ? '저장된 답변 발췌 보기' : 'AI 답변'}</h5>
+    {answer ? <blockquote className="citation-answer">{answer}</blockquote> : <p className="citation-note">이 질문에서 받은 AI 답변이 없습니다.</p>}
     {metadata.length > 0 && <p className="citation-meta">{metadata.join(' · ')}</p>}
     {row.errorMessage && <p className="citation-note">{row.errorMessage}</p>}
     {row.errorAction && <p className="citation-note">{row.errorAction}</p>}
@@ -38,7 +38,7 @@ function AnswerRecord({row, multiple, index}:{row:LlmCitationQuestionResult;mult
     {sources.length ? <ul className="citation-sources">{sources.map((source,i)=><li key={source.href + i}>
       <span>{source.ownership === 'own' ? '자사 출처' : source.ownership === 'external' ? '외부 출처' : '도메인 확인 필요'}</span>
       <a href={source.href} target="_blank" rel="noopener noreferrer">{source.title || source.href}{source.title && <small>{new URL(source.href).host}</small>}</a>
-    </li>)}</ul> : <p className="citation-note">확인 가능한 출처 링크가 없습니다.</p>}
+    </li>)}</ul> : <p className="citation-note">이 답변에서 열 수 있는 출처 링크를 찾지 못했습니다.</p>}
   </section>;
 }
 
@@ -65,7 +65,7 @@ function LlmCitationCard({citation:storedCitation,showActionPlan=true}:{citation
   return <section className="report-geo-observations jm-card p-5 md:p-8" aria-label="AI 답변과 출처 관측">
     <p className="text-xs font-bold text-jm-red">GEO · 브랜드 언급과 출처 인용</p>
     <h3 className="text-2xl font-black mt-2">AI가 실제로 답한 내용</h3>
-    <p className="mt-3 text-sm text-jm-charcoal leading-7">{modern?'질문마다 AI가 우리 이름을 썼는지, 우리 페이지를 근거로 연결했는지 확인하세요.':'아래 AI 결과는 고객 질문에 대한 브랜드 언급을 확인한 구버전 GEO 자료입니다. 자사 URL의 실제 출처 인용은 이 결과에서 측정하지 않았습니다.'}</p>
+    <p className="mt-3 text-sm text-jm-charcoal leading-7">{modern?'질문별로 AI가 업체명을 언급했는지, 홈페이지를 출처로 연결했는지 확인하세요.':'이 보고서는 AI 답변에 브랜드가 언급됐는지 측정했습니다. 당시에는 자사 URL 인용을 측정하지 않았습니다.'}</p>
     {modern ? <ObservationOverview citation={citation}/> : <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 my-5">
       {[
         ['브랜드 언급률',`${citation.citationRate}% (구버전)`],
@@ -73,11 +73,11 @@ function LlmCitationCard({citation:storedCitation,showActionPlan=true}:{citation
         ['측정 실패·미설정','구분되지 않음'],
       ].map(([label,value]) => <div key={label} className="rounded-2xl bg-neutral-50 border p-4"><p className="text-sm text-jm-gray">{label}</p><p className="text-2xl font-black mt-2">{value}</p></div>)}
     </div>}
-    {modern && <details className="report-text-detail mb-5"><summary className="report-caption-fold"><span>집계 기준과 관측 날짜</span><ReadingToggle variant="report"/></summary><div className="text-xs text-jm-gray leading-6">
+    {modern && <details className="report-text-detail mb-5"><summary className="report-caption-fold"><span>비율 계산 기준과 측정일</span><ReadingToggle variant="report"/></summary><div className="text-xs text-jm-gray leading-6">
       <p>정상 답변 {citation.validTests}건 · 검색 출처 판정 {citation.citationValidTests}건. 실패·검색 미확인 응답은 인용률 분모에서 제외합니다.</p>
       <p>관측 날짜 {readingTime(citation.measuredAt)||'기록 없음'}{citation.questionSetId&&` · 질문 세트 ${citation.questionSetId}`}{citation.cacheHit?' · 저장된 관측 결과':''}</p>
       <CompactText text={citation.summary}/>
-      <p>API에서 관측한 결과이며 일반 ChatGPT 화면이나 시장 전체 노출률을 의미하지 않습니다.</p>
+      <p>표시한 값은 API로 받은 답변 기준입니다. 일반 ChatGPT 화면과 시장 전체의 노출률은 측정 범위 밖입니다.</p>
     </div></details>}
     {modern && <CitationFailureSummary citation={citation}/>}
     {modern && <QuestionMatrix citation={citation} selected={selected} onSelect={setSelectedQuestion}/>}
@@ -108,7 +108,7 @@ function LlmCitationCard({citation:storedCitation,showActionPlan=true}:{citation
 export function CitationActionPlan({citation}: {citation?:LlmCitationTest|null}) {
   const actions=citation?activeCitation(citation).actionPlan:undefined;
   if(!actions?.length)return null;
-  return <section id="report-ai-question-actions" className="report-card mt-7"><h4 className="text-xl font-black">질문별 수정·재확인 방법</h4><p className="text-xs text-jm-gray mt-2">입력한 페이지와 관측 출처에 근거한 검토 제안입니다. 사실 정확도와 사이트 전체 콘텐츠 유무는 담당자가 확인해야 합니다.</p>
+  return <section id="report-ai-question-actions" className="report-card mt-7"><h4 className="text-xl font-black">질문별 수정·재확인 방법</h4><p className="text-xs text-jm-gray mt-2">입력한 페이지와 AI 답변의 출처를 토대로 한 제안입니다. 담당자는 내용의 정확성과 사이트 내 다른 페이지도 확인하세요.</p>
       <div className="space-y-3 mt-4">{actions.map((a,i) => <details id={citationActionAnchor(i)} className="geo-detail rounded-xl border p-4" key={i}>
         <summary className="cursor-pointer font-bold text-sm leading-6">{i+1}. {a.question}<span className="block text-jm-red text-xs">{actionLabels[a.action]}</span></summary>
         <div className="pt-3 text-sm leading-7 space-y-2"><RoleBox role="current" label="관측 근거"><p>{a.evidence}</p></RoleBox>{a.targetUrl && safeHttpUrl(a.targetUrl) && <a className="block break-all underline text-blue-700" href={a.targetUrl} target="_blank" rel="noopener noreferrer">검토 페이지: {a.targetUrl}</a>}<RoleBox role="proposal" label="실행 제안"><p>{a.nextStep}</p></RoleBox><p className="text-xs text-jm-gray">정확도: 검토 필요</p></div>
