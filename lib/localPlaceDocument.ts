@@ -1,6 +1,6 @@
 import type {MarketingReport} from './reportSchema';
 import type {ReportBlock} from './reportDocument';
-import {HIRA_SOURCE,HIRA_ATTRIBUTION,HIRA_LICENSE,type SourceRow} from './localSourceRows';
+import {HIRA_LICENSE,type SourceRow} from './localSourceRows';
 import {buildLocalPlaceReview,LOCAL_PLACE_TITLE} from './localPlaceReview';
 
 export function buildLocalPlaceDocument(report:MarketingReport,r=buildLocalPlaceReview(report.siteDiagnostics)):ReportBlock[]{
@@ -13,8 +13,8 @@ export function buildLocalPlaceDocument(report:MarketingReport,r=buildLocalPlace
   return [
     {kind:'heading',text:r.medical?'병의원 기본정보와 진료·예약 동선':LOCAL_PLACE_TITLE},
     {kind:'body',text:r.evidence.name+' · 홈페이지에서 식별',href:r.page.url},
-    ...(r.medical?[{kind:'subheading' as const,text:'공공데이터 저작자 표시'},{kind:'body' as const,text:HIRA_ATTRIBUTION+' · 2016년 등록, 2026년 갱신',href:HIRA_SOURCE},{kind:'body' as const,text:'공공누리 제1유형 이용조건',href:HIRA_LICENSE}]:[]),
-    {kind:'subheading',text:r.medical?'병의원 기본정보':'업체 기본정보'},...rows(r.basic),
+    ...(r.medical?[{kind:'subheading' as const,text:'공공데이터 저작자 표시'},{kind:'body' as const,text:r.credit.label+(r.credit.label.includes(r.credit.date)?'':' · '+r.credit.date),href:r.credit.url},{kind:'body' as const,text:'공공누리 제1유형 이용조건',href:HIRA_LICENSE}]:[]),
+    {kind:'subheading',text:r.medical?'병의원 기본정보':'업체 기본정보'},...rows(r.basic),...(r.medical&&r.credit.note?[{kind:'body' as const,text:r.credit.note}]:[]),
     {kind:'subheading',text:r.medical?'진료·예약 동선':'방문·예약 동선'},...rows(r.checks),
     {kind:'subheading',text:'네이버 플레이스 원문'},...rows(r.place),
     {kind:'subheading',text:'홈페이지 보완 제안 · 마케팅스캐너 자체 진단'},

@@ -5,7 +5,7 @@ import type {SiteDiagnostics} from './siteDiagnosticsSchema';
 import {placeSector} from './localPlaceCatalog';
 import {buildSeasonalPlaceReview} from './seasonalPlaceReview';
 import {sameSite} from './siteIdentity';
-import {registryRows,type SourceRow} from './localSourceRows';
+import {registryCredit,registryRows,type SourceRow} from './localSourceRows';
 export {LOCAL_PLACE_TITLE} from './localSourceRows';
 
 export function buildLocalPlaceReview(diagnostics?:SiteDiagnostics|null){
@@ -38,7 +38,7 @@ export function buildLocalPlaceReview(diagnostics?:SiteDiagnostics|null){
   const place:SourceRow[]=links.length?links.map((url,i)=>({label:links.length>1?'플레이스 원문 '+(i+1):'플레이스 원문',value:'원문 열기',source:'네이버 플레이스 · 홈페이지에 게시된 링크',url})):
     [{label:'플레이스 원문',value:'홈페이지에서 직접 연결된 장소 링크 미확인',source,url:root.url}];
   const regional=evidence.repair?.areas.length?repairQueries(evidence.repair):[];
-  return {evidence,sector,medical,basic,checks,place,location:observedArea(evidence.address,evidence.repair?'':evidence.name),page:{url:root.url,title:root.title},regional,
+  return {evidence,sector,medical,basic,credit:registryCredit(diagnostics.hospitalRegistry),checks,place,location:observedArea(evidence.address,evidence.repair?'':evidence.name),page:{url:root.url,title:root.title},regional,
     terms:pages.flatMap(p=>p.localPlaceEvidence!.terms.map(t=>({...t,url:p.url}))).filter((t,i,a)=>a.findIndex(v=>v.term===t.term&&v.group===t.group)===i).slice(0,40),
     seasonal:buildSeasonalPlaceReview(evidence,root.url,diagnostics.observedAt)};
 }

@@ -44,3 +44,21 @@ test('screen and PDF attribute the same fields and discard legacy Place observat
   assert.equal(await collectHospitalRegistry(e,report.url,true),undefined);
   assert.ok(!html.includes('legacy-payload'));assert.ok(!JSON.stringify(blocks).includes('legacy-payload'));
 });
+
+test('quarterly backup matches the registered address and attributes its own dataset and reporting date',async t=>{
+  const original=process.env.HIRA_SERVICE_KEY;delete process.env.HIRA_SERVICE_KEY;
+  t.after(()=>{if(original!==undefined)process.env.HIRA_SERVICE_KEY=original;});
+  const report=hospitalPlaceReport(),d=report.siteDiagnostics!;
+  const evidence=d.pages[0].localPlaceEvidence!;
+  d.hospitalRegistry=await collectHospitalRegistry({...evidence,name:'부산대학교병원-메인',address:'부산광역시 서구 구덕로 179'},'https://www.pnuh.or.kr/pnuh/index.do');
+  assert.equal(d.hospitalRegistry?.status,'matched');
+  if(d.hospitalRegistry?.status!=='matched')throw Error('공표본 매칭 실패');
+  assert.ok(d.hospitalRegistry.quarter);
+  assert.equal(d.hospitalRegistry.record.name,'부산대학교병원');
+  const review=buildLocalPlaceReview(d)!,blocks=buildLocalPlaceDocument(report);
+  assert.ok(review.basic.every(row=>row.url===review.credit.url&&row.source.includes('월 기준')));
+  assert.ok(blocks.some(row=>row.href?.includes('/15051059/')));
+  assert.ok(!blocks.some(row=>row.href===HIRA_SOURCE));
+  const mismatch=await collectHospitalRegistry({...evidence,name:'부산대학교병원',address:'서울특별시 중구 세종대로 110'},'https://other.example');
+  assert.notEqual(mismatch?.status,'matched');
+});

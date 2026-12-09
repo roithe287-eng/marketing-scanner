@@ -1,6 +1,6 @@
 import React from 'react';
 import {LOCAL_PLACE_TITLE,type LocalPlaceReview} from '@/lib/localPlaceReview';
-import {HIRA_SOURCE,HIRA_LICENSE,type SourceRow} from '@/lib/localSourceRows';
+import {HIRA_LICENSE,type SourceRow} from '@/lib/localSourceRows';
 
 function SourceRows({rows}:{rows:SourceRow[]}){
   return <dl className="lp-facts">{rows.map(row=><div key={row.label}><dt>{row.label}</dt>
@@ -16,7 +16,7 @@ export default function LocalPlacePanel({review:r}:{review:LocalPlaceReview}){
       <div><span>홈페이지 안내 확인</span><strong>{confirmed} / {r.checks.length}</strong></div>
       <div><span>플레이스 원문</span><strong>{r.place[0].value==='원문 열기'?'링크 확인':'미확인'}</strong></div></div>
     {r.medical&&<aside className="lp-identity lp-credit" aria-label="공공데이터 저작자 표시"><div><small>공공데이터 저작자 표시</small><h4>건강보험심사평가원</h4>
-      <p>병원정보서비스 · 2016년 등록, 2026년 갱신</p><div className="lp-links"><a href={HIRA_SOURCE} target="_blank" rel="noopener noreferrer">공공데이터 원문 ↗</a><a href={HIRA_LICENSE} target="_blank" rel="noopener noreferrer">공공누리 제1유형 · 출처표시 ↗</a></div></div></aside>}
+      <p>{r.credit.title} · {r.credit.date}</p>{r.credit.note&&<p>{r.credit.note}</p>}<div className="lp-links"><a href={r.credit.url} target="_blank" rel="noopener noreferrer">공공데이터 원문 ↗</a><a href={HIRA_LICENSE} target="_blank" rel="noopener noreferrer">공공누리 제1유형 · 출처표시 ↗</a></div></div></aside>}
     <div className="report-pair-grid lp-guide-pairs">
       <article className="lp-fold lp-fold-body"><h4>{r.medical?'병의원 기본정보':'업체 기본정보'}</h4><SourceRows rows={r.basic}/></article>
       <article className="lp-fold lp-fold-body"><h4>{r.medical?'진료·예약 동선':'방문·예약 동선'}</h4><SourceRows rows={r.checks}/></article>

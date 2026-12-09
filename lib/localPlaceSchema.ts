@@ -42,7 +42,7 @@ export type LocalPlaceItem=z.infer<typeof LocalPlaceItemSchema>;
 export type LocalPlaceLookup=z.infer<typeof LocalPlaceLookupSchema>;
 
 export const HospitalRegistrySchema=z.discriminatedUnion('status',[
-  z.object({status:z.literal('matched'),record:z.object({name:z.string().min(1).max(120),address:z.string().max(400),phone:z.string().max(60),url:z.union([url,z.literal('')])})}),
+  z.object({status:z.literal('matched'),quarter:z.string().regex(/^20\d{2}\.(?:3|6|9|12)$/).optional(),liveStatus:z.enum(['not_configured','unavailable','unconfirmed']).optional(),record:z.object({name:z.string().min(1).max(120),address:z.string().max(400),phone:z.string().max(60),url:z.union([url,z.literal('')])})}),
   z.object({status:z.literal('not_configured')}),z.object({status:z.literal('unavailable')}),z.object({status:z.literal('unconfirmed')}),
 ]);
 export type HospitalRegistry=z.infer<typeof HospitalRegistrySchema>;
