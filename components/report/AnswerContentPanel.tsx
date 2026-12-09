@@ -1,5 +1,6 @@
 'use client';
 import EvidenceSource from './EvidenceSource';
+import {CopyWork} from './CopyWork';
 import DraftText from './DraftText';
 import {ReadingToggle} from '../ReadingDisclosure';
 import React,{useId,useState} from 'react';
@@ -13,12 +14,7 @@ import {PagePatternGrid} from './PagePatternGuide';
 import {LongReadingText} from './EvidenceFlow';
 
 function CopyText({text,label}:{text:string;label:string}){
-  const [message,setMessage]=useState('');
-  async function copy(){
-    try{await navigator.clipboard.writeText(text);setMessage('복사했습니다.');}
-    catch{setMessage('복사할 내용을 선택해 직접 복사해 주세요.');}
-  }
-  return <div className="answer-copy"><button type="button" onClick={copy}>{label}</button><span role="status" aria-live="polite">{message}</span></div>;
+  return <div className="answer-copy"><CopyWork key={text} text={text} label={label}/></div>;
 }
 
 function BriefIcon({kind}:{kind:'answer'|'source'|'question'}){
@@ -36,8 +32,8 @@ function BriefingEvidence({evidence,targetUrl,quotedAbove}:{evidence:AnswerSourc
   return <details className="briefing-evidence"><summary className="simple-report-summary"><span>원문 위치와 출처 {evidence.length}개</span></summary>
     <div className="briefing-source-title"><BriefIcon kind="source"/><strong>{quotedAbove?'위에 인용한 문구의 위치':'참고할 페이지 문구'}</strong></div>
     {evidence.length>1&&<div className="briefing-source-picker" role="group" aria-label="답변 근거 선택">{evidence.map((e,i)=>
-      <button type="button" key={e.id} aria-controls={excerptId} aria-pressed={item.id===e.id} onClick={()=>setSelected(e.id)}>근거 {i+1}</button>)}</div>}
-    <div id={excerptId} className="briefing-excerpt" aria-live="polite"><strong>{item.location}</strong>{!quotedAbove&&<blockquote>{item.text}</blockquote>}
+      <button type="button" key={e.id} aria-controls={excerptId} aria-pressed={item.id===e.id} onClick={()=>setSelected(e.id)} title={e.location}>근거 {i+1}</button>)}</div>}
+    <div id={excerptId} className="briefing-excerpt" aria-live="polite"><strong>{item.location}</strong>{(!quotedAbove||item.id!==evidence[0].id)&&<blockquote>{item.text}</blockquote>}
       {href&&<EvidenceSource shown url={href} text={item.text} legacyBody={item.kind==='body'&&!item.location.startsWith('보완 원문')} locator={item.selector||item.location} metadata={item.kind==='title'||item.kind==='description'} visible={item.kind==='body'&&(item.location.startsWith('보완 원문')||!item.url||item.url===targetUrl)}/>}</div>
   </details>;
 }
@@ -49,7 +45,7 @@ function BriefingQuestion({q,targetUrl}:{q:AnswerQuestion;targetUrl:string}){
 
     <div className="briefing-answer"><div className="briefing-answer-meta"><span><BriefIcon kind="answer"/>{quotedAbove?'홈페이지에서 확인한 문구':q.draft?'원문 기반 답변 초안':'확인 후 채울 답변 예시'}</span><small data-state={q.status}>{ANSWER_STATUS[q.status]}</small></div>
       {quotedAbove?<blockquote className="briefing-answer-text">{q.draft}</blockquote>:<p className="briefing-answer-text"><DraftText text={q.draft||q.template}/></p>}
-      {!q.draft&&<small>대괄호는 실제 운영 정보로 채우세요.</small>}
+      {!q.draft&&<small>[대괄호] 안은 고객에게 안내할 실제 비용·기간·조건 등으로 바꿔 쓰세요.</small>}
       {q.explanation&&q.explanation!==q.draft&&<div className="briefing-interpretation"><strong>이 질문을 확인하는 이유</strong><LongReadingText text={q.explanation}/></div>}
       {!!q.missingFacts.length&&<p className="briefing-review-link"><ReportJumpLink id={`report-question-check-${q.id}`}>게시 전 확인할 항목 {q.missingFacts.length}개</ReportJumpLink></p>}
       <BriefingEvidence evidence={q.evidence} targetUrl={targetUrl} quotedAbove={quotedAbove}/>
@@ -92,7 +88,7 @@ export default function AnswerContentPanel({plan,opportunityFirst=false,placeRev
             {plan.mode!=='ai-assisted'&&<p>{plan.mode==='limited'?'본문 표본이 적어 기본 질문 가이드를 표시합니다.':'페이지 주제에 맞춘 기본 질문입니다.'} 운영 조건은 게시 전에 대조하세요.</p>}
           </div></details>
         </div>
-        {keyword&&<footer className="briefing-footer"><ReportJumpLink id="report-site-guide">원문·링크 모음</ReportJumpLink><CopyText text={answerPlanText(plan)} label="추천 질문·개선안 전체 복사"/></footer>}
+        {keyword&&<footer className="briefing-footer"><ReportJumpLink id="report-site-guide">원문·링크 모음</ReportJumpLink><CopyText text={answerPlanText(plan)} label="추천 질문과 답변 개선안 전체 복사"/></footer>}
       </>}
     </section>
   </>;

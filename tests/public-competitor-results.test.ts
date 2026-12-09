@@ -84,7 +84,7 @@ test('general industries obtain verified direct URLs even without Naver search a
   assert.ok(blocks.some(block=>block.href===peer));
   assert.doesNotMatch(blocks.map(block=>block.text).join('\n'),/네이버 웹문서 API|검색 결과 제목/);
   const html=renderToStaticMarkup(createElement(CompetitorUrlPanel,{analysis:report.competitorAnalysis!,linkToDetails:true}));
-  assert.match(html,/비교 기준.*원문 확인 시도.*비교 후보/);
+  assert.match(html,/비교 기준.*원문 조회를 시도한 곳.*비교 후보/);
   assert.ok(html.includes(`href="${peer}"`));
   assert.ok(!html.includes(`href="${marketplace}"`));
 });

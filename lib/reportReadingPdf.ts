@@ -159,7 +159,7 @@ export function buildReadingPdfPages(sections:ReadingSection[],measure:TextMeasu
     page={lines:[],shapes:[],anchors:[],title:current.title};pages.push(page);
     rect(X,48,4,25,C.blue,2);
     text(current.group+(continuation?' · 이어서':''),X+14,47,W-14,small);
-    const titleEnd=text(current.title,X,82,W,heading);
+    const titleEnd=text(current.title,X,82,W,heading,undefined,continuation?current.id:undefined);
     rect(X,titleEnd+12,W,1,C.line);y=titleEnd+30;
   }
   function ensure(height:number){if(y+height>BOTTOM)newPage();}
@@ -192,12 +192,13 @@ export function buildReadingPdfPages(sections:ReadingSection[],measure:TextMeasu
       if(total<=620)ensure(total+5);else ensure(110);
       mark(block);let offset=0,first=true;
       while(offset<wrapped.length){
-        const count=Math.min(wrapped.length-offset,Math.floor((BOTTOM-y-42)/body.lineHeight));
+        const capacity=Math.floor((BOTTOM-y-42)/body.lineHeight),remainingLines=wrapped.length-offset;
+        const count=remainingLines===capacity+1&&capacity>=3?capacity-1:Math.min(remainingLines,capacity);
         if(count<1){newPage();continue;}
         const part=wrapped.slice(offset,offset+count),h=part.length*body.lineHeight+42;
         rect(X,y,W,h,palette?.background||C.soft,6);
         if(palette)rect(X,y,3,h,palette.accent,1);
-        text(first?f.label:'이어서',X+14,y+8,W-28,fieldLabel,first?block:undefined);
+        text(first?f.label:measure(f.label+' · 계속',fieldLabel)<=W-28?f.label+' · 계속':'이어서',X+14,y+8,W-28,fieldLabel,first?block:undefined);
         let top=y+31;for(const row of part){page.lines.push({...body,color:block.targetId?C.blue:body.color,text:row.text,x:X+14,y:top,width:measure(row.text,body),sourceId:block.sourceId,targetId:block.targetId});top+=body.lineHeight;}
         y+=h+5;offset+=count;first=false;if(offset<wrapped.length)newPage();
       }
@@ -335,21 +336,22 @@ export function buildReadingContents(sections:ReadingSection[],details:VisualPdf
     function text(value:string,x:number,top:number,width:number,s:PdfTextStyle,targetId?:string){for(const row of wrapPdfText(value,s,measure,width)){page.lines.push({...s,text:row.text,x,y:top,width:measure(row.text,s),targetId});top+=s.lineHeight;}return top;}
     function newPage(){page={lines:[],shapes:[],title:'보고서 목차',anchors:pages.length?[]:['report-contents']};pages.push(page);column=0;part='';
       text(`목차 ${pages.length} / ${Math.max(directoryCount,1)}`,48,48,694,{...small,weight:700,color:C.blue});text('보고서 읽는 순서',48,77,694,{...heading,size:27,lineHeight:38});
-      text('제목이나 쪽 번호를 누르면 본문으로 이동합니다. 각 장의 마지막 항목에서 개발자에게 전달할 작업을 확인하세요.',48,126,694,small);
-      if(prefixPages>1)text(`차트와 인포그래픽  ${directoryCount+2}${prefixPages>2?'–'+(directoryCount+prefixPages):''}쪽`,48,166,694,{...small,weight:700,color:C.blue},'visual-report-start');
-      y=prefixPages>1?207:166;}
+      if(pages.length===1)text('제목이나 쪽 번호를 누르면 본문으로 이동합니다. 각 장의 마지막 항목에서 개발자에게 전달할 작업을 확인하세요.',48,126,694,small);
+      if(prefixPages>1&&pages.length===1)text(`차트와 인포그래픽  ${directoryCount+2}${prefixPages>2?'–'+(directoryCount+prefixPages):''}쪽`,48,166,694,{...small,weight:700,color:C.blue},'visual-report-start');
+      y=pages.length>1?137:prefixPages>1?207:166;}
     newPage();
     for(const section of sections){
       const textWidth=285,wrapped=wrapPdfText(section.title,style,measure,textWidth);
       const newGroup=section.group!==part,needed=wrapped.length*20+19+(newGroup?40:0);
-      if(y+needed>1013){if(column===0){column=1;y=prefixPages>1?207:166;part='';}else newPage();}
+      if(y+needed>1013){if(column===0){column=1;y=pages.length>1?137:prefixPages>1?207:166;part='';}else newPage();}
       const x=X+column*357;
       if(section.group!==part){y+=12;page.shapes.push({kind:'rect',x,y,width:337,height:26,color:C.pale,radius:5});text(section.group+(lastGroup===section.group?' · 계속':''),x+8,y+4,321,{...small,weight:700,color:C.blue});y+=38;part=section.group;lastGroup=section.group;}
-      text(section.title,x,y,textWidth,style,section.id);
-      const number=String(prefixPages+directoryCount+(offsets.get(section.id)||0)+1);
+      const offset=offsets.get(section.id),destination=offset===undefined?undefined:section.id;
+      text(section.title,x,y,textWidth,style,destination);
+      const number=offset===undefined?'—':String(prefixPages+directoryCount+offset+1);
       const folioStyle={...style,weight:700,color:C.blue};
       const pageWidth=measure(number,folioStyle);
-      text(number,x+337-pageWidth,y,pageWidth+.1,folioStyle,section.id);
+      text(number,x+337-pageWidth,y,pageWidth+.1,folioStyle,destination);
       y+=wrapped.length*20+9;page.shapes.push({kind:'rect',x,y,width:337,height:1,color:C.line});y+=10;
     }
     return pages;

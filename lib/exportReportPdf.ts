@@ -62,16 +62,19 @@ export async function renderReportPdf(report:MarketingReport,onProgress:(text:st
       const footerTop=PDF_PAGE.height-49;
       ctx.strokeStyle='#e5e7eb';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(PDF_PAGE.padding,footerTop);ctx.lineTo(PDF_PAGE.width-PDF_PAGE.padding,footerTop);ctx.stroke();
       setFont({size:11,weight:400,color:'#6b7280',lineHeight:18});ctx.fillStyle='#6b7280';
-      ctx.fillText(`${showWatermark?'진짜마케팅 · 마케팅스캐너     ':''}${i+1} / ${pages.length}`,PDF_PAGE.padding,footerTop+9);
-      if(detail&&i>0){ctx.fillStyle='#2442b5';ctx.fillText('목차로 이동',PDF_PAGE.width-PDF_PAGE.padding-64,footerTop+9);}
+      if(showWatermark)ctx.fillText('진짜마케팅 · 마케팅스캐너',PDF_PAGE.padding,footerTop+9);
+      const folio=`${i+1} / ${pages.length}쪽`;
+      ctx.fillText(folio,(PDF_PAGE.width-ctx.measureText(folio).width)/2,footerTop+9);
+      const contents=anchors.get('report-contents');
+      const showContentsLink=detail&&contents&&i>0&&contents.pageNumber!==i+1;
+      if(showContentsLink){ctx.fillStyle='#2442b5';ctx.fillText('목차로 이동',PDF_PAGE.width-PDF_PAGE.padding-64,footerTop+9);}
       if(i>0) pdf.addPage();
       pdf.addImage(canvas.toDataURL('image/jpeg',0.92),'JPEG',0,0,210,297,undefined,'FAST');
       for(const line of pages[i].lines) if((line.href||line.targetId) && line.width) {
         const destination=line.href?{url:line.href}:line.targetId?anchors.get(line.targetId):undefined;
         if(destination)pdf.link(line.x*210/PDF_PAGE.width,line.y*297/PDF_PAGE.height,line.width*210/PDF_PAGE.width,line.lineHeight*297/PDF_PAGE.height,destination);
       }
-      const contents=anchors.get('report-contents');
-      if(contents&&i>0)pdf.link((PDF_PAGE.width-PDF_PAGE.padding-70)*210/PDF_PAGE.width,(footerTop+5)*297/PDF_PAGE.height,23,7,contents);
+      if(showContentsLink)pdf.link((PDF_PAGE.width-PDF_PAGE.padding-70)*210/PDF_PAGE.width,(footerTop+5)*297/PDF_PAGE.height,23,7,contents);
     }
     let domain='website';
     try {domain=new URL(report.url).hostname.replace(/[^a-zA-Z0-9-]/g,'_');} catch { /* Older snapshots may contain a bare domain. */ }
@@ -85,7 +88,7 @@ export async function renderReportPdf(report:MarketingReport,onProgress:(text:st
 export async function exportReportPdf(report:MarketingReport,onProgress:(text:string)=>void,signal?:AbortSignal,scope:PdfScope='full',showWatermark=true) {
   signal?.throwIfAborted();
   // Load every exported weight before measuring Korean text or drawing the PDF.
-  onProgress('PDF 글꼴을 준비 중...');
+  onProgress(scope==='summary'?'한 장 요약의 한글 글꼴을 준비하고 있습니다.':'상세 보고서의 한글 글꼴을 준비하고 있습니다.');
   await Promise.all([400,500,600,700,800,900].map(weight=>document.fonts.load(`${weight} 16px "Pretendard Variable"`,'가나다 ABC 0123')));
   signal?.throwIfAborted();
   return renderReportPdf(report,onProgress,document.createElement('canvas'),PDF_FONT,signal,scope,showWatermark);

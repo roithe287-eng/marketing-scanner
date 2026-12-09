@@ -18,7 +18,7 @@ export function CompactText({text,summary,verbatim=false,className='',label}:{te
   const preview=summary || (first.length<=110?first:undefined);
   const detail=points.length>1&&preview&&reportPhraseKey(preview)===reportPhraseKey(first)?points.slice(1):points;
   if(detail.length===1&&preview&&reportPhraseKey(detail[0])===reportPhraseKey(preview))return <p className={`report-compact-text ${className}`}><DraftText text={detail[0]}/></p>;
-  return <ReadingDisclosure title={label||'상세 설명'} preview={preview?<DraftText text={preview}/>:undefined} className={`prose-reading ${className}`}>
+  return <ReadingDisclosure title={label||(detail.length>1?`상세 설명 · ${detail.length}개 요점`:'상세 설명')} preview={preview?<DraftText text={preview}/>:undefined} className={`prose-reading ${className}`}>
     {detail.length>1
       ? <ul className="report-compact-text report-reading-points">{detail.map((point,i)=><li key={i}><DraftText text={point}/></li>)}</ul>
       : <p className="report-compact-text"><DraftText text={detail[0]||text}/></p>}

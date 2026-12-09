@@ -160,3 +160,15 @@ test('directory labels respect the actual number of visual pages and columns',()
   assert.ok(many.at(-1)!.lines.some(line=>line.text===`목차 ${many.length} / ${many.length}`));
   assert.ok(many.some(p=>p.lines.some(l=>l.text==='확인 항목 · 계속')));
 });
+
+test('continued detail headings return to their own section and orphaned entries have no false folio',()=>{
+  const section:ReadingSection={id:'source-detail',title:'검토할 원문',group:'근거',blocks:[
+    {kind:'body',text:'근거: '+Array.from({length:180},(_,i)=>'수집한 근거 '+(i+1)).join('\n')},
+  ]};
+  const pages=buildReadingPdfPages([section],measure);
+  assert.ok(pages.length>1);
+  assert.ok(pages.slice(1).every(page=>page.lines.some(line=>line.text===section.title&&line.targetId===section.id)));
+  const [contents]=buildReadingContents([section],[],measure,1);
+  assert.ok(contents.lines.some(line=>line.text==='—'&&!line.targetId));
+  assert.ok(!contents.lines.some(line=>line.targetId===section.id));
+});

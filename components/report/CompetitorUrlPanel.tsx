@@ -31,7 +31,7 @@ export default function CompetitorUrlPanel({analysis:stored,linkToDetails=false}
   const checked=analysis.filtering?.metadataCheckedCount;
   const steps=[
     {label:'비교 기준',value:basis||'저장 근거 확인'},
-    {label:'원문 확인 시도',value:typeof checked==='number'?`${checked}곳`:'저장 기록 확인'},
+    {label:'원문 조회를 시도한 곳',value:typeof checked==='number'?`${checked}곳`:'시도 수 기록 없음'},
     {label:'비교 후보',value:lookupIncomplete||research?.selectionStatus==='insufficient_source'?'판정 보류':`${candidates.length}곳`},
   ];
   return <section className="report-card report-competitor-urls" data-page-model="competitor-urls" aria-label={official?'가발·헤어피스 경쟁사':'경쟁사 원문 URL'}>
@@ -51,13 +51,13 @@ export default function CompetitorUrlPanel({analysis:stored,linkToDetails=false}
         const path=(url.pathname==='/'?'':url.pathname)+url.search+url.hash;
         return <li key={candidate.url} className="report-competitor-url-card">
           {regional&&<span className="competitor-area-tag" data-near={!!regional.district&&regional.area===candidate.scope?.area&&regional.district===candidate.scope?.district}>{[areaLabel(candidate.scope),areaRelation(regional,candidate.scope)].filter(Boolean).join(' · ')}</span>}
-          <h4><small>후보 {index+1}</small>{name}</h4>
+          <h4><small>후보 {index+1} / {candidates.length}</small>{name}</h4>
           {terms.length>0?<div className="candidate-terms"><strong>{common.length?'공통 상품·서비스':'원문 확인 표현'}</strong><ul className="report-competitor-common" aria-label={common.length?'공통 상품·서비스':'원문 확인 표현'}>{terms.slice(0,4).map(term=><li key={term}>{term}</li>)}</ul>{terms.length>4&&<details><summary>표현 {terms.length-4}개 더 보기</summary><ul className="report-competitor-common">{terms.slice(4).map(term=><li key={term}>{term}</li>)}</ul></details>}</div>:null}
           <a className="report-competitor-original" href={candidate.url} target="_blank" rel="noopener noreferrer" aria-label={`${official?candidate.title:candidate.domain} ${official?'공식몰':'원문'} 열기`}>
             <span className="candidate-address"><b>{url.host}</b>{path&&<small>{path}</small>}</span> <span aria-hidden="true">↗</span>
           </a>
-          {source&&source!==name&&!candidate.fetchError&&<details className="report-competitor-excerpt"><summary className="simple-report-summary"><span>원문에서 확인한 문구</span></summary><blockquote>{source.length>240?source.slice(0,240)+'…':source}</blockquote></details>}
-          {linkToDetails&&<ReportJumpLink id={`report-competitor-page-${index+1}`}>후보 상세 보기</ReportJumpLink>}
+          {source&&source!==name&&!candidate.fetchError&&<details className="report-competitor-excerpt"><summary className="simple-report-summary"><span>원문에서 확인한 문구{source.length>240?' · 발췌':''}</span></summary><blockquote>{source.length>240?source.slice(0,240)+'…':source}</blockquote></details>}
+          {linkToDetails&&<ReportJumpLink id={`report-competitor-page-${index+1}`}>후보 {index+1} 상세 보기</ReportJumpLink>}
         </li>;
       })}
     </ul>:!lookupIncomplete&&<p className="report-note">{research?.selectionMessage||'같은 상품·서비스를 확인한 URL이 없습니다.'}</p>}

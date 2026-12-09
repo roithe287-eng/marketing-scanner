@@ -17,6 +17,7 @@ export default function ScanFeedback({loading, error, restrictedReport, hasPrevi
       <div>
         <p className="scanner-scan-title">사이트 원문을 확인하고 있습니다</p>
         <p>페이지에서 읽을 수 있는 정보를 수집해 진단 결과를 준비합니다.</p>
+        {submittedUrl&&<p className="scanner-feedback-url">진단 중인 주소 <b>{submittedUrl}</b></p>}
       </div>
     </div>;
   }
@@ -39,7 +40,7 @@ export default function ScanFeedback({loading, error, restrictedReport, hasPrevi
       {restrictedReport.sources.length > 0 && <p>참고할 공개 검색자료 {restrictedReport.sources.length}건을 찾았습니다.</p>}
     </div>
     <div className="scanner-scan-actions">
-      <a href="#report-area">수집 결과 보기</a>
+      <a href="#report-area">확인한 자료와 제한 사유 보기</a>
       <a href="#scanner-collection-guide">{restrictedReport.reason === 'rate_limited' ? '재진단 안내' : '수집 허용 안내'}</a>
     </div>
   </div>;

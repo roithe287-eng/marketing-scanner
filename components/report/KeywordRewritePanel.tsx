@@ -92,7 +92,7 @@ function RewriteRow({plan, values, onChange}: {
       <div>
         <h5 className="keyword-rewrite-term">{item.keyword}</h5>
         <p className="keyword-rewrite-frequency">
-          <strong>{item.count.toLocaleString('ko-KR')}회</strong><span> · {item.density}%</span>
+          <strong>{item.count.toLocaleString('ko-KR')}회</strong><span> · 비중 {item.density}%</span>
         </p>
       </div>
       <div>
@@ -149,24 +149,24 @@ export default function KeywordRewritePanel({report, compact = false}: {report: 
     </div>
     <div className="keyword-rewrite-tools">
       <label>
-        <span>표현 찾기</span>
+        <span>분석된 표현에서 찾기</span>
         <input type="search" value={query} onChange={event => { setQuery(event.target.value); setCopyMessage(''); }} placeholder="예: 패키지"/>
       </label>
       <label>
         <span>수정 방향</span>
         <select value={filter} onChange={event => { setFilter(event.target.value as RewriteKind | ''); setCopyMessage(''); }}>
-          <option value="">전체</option>
-          {rewriteKinds.map(kind => <option key={kind} value={kind}>{kindLabels[kind]} ({all.filter(plan => plan.kind === kind).length})</option>)}
+          <option value="">모든 수정 방향</option>
+          {rewriteKinds.map(kind => <option key={kind} value={kind}>{kindLabels[kind]} ({all.filter(plan => plan.kind === kind && plan.item.keyword.toLowerCase().includes(search)).length})</option>)}
         </select>
       </label>
     </div>
 
     <div className="keyword-rewrite-list-bar">
       <div>
-        <p role="status"><strong>{shown.length}개</strong> 표시 · 등장 횟수순</p>
+        <p role="status">전체 {all.length}개 중 <strong>{shown.length}개</strong> 표시 · 등장 횟수순</p>
         {(search || filter) && <button type="button" onClick={clearFilters}>필터 초기화</button>}
       </div>
-      <button type="button" className="report-secondary-button" onClick={copyList} disabled={!shown.length}>표시된 안내 복사</button>
+      <button type="button" className="report-secondary-button" onClick={copyList} disabled={!shown.length}>표시된 안내 {shown.length}개 복사</button>
     </div>
     <p role="status" className="report-note keyword-rewrite-copy-status">{copyMessage}</p>
 

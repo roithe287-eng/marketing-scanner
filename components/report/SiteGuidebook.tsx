@@ -28,19 +28,19 @@ function GuidebookContent(props:GuidebookProps){
   <PagePatternGuide title={props.title} topic={g.topic}/>
   {!props.compact&&<section className="guide-application" aria-label="적용 체크포인트">
    <header className="guide-application-heading"><RoleLabel role="proposal" label="적용 체크포인트"/><button type="button" className="report-secondary-button" onClick={copyGuide}>실행 가이드 복사</button></header>
-   {g.targets.length>1&&<label className="guide-target-select">수정할 내용<ReportChoice value={g.focus?.key||''} onSelect={setSelectedKey} choices={g.targets.map((e,i)=>{
+   {g.targets.length>1&&<label className="guide-target-select">수정할 원문 · {g.targets.length}개 중 선택<ReportChoice value={g.focus?.key||''} onSelect={setSelectedKey} choices={g.targets.map((e,i)=>{
      const location=g.targets.filter(t=>t.text===e.text).length>1?` · ${e.section?.label||e.href||e.tag.toUpperCase()}`:'';
-     return {value:e.key,label:`${i+1}. ${e.text.slice(0,90)||'이미지'}${location}`};
+     return {value:e.key,label:`${i+1}. ${(e.text.length>90?e.text.slice(0,90)+'…':e.text)||'이미지'}${location}`};
    })}/></label>}
    <div className="guide-field-list">{g.fields.map((f,i)=><article key={f.label+i}><h6><span>{String(i+1).padStart(2,'0')}</span>{f.label}</h6><EvidenceFlow label={`${f.label} 현재와 수정안`} items={[{label:"변경 전",kicker:"AS-IS",role:"current",content:f.before},{label:"변경 후 · 적용 방법",kicker:"TO-BE · 제안",role:"proposal",content:f.action},{label:"완료 조건",role:"verify",content:f.done}]}/></article>)}</div>
    {g.missing&&g.topic!=='account'&&<p className="guide-unconfirmed">저장된 HTML에서 일치하는 요소를 확인하지 못했습니다. 실제 페이지를 확인한 뒤 적용하세요.</p>}
    {g.proposal&&!props.hideRepeatedProposal&&<RoleBox className="guide-proposal" role="proposal" label="적용할 문구" kicker="TO-BE · 제안"><p><DraftText text={g.proposal}/></p></RoleBox>}
-   {status&&<p role="status" className="guide-note">{status}</p>}{fallback&&<label className="guide-fallback">전체 작업 지시서<textarea readOnly rows={8} value={guideInstruction(g)}/></label>}
+   {status&&<p role="status" className="guide-note">{status}</p>}{fallback&&<label className="guide-fallback">전체 작업 지시서<textarea onFocus={event=>event.currentTarget.select()} readOnly rows={8} value={guideInstruction(g)}/></label>}
   </section>}
   <div className="guide-outcomes">
    <RoleBox role="proposal" label="기대 효과"><p>{g.effect.expected}</p><small>{g.effect.limit}</small></RoleBox>
    <RoleBox role="verify" label="완료 후 확인"><p>{g.effect.metric}</p>{naverGuideCondition(g.topic)&&<small>{naverGuideCondition(g.topic)}</small>}</RoleBox>
-   <RoleBox role="current" label="판단 근거"><p>{g.effect.mechanism}</p><div className="guide-links">{sources.map(id=><a href={GUIDE_SOURCES[id].url} key={id} target="_blank" rel="noopener noreferrer">{GUIDE_SOURCES[id].title} ↗</a>)}</div><small>공식 문서 확인 {g.reviewedAt}</small></RoleBox>
+   <RoleBox role="current" label="판단 근거"><p>{g.effect.mechanism}</p><div className="guide-links">{sources.map(id=><a href={GUIDE_SOURCES[id].url} key={id} target="_blank" rel="noopener noreferrer">{GUIDE_SOURCES[id].title} ↗</a>)}</div><small>공식 문서 확인일 <time dateTime={g.reviewedAt}>{g.reviewedAt}</time></small></RoleBox>
   </div>
  </div>;
 }

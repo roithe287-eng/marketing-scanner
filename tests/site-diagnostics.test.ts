@@ -161,6 +161,6 @@ test('report panel preserves legacy and limited states and renders source-based 
   const clinic=captureSiteDiagnosticSeed(html('새길의원','진료시간 안내'),url).page;
   const medicalAudit={...audit,pages:[clinic],findings:buildSiteDiagnosticFindings([clinic])};
   const medicalPanel=load(renderToStaticMarkup(React.createElement(SiteDiagnosticsPanel,{audit:medicalAudit})));
-  assert.equal(medicalPanel('option[value="medical"]').text(),'의료기관·의료진');
+  assert.equal(medicalPanel('option[value="medical"]').text(),'의료기관·의료진 (1)');
   assert.equal($('img,script').length,0);assert.equal($('tbody tr').length,10);assert.match($.text(),/수집이 제한/);
 });
