@@ -18,6 +18,10 @@ import {metadataCoverage} from './metadataCoverage';
 /** Reapply candidate policy to saved reports without mutating their observations. */
 export function reportForPresentation(report:MarketingReport):MarketingReport {
   report=applyActionableGuides(reconcileStoredIndustry(discardLegacyPlace(report)));
+  if(report.quickWinsDetailed?.some(win=>win.title.endsWith(' 확인 확인'))){
+    report={...report,quickWinsDetailed:report.quickWinsDetailed.map(win=>win.title.endsWith(' 확인 확인')
+      ?{...win,title:win.title.replace(/ 확인 확인$/,' 확인')}:win)};
+  }
   const purpose=report.sitePurpose;
   if(purpose?.kind==='commerce'&&purpose.goal.key==='subscribe'&&purpose.goal.observed&&purpose.goal.evidence.length){
     const valid=purpose.goal.evidence.filter(e=>retailSubscriptionAction(e.text));
