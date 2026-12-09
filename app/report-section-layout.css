@@ -12,7 +12,7 @@
     margin:0; padding:0; border-block-start:0;
   }
   @container section-list (min-width:44rem) {
-    .report-section-workspace>.report-section-panel:not([data-visual-treatment=inline]):has(>.section-reading:not([open])) {
+    .report-section-workspace>.report-section-panel:not([data-visual-treatment=inline],[data-report-panel=search-scope],[data-report-panel=search-checklist]):has(>.section-reading:not([open])) {
       flex:1 0 calc((100% - var(--section-gap)) / 2);
     }
     .report-section-panel:not([data-visual-treatment=inline])>.section-reading:not([open]) {
@@ -53,10 +53,6 @@
   }
   .report-v2.report-focused .report-section-panel[data-visual-treatment=inline]>.section-reading>.reading-summary {
     box-shadow:none; min-height:44px; padding-block:.4rem;
-  }
-  .report-v2.report-focused .report-section-panel:is([data-report-panel=overview-comparison],[data-report-panel=geo-comparison])>.section-reading {
-    --chapter-accent:#84502a; --chapter-surface:#fcf6ef; --chapter-line:#dfcbb5;
-    background:var(--chapter-surface); border:1px solid var(--chapter-line);
   }
 
   .report-v2.report-focused .report-section-diagram>.report-diagram-note {

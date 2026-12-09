@@ -14,7 +14,6 @@ export const STORE_UNAVAILABLE_SECTIONS:Record<ReportChapterId,readonly Preview[
   overview:[
     {id:'today',title:'오늘 먼저 확인할 개선 과제',reason:evidenceOnly,kind:'journey',rows:['핵심 문구 점검','신뢰 정보 보완','행동 버튼 검토']},
     {id:'radar',title:'사이트 진단 레이더 · 종합 점수',reason:siteOnly,kind:'radar',rows:['첫 화면','행동 유도','문구','신뢰','전환 동선','광고 연결','모바일','SEO']},
-    {id:'diagnosis-comparison',title:'이전 진단과 점수 비교',reason:'스토어에는 일반 웹사이트 점수를 생성하지 않으므로 점수 변화와 재진단 비교를 적용하지 않습니다.',kind:'bars',rows:['이전 진단','이번 진단','항목별 변화']},
     {id:'conversion',title:'고객의 전환 동선',reason:'공개 HTML 일부로 실제 화면·버튼 동작·구매 경로를 확인할 수 없어 전환 동선을 평가하지 않습니다.',kind:'journey',rows:['검색·유입','페이지 이해','신뢰 확인','문의·구매']},
   ],
   geo:[
@@ -23,7 +22,6 @@ export const STORE_UNAVAILABLE_SECTIONS:Record<ReportChapterId,readonly Preview[
     {id:'answer-map',title:'질문과 답변 페이지 연결',reason:aiOnly,kind:'journey',rows:['고객 질문','답변 내용','근거 페이지']},
     {id:'brand-review',title:'AI가 설명하는 브랜드',reason:aiOnly,kind:'copy',rows:['예시 브랜드의 핵심 서비스','고객이 확인할 차별점','설명을 뒷받침할 근거']},
     {id:'sources',title:'AI 답변의 출처 목록',reason:aiOnly,kind:'table',rows:['예시 공식 소개 페이지','예시 서비스 안내 페이지','예시 외부 참고 페이지']},
-    {id:'geo-comparison',title:'GEO 재진단 비교',reason:aiOnly,kind:'bars',rows:['이전 답변 관측','이번 답변 관측','인용 출처 변화']},
   ],
   search:[
     {id:'page-edit',title:'페이지 수정 전·후 미리보기',reason:evidenceOnly,kind:'copy',rows:['수정 전 · 예시 페이지 문구','수정 후 · 혜택과 근거를 연결한 문구','확인할 지표 · 행동 버튼 클릭']},

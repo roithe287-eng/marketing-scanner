@@ -94,15 +94,3 @@
 .report-v2 .report-wirezone>span:first-child { white-space:normal; }
 .report-v2 .report-axis-scoreline small { font-size:14px; }
 @media(max-width:767px) { .report-v2 .report-nav { position:static; } }
-
-.report-return-button {
-  position:fixed; right:max(16px,env(safe-area-inset-right)); bottom:max(16px,env(safe-area-inset-bottom));
-  z-index:28; display:inline-flex; align-items:center; justify-content:center; gap:8px;
-  min-height:44px; padding:8px 15px; border:1px solid #b9c8df; border-radius:999px;
-  background:#fff; color:#243f70; box-shadow:0 3px 12px rgb(26 48 85 / 15%);
-  font-size:14px; font-weight:750; line-height:1.4; cursor:pointer;
-}
-.report-return-button>span {font-size:18px;line-height:1}
-.report-return-button:hover {background:#f0f5fc;border-color:#7e98c0}
-.report-return-button:focus-visible {outline:3px solid #315cad;outline-offset:2px}
-@media print {.report-return-button {display:none}}

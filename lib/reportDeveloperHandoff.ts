@@ -184,7 +184,7 @@ export function buildDeveloperHandoffs(report:MarketingReport){
     {group:PDF_READING_GROUPS[0],topic:'진단 재현과 수정 범위',requests:diagnosis,details:['핵심 개선 이슈','진단 체크리스트','GEO 질문·답변·출처·실행 과제']},
     {group:PDF_READING_GROUPS[1],topic:'우선순위별 구현 명세',requests:implementation,details:['담당별 실행 보드','내 페이지 개선 전·후']},
     {group:PDF_READING_GROUPS[2],topic:'편집 위치와 적용안',requests:locations,details:['URL 맞춤 편집 가이드북 · 위치·기대효과·검증','내 페이지 개선 전·후']},
-    {group:PDF_READING_GROUPS[3],topic:'배포와 완료 검증',requests:verification,details:['재진단 이전·현재 비교','이번 진단에서 확인이 제한된 항목']},
+    {group:PDF_READING_GROUPS[3],topic:'배포와 완료 검증',requests:verification,details:['이번 진단에서 확인이 제한된 항목','담당별 실행 보드']},
   ];
   return handoffs.map(handoff=>({...handoff,targetUrl:url}));
 }

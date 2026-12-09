@@ -83,7 +83,7 @@ export default function HomePage() {
     }
   }
 
-  async function handleAnalyze(url:string,geoQuestions?:string[],baselineId?:string) {
+  async function handleAnalyze(url:string,geoQuestions?:string[]) {
     if(!allowed){window.location.assign('/inquiry');return;}
     if(singleUsed){window.location.assign('/account');return;}
     if(mainRequest.current)return;
@@ -93,7 +93,7 @@ export default function HomePage() {
     if(scrollTimer.current)clearTimeout(scrollTimer.current);
     setSubmittedUrl(url);
     setLoading(true);setError(null);
-    // Keep the displayed report and its comparison alive until a valid replacement arrives.
+    // Keep the displayed report alive until a valid replacement arrives.
     function acceptReport(){
       if(/^#report(?:-|$)/.test(location.hash))history.replaceState(history.state,'',location.pathname+location.search);
       displayedRun.current=run;setReportKey(run);
@@ -112,7 +112,7 @@ export default function HomePage() {
     try{
       const data=await requestJson<Record<string,unknown>>('/api/analyze',{
         method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({url,geoQuestions,baselineId}),signal:controller.signal,
+        body:JSON.stringify({url,geoQuestions}),signal:controller.signal,
       },125_000);
       if(data.kind==='smartstore'){
         const result=SmartstoreReportSchema.parse(data);
@@ -175,7 +175,7 @@ export default function HomePage() {
       {hasFullReport && <AccessBar access={access}/>}
 
       {singleUsed&&!loading?<div className="jm-container access-notice"><p>1회 진단권을 사용했습니다.</p>{plan==='single-pdf'&&<a href="/account">보관한 진단 결과 보기</a>}</div>:hasFullReport ? <details className="scanner-retry" open={loading || Boolean(error) || undefined}>
-        <summary className="jm-container"><span>{loading?'새 URL을 진단하고 있습니다':error?'이전 진단 결과를 표시합니다':resultTitle}</span><strong>다른 URL 진단하기 <b aria-hidden="true">＋</b></strong></summary>
+        <summary className="jm-container"><span>{loading?'새 URL을 진단하고 있습니다':error?'새 진단을 완료하지 못했습니다':resultTitle}</span><strong>다른 URL 진단하기 <b aria-hidden="true">＋</b></strong></summary>
         {entry}
       </details> : entry}
       {access.kind==='error'&&<p role="alert" className="jm-container access-error">{access.message}</p>}
@@ -190,7 +190,7 @@ export default function HomePage() {
           <div
             className="report-page-content"
           >
-            <ReportLayout report={report} allowAiBrief={allowed} canDeepDive={access.kind==='internal'||!!access.account?.features.deepdive} searchEvidenceAllowed={allowed} clinicWebAllowed={canReadClinicWebsite(access)} onComparisonChange={plan==='monthly'?baseline=>{if(displayedRun.current===reportKey)setReport(prev=>prev?{...prev,diagnosisBaseline:baseline}:prev);}:undefined} competitorLoading={competitorLoading} onRetry={competitorRequest.current?()=>{
+            <ReportLayout report={report} allowAiBrief={allowed} canDeepDive={access.kind==='internal'||!!access.account?.features.deepdive} searchEvidenceAllowed={allowed} clinicWebAllowed={canReadClinicWebsite(access)} competitorLoading={competitorLoading} onRetry={competitorRequest.current?()=>{
               const request=competitorRequest.current;
               if(request && !competitorLoading) void fetchCompetitor(request.url,request.hints,request.run);
             }:undefined} actions={<>{allowed&&plan!=='single'&&<DownloadReportButton targetId="report-area" report={report} pending={competitorLoading} direct/>}{(access.kind==='internal'||(plan==='monthly'&&access.account?.features.reports))&&<ShareButton report={report} competitorLoading={competitorLoading} onShareCreated={saved=>{if(displayedRun.current===reportKey)setReport(saved);}}/>}</>}/>

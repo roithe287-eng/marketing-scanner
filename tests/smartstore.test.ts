@@ -77,9 +77,10 @@ test('limited UI keeps five chapters and isolates every example from actual obse
   for(const label of ['wodkq','네이버가 운영하는 별도 플랫폼','0점이나 개선 필요로 표시하지 않습니다','진단 한도에서 차감하지 않습니다'])assert.ok(output.includes(label),label);
   const $=load(output);
   assert.deepEqual($('[data-chapter]').map((_,el)=>$(el).attr('data-chapter')).get(),['overview','geo','search','competition','actions']);
-  assert.equal($('.store-unavailable').length,27);
+  assert.equal($('.store-unavailable').length,25);
+  assert.equal($('[data-store-section="diagnosis-comparison"],[data-store-section="geo-comparison"]').length,0);
   assert.equal($('details.store-example-fold:not([open])').length,5);
-  assert.equal($('details.store-example-fold .store-unavailable').length,27);
+  assert.equal($('details.store-example-fold .store-unavailable').length,25);
   for(const link of $('.store-result-shortcuts a').toArray())assert.equal($($(link).attr('href')!).length,1);
   $('.store-unavailable').each((_,el)=>{const card=$(el);assert.equal(card.find('.store-example-blur[inert][aria-hidden="true"]').length,1);assert.equal(card.find('input,button,a,select,textarea').length,0);assert.match(card.find('.store-unavailable-overlay').text(),/스마트스토어·브랜드스토어는 미적용/);assert.match(card.find('.store-demo-label').text(),/이 스토어의 분석값이 아닙니다/);});
   assert.equal($('[data-store-section="metadata"]').attr('data-applicability'),'unavailable-data');
@@ -96,7 +97,7 @@ test('Brandstore home and mobile product identities select the same scoped UI wi
     assert.equal($('[data-store-section="metadata"]').attr('data-applicability'),'observed');
     assert.match($('[data-store-section="metadata"]').text(),/우리가게 공식 스토어/);
     assert.equal($('.store-example-blur').text().includes('우리가게'),false);
-    assert.equal($('.store-unavailable').length,27);
+    assert.equal($('.store-unavailable').length,25);
   }
   assert.throws(()=>parseSmartstoreUrl('https://brand.naver.com'),/brand.naver.com\/dongwon/);
   assert.equal(storePlatformLabel('https://brand.naver.com.evil.example/dongwon'),null);

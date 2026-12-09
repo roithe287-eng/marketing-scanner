@@ -18,7 +18,7 @@ function openAncestors(element:HTMLElement){
  for(let node:HTMLElement|null=element;node;node=node.parentElement)if(node instanceof HTMLDetailsElement)node.open=true;
 }
 let navigation=0;
-export function revealReportTarget(id:string,updateHistory=true,source?:HTMLElement) {
+export function revealReportTarget(id:string,updateHistory=true) {
  const location:ReportLocation={id};
  let target=document.getElementById(id);
  if(target?.dataset.reportAlias){id=target.dataset.reportAlias;target=document.getElementById(id);}
@@ -30,10 +30,7 @@ export function revealReportTarget(id:string,updateHistory=true,source?:HTMLElem
  const visit=++navigation;
  const previousFocus=document.activeElement;
  const hash='#'+encodeURIComponent(id);
- if(updateHistory){
-  const unhandled=target.dispatchEvent(new CustomEvent('report:navigate',{bubbles:true,cancelable:true,detail:{hash,source}}));
-  if(unhandled&&window.location.hash!==hash)window.history.pushState(window.history.state,'',hash);
- }
+ if(updateHistory&&window.location.hash!==hash)window.history.pushState(window.history.state,'',hash);
  document.dispatchEvent(new CustomEvent('report:reveal',{detail:{id,target}}));
  openAncestors(target);
  const section=target.matches('[data-report-panel]')?target.querySelector(':scope > .section-reading'):null;
@@ -54,5 +51,5 @@ export function revealReportTarget(id:string,updateHistory=true,source?:HTMLElem
  return true;
 }
 export default function ReportJumpLink({id,children,className='work-link',ariaLabel}:{id:string;children:React.ReactNode;className?:string;ariaLabel?:string}) {
- return <a className={className} aria-label={ariaLabel} href={'#'+encodeURIComponent(id)} onClick={event=>{if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;if(revealReportTarget(id,true,event.currentTarget))event.preventDefault();}}>{children}<span aria-hidden="true">→</span></a>;
+ return <a className={className} aria-label={ariaLabel} href={'#'+encodeURIComponent(id)} onClick={event=>{if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;if(revealReportTarget(id))event.preventDefault();}}>{children}<span aria-hidden="true">→</span></a>;
 }

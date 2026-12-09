@@ -26,7 +26,7 @@ function commonName(block:ReportBlock){
 function groupFor(title:string) {
   if(/이용 안내|근거와 검증 범위|집계 범위|목표 CPA|숫자 3개/.test(title))return PDF_READING_GROUPS[3];
   if(/가이드북|공통 편집 안내/.test(title))return PDF_READING_GROUPS[2];
-  if(/GEO 질문·답변|콘텐츠 발견성|핵심 개선 이슈|진단 체크리스트|이전·현재 비교/.test(title))return PDF_READING_GROUPS[0];
+  if(/GEO 질문·답변|콘텐츠 발견성|핵심 개선 이슈|진단 체크리스트/.test(title))return PDF_READING_GROUPS[0];
   if(/가이드|설정·설치 방법|TO-BE|과제|할 일|보완 목록|실행 보드|개선 전·후|수정 위치|로드맵|카피 개선|키워드 연결 기회|다음 단계/.test(title))return PDF_READING_GROUPS[1];
   return PDF_READING_GROUPS[0];
 }

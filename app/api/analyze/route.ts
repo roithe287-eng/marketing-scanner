@@ -15,10 +15,7 @@ import {reserve,type FinishUsage} from '@/lib/saas/store';
 import {accountPlan,planFeatures} from '@/lib/saas/types';
 import {readJson,failure,AccessError} from '@/lib/security/request';
 import {publicUrl} from '@/lib/security/safeFetch';
-import {getSharedReport} from "@/lib/shareStore";
-import {baselineQuestions, canonicalPage, matchesReportPage} from "@/lib/geoComparison";
-import type {GeoBaseline,DiagnosisBaseline} from "@/lib/reportSchema";
-import {createDiagnosisBaseline,DIAGNOSIS_METHOD} from '@/lib/diagnosisComparison';
+import {DIAGNOSIS_METHOD} from '@/lib/diagnosisComparison';
 import { NextRequest, NextResponse } from "next/server";
 import { extractWebsite } from "@/lib/extractWebsite";
 import { analyzeMarketing } from "@/lib/analyzeMarketing";
@@ -94,31 +91,17 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    if(body.baselineId!==undefined)return NextResponse.json({message:'새 진단을 시작하려면 화면을 새로고침해 주세요.'},{status:410});
     publicUrl(url);
     let store;
     try {store=parseSmartstoreUrl(url);}catch(error){return NextResponse.json({message:error instanceof Error?error.message:'스토어 주소를 확인해 주세요.'},{status:400});}
     if(store){
       if(single)throw new AccessError(422,'스마트스토어·브랜드스토어는 공개 정보만 확인할 수 있습니다. 1회 진단권은 종합 진단이 가능한 URL에 사용해 주세요.');
-      if(body.baselineId!==undefined)return NextResponse.json({message:'스마트스토어·브랜드스토어 제한 분석은 일반 웹사이트 보고서와 점수를 비교하지 않습니다. 비교를 해제하고 다시 입력해 주세요.'},{status:400});
       finish=await reserve(principal,'analyze',{headers:req.headers,url:store.url});
       const result=await analyzeSmartstore(store.url);
       // No content means no charged analysis. Record the limited outcome separately.
       await finish(result.observations.length===0,true);
       return NextResponse.json(result,{headers:{'Cache-Control':'private, no-store'}});
-    }
-
-    let geoBaseline: GeoBaseline | undefined;
-    let diagnosisBaseline:DiagnosisBaseline|undefined;
-    let fixedQuestions: ReturnType<typeof baselineQuestions> | undefined;
-    if (body.baselineId !== undefined) {
-      if(single)throw new AccessError(403,'1회 진단권은 새 URL의 종합 진단에 사용할 수 있습니다.');
-      if (typeof body.baselineId !== 'string' || !/^[A-Za-z0-9]{4,12}$/.test(body.baselineId)) return NextResponse.json({message:'기준 보고서 ID가 올바르지 않습니다.'},{status:400});
-      const previous = await getSharedReport(body.baselineId,principal);
-      if (!previous) return NextResponse.json({message:'기준 보고서를 찾을 수 없거나 접근 권한이 없습니다. 보관된 기준 보고서를 선택해 주세요.'},{status:422});
-      if (!canonicalPage(url) || canonicalPage(previous.url) !== canonicalPage(url)) return NextResponse.json({message:'기준 보고서와 같은 URL로만 비교할 수 있습니다.'},{status:400});
-      diagnosisBaseline=createDiagnosisBaseline(previous,body.baselineId);
-      if(previous.llmCitationTest&&(!previous.llmCitationTest.targetUrl||matchesReportPage(previous,previous.llmCitationTest.targetUrl))){const candidate={reportId:body.baselineId,expiresAt:previous.sharedRetention?.expiresAt,url:previous.url,citation:previous.llmCitationTest};try{fixedQuestions=baselineQuestions(candidate);geoBaseline=candidate;}catch{ /* Page comparison still works without reusable GEO questions. */ }}
-      if (fixedQuestions&&geoQuestions !== undefined && JSON.stringify(geoQuestions.map((q:string)=>q.trim())) !== JSON.stringify(fixedQuestions.map(q=>q.question))) return NextResponse.json({message:'비교 모드에서는 기준 보고서의 질문을 그대로 사용합니다.'},{status:400});
     }
 
     if (!process.env.OPENAI_API_KEY) {
@@ -128,6 +111,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    if(body.baselineId!==undefined)return NextResponse.json({message:'새 진단을 시작하려면 화면을 새로고침해 주세요.'},{status:410});
     publicUrl(url);
     finish=await reserve(principal,'analyze',{headers:req.headers,url});
     collectionUrl=url;
@@ -182,7 +166,7 @@ export async function POST(req: NextRequest) {
     const [report, discoverability, llmCitation, keywordRank, answerContent, hospitalRegistry, storeRegistry] = await Promise.all([
       analyzeMarketing(websiteData),
       pageIdentified?optionalStage('discoverability','AI 검색 준비도',Math.min(34_000,optionalBudget),()=>analyzeDiscoverability(websiteData)):deferred,
-      pageIdentified?optionalStage('citation','GEO 답변·출처 관측',Math.min(34_000,optionalBudget),()=>analyzeCitation(websiteData,geoQuestions?.map((q:string)=>q.trim()),{fixedQuestions,fresh:!!geoBaseline})):deferred,
+      pageIdentified?optionalStage('citation','GEO 답변·출처 관측',Math.min(34_000,optionalBudget),()=>analyzeCitation(websiteData,geoQuestions?.map((q:string)=>q.trim()))):deferred,
       pageIdentified?optionalStage('keywords','네이버 키워드 관측',Math.min(30_000,optionalBudget),()=>analyzeKeywordRank(websiteData)):deferred,
       pageIdentified?optionalStage('answerContent','네이버 대응 콘텐츠 개선안',Math.min(26_000,optionalBudget),()=>analyzeAnswerContent(websiteData)):deferred,
       hasMedicalService?collectHospitalRegistry(websiteData.diagnosticSeed?.page.localPlaceEvidence,websiteData.finalUrl,!!websiteData.collectionNotice):undefined,
@@ -211,12 +195,10 @@ export async function POST(req: NextRequest) {
       :'업종 확인 후 같은 상품이나 서비스를 제공하는 경쟁사를 비교할 수 있습니다.'};
     if(websiteData.productContext)report.productContext=websiteData.productContext;
     report.diagnosisMethod=`${DIAGNOSIS_METHOD}:${process.env.OPENAI_MODEL||'gpt-4.1-mini'}`;
-    if(diagnosisBaseline)report.diagnosisBaseline=diagnosisBaseline;
     report.competitorAnalysis = null;
     report.discoverability = discoverability.value;
     report.llmCitationTest = llmCitation.value;
     if(websiteData.medicalAudit)report.siteDiagnostics.medicalAudit=withMedicalCitation(websiteData.medicalAudit,llmCitation.value,websiteData.finalUrl);
-    if (geoBaseline) report.geoBaseline = geoBaseline;
     report.keywordRankTracking = keywordRank.value;
     report.answerContentPlan = pageIdentified?(answerContent.value||buildAnswerContentPlan(websiteData)):null;
     report.serviceStrategy = pageIdentified?buildServiceStrategy(websiteData):undefined;

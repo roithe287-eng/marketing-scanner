@@ -19,6 +19,11 @@ export default function CompetitorUrlPanel({analysis:stored,linkToDetails=false}
     return url?[{...candidate,url}]:[];
   });
   const excluded=analysis.filtering?.excluded||[];
+  const exclusions=new Map<string,typeof excluded>();
+  for(const item of excluded){
+    const group=exclusions.get(item.reason);
+    if(group)group.push(item);else exclusions.set(item.reason,[item]);
+  }
   const lookupIncomplete=research?.selectionStatus==='lookup_unavailable';
   const regional=scope?.area&&!scope.nationwide?scope:undefined;
   if(lookupIncomplete&&!excluded.length&&!regional)return null;
@@ -40,24 +45,24 @@ export default function CompetitorUrlPanel({analysis:stored,linkToDetails=false}
       {candidates.map((candidate,index)=>{
         const name=(official?candidate.title:candidate.metaTitle||candidate.h1||candidate.domain).trim()||candidate.domain;
         const common=candidate.matchedOffer?.length?candidate.matchedOffer:sharedCompetitorOffering(scope,candidate.scope);
-        const terms=common.length?common:candidate.matchedTerms||[];
+        const terms=[...new Set(common.length?common:candidate.matchedTerms||[])];
         const source=candidate.sourceExcerpt||candidate.metaDescription;
         const url=new URL(candidate.url);
-        const address=url.host+(url.pathname==='/'?'':url.pathname)+url.search;
+        const path=(url.pathname==='/'?'':url.pathname)+url.search+url.hash;
         return <li key={candidate.url} className="report-competitor-url-card">
           {regional&&<span className="competitor-area-tag" data-near={!!regional.district&&regional.area===candidate.scope?.area&&regional.district===candidate.scope?.district}>{[areaLabel(candidate.scope),areaRelation(regional,candidate.scope)].filter(Boolean).join(' · ')}</span>}
-          <h4>{name}</h4>
-          {terms.length>0?<ul className="report-competitor-common" aria-label={common.length?'공통 상품·서비스':'원문 확인 표현'}>{terms.slice(0,4).map(term=><li key={term}>{term}</li>)}</ul>:null}
+          <h4><small>후보 {index+1}</small>{name}</h4>
+          {terms.length>0?<div className="candidate-terms"><strong>{common.length?'공통 상품·서비스':'원문 확인 표현'}</strong><ul className="report-competitor-common" aria-label={common.length?'공통 상품·서비스':'원문 확인 표현'}>{terms.slice(0,4).map(term=><li key={term}>{term}</li>)}</ul>{terms.length>4&&<details><summary>표현 {terms.length-4}개 더 보기</summary><ul className="report-competitor-common">{terms.slice(4).map(term=><li key={term}>{term}</li>)}</ul></details>}</div>:null}
           <a className="report-competitor-original" href={candidate.url} target="_blank" rel="noopener noreferrer" aria-label={`${official?candidate.title:candidate.domain} ${official?'공식몰':'원문'} 열기`}>
-            <span>{address}</span> <span aria-hidden="true">↗</span>
+            <span className="candidate-address"><b>{url.host}</b>{path&&<small>{path}</small>}</span> <span aria-hidden="true">↗</span>
           </a>
-          {source&&source!==name&&!candidate.fetchError&&<details className="report-competitor-excerpt"><summary className="simple-report-summary"><span>원문에서 확인한 문구</span></summary><blockquote>{source.slice(0,240)}</blockquote></details>}
+          {source&&source!==name&&!candidate.fetchError&&<details className="report-competitor-excerpt"><summary className="simple-report-summary"><span>원문에서 확인한 문구</span></summary><blockquote>{source.length>240?source.slice(0,240)+'…':source}</blockquote></details>}
           {linkToDetails&&<ReportJumpLink id={`report-competitor-page-${index+1}`}>후보 상세 보기</ReportJumpLink>}
         </li>;
       })}
     </ul>:!lookupIncomplete&&<p className="report-note">{research?.selectionMessage||'같은 상품·서비스를 확인한 URL이 없습니다.'}</p>}
     {!!excluded.length&&<details className="report-competitor-exclusions"><summary className="simple-report-summary"><span>제외한 URL과 이유 · {excluded.length}건</span></summary><ul>
-      {excluded.map((item,index)=><li key={`${item.link}-${index}`}><strong>{item.domain}</strong> · {item.reason}</li>)}
+      {Array.from(exclusions,([reason,items])=><li key={reason}><strong>{reason} · {items.length}건</strong><ul>{items.map((item,i)=><li key={item.link+i}>{item.link||item.domain}</li>)}</ul></li>)}
     </ul></details>}
   </section>;
 }

@@ -29,7 +29,7 @@ export default function ReportItemPanels({id,label,items,briefing=false,selectio
        return <li key={item.id}><a href={'#'+target} aria-controls={target} aria-current={active===item.id?'true':undefined}
          onClick={event=>{
            if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
-           if(revealReportTarget(target,true,event.currentTarget))event.preventDefault();
+           if(revealReportTarget(target))event.preventDefault();
          }}>
          {item.status&&<span className="question-status-label" data-status={item.status.code}>{item.status.label}</span>}
          <span className="question-status-title">{item.label}</span>

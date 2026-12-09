@@ -47,12 +47,9 @@ async function partialActivity(browser,origin,errors){
 
 async function checkFormDisclosure(page){
   const outer=page.locator('.scanner-advanced:not(.local-directory)>summary');
-  await outer.focus();await outer.press('Enter');
-  const rows=page.locator('.scanner-form-option>summary');
-  assert.equal(await rows.count(),2);
   for(const width of [320,768,1440]){
     await page.setViewportSize({width,height:844});
-    for(const row of await rows.all()){
+    for(const row of [outer]){
       for(const open of [true,false]){
         await row.press('Space');
         const measured=await row.evaluate(summary=>{
@@ -66,7 +63,7 @@ async function checkFormDisclosure(page){
       }
     }
   }
-  await outer.press('Enter');
+  assert.equal(await page.getByRole('textbox',{name:/기준 보고서/}).count(),0);
   await page.setViewportSize(viewport);
 }
 
@@ -183,11 +180,12 @@ async function scanJourney(browser,origin,errors){
   await kpi.fill('150');
   await submit(secondUrl);await page.getByText('새 URL을 진단하고 있습니다',{exact:true}).waitFor();
   assert.equal(await page.locator('#report-area').count(),1);assert.equal(await page.locator('#report-area').isVisible(),false);
-  failed.resolve();await page.getByText('새 진단을 완료하지 못했습니다',{exact:true}).waitFor();
+  failed.resolve();await page.locator('.scanner-scan-feedback').getByText('새 진단을 완료하지 못했습니다',{exact:true}).waitFor();
   assert.equal(await kpi.inputValue(),'150');assert.equal(await retry.count(),1);
-  assert.match(await page.locator('.scanner-scan-feedback [href="#report-area"]').innerText(),/example\.com/);
-  assert.match(await page.locator('.scanner-feedback-url').innerText(),/second\.example/);
-  assert.match(await page.locator('.scanner-retry>summary').innerText(),/이전 진단 결과/);
+  assert.equal(await page.locator('.scanner-scan-feedback [href="#report-area"]').count(),0);
+  assert.match(await page.locator('.scanner-feedback-url').filter({hasText:'표시 중인 보고서'}).innerText(),/example\.com/);
+  assert.match(await page.locator('.scanner-feedback-url').filter({hasText:'요청한 주소'}).innerText(),/second\.example/);
+  assert.match(await page.locator('.scanner-retry>summary').innerText(),/새 진단을 완료하지 못했습니다/);
   for(const width of [320,390,768,1440]){
     await page.setViewportSize({width,height:850});
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'overflow at '+width);

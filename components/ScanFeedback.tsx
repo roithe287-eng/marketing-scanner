@@ -26,7 +26,7 @@ export default function ScanFeedback({loading, error, restrictedReport, hasPrevi
       <p className="scanner-scan-title">{hasPreviousResult ? '새 진단을 완료하지 못했습니다' : '분석을 완료하지 못했습니다'}</p>
       <p>{error}</p>
       {submittedUrl&&<p className="scanner-feedback-url">요청한 주소 <b>{submittedUrl}</b></p>}
-      {hasPreviousResult && <div className="scanner-scan-actions"><a href="#report-area">이전 진단 결과 보기{previousUrl&&<span> · {previousUrl}</span>}</a></div>}
+      {hasPreviousResult && previousUrl && <p className="scanner-feedback-url">표시 중인 보고서 <b>{previousUrl}</b></p>}
     </div>;
   }
 

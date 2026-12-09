@@ -12,7 +12,6 @@ const origin='http://127.0.0.1:3022',server=spawn(process.execPath,['node_module
  await page.route('**/api/analyze',r=>r.fulfill({json:{...fixture,_hasCompetitor:false}}));
  const savedAt=Date.now(),savedExpiry=savedAt+604800000,saves=[];
  await page.route('**/api/share',r=>{saves.push(r.request().postDataJSON().report);return r.fulfill({json:{id:'saved123',createdAt:savedAt,expiresAt:savedExpiry}});});
- await page.route('**/api/share?*',r=>r.fulfill({json:{diagnosisBaseline:{version:1,reportId:'prior123',expiresAt:savedExpiry,url:fixture.url,overallScore:fixture.overallScore,diagnosis:fixture.diagnosis,checks:[]}}}));
  await page.goto(origin);
  const preview=page.locator('.scanner-radar-preview');await preview.waitFor();
  await preview.screenshot({path:folder+'/landing-radar-desktop.png'});
@@ -41,11 +40,7 @@ const origin='http://127.0.0.1:3022',server=spawn(process.execPath,['node_module
  await page.getByRole('button',{name:'결과 보관·링크 복사',exact:true}).click();await page.getByText('에 자동 만료됩니다.',{exact:false}).waitFor();
  await page.locator('.report-retention-note').getByText('열람 종료',{exact:false}).waitFor();
  assert.equal(saves.length,1);
- await page.getByLabel('이전 보고서 보관 링크 또는 ID',{exact:true}).fill('prior123');
- await page.getByRole('button',{name:'이전 결과 연결',exact:true}).click();
- await page.getByText('이전 결과를 연결했습니다.',{exact:false}).waitFor();
- await page.getByRole('button',{name:'결과 보관·링크 복사',exact:true}).click();await page.getByText('에 자동 만료됩니다.',{exact:false}).waitFor();
- assert.equal(saves.length,2);assert.equal(saves[1].sharedRetention.reportId,'saved123');assert.equal(saves[1].sharedRetention.expiresAt,savedExpiry);
+ assert.equal(await page.locator('#report-recheck,#report-view-overview-comparison').count(),0);
  // Exercise the visible expiry guard without waiting seven days, using Playwright's clock.
  const expiry=Date.now()+2000;fixture.sharedRetention={reportId:'saved123',createdAt:Date.now()-604798000,expiresAt:expiry};
  await page.reload();await page.getByLabel('분석할 웹사이트 URL',{exact:true}).fill(fixture.url);await page.getByRole('button',{name:'진단 시작',exact:true}).click();

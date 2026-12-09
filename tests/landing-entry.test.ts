@@ -85,7 +85,8 @@ test('progress and restricted-collection notices appear directly below the URL r
     allowed: true, compact: true, submittedUrl: url,
     feedback: React.createElement(ScanFeedback, {...feedbackProps, error: '요청 시간을 초과했습니다.', hasPreviousResult: true}),
   });
-  assert.match(error('.scanner-url-row + [role="alert"]').text(), /이전 진단 결과/);
+  assert.match(error('.scanner-url-row + [role="alert"]').text(), /새 진단을 완료하지 못했습니다/);
+  assert.equal(error('.scanner-scan-actions a').length,0);
 });
 
 test('the landing snapshot shows only the cumulative call and completion labels',()=>{
