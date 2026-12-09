@@ -458,3 +458,32 @@
     }
   }
 }
+
+/* A long chapter introduction can use the whole line below the icon and title. */
+@media screen and (max-width: 32rem) {
+  .report-v2.report-focused .report-chapter-heading[data-long-note] {
+    row-gap: .2rem;
+  }
+
+  .report-chapter-heading[data-long-note] > div {
+    display: contents;
+  }
+
+  .report-v2.report-focused .report-chapter-heading[data-long-note] > .report-chapter-symbol {
+    grid-area: 1 / 1 / 3 / 2;
+  }
+
+  .report-chapter-heading[data-long-note] .report-chapter-label {
+    grid-area: 1 / 2;
+  }
+
+  .report-chapter-heading[data-long-note] h2 {
+    grid-area: 2 / 2;
+  }
+
+  .report-v2.report-focused .report-chapter-heading[data-long-note] p:last-child {
+    grid-column: 1 / -1;
+    margin-block-start: .45rem;
+    text-align: start;
+  }
+}
