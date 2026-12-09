@@ -1,5 +1,10 @@
 import {z} from 'zod';
-const url=z.string().url().max(2048).refine(v=>{const u=new URL(v);return /^https?:$/.test(u.protocol)&&!u.username&&!u.password;});
+const url=z.string().max(2048).refine(value=>{
+  try {
+    const parsed=new URL(value);
+    return (parsed.protocol==='https:'||parsed.protocol==='http:')&&!parsed.username&&!parsed.password;
+  } catch {return false;}
+});
 export const SeasonalPlaceEvidenceSchema=z.object({
   version:z.literal(1),
   profiles:z.array(z.object({id:z.string().max(40),excerpt:z.string().max(220),terms:z.array(z.object({label:z.string().max(80),matchedAs:z.string().max(80)})).max(8)})).max(4),
