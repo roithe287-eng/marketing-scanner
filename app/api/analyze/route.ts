@@ -6,6 +6,7 @@ import {parseSmartstoreUrl} from '@/lib/smartstore';
 import {analyzeSmartstore} from '@/lib/analyzeSmartstore';
 import {analyzeOfficialSeo} from '@/lib/analyzeOfficialSeo';
 import {withBudget,optionalStage,remainingBudget} from '@/lib/runtime/budget';
+import {collectHospitalRegistry} from '@/lib/hiraHospital';
 import {collectSiteDiagnostics} from '@/lib/collectSiteDiagnostics';
 import {withMedicalCitation} from '@/lib/medicalAudit';
 import {requirePrincipal} from '@/lib/saas/auth';
@@ -147,7 +148,7 @@ export async function POST(req: NextRequest) {
         commerceGuides:initialPurpose.business?.id==='hairpieces_wigs',
         budgetMs:6000,
       }),
-      collectSiteDiagnostics(websiteData.finalUrl,{seed:websiteData.diagnosticSeed,robots:websiteData.seoEvidence?.robots,limited:!!websiteData.collectionNotice,budgetMs:6000}),
+      collectSiteDiagnostics(websiteData.finalUrl,{seed:websiteData.diagnosticSeed,robots:websiteData.seoEvidence?.robots,limited:!!websiteData.collectionNotice,budgetMs:6000,includeHospitalRegistry:false}),
       collectCommunityContext(websiteData.finalUrl,websiteData.communityContext,websiteData.seoEvidence?.robots),
     ]);
     if(products)websiteData.productContext=products;
@@ -173,12 +174,13 @@ export async function POST(req: NextRequest) {
     //    - Keyword Rank (v45-W2)
     const t1 = Date.now();
     const optionalBudget=Math.max(1,remainingBudget()-2500);
-    const [report, discoverability, llmCitation, keywordRank, answerContent] = await Promise.all([
+    const [report, discoverability, llmCitation, keywordRank, answerContent, hospitalRegistry] = await Promise.all([
       analyzeMarketing(websiteData),
       pageIdentified?optionalStage('discoverability','AI 검색 준비도',Math.min(34_000,optionalBudget),()=>analyzeDiscoverability(websiteData)):deferred,
       pageIdentified?optionalStage('citation','GEO 답변·출처 관측',Math.min(34_000,optionalBudget),()=>analyzeCitation(websiteData,geoQuestions?.map((q:string)=>q.trim()),{fixedQuestions,fresh:!!geoBaseline})):deferred,
       pageIdentified?optionalStage('keywords','네이버 키워드 관측',Math.min(30_000,optionalBudget),()=>analyzeKeywordRank(websiteData)):deferred,
       pageIdentified?optionalStage('answerContent','네이버 대응 콘텐츠 개선안',Math.min(26_000,optionalBudget),()=>analyzeAnswerContent(websiteData)):deferred,
+      hasMedicalService?collectHospitalRegistry(websiteData.diagnosticSeed?.page.localPlaceEvidence,websiteData.finalUrl,!!websiteData.collectionNotice):undefined,
     ]);
     console.log(`[타이밍] AI 병렬 분석: ${Date.now() - t1}ms`);
 
@@ -186,7 +188,7 @@ export async function POST(req: NextRequest) {
     report.pageEvidence=pageEvidence;
     report.siteDiagnostics={...siteDiagnostics,
       medicalAudit:websiteData.medicalAudit,
-      hospitalRegistry:hasMedicalService?siteDiagnostics.hospitalRegistry:undefined,
+      hospitalRegistry,
       pages:siteDiagnostics.pages.map(page=>({...page,
         localPlaceEvidence:industryMatched&&(hasMedicalService||page.localPlaceEvidence?.sector!=='medical')?page.localPlaceEvidence:undefined,
         medicalRelevant:hasMedicalService&&page.medicalRelevant,

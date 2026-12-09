@@ -2,6 +2,7 @@ import * as cheerio from 'cheerio';
 import {budgetFetch,withBudget} from './runtime/budget';
 import type {LocalPlaceEvidence,HospitalRegistry} from './localPlaceSchema';
 
+import {AccessError} from './security/request';
 import {observedArea} from './localArea';
 import {quarterCandidates,facilityKey,type Facility} from './hiraQuarter';
 
@@ -57,23 +58,32 @@ export async function collectHospitalRegistry(evidence:LocalPlaceEvidence|undefi
   const rawKey=process.env.HIRA_SERVICE_KEY?.trim();
   let live:HospitalRegistry={status:'not_configured'};
   if(rawKey)try {
-    const url=new URL(endpoint);
-    let key=rawKey;
-    if(/%[0-9a-f]{2}/i.test(key))key=decodeURIComponent(key);
-    url.search=new URLSearchParams({ServiceKey:key,yadmNm:searchName(evidence.name),pageNo:'1',numOfRows:'100'}).toString();
-    live=await withBudget(7500,async()=>{
-      const options={redirect:'error',cache:'no-store',headers:{Accept:'application/xml'}} as const;
-      let response=await budgetFetch(url,options);
-      let xml=await response.text();
-      if(/<returnReasonCode>\s*(?:10|11|30)\s*<\/returnReasonCode>/i.test(xml)){
-        url.searchParams.delete('ServiceKey');
-        url.searchParams.set('serviceKey',key);
-        response=await budgetFetch(url,options);
-        xml=await response.text();
+    const key=/%[0-9a-f]{2}/i.test(rawKey)?decodeURIComponent(rawKey):rawKey;
+    live=await withBudget(30_000,async()=>{
+      let keyParam='ServiceKey';
+      const request=async(rows:number)=>{
+        const url=new URL(endpoint);
+        url.search=new URLSearchParams({[keyParam]:key,pageNo:'1',numOfRows:String(rows),yadmNm:searchName(evidence.name)}).toString();
+        const res=await budgetFetch(url,{redirect:'error',cache:'no-store',headers:{Accept:'*/*'}});
+        const xml=await res.text();
+        // Keep credentials, request URLs and facility data out of application logs.
+        const code=xml.match(/<(?:returnReasonCode|resultCode)>\s*(\d{1,3})\s*<\//i)?.[1];
+        const total=Number(xml.match(/<totalCount>\s*(\d{1,8})\s*<\/totalCount>/i)?.[1]);
+        console.info('[hira] lookup', {http:res.status,code:code??'unknown',rows});
+        return {ok:res.ok,xml,code,total};
+      };
+      let page=await request(10);
+      if(['10','11','30'].includes(page.code??'')){
+        keyParam='serviceKey';
+        page=await request(10);
       }
-      return response.ok?readHospitalRegistry(xml,evidence,site):{status:'unavailable'} as const;
+      if(page.ok&&/^(?:00|0)$/.test(page.code??'')&&page.total>10&&page.total<=100)page=await request(100);
+      return page.ok?readHospitalRegistry(page.xml,evidence,site):{status:'unavailable'} as const;
     });
-  }catch{live={status:'unavailable'};}
+  }catch(error){
+    console.info('[hira] lookup',{failure:error instanceof AccessError&&error.status===504?'timeout':'transport'});
+    live={status:'unavailable'};
+  }
   if(live.status==='matched')return live;
   try {
     const quarter=await quarterCandidates(searchName(evidence.name));

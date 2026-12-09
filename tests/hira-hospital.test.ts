@@ -74,14 +74,34 @@ test('hospital registry sends the documented query and accepts only a corroborat
   process.env.HIRA_SERVICE_KEY='local-test-only';
   t.after(()=>{if(saved===undefined)delete process.env.HIRA_SERVICE_KEY;else process.env.HIRA_SERVICE_KEY=saved;});
   let query:URL|undefined;
-  t.mock.method(globalThis,'fetch',async(input:URL)=>{
+  t.mock.method(globalThis,'fetch',async(input:URL,init:RequestInit)=>{
     query=new URL(input);
+    assert.equal(new Headers(init.headers).get('accept'),'*/*');
     return new Response(response(item),{headers:{'Content-Type':'application/xml'}});
   });
   const evidence=hospitalPlaceReport().siteDiagnostics!.pages[0].localPlaceEvidence!;
   const result=await collectHospitalRegistry({...evidence,...clinic},'https://clinic.example.com/');
   assert.equal(query?.searchParams.get('ServiceKey'),'local-test-only');
   assert.equal(query?.searchParams.get('yadmNm'),'다온의원');
+  assert.equal(query?.searchParams.get('numOfRows'),'10');
+  assert.equal(result?.status,'matched');
+  if(result?.status==='matched')assert.equal(result.quarter,undefined);
+});
+
+test('a partial first page is expanded before trusting a hospital match',async t=>{
+  const saved=process.env.HIRA_SERVICE_KEY;
+  process.env.HIRA_SERVICE_KEY='local-test-only';
+  t.after(()=>{if(saved===undefined)delete process.env.HIRA_SERVICE_KEY;else process.env.HIRA_SERVICE_KEY=saved;});
+  const rows:string[]=[];
+  const other=item.replace('다온의원','다온의원 분원');
+  t.mock.method(globalThis,'fetch',async(input:URL)=>{
+    const size=new URL(input).searchParams.get('numOfRows')!;
+    rows.push(size);
+    return new Response(response(other.repeat(10)+(size==='100'?item:''),11));
+  });
+  const evidence=hospitalPlaceReport().siteDiagnostics!.pages[0].localPlaceEvidence!;
+  const result=await collectHospitalRegistry({...evidence,...clinic},'https://clinic.example.com/');
+  assert.deepEqual(rows,['10','100']);
   assert.equal(result?.status,'matched');
   if(result?.status==='matched')assert.equal(result.quarter,undefined);
 });
