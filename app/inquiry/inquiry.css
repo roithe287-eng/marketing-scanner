@@ -103,8 +103,6 @@
   .inquiry-priorities small { font-size: 11px; }
   .inquiry-form .access-inquiry-services > div { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .inquiry-form .access-inquiry-services label { padding: 11px 9px; }
-  .inquiry-form .access-inquiry-services strong { font-size: 12px; }
-  .inquiry-form .access-inquiry-services small { font-size: 10px; }
 }
 @media (max-width: 360px) {
   .inquiry-form .access-inquiry-services > div { grid-template-columns: minmax(0, 1fr); }
