@@ -10,7 +10,7 @@
   font-family:var(--font-sans);
   font-size:var(--report-type-body);
   font-weight:400;
-  line-height:1.8;
+  line-height:var(--body-leading,1.8);
   letter-spacing:-.012em;
   word-break:keep-all;
   overflow-wrap:anywhere;
@@ -26,11 +26,11 @@
   word-break:keep-all;
 }
 .report-v2.report-focused :where(p,li,blockquote) {
-  font-size:var(--report-type-body); font-weight:400; line-height:1.8;
+  font-size:var(--report-type-body); font-weight:400; line-height:var(--body-leading,1.8);
 }
 .report-v2.report-focused h4 { font-size:var(--report-type-item); font-weight:700; line-height:1.55; }
 .report-v2.report-focused :is(h5,h6) { font-size:var(--report-type-label); font-weight:750; line-height:1.55; }
-.report-v2.report-focused .report-hero-summary { font-size:1.125rem; font-weight:500; line-height:1.8; }
+.report-v2.report-focused .report-hero-summary { font-size:1.125rem; font-weight:500; line-height:var(--body-leading,1.8); }
 .report-v2.report-focused h1 { font-size:2.25rem; font-weight:800; line-height:1.35; }
 .report-v2.report-focused .report-chapter-heading h2 {
   font-size:var(--report-type-chapter); font-weight:800; line-height:1.45;
@@ -53,7 +53,7 @@
  .report-diagram-node-copy>p,.sector-current blockquote,.sector-current p,.sector-next p,
  .apply-current p,.apply-value p,.apply-location p,.apply-check p,.apply-setup-card>ol,
  .content-evidence-quotes blockquote p,.work-card-action>p) {
-  font-size:var(--report-type-body); font-weight:400; line-height:1.8; letter-spacing:-.012em;
+  font-size:var(--report-type-body); font-weight:400; line-height:var(--body-leading,1.8); letter-spacing:-.012em;
 }
 .report-v2.report-focused .report-role-content { margin-top:.875rem; }
 .report-v2.report-focused .report-role-content>p+p { margin-top:.75rem; }
@@ -70,14 +70,14 @@
  .apply-current>strong,.apply-value>strong,.apply-sources,.apply-context>small,
  .report-chapter-heading p,.report-source-meta,.guide-source-badge,.guide-source-link,
  .report-diagram-node-index,.source-browser-list button>span) {
-  font-size:var(--report-type-small); line-height:1.75;
+  font-size:var(--report-type-small); line-height:var(--note-leading,1.75);
 }
 .report-v2.report-focused :is(.page-pattern-card>small,.report-diagram-note,
  .report-section-diagram>figcaption>small,.content-evidence-scope,.answer-quick-note) {
   color:#4b6079;
 }
 .report-v2.report-focused :is(.medical-profile>p,.medical-profile li,.naver-check-body>p) {
-  font-size:var(--report-type-body); font-weight:400; line-height:1.8;
+  font-size:var(--report-type-body); font-weight:400; line-height:var(--body-leading,1.8);
 }
 .report-v2.report-focused .medical-profile>strong { font-size:var(--report-type-label); font-weight:750; }
 .report-v2.report-focused :is(.report-role-content strong,.report-role-content b) { font-weight:700; }

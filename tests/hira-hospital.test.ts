@@ -6,6 +6,7 @@ import {readHospitalRegistry,collectHospitalRegistry} from '../lib/hiraHospital'
 import {commercialSearchSnapshot} from '../lib/naverReportPolicy';
 import {buildLocalPlaceReview} from '../lib/localPlaceReview';
 import {buildLocalPlaceDocument} from '../lib/localPlaceDocument';
+import {buildReportSummaryPage} from '../lib/reportSummaryPdf';
 import LocalPlacePanel from '../components/report/LocalPlacePanel';
 import {hospitalPlaceReport} from './fixtures/hospital-place-report';
 import {MarketingReportSchema} from '../lib/reportSchema';
@@ -62,6 +63,11 @@ test('quarterly backup matches the registered address and attributes its own dat
   const recordWithInvalidUrl={...d.hospitalRegistry,record:{...d.hospitalRegistry.record,url:'invalid URL'}};
   assert.equal(MarketingReportSchema.safeParse({...report,siteDiagnostics:{...d,hospitalRegistry:recordWithInvalidUrl}}).success,false);
   const review=buildLocalPlaceReview(d)!,blocks=buildLocalPlaceDocument(report);
+  const summary=buildReportSummaryPage(report,(text,style)=>Array.from(text).length*style.size);
+  const creditLine=summary.lines.find(line=>line.href===HIRA_LICENSE);
+  assert.ok(creditLine&&creditLine.text.includes('공공누리 제1유형'),JSON.stringify(summary.lines.filter(line=>line.y>=907&&line.y<982).map(line=>line.text)));
+  assert.ok(creditLine.y>900&&creditLine.y+creditLine.lineHeight<982);
+
   assert.ok(review.basic.every(row=>row.url===review.credit.url&&row.source.includes('월 기준')));
   assert.ok(blocks.some(row=>row.href?.includes('/15051059/')));
   assert.ok(!blocks.some(row=>row.href===HIRA_SOURCE));
