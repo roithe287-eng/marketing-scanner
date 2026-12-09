@@ -51,7 +51,9 @@ export function matchRestaurant(e:LocalPlaceEvidence,page:ReturnType<typeof read
   if(!region||!road||page.incomplete)return {status:'unconfirmed'};
   const locality=(v:string)=>v.split(' ').slice(1,-2).join(' ');
   const own=e.name.split(/\s*[|｜]\s*|\s+-\s+/u)[0];
-  const names=[own,...e.legalNames||[]].flatMap(n=>[directoryKey(n),directoryKey(n+' '+e.branch)]).filter(n=>n.length>=2);
+  // Some Korean sites use a lowercase L as the separator before their English name.
+  const korean=own.match(/^([가-힣0-9 ()·]+?)\s+[lI]\s+[a-zA-Z][a-zA-Z .&'-]+$/u)?.[1];
+  const names=[own,...(korean?[korean]:[]),...(e.legalNames||[])].flatMap(n=>[directoryKey(n),directoryKey(n+' '+e.branch)]).filter(n=>n.length>=2);
   const hits=page.rows.filter(row=>{
     const registered=koreanRoadAddress(row.address);
     return addressRegion(registered)===region&&locality(registered)===locality(road)&&streetAndBuilding(registered)===streetAndBuilding(road)&&names.includes(directoryKey(row.name));
