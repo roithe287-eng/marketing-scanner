@@ -1,4 +1,5 @@
 export const DIRECTORY_REGIONS=['서울','부산','대구','인천','광주','대전','울산','세종','경기','강원','충북','충남','전북','전남','경북','경남','제주'] as const;
+export const isStoreId=(value:string)=>/^MA[A-Z0-9]{18}$/.test(value);
 export const SEMAS_API='https://www.data.go.kr/data/15012005/openapi.do';
 export const SEMAS_FILE='https://www.data.go.kr/data/15083033/fileData.do';
 export const DIRECTORY_HIRA='https://www.data.go.kr/data/15051059/fileData.do';

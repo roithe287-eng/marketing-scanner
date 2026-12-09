@@ -1,5 +1,5 @@
 import {NextRequest,NextResponse} from 'next/server';
-import {DIRECTORY_REGIONS,directoryTokens} from '@/lib/localDirectoryFields';
+import {DIRECTORY_REGIONS,directoryTokens,isStoreId} from '@/lib/localDirectoryFields';
 import {searchHospitalDirectory} from '@/lib/hiraQuarter';
 import {currentStore} from '@/lib/storeRegistry';
 import {storeDistrictRows,searchStores} from '@/lib/semasDirectory';
@@ -12,7 +12,7 @@ export async function GET(req:NextRequest){
     await requirePrincipal(req);
     const p=req.nextUrl.searchParams,region=p.get('region')||'',query=(p.get('q')||'').trim(),kind=p.get('kind'),district=(p.get('district')||'').trim();
     const id=p.get('storeId');
-    if(id&&kind==='store'&&/^MA[0-9]{12,24}$/.test(id)&&DIRECTORY_REGIONS.some(r=>r===region)&&district&&district.length<=40){
+    if(id&&kind==='store'&&isStoreId(id)&&DIRECTORY_REGIONS.some(r=>r===region)&&district&&district.length<=40){
       const source=await storeDistrictRows(region,region+' '+district);
       const archived=source.rows.find(row=>row[0]===id);
       if(!archived)throw new AccessError(404,'해당 지역의 등록 업체를 찾지 못했습니다.');
