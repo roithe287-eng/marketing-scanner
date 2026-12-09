@@ -1,4 +1,5 @@
 "use client";
+import ReportReturnButton from './ReportReturnButton';
 import React from 'react';
 import {SMARTSTORE_NOTICE,storePlatformLabel,type SmartstoreReport as Report} from '@/lib/smartstore';
 import {REPORT_CHAPTERS,ReportChapter as Chapter} from './ReportChapter';
@@ -58,5 +59,6 @@ export default function SmartstoreReport({report}:{report:Report}) {
       <StoreUnavailableSections chapter="actions"/>
     </Chapter>
     <p className="smartstore-footer">진짜마케팅 · 마케팅스캐너 | 공개 페이지의 제한적 관측이며 검색 순위·노출·매출을 보장하지 않습니다. 블러 화면은 실제 분석값이 아닌 예시입니다. 외부 배포 금지.</p>
+    <ReportReturnButton key={report.url+report.observedAt}/>
   </section>;
 }

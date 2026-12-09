@@ -34,7 +34,7 @@ export default function NaverOptimizationPanel({optimization,targetUrl}:{optimiz
     setCategory(check.category);
     setFilter('action');
     setSelectedId(check.id);
-    requestAnimationFrame(()=>revealReportTarget(`report-naver-check-${check.id}`,false));
+    requestAnimationFrame(()=>revealReportTarget(`report-naver-check-${check.id}`));
   }
   async function copy(check:NaverCheck) {
     try {await navigator.clipboard.writeText(naverExecutionBrief(report,check));setCopyState({id:check.id,message:'실행 가이드를 복사했습니다.'});}

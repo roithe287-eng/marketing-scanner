@@ -17,7 +17,7 @@ export default function ReportEvidenceGuide({report}:{report:MarketingReport}) {
   if(report.integrity&&!warnings.length)return null;
   return <aside className="report-evidence-guide" aria-label="원문 재확인 항목">
     <details open className="report-evidence-details">
-      <summary className="report-caption-fold"><span>{warnings.length?`원문 재확인 · ${warnings.length}개`:'원문 대조 기록 없음'}</span><span aria-hidden="true">＋</span></summary>
+      <summary className="simple-report-summary"><span>{warnings.length?`원문 재확인 · ${warnings.length}개`:'원문 대조 기록 없음'}</span></summary>
       {!report.integrity&&<p>이 저장 결과에는 원문 대조 기록이 없습니다. 현재 페이지를 다시 진단해 근거를 확인하세요.</p>}
       {!!warnings.length&&<ul>{warnings.map((warning,i)=>{
         const reference=warningReference(report,warning.field);

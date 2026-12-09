@@ -1,4 +1,5 @@
 "use client";
+import ReportReturnButton from './ReportReturnButton';
 import {groupIssues} from '@/lib/issueReading';
 import {SourceContext} from './EvidenceSource';
 import ReadingDisclosure from '../ReadingDisclosure';
@@ -183,5 +184,6 @@ export default function ReportLayout({report:storedReport,actions,allowAiBrief=f
       ]}/>
     </Chapter>
     <ReportRetentionNotice report={report}/><div className="report-ending"><FinalCTA report={report}/><Disclaimer/></div>
+    <ReportReturnButton/>
   </div></ReportPageModels></ReportWorkspace></SiteGuideProvider></SourceContext.Provider>;
 }

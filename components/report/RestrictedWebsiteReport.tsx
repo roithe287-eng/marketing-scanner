@@ -1,3 +1,4 @@
+import ReportReturnButton from './ReportReturnButton';
 import React from 'react';
 import DiagnosisIcon from './DiagnosisIcon';
 import {COLLECTION_REASONS,COMMUNITY_REVIEW_AREAS,type RestrictedWebsiteReport} from '@/lib/restrictedWebsite';
@@ -33,5 +34,6 @@ export default function RestrictedWebsiteReportView({report}:{report:RestrictedW
       <h2 className="text-xl font-black">전체 진단을 진행하려면</h2>
       <p className="mt-3 text-sm leading-7 text-jm-gray">{report.reason==='rate_limited'?'사이트의 요청 제한이 해제된 후 다시 진단해 주세요.':'사이트 운영자가 공개 페이지에 대한 JinjjaScanner 수집을 허용한 뒤 같은 URL을 다시 진단해 주세요. robots.txt와 호스팅 보안 설정을 함께 확인하면 됩니다.'} 원문 접근이 가능하면 페이지 본문과 확인한 근거를 포함한 보고서를 생성합니다.</p>
     </section>
+    <ReportReturnButton key={report.url+report.observedAt}/>
   </div>;
 }

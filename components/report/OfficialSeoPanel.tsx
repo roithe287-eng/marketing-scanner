@@ -36,13 +36,13 @@ export default function OfficialSeoPanel({audit,targetUrl}:{audit?:OfficialSeoAu
   setQuery('');
   setPage(0);
   setCatalogOpen(true);
-  revealReportTarget('report-search-document-library',false);
+  revealReportTarget('report-search-document-library');
  }
  return <section className="report-card official-seo" id="official-seo" aria-labelledby="official-seo-title">
   <div className="report-card-heading"><div><p className="report-eyebrow">NAVER · GOOGLE · OFFICIAL SEO</p><h3 id="official-seo-title">공식 검색 기준 재검증</h3><p className="report-note">네이버와 Google의 기준을 비교합니다. 검색 로봇 접근이나 페이지 정보 표시처럼 항목별 적용 조건을 확인하세요.</p></div><div className="naver-reviewed"><span>기준 확인일</span><time dateTime={report.catalogVersion}>{report.catalogVersion}</time></div></div>
   <div className="official-seo-coverage"><strong>네이버 {OFFICIAL_SEO_COVERAGE.naver} · Google {OFFICIAL_SEO_COVERAGE.google} 문서</strong><span>반영 {OFFICIAL_SEO_COVERAGE.reviewed}개 · 교육 PDF 2종{OFFICIAL_SEO_COVERAGE.unavailable>0?` · 원문 재확인 필요 ${OFFICIAL_SEO_COVERAGE.unavailable}개`:null}</span></div>
   <CompactText className="report-note" text={OFFICIAL_SEO_SCOPE} summary="관측된 항목과 직접 확인할 항목을 구분합니다. 검색 노출·순위는 보장하지 않습니다."/>
-  {report.mode==='guide'?<p className="naver-legacy">이 URL의 공식 검색 기준 관측 기록이 없습니다. 재진단하면 현재 페이지의 점검 결과를 확인할 수 있습니다.</p>:<SeoCheckMatrix checks={report.checks} engine={engine} status={status} onSelect={(nextEngine,nextStatus)=>{setEngine(nextEngine);setStatus(nextStatus);setPage(0);revealReportTarget('official-seo-results',false);}}/>}
+  {report.mode==='guide'?<p className="naver-legacy">이 URL의 공식 검색 기준 관측 기록이 없습니다. 재진단하면 현재 페이지의 점검 결과를 확인할 수 있습니다.</p>:<SeoCheckMatrix checks={report.checks} engine={engine} status={status} onSelect={(nextEngine,nextStatus)=>{setEngine(nextEngine);setStatus(nextStatus);setPage(0);revealReportTarget('official-seo-results');}}/>}
   <div className="official-seo-controls">
    <label><span id="official-engine-label">검색엔진</span><select aria-labelledby="official-engine-label" value={engine} onChange={e=>{setEngine(e.target.value as typeof engine);setPage(0);}}><option value="all">전체</option><option value="naver">네이버</option><option value="google">Google</option></select></label>
    <label><span id="official-status-label">검사 결과</span><select aria-labelledby="official-status-label" value={status} onChange={e=>setStatus(e.target.value)}><option value="action">보완 필요</option><option value="observed">관측 확인</option><option value="manual">직접 확인</option><option value="not_applicable">해당 없음</option><option value="all">전체</option></select></label>
