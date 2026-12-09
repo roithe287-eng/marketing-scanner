@@ -3,9 +3,10 @@ import {budgetFetch,withBudget} from './runtime/budget';
 import type {LocalPlaceEvidence,HospitalRegistry} from './localPlaceSchema';
 
 import {AccessError} from './security/request';
+import {siteIdentity} from './siteIdentity';
 import {addressRegion} from './localDirectoryFields';
 import {observedArea} from './localArea';
-import {quarterCandidates,facilityKey,type Facility} from './hiraQuarter';
+import {quarterCandidates,facilityKey,facilityAlias,type Facility} from './hiraQuarter';
 
 const endpoint='https://apis.data.go.kr/B551182/hospInfoServicev2/getHospBasisList';
 
@@ -42,7 +43,8 @@ function matchFacility(records:Facility[],evidence:Pick<LocalPlaceEvidence,'name
   const district=evidence.address.match(/(?:^|\s)([가-힣]+(?:시|군|구))(?=\s)/gu)?.map(part=>part.trim()).filter(part=>!/(?:광역시|특별시|특별자치시)$/.test(part)).at(-1);
   const province=addressRegion(evidence.address);
   const matches=records.flatMap(record=>{
-    if(facilityKey(record.name)!==facilityKey(searchName(evidence.name)))return [];
+    const name=searchName(evidence.name),exact=facilityKey(record.name)===facilityKey(name);
+    const aliasMatch=facilityAlias(record.name)===facilityAlias(name);
     const url=validUrl(record.url),officialRoad=roadKey(record.address);
     const officialArea=observedArea(record.address);
     if(province&&addressRegion(record.address)&&province!==addressRegion(record.address))return [];
@@ -52,7 +54,9 @@ function matchFacility(records:Facility[],evidence:Pick<LocalPlaceEvidence,'name
     if(district&&!addressParts.includes(district)&&record.address)return [];
     const sameRoad=!!siteRoad&&officialRoad===siteRoad;
     const sameHost=!!url&&host(url)===host(site);
-    return sameHost||(sameRoad&&(district&&addressParts.includes(district)||province==='세종'&&addressRegion(record.address)===province))?[{...record,url}]:[];
+    const brandOnSite=facilityAlias(name).includes(facilityAlias(record.name))&&facilityAlias(record.name).length>=3;
+    if(!exact&&!aliasMatch&&!(sameHost&&brandOnSite&&siteIdentity(site)?.shared===false))return [];
+    return (exact&&sameHost)||(sameRoad&&(district&&addressParts.includes(district)||province==='세종'&&addressRegion(record.address)===province))?[{...record,url}]:[];
   });
   return matches.length===1?matches[0]:undefined;
 }
@@ -97,7 +101,7 @@ export async function collectHospitalRegistry(evidence:LocalPlaceEvidence|undefi
   }
   if(live.status==='matched')return live;
   try {
-    const quarter=await quarterCandidates(searchName(evidence.name));
+    const quarter=await quarterCandidates(searchName(evidence.name),site);
     const record=matchFacility(quarter.candidates,evidence,site);
     if(record)return {status:'matched',record,quarter:quarter.period,liveStatus:live.status};
   }catch{/* An unavailable quarterly source must never interrupt a diagnosis. */}

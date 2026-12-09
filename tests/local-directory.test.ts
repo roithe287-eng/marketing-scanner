@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {addressRegion,SEMAS_FILE} from '../lib/localDirectoryFields';
+import {addressRegion,SEMAS_FILE,storeSearchTerms} from '../lib/localDirectoryFields';
 import {sameStore} from '../lib/storeRegistry';
 import {searchHospitalDirectory} from '../lib/hiraQuarter';
 import {buildLocalPlaceReview} from '../lib/localPlaceReview';
@@ -20,6 +20,7 @@ test('a store requires its name, municipality, building and consistent branch',(
 test('regional hospital search distinguishes same-name facilities and merged-area districts',async()=>{
   const result=await searchHospitalDirectory('부산','부산대학교병원','');
   assert.ok(result.rows.some(r=>r.name==='부산대학교병원'));assert.ok(!result.rows.some(r=>r.name==='양산부산대학교병원'));
+  assert.deepEqual(storeSearchTerms('YBM 종로'),[['ybm','와이비엠'],['종로']]);
   assert.equal(addressRegion('전남광주통합특별시 광산구 첨단로 12'),'광주');
   assert.equal(addressRegion('전남광주통합특별시 순천시 중앙로 12'),'전남');
 });

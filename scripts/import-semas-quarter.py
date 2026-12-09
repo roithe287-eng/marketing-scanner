@@ -1,6 +1,7 @@
 """Build district search files from the official nationwide SEMAS quarterly release."""
 import csv
 import gzip
+import hashlib
 import io
 import json
 import os
@@ -14,6 +15,7 @@ import zipfile
 PERIOD = "2026.09"
 URL = "https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=FILE_000000007751774&fileDetailSn=1"
 REGIONS = {"11":"서울","26":"부산","27":"대구","28":"인천","29":"광주","30":"대전","31":"울산","36":"세종","41":"경기","42":"강원","51":"강원","43":"충북","44":"충남","45":"전북","52":"전북","46":"전남","47":"경북","48":"경남","50":"제주"}
+EXPECTED_SHA256 = "c83b30e7a1d1144864a91d0e1818abf360f565972878d6e3c88d75ceafe2286a"
 GWANGJU = {"동구","서구","남구","북구","광산구"}
 
 def region(row):
@@ -60,6 +62,12 @@ if __name__ == "__main__":
                 archive = stage / "download.zip"
                 with urllib.request.urlopen(URL, timeout=180) as src, archive.open("wb") as out:
                     shutil.copyfileobj(src, out, 1024*1024)
+            digest = hashlib.sha256()
+            with archive.open("rb") as source:
+                for block in iter(lambda: source.read(1024*1024), b""):
+                    digest.update(block)
+            if digest.hexdigest() != EXPECTED_SHA256:
+                raise ValueError("SEMAS quarterly release checksum mismatch")
             folder=stage / "index"
             folder.mkdir()
             build(archive, folder)

@@ -37,7 +37,7 @@ export function TodayWork({plan,reportUrl}:{plan:ExecutionPlan;reportUrl?:string
      {g.title!==t.title&&<p className="report-note">{g.title}</p>}
     </header>
     <RoleBox role={verify?'review':'proposal'} label={verify?'확인 후 적용':'수정 제안'}><p><DraftText text={preview}/></p></RoleBox>
-    <ReadingDisclosure title="작업 상세 · 위치와 완료 기준" className="task-reading"><RoleBox role="location" label="확인할 곳"><p>{t.location}</p></RoleBox><p className="report-action-line"><strong>완료 기준</strong><span>{t.completion}</span></p><WorkLink id={t.anchor}>실행 계획에서 작업 열기</WorkLink></ReadingDisclosure>
+    <ReadingDisclosure title="작업 상세 · 위치와 완료 기준" className="task-reading"><RoleBox role="location" label="확인할 곳"><p>{t.location}</p></RoleBox><p className="report-action-line"><strong>완료 기준</strong><span>{t.completion}</span></p>{t.related.map(link=><WorkLink key={link.anchor} id={link.anchor}>{t.related.length===1?'실행 계획에서 작업 열기':link.title}</WorkLink>)}</ReadingDisclosure>
 
    </li>;
   })}</ol>:<p className="work-empty">현재 저장된 진단에 보완 항목이 없습니다.</p>}

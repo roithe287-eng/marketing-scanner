@@ -37,8 +37,23 @@ export function buildExecutionPlan(report:MarketingReport,data:ReportInsights=bu
    return {...task,anchor:`execution-task-${index+1}`,zone:zone.id,location,kpi,completion,owner,ownerLabel};
  });
  // Only the starting list is deduplicated. Every original evidence row remains in the board and backlog.
- const seen=new Set<string>();
- const first=tasks.filter(t=>{const topic=guideTopic(t.title);const key=t.guideScope==='account'?t.id:topic==='ai'?'answer-content':['heading','image','title','description','social'].includes(topic)?topic:t.title.replace(/\s+/g,'').toLowerCase();if(seen.has(key))return false;seen.add(key);return true;}).slice(0,3);
+ const groups=new Map<string,typeof tasks>();
+ for(const task of tasks){
+   const topic=guideTopic(task.title);
+   let key=task.title.replace(/\s+/g,'').toLowerCase();
+   if(task.guideScope==='account')key=task.id;
+   else if(topic==='description'||topic==='social')key='search-sharing-preview';
+   else if(['heading','image','title','ai'].includes(topic))key=topic;
+   const group=groups.get(key);
+   if(group)group.push(task);else groups.set(key,[task]);
+ }
+ const first=[...groups.entries()].slice(0,3).map(([key,members])=>{
+   const primary=members[0],related=members.map(t=>({title:t.title,anchor:t.anchor}));
+   if(key!=='search-sharing-preview'||!members.some(t=>guideTopic(t.title)==='social')||!members.some(t=>guideTopic(t.title)==='description'))return {...primary,related};
+   const action='페이지의 대상과 제공 내용을 요약해 검색 설명과 링크 공유 미리보기에 반영하세요.';
+   return {...primary,related,title:'검색·공유 미리보기 정리',action,instructions:[action],location:'페이지 SEO 설정 · 검색 설명과 Open Graph',
+     completion:'검색 설명과 공유 제목·설명을 각각 확인하고 페이지 내용과 일치하는지 대조합니다.'};
+ });
  return {tasks,first};
 }
 export type ExecutionPlan=ReturnType<typeof buildExecutionPlan>;

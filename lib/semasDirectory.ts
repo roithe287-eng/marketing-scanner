@@ -2,7 +2,7 @@ import {readFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {gunzip} from 'node:zlib';
 import {promisify} from 'node:util';
-import {directoryKey,directoryTokens,SEMAS_FILE,type DirectoryResult} from './localDirectoryFields';
+import {directoryKey,storeSearchTerms,SEMAS_FILE,type DirectoryResult} from './localDirectoryFields';
 const unzip=promisify(gunzip);
 type District={region:string;district:string;file:string;count:number};
 type Manifest={period:string;total:number;districts:District[]};
@@ -26,23 +26,24 @@ export async function storeDistrictRows(region:string,address:string){
   const m=await storeManifest();
   const districts=m.districts.filter(d=>d.region===region&&(region==='세종'||d.district.split(/\s+/).every(t=>address.split(/\s+/).includes(t))));
   const rows:StoreRow[]=[];
-  for(const d of districts)rows.push(...await readDistrict(d.file));
+  for(const d of districts)for(const row of await readDistrict(d.file))rows.push(row);
   return {rows,period:m.period};
 }
 export async function searchStores(region:string,query:string,district:string):Promise<DirectoryResult>{
-  const m=await storeManifest(), tokens=directoryTokens(query), target=directoryKey(query);
-  const hits:{row:StoreRow;rank:number}[]=[];let matches=0;
+  const m=await storeManifest(), tokens=storeSearchTerms(query), target=directoryKey(query);
+  const hits:{row:StoreRow;rank:number;district:string}[]=[],seen=new Set<string>();let matches=0;
   for(const d of m.districts.filter(d=>d.region===region&&(!district||d.district===district))){
     for(const row of await readDistrict(d.file)){
       const [,name,branch,category,address]=row;
       const haystack=directoryKey(name+' '+branch+' '+category+' '+address);
-      if(!tokens.every(t=>haystack.includes(t)))continue;
+      if(!tokens.every(group=>group.some(t=>haystack.includes(t)||(t.endsWith('본점')&&t.length>3&&directoryKey(branch)==='본점'&&address.includes(t.slice(0,-2))))))continue;
+      const identity=JSON.stringify(row.slice(1));if(seen.has(identity))continue;seen.add(identity);
       matches++;
       const brand=directoryKey(name), full=directoryKey(name+branch);
       const rank=full===target||brand===target?0:brand.startsWith(target)?1:2;
       if(hits.length===12&&rank>=hits[hits.length-1].rank)continue;
-      hits.push({row,rank});hits.sort((a,b)=>a.rank-b.rank);if(hits.length>12)hits.pop();
+      hits.push({row,rank,district:d.district});hits.sort((a,b)=>a.rank-b.rank);if(hits.length>12)hits.pop();
     }
   }
-  return {period:m.period,source:SEMAS_FILE,more:matches>hits.length,rows:hits.map(({row:[,name,branch,category,address]})=>({name,branch,category,address}))};
+  return {period:m.period,source:SEMAS_FILE,more:matches>hits.length,rows:hits.map(({district,row:[storeId,name,branch,category,address]})=>({name,branch,category,address,storeId,district}))};
 }
