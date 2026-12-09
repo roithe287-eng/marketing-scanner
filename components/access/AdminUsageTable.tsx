@@ -35,7 +35,7 @@ export default function AdminUsageTable({customers,period,groups,at,onSelect}:{c
               <div className="admin-customer-id"><code>{customer.id}</code><button type="button" className="admin-text-button" onClick={()=>void copyId(customer.id)} aria-label={`${customer.id} 고객 ID 복사`}>ID 복사</button></div>
             </th><Counts stats={customer.periods[period]}/>
           </tr>)}
-          {!result.rows.length&&<tr><td colSpan={6} className="access-empty">{customers.length?'검색 조건에 맞는 고객 계정이 없습니다.':'등록된 고객 계정이 없습니다. 고객 승인 시 고유 ID별로 표시됩니다.'}</td></tr>}
+          {!result.rows.length&&<tr><td colSpan={6} className="access-empty">{customers.length?'검색 조건에 맞는 고객 계정이 없습니다.':'승인된 고객 계정이 생기면 고유 ID별로 여기에 표시됩니다.'}</td></tr>}
           <tr><th scope="row"><button type="button" className="admin-text-button" onClick={()=>onSelect(NETWORK_ACTIVITY_ID)}>허용 네트워크 · 비로그인 ↗</button></th><Counts stats={groups.network}/></tr>
         </tbody>
       </table>

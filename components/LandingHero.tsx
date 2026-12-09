@@ -40,18 +40,18 @@ export default function LandingHero({ onSubmit, loading, allowed = false, checki
             <Image src="/images/scanner-gate.webp" alt="" width={1942} height={809} priority sizes="(max-width: 1440px) 100vw, 1400px" />
           </div>}
           <div className="scanner-gate-entry" id="scanner-start" tabIndex={-1}>
-            {checking ? <div className="scanner-entry-checking" role="status" aria-live="polite">이용 권한을 확인하고 있습니다.</div> : allowed ? <UrlForm showOptions={compact} onSubmit={onSubmit} loading={loading} singleUse={singleUse} submittedUrl={submittedUrl} feedback={feedback} /> : <div className="scanner-url-form scanner-gated-form">
+            {checking ? <div className="scanner-entry-checking" role="status" aria-live="polite">진단 이용 권한을 확인하고 있습니다.</div> : allowed ? <UrlForm showOptions={compact} onSubmit={onSubmit} loading={loading} singleUse={singleUse} submittedUrl={submittedUrl} feedback={feedback} /> : <div className="scanner-url-form scanner-gated-form">
               <div className="scanner-url-row">
-                <div className="scanner-url-input scanner-gated-input"><span aria-hidden="true">↗</span><span>웹사이트 URL로 시작하세요</span></div>
+                <div className="scanner-url-input scanner-gated-input"><span aria-hidden="true">↗</span><span>진단할 홈페이지 주소를 입력하세요</span></div>
                 <a href="/inquiry" className="jm-button scanner-submit">진단 이용 문의<span aria-hidden="true">→</span></a>
               </div>
               {feedback}
-              <div className="scanner-entry-help"><span>이용 승인 후 URL 입력 · 진단</span><a href="/login">기존 계정 로그인 <span aria-hidden="true">→</span></a></div>
+              <div className="scanner-entry-help"><span>이용 승인을 받으면 URL을 입력해 진단할 수 있습니다.</span><a href="/login">기존 계정 로그인 <span aria-hidden="true">→</span></a></div>
             </div>}
 
           </div>
         </div>
-        {showOverview && <ol className="scanner-gate-capabilities" aria-label="진단으로 확인할 내용">
+        {showOverview && <ol className="scanner-gate-capabilities" aria-label="진단 결과에서 확인할 내용">
           {capabilities.map(item=><li key={item.kind}><a className="scanner-capability-link" href={`#scanner-feature-${item.target}`}>
             <span className="scanner-capability-heading"><CapabilityIcon kind={item.kind}/><strong>{item.title}</strong></span>
             <span className="scanner-capability-question">{item.detail}</span>

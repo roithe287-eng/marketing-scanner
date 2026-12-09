@@ -40,18 +40,18 @@ export default function UrlForm({onSubmit,loading,submittedUrl,feedback,singleUs
     <label htmlFor="scanner-url" className="scanner-url-label">진단할 웹사이트 URL</label>
     <div className="scanner-url-row">
       <input id="scanner-url" value={url} onChange={e=>{setUrl(e.target.value);setMessage('');}} placeholder="예: https://example.com" aria-label="분석할 웹사이트 URL" className="scanner-url-input" required disabled={loading} inputMode="url" enterKeyHint="go" autoComplete="url" autoCapitalize="none" spellCheck={false} aria-describedby={smartstore?'scanner-url-help smartstore-url-notice':'scanner-url-help'}/>
-      <button type="submit" disabled={loading||unsupportedStore} className={`jm-button scanner-submit${smartstore?' scanner-submit-store':''}`}>{loading?'분석 중...':unsupportedStore?'일반 웹사이트 URL 필요':smartstore?'스토어 제한 분석 시작':'진단 시작'}<span aria-hidden="true">→</span></button>
+      <button type="submit" disabled={loading||unsupportedStore} className={`jm-button scanner-submit${smartstore?' scanner-submit-store':''}`}>{loading?'분석 중...':unsupportedStore?'일반 웹사이트 주소를 입력하세요':smartstore?'스토어 제한 분석 시작':'진단 시작'}<span aria-hidden="true">→</span></button>
     </div>
     {url.trim() === submittedUrl && feedback}
-    <p id="scanner-url-help" className="scanner-url-help">{singleUse?'홈페이지·서비스 소개·광고 랜딩 URL을 입력해 주세요.':'홈페이지·서비스 소개·광고 랜딩·스마트스토어·브랜드스토어 URL을 입력해 주세요.'}</p>
+    <p id="scanner-url-help" className="scanner-url-help">{singleUse?'홈페이지, 서비스 소개 또는 광고 랜딩 페이지의 주소를 입력하세요.':'홈페이지·광고 랜딩·서비스 소개 페이지나 스마트스토어·브랜드스토어 주소를 입력하세요.'}</p>
     {showOptions&&!loading&&<LocalDirectory selectWebsite={value=>{setUrl(value);setMessage('');document.getElementById('scanner-url')?.focus();}}/>}
-    {unsupportedStore&&<aside id="smartstore-url-notice" className="smartstore-notice" role="status"><strong>1회 진단권은 일반 웹사이트용입니다.</strong><p>업체 홈페이지나 자사몰 주소를 입력해 주세요. 스토어 제한 분석은 월정액에서 이용할 수 있습니다.</p></aside>}
+    {unsupportedStore&&<aside id="smartstore-url-notice" className="smartstore-notice" role="status"><strong>1회 진단권은 일반 웹사이트용입니다.</strong><p>1회 진단에는 홈페이지나 자사몰 주소를 입력하세요. 스토어 제한 분석은 월정액에 포함됩니다.</p></aside>}
     {smartstore&&!singleUse&&<aside id="smartstore-url-notice" className="smartstore-notice" role="status"><strong><span aria-hidden="true">⚠️ </span>{storePlatformLabel(url)} · 콘텐츠 분석 대부분 제한</strong><p>{SMARTSTORE_NOTICE}</p><p>주소 입력 예: {storePlatformLabel(url)==='브랜드스토어'?'brand.naver.com/dongwon':'smartstore.naver.com/wodkq'} · 상품 주소도 분석 범위는 동일하게 제한됩니다.</p></aside>}
     {showOptions&&!smartstore&&<details className="scanner-advanced">
       <summary className="scanner-option-heading"><span>AI에 물어볼 고객 질문 <small>(선택)</small></span></summary>
       <div className="scanner-option-body">
-        <label htmlFor="geo-questions">질문은 한 줄에 하나씩, 5~250자로 입력하세요. 비워두면 사이트에 맞춰 생성합니다.</label>
-        <textarea id="geo-questions" value={questions} onChange={e=>{setQuestions(e.target.value);setQuestionError('');}} aria-invalid={!!questionError} aria-describedby={questionError?'scanner-question-count scanner-question-error':'scanner-question-count'} disabled={loading} rows={4} maxLength={1254} className="w-full rounded-xl border p-3" placeholder="고객이 실제 상담에서 물어보는 질문을 입력하세요."/>
+        <label htmlFor="geo-questions">질문마다 줄을 바꿔 5~250자로 입력하세요. 비워두면 사이트에 맞는 질문을 만듭니다.</label>
+        <textarea id="geo-questions" value={questions} onChange={e=>{setQuestions(e.target.value);setQuestionError('');}} aria-invalid={!!questionError} aria-describedby={questionError?'scanner-question-count scanner-question-error':'scanner-question-count'} disabled={loading} rows={4} maxLength={1254} className="w-full rounded-xl border p-3" placeholder="예를 들어 첫 상담 전에 고객이 자주 묻는 내용을 적으세요."/>
         <small id="scanner-question-count" className="scanner-question-count">질문 {entries.length} / 5개</small>
         {questionError&&<p id="scanner-question-error" role="alert">{questionError}</p>}
       </div>

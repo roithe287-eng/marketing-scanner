@@ -8,7 +8,8 @@ import {extractWebsite,type ExtractedWebsiteData} from '../lib/extractWebsite';
 import {analyzeOfficialSeo} from '../lib/analyzeOfficialSeo';
 import {analyzeNaverOptimization} from '../lib/analyzeNaverOptimization';
 import {captureSearchSignals} from '../lib/growthEvidence';
-import {OFFICIAL_SEO_GUIDES} from '../lib/officialSeoCatalog';
+import {OFFICIAL_SEO_GUIDES,officialGuideQuestion} from '../lib/officialSeoCatalog';
+import readerQuestions from '../lib/officialSeoReaderQuestions.json';
 import {MANUAL_SEO_TOPICS} from '../lib/officialSeoKnowledge';
 import {inspectOfficialStructuredData} from '../lib/officialSeoStructuredData';
 import {OfficialSeoAuditSchema} from '../lib/officialSeoSchema';
@@ -110,4 +111,16 @@ test('short valid pages remain analyzable while wholly empty responses are rejec
  await assert.rejects(()=>extractWebsite('https://fixture.example/empty'),/콘텐츠를 추출하지 못했습니다/);
  t.mock.method(websiteHttp,'fetch',async(input:string|URL)=>String(input).endsWith('/robots.txt')?new Response('User-agent: *\nAllow: /'):new Response('<h1>짧지만 유효한 안내</h1>',{headers:{'content-type':'text/html'}}));
  const minimal=await extractWebsite('https://fixture.example/minimal');assert.equal(minimal.h1[0],'짧지만 유효한 안내');
+});
+
+
+test('each official source has a distinct Korean reading question and retains its original title and URL',()=>{
+  assert.deepEqual(Object.keys(readerQuestions).sort(),OFFICIAL_SEO_GUIDES.map(guide=>guide.id).sort());
+  const labels=OFFICIAL_SEO_GUIDES.map(officialGuideQuestion);
+  assert.equal(new Set(labels).size,labels.length);
+  for(const guide of OFFICIAL_SEO_GUIDES){
+    assert.match(officialGuideQuestion(guide),/[가-힣].*\?$/u);
+    assert.ok(guide.title.trim());
+    assert.match(guide.url,/^https:\/\//);
+  }
 });

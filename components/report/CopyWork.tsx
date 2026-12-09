@@ -17,5 +17,5 @@ export function CopyWork({text,label='작업 지시서 복사',disabled=false}:{
  }
  return <div className="work-copy"><button type="button" className="report-secondary-button" disabled={disabled} onClick={copy}>
   {status==='copied'?'✓ 복사 완료':label}</button><span role="status" className={status==='manual'?undefined:'reading-sr-only'}>{status==='copied'?'복사했습니다.':status==='manual'?'아래 내용을 직접 선택해 복사하세요.':''}</span>
-  {fallback&&<label>직접 복사할 내용<textarea readOnly value={fallback} rows={6} onFocus={e=>e.currentTarget.select()}/></label>}</div>;
+  {fallback&&<label>직접 복사할 내용<textarea readOnly value={fallback} rows={Math.min(10,Math.max(2,fallback.split('\n').length+1))} onFocus={e=>e.currentTarget.select()}/></label>}</div>;
 }

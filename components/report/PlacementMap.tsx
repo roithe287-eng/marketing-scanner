@@ -11,7 +11,7 @@ const zones=[
 export default function PlacementMap() {
   const [selected,setSelected]=useState(0),zone=zones[selected];
   return <div className="report-placement-map">
-    <div className="report-placement-heading"><h4>위치마다 다른 정보를 채워 보세요</h4><p className="report-note">페이지 구성 예시입니다. 영역을 누르면 문구를 배치하는 방법을 볼 수 있습니다.</p></div>
+    <div className="report-placement-heading"><h4>위치마다 다른 정보를 채워 보세요</h4><p className="report-note">영역을 선택하면 그 위치에 문구를 놓는 예시가 열립니다.</p></div>
     <div className="report-placement-layout">
       <div className="report-wirepage" role="group" aria-label="문구 적용 위치 선택">
         <div className="report-wirepage-bar" aria-hidden="true"><i/><i/><i/><span/></div>

@@ -16,7 +16,7 @@ export default function ScanFeedback({loading, error, restrictedReport, hasPrevi
       <span className="scanner-scan-spinner animate-spin" aria-hidden="true" />
       <div>
         <p className="scanner-scan-title">사이트 원문을 확인하고 있습니다</p>
-        <p>페이지에서 읽을 수 있는 정보를 수집해 진단 결과를 준비합니다.</p>
+        <p>제목·본문·링크를 읽어 진단 결과를 정리하고 있습니다.</p>
         {submittedUrl&&<p className="scanner-feedback-url">진단 중인 주소 <b>{submittedUrl}</b></p>}
       </div>
     </div>;
@@ -27,7 +27,7 @@ export default function ScanFeedback({loading, error, restrictedReport, hasPrevi
       <p className="scanner-scan-title">{hasPreviousResult ? '새 진단을 완료하지 못했습니다' : '분석을 완료하지 못했습니다'}</p>
       <p>{error}</p>
       {submittedUrl&&<p className="scanner-feedback-url">요청한 주소 <b>{submittedUrl}</b></p>}
-      {hasPreviousResult && previousUrl && <p className="scanner-feedback-url">표시 중인 보고서 <b>{previousUrl}</b></p>}
+      {hasPreviousResult && previousUrl && <p className="scanner-feedback-url">현재 화면에 남아 있는 보고서 <b>{previousUrl}</b></p>}
     </div>;
   }
 
@@ -40,8 +40,8 @@ export default function ScanFeedback({loading, error, restrictedReport, hasPrevi
       {restrictedReport.sources.length > 0 && <p>참고할 공개 검색자료 {restrictedReport.sources.length}건을 찾았습니다.</p>}
     </div>
     <div className="scanner-scan-actions">
-      <a href="#report-area">확인한 자료와 제한 사유 보기</a>
-      <a href="#scanner-collection-guide">{restrictedReport.reason === 'rate_limited' ? '재진단 안내' : '수집 허용 안내'}</a>
+      <a href="#report-area">확인한 자료와 수집이 제한된 이유</a>
+      <a href="#scanner-collection-guide">{restrictedReport.reason === 'rate_limited' ? '다시 진단할 때 확인할 점' : '사이트의 수집 허용 방법'}</a>
     </div>
   </div>;
 }

@@ -1,6 +1,6 @@
 import type {MarketingReport} from './reportSchema';
 import type {ReportBlock} from './reportDocument';
-import {OFFICIAL_SEO_GUIDES,OFFICIAL_SEO_SCOPE,OFFICIAL_SEO_COVERAGE,officialSeoCheckSources} from './officialSeoCatalog';
+import {OFFICIAL_SEO_GUIDES,OFFICIAL_SEO_SCOPE,officialGuideQuestion,OFFICIAL_SEO_COVERAGE,officialSeoCheckSources} from './officialSeoCatalog';
 import {OFFICIAL_SEO_STATUS,OFFICIAL_SEO_VERSION,OFFICIAL_SEO_TOPICS,type OfficialSeoTopic} from './officialSeoKnowledge';
 export function buildOfficialSeoDocument(report:MarketingReport):ReportBlock[]{
  const audit=report.officialSeoAudit;
@@ -13,10 +13,10 @@ export function buildOfficialSeoDocument(report:MarketingReport):ReportBlock[]{
  else if(audit.catalogVersion===OFFICIAL_SEO_VERSION){
   blocks.push({kind:'heading',text:'공식 문서별 적용 기준'},{kind:'body',text:'각 페이지의 실제 콘텐츠 유형·지역·제휴·운영 상황에 해당할 때 적용합니다. 세부 속성의 형식·허용값·대안·중첩 조건은 링크의 공식 명세에서 검증합니다.'});
   for(const guide of OFFICIAL_SEO_GUIDES){
-   blocks.push({kind:'subheading',text:`${guide.engine==='naver'?'네이버':'Google'} · ${guide.title}${guide.status==='unavailable'?' [원문 재확인 필요]':''}`},{kind:'body',text:`${OFFICIAL_SEO_TOPICS[guide.topic as OfficialSeoTopic]} · 적용: ${guide.applicability}`});
+   blocks.push({kind:'subheading',text:`${guide.engine==='naver'?'네이버':'Google'} · ${officialGuideQuestion(guide)}${guide.status==='unavailable'?' [원문 재확인 필요]':''}`},{kind:'body',text:`${OFFICIAL_SEO_TOPICS[guide.topic as OfficialSeoTopic]} · 적용: ${guide.applicability}`});
    guide.guidance.forEach(text=>blocks.push({kind:'body',text}));
    for(const group of guide.properties||[]){blocks.push({kind:'body',text:`${group.scope} · 해당 유형/기능 사용 시`});for(const key of ['required','recommended','conditional'] as const)if(group[key].length)blocks.push({kind:'body',text:`${{required:'필수',recommended:'권장·선택',conditional:'조건·대안'}[key]}: ${group[key].join(' · ')}`});}
-   if(guide.reviewNote)blocks.push({kind:'body',text:guide.reviewNote});blocks.push({kind:'body',text:guide.reviewedUrl||guide.url,href:guide.reviewedUrl||guide.url});
+   if(guide.reviewNote)blocks.push({kind:'body',text:guide.reviewNote});blocks.push({kind:'body',text:guide.title+' · '+(guide.reviewedUrl||guide.url),href:guide.reviewedUrl||guide.url});
   }
  }
  return blocks;

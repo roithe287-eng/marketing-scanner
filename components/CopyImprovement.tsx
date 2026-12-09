@@ -25,7 +25,7 @@ export default function CopyImprovement({exampleCopy,competitorAnalysis,pageEdit
   ];
 
   return <section className="report-copy-section" aria-label="첫 화면 문구 조합">
-    <div className="report-card-heading"><h3>제목부터 버튼까지 자연스럽게 이어지나요?</h3><p className="report-note">제목에서 제공 내용을 알리고, 보조 문구에서 조건을 설명하세요. 버튼에서 고객이 이어서 할 일을 안내하세요.</p></div>
+    <div className="report-card-heading"><h3>제목부터 버튼까지 자연스럽게 이어지나요?</h3><p className="report-note">제목에는 제공 내용을, 보조 문구에는 이용 조건을 쓰세요. 버튼에는 누르면 할 수 있는 일을 적으세요.</p></div>
     <div className="report-stack">{items.map(item=>{
       const edit=pageEdits?.find(field=>field.id===item.id);
       const sameCurrent=!!item.current&&item.current===edit?.before;
@@ -37,7 +37,7 @@ export default function CopyImprovement({exampleCopy,competitorAnalysis,pageEdit
           {item.current&&!sameCurrent&&<RoleBox role="current" label="변경 전 · 수집 문구"><p>{item.current}</p></RoleBox>}
           {!sameProposal&&<RoleBox role="proposal" label="변경 후 · 문구 제안"><p><DraftText text={item.proposed||'저장된 제안이 없습니다.'}/></p></RoleBox>}
         </div>}
-        {sameProposal||sameCurrent?<p className="report-related-link"><ReportJumpLink id={`report-edit-${item.id}`}>{item.label} 원문과 수정 위치 비교</ReportJumpLink></p>
+        {sameProposal||sameCurrent?<p className="report-related-link"><ReportJumpLink id={`report-edit-${item.id}`}>{item.label} 원래 문구와 바꿀 위치</ReportJumpLink></p>
           :<ReadingDisclosure title={`${item.label} 작성과 적용 방법`}><Guidebook title={item.label} current={item.current} hideRepeatedProposal proposal={item.proposed}/></ReadingDisclosure>}
       </article>;
     })}</div>

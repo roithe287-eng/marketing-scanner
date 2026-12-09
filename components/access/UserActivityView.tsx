@@ -23,7 +23,7 @@ export default function UserActivityView({id,revision=0}:{id:string;revision?:nu
   },[id,revision]);
   if(error)return <p className="access-error" role="alert">{error}</p>;
   if(!data||(!data.network&&data.account?.id!==id))return <p className="access-muted" role="status">사용자별 활동을 불러오는 중…</p>;
-  if(data.network)return <div className="admin-user-activity"><p className="access-muted">등록된 네트워크에서 로그인 없이 이용한 기록입니다. 특정 개인의 활동으로 간주하지 않습니다.</p><ActivityMetrics stats={data.totals}/><ActivityHistory activity={data.activity}/></div>;
+  if(data.network)return <div className="admin-user-activity"><p className="access-muted">등록 네트워크에서 로그인 없이 이용한 기록입니다. 여러 사람이 같은 네트워크를 쓸 수 있습니다.</p><ActivityMetrics stats={data.totals}/><ActivityHistory activity={data.activity}/></div>;
   return <UserActivityPanel key={data.account!.id} data={data}/>;
 }
 export function UserActivityPanel({data}:{data:ActivityDetailData}){
@@ -39,7 +39,7 @@ export function UserActivityPanel({data}:{data:ActivityDetailData}){
       <div><dt>계정 생성</dt><dd>{koreanTime(account.createdAt)}</dd></div>
       <div><dt>최근 활동 기록</dt><dd>{koreanTime(totals.lastSeenAt)}</dd></div>
     </dl>
-    <p className="access-muted">누적 횟수는 {koreanTime(totals.firstTrackedAt)}부터 집계합니다. 도입 이전 활동은 소급 집계하지 않습니다.</p>
+    <p className="access-muted">누적 횟수는 {koreanTime(totals.firstTrackedAt)}부터 집계한 수치입니다. 도입 이전 활동은 소급 집계하지 않습니다.</p>
     <ActivityMetrics stats={totals}/>
     <p className="access-muted">로그인 성공 {number('login')} · 실패 {number('login_failed')} · 공유 생성 {number('share_created')} · 공유 열람 {number('report_view')}</p>
     <p className="access-muted">경쟁사 비교 완료 {number('competitor_success')}회 · 상세 분석 완료 {number('deepdive_success')}회 · {account.plan&&account.plan!=='monthly'?'1회권 사용':'이번 달 진단 차감'} {Number(data.usage.analyze||0)}회{account.role==='admin'?' (관리자는 한도 차감 없음)':''}</p>
@@ -53,7 +53,7 @@ export function UserActivityPanel({data}:{data:ActivityDetailData}){
     <section className="admin-detail-section">
       <h3>접속 IP</h3>
       <div className="admin-ip-list">{activity.ips.length?activity.ips.map(ip=><code key={ip}>{ip}</code>):<p className="access-muted">확인된 접속 IP가 없습니다.</p>}</div>
-      <p className="access-muted">아래 최근 기록에서 확인된 IP입니다. IP는 여러 사용자가 공유하거나 변경될 수 있으며, 사람·기기를 고유하게 식별하지 않습니다.</p>
+      <p className="access-muted">최근 이용 기록에 나타난 IP입니다. 여러 사람이 같은 IP를 쓰거나 IP가 바뀔 수 있어 개인이나 기기를 구분하는 기준으로 쓰기 어렵습니다.</p>
     </section>
     <section className="admin-detail-section">
       <h3>{account.plan==='single-pdf'?'보관한 진단 결과':'공유 링크 상태'}</h3>

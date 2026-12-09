@@ -1,6 +1,9 @@
+import questions from './officialSeoReaderQuestions.json';
 import catalog from './officialSeoGuideData.json';
 import type {OfficialSeoGuide,OfficialSeoEngine} from './officialSeoSchema';
 export const OFFICIAL_SEO_GUIDES=catalog as OfficialSeoGuide[];
+const readerQuestions:Readonly<Record<string,string>>=questions;
+export function officialGuideQuestion(guide:OfficialSeoGuide){return readerQuestions[guide.id]||guide.title;}
 export const OFFICIAL_SEO_SCOPE='입력 URL의 정적 HTML·응답·robots 관측입니다. 사이트 전체·렌더링·실제 파일·계정·정책 심사는 직접 확인합니다. 문서 반영 수는 사이트 통과 수가 아닙니다.';
 export function officialSeoSources(topic:string,engines:OfficialSeoEngine[]=['naver','google']) {
  return OFFICIAL_SEO_GUIDES.filter(g=>g.topic===topic&&engines.includes(g.engine));

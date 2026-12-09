@@ -49,7 +49,7 @@ function RewriteDetails({plan, values, onChange}: {
         {guide.evidence.length ? guide.evidence.map(evidence => <div key={evidence.label}>
           <strong>{evidence.label}</strong>
           <blockquote className="report-answer">{evidence.text}</blockquote>
-        </div>) : <p className="report-empty">저장된 발췌에서 이 표현을 찾지 못했습니다. 원문에서 어떤 뜻으로 쓰였는지 확인하세요.</p>}
+        </div>) : <p className="report-empty">저장한 발췌문에는 이 표현이 없습니다. 원문에서 어떤 뜻으로 쓰였는지 확인하세요.</p>}
       </div> : <>
         <div className="report-rewrite-template">
           <RoleLabel role="proposal" label="작성 예시 · 대괄호에 실제 정보 입력"/>
@@ -139,7 +139,7 @@ export default function KeywordRewritePanel({report, compact = false}: {report: 
   return <section className={compact ? 'report-rewrite keyword-panel-content' : 'report-card report-rewrite'} aria-label="반복 표현 수정 제안">
     <div className={compact ? 'keyword-panel-heading' : 'report-card-heading'}>
       {compact ? <h4>표현별 문장 수정안</h4> : <h3>표현별 문장 수정안</h3>}
-      <p className="report-note">등장 횟수가 많은 표현부터 확인할 수 있습니다. 수정 여부는 원문의 뜻과 페이지의 주제를 보고 판단하세요.</p>
+      <p className="report-note">자주 나온 표현부터 보여 줍니다. 바꿀지는 원문에서 쓰인 뜻과 페이지 주제를 보고 결정하세요.</p>
       {report.keywordFrequency && <p className="report-note keyword-scope-note">{keywordFrequencyScope(report.keywordFrequency)}</p>}
     </div>
 
@@ -182,7 +182,7 @@ export default function KeywordRewritePanel({report, compact = false}: {report: 
         }/>)}
       </ul>
     </div> : <p className="report-empty">
-      {all.length ? '검색어나 수정 방향에 해당하는 표현이 없습니다.' : '이 보고서에는 검토할 반복 표현이 없습니다.'}
+      {all.length ? '이 검색어와 수정 조건에 맞는 표현을 찾지 못했습니다.' : '이 보고서에는 검토할 반복 표현이 없습니다.'}
     </p>}
   </section>;
 }

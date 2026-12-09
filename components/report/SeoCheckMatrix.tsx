@@ -10,7 +10,7 @@ type Status=OfficialSeoCheck['status'];
 export default function SeoCheckMatrix({checks,engine,status,onSelect}:{checks:OfficialSeoCheck[];engine:Scope;status:string;onSelect:(engine:Scope,status:Status)=>void}){
   if(!checks.length)return null;
   return <figure className="seo-check-matrix" id="seo-engine-status-matrix" data-reading-topic="검색엔진별 점검 결과" data-reading-terms="네이버 구글 Google 공식 검색 기준" data-reading-graphic="engine-status-matrix">
-    <figcaption><strong>검색엔진별 점검 결과</strong><span>숫자를 누르면 해당 항목을 볼 수 있습니다.</span></figcaption>
+    <figcaption><strong>검색엔진별 점검 결과</strong><span>숫자를 선택하면 해당 상태의 점검 목록이 열립니다.</span></figcaption>
     <table><caption className="sr-only">전체 고유 점검과 각 검색엔진에 적용된 점검 항목 수</caption>
       <thead><tr><th scope="col">엔진</th>{statuses.map(key=><th key={key} scope="col">{OFFICIAL_SEO_STATUS[key]}</th>)}</tr></thead>
       <tbody>{scopes.map(([key,name])=>{

@@ -38,3 +38,12 @@ test('competitor failure remains explicit in shared data and the complete PDF do
   assert.match(text,/경쟁사 분석 상태/);assert.match(text,/시간 초과/);assert.match(text,/경쟁사 비교 응답 시간이 초과되었습니다/);
   assert.match(text,/마지막 페이지 확인 문구/);
 });
+
+test('Korean PDF wrapping keeps brackets with their content when the line has room',()=>{
+  const count=(value:string)=>Array.from(value).length;
+  for(const text of ['가나다라)마바','가나다(라마바','가나다라,마바']){
+    const rows=wrapPdfText(text,style,count,4).map(row=>row.text);
+    assert.equal(rows.join(''),text);
+    assert.ok(rows.every(row=>count(row)<=4&&!/^[),]/.test(row)&&!row.endsWith('(')));
+  }
+});
