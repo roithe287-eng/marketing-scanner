@@ -67,7 +67,7 @@
 .active .actionPlan li { animation:reveal .4s both; }
 .active .actionPlan li:nth-child(2) { animation-delay:.15s; }
 .active .actionPlan li:nth-child(3) { animation-delay:.3s; }
-.caption { margin-top:20px; font-size:12px; line-height:1.7; color:#526078; word-break:keep-all; }
+.caption { margin-top:20px; font-size:.875rem; line-height:1.7; color:#526078; word-break:keep-all; }
 .stepper { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px; padding:0 20px; }
 .stepper button { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; min-width:0; min-height:64px; padding:10px 4px 13px; border:0; background:transparent; color:#7b899e; cursor:pointer; }
 .stepper button>span { font-size:10px; font-weight:650; letter-spacing:0; line-height:1; font-variant-numeric:tabular-nums; }
@@ -77,8 +77,8 @@
 .stepper [aria-pressed=true] i { background:#1745d1; }
 .stepper button:hover { color:#1745d1; background:#f6f8ff; border-radius:7px 7px 0 0; }
 .controls { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 20px; color:#6b7990; }
-.controls p { text-align:left; font-size:10px; line-height:1.6; }
-.controls button { display:flex; align-items:center; gap:5px; flex-shrink:0; min-height:36px; padding:4px 2px; color:#526078; font-size:11px; font-weight:700; background:transparent; border:0; cursor:pointer; }
+.controls p { text-align:left; font-size:.875rem; line-height:1.6; }
+.controls button { display:flex; align-items:center; gap:5px; flex-shrink:0; min-height:44px; padding:4px 2px; color:#526078; font-size:.875rem; font-weight:700; background:transparent; border:0; cursor:pointer; }
 .controls button:hover { color:#1745d1; }
 .controls button>span { display:grid; place-items:center; font-size:16px; width:18px; height:18px; line-height:1; }
 .journey[data-paused=true] .scanBeam { animation-play-state:paused; }
@@ -87,5 +87,5 @@
 @keyframes reveal { from { opacity:0; transform:translateY(7px); } to { opacity:1; transform:translateY(0); } }
 @keyframes grow { from { transform:scaleX(0); } to { transform:scaleX(1); } }
 @media (max-width:959px) { .journey { width:100%; max-width:620px; margin:auto; } .scene { padding:23px 30px 18px; } .diagnosis { max-width:420px; width:100%; margin:auto; } .siteContent strong { font-size:34px; } }
-@media (max-width:479px) { .journey { border-radius:14px; } .topbar { padding:12px 13px; gap:8px; } .topbar b { display:none; } .scene { padding:19px 15px 14px; } .sceneHeading h2 { font-size:20px; } .websitePage { padding:12px 14px 16px; } .siteContent { gap:14px; margin-top:16px; } .siteContent strong { font-size:29px; } .siteArt { height:111px; } .siteArt>span { width:55px; height:55px; } .diagnosis { gap:8px; grid-template-columns:1.4fr .8fr; min-height:219px; } .scoreList { gap:14px; } .scoreList strong { font-size:25px; } .scoreList small { font-size:9px; margin-left:3px; } .actionPlan li { padding:10px; gap:10px; } .actionPlan strong { font-size:13px; } .caption { font-size:11px; margin-top:17px; } .stepper { padding:0 13px; gap:6px; } .stepper strong { font-size:11px; } .controls { padding:7px 13px; gap:8px; } .controls p { max-width:190px; font-size:9px; } }
+@media (max-width:479px) { .journey { border-radius:14px; } .topbar { padding:12px 13px; gap:8px; } .topbar b { display:none; } .scene { padding:19px 15px 14px; } .sceneHeading h2 { font-size:20px; } .websitePage { padding:12px 14px 16px; } .siteContent { gap:14px; margin-top:16px; } .siteContent strong { font-size:29px; } .siteArt { height:111px; } .siteArt>span { width:55px; height:55px; } .diagnosis { gap:8px; grid-template-columns:1.4fr .8fr; min-height:219px; } .scoreList { gap:14px; } .scoreList strong { font-size:25px; } .scoreList small { font-size:9px; margin-left:3px; } .actionPlan li { padding:10px; gap:10px; } .actionPlan strong { font-size:13px; } .caption { font-size:.875rem; margin-top:17px; } .stepper { padding:0 13px; gap:6px; } .stepper strong { font-size:11px; } .controls { padding:7px 13px; gap:8px; } .controls p { max-width:190px; font-size:9px; } }
 @media (prefers-reduced-motion:reduce) { .journey *, .journey *::before, .journey *::after { animation:none!important; transition:none!important; } .scanBeam { display:none; } }
