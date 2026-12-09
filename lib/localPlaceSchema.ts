@@ -58,3 +58,14 @@ export const StoreRegistrySchema=z.discriminatedUnion('status',[
   z.object({status:z.literal('unconfirmed')}),z.object({status:z.literal('unavailable')}),
 ]);
 export type StoreRegistry=z.infer<typeof StoreRegistrySchema>;
+
+export const RestaurantPermitSchema=z.object({
+  name:z.string().min(1).max(200),address:z.string().min(1).max(400),status:z.string().min(1).max(80),
+  licensedOn:z.string().max(10),updatedOn:z.string().max(10),
+});
+export type RestaurantPermit=z.infer<typeof RestaurantPermitSchema>;
+export const RestaurantRegistrySchema=z.discriminatedUnion('status',[
+  z.object({status:z.literal('matched'),record:RestaurantPermitSchema}),
+  z.object({status:z.literal('unconfirmed')}),z.object({status:z.literal('unavailable')}),
+]);
+export type RestaurantRegistry=z.infer<typeof RestaurantRegistrySchema>;

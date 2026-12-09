@@ -84,7 +84,7 @@ export default function DownloadReportButton({report,direct=false,pending=false,
   return <div className="report-download flex flex-col gap-2 max-w-md" data-hide-on-export>
     <div className="report-pdf-scope" role="group" aria-label="PDF 범위"><span className="pdf-scope-label">PDF에 담을 내용</span><button type="button" disabled={downloading||saving||pending} aria-pressed={scope==='full'} onClick={()=>setScope('full')}>전체 상세</button><button type="button" disabled={downloading||saving||pending} aria-pressed={scope==='summary'} onClick={()=>setScope('summary')}>한 장 요약</button></div>
     {!ready&&<button type="button" className="jm-button" disabled={downloading || pending} onClick={()=>direct?void runDownload():setOpen(true)}>{pending?'추가 분석 완료 후 PDF 가능':downloading?'PDF 생성 중…':scope==='summary'?'한 장 요약 PDF 만들기':'PDF 리포트 다운로드'}</button>}
-    <p role="status" aria-live="polite" className="text-xs text-jm-gray">{progress}</p>
+    <p role="status" aria-live="polite" className={ready && progress==='PDF 생성 완료'?'sr-only':'text-xs text-jm-gray'}>{progress}</p>
     {ready&&<div className="report-pdf-ready">
       <p className="pdf-file-facts"><strong>{ready.filename}</strong><span>{ready.pages.toLocaleString('ko-KR')}쪽 · {(ready.blob.size/1048576).toLocaleString('ko-KR',{maximumFractionDigits:2})} MB</span></p>
       <div className="report-pdf-actions"><button type="button" className="jm-button" disabled={saving} onClick={()=>void saveFile()}>{saving?'PDF 저장 중…':'PDF 파일 저장'}</button><a className="report-secondary-button" href={ready.url} target="_blank" rel="noopener noreferrer" onClick={()=>void trackClick(ready.ticket,'open')}>PDF 열어보기</a></div>

@@ -6,6 +6,7 @@ import {parseSmartstoreUrl} from '@/lib/smartstore';
 import {analyzeSmartstore} from '@/lib/analyzeSmartstore';
 import {analyzeOfficialSeo} from '@/lib/analyzeOfficialSeo';
 import {withBudget,optionalStage,remainingBudget} from '@/lib/runtime/budget';
+import {collectRestaurantRegistry} from '@/lib/restaurantRegistry';
 import {collectStoreRegistry} from '@/lib/storeRegistry';
 import {collectHospitalRegistry} from '@/lib/hiraHospital';
 import {collectSiteDiagnostics} from '@/lib/collectSiteDiagnostics';
@@ -163,7 +164,7 @@ export async function POST(req: NextRequest) {
     //    - Keyword Rank (v45-W2)
     const t1 = Date.now();
     const optionalBudget=Math.max(1,remainingBudget()-2500);
-    const [report, discoverability, llmCitation, keywordRank, answerContent, hospitalRegistry, storeRegistry] = await Promise.all([
+    const [report, discoverability, llmCitation, keywordRank, answerContent, hospitalRegistry, storeRegistry, restaurantRegistry] = await Promise.all([
       analyzeMarketing(websiteData),
       pageIdentified?optionalStage('discoverability','AI 검색 준비도',Math.min(34_000,optionalBudget),()=>analyzeDiscoverability(websiteData)):deferred,
       pageIdentified?optionalStage('citation','GEO 답변·출처 관측',Math.min(34_000,optionalBudget),()=>analyzeCitation(websiteData,geoQuestions?.map((q:string)=>q.trim()))):deferred,
@@ -171,6 +172,7 @@ export async function POST(req: NextRequest) {
       pageIdentified?optionalStage('answerContent','네이버 대응 콘텐츠 개선안',Math.min(26_000,optionalBudget),()=>analyzeAnswerContent(websiteData)):deferred,
       hasMedicalService?collectHospitalRegistry(websiteData.diagnosticSeed?.page.localPlaceEvidence,websiteData.finalUrl,!!websiteData.collectionNotice):undefined,
       checkStore?collectStoreRegistry(localBusiness,!!websiteData.collectionNotice):undefined,
+      !hasMedicalService?collectRestaurantRegistry(localBusiness,!!websiteData.collectionNotice):undefined,
     ]);
     console.log(`[타이밍] AI 병렬 분석: ${Date.now() - t1}ms`);
 
@@ -178,9 +180,9 @@ export async function POST(req: NextRequest) {
     report.pageEvidence=pageEvidence;
     report.siteDiagnostics={...siteDiagnostics,
       medicalAudit:websiteData.medicalAudit,
-      hospitalRegistry,storeRegistry,
+      hospitalRegistry,storeRegistry,restaurantRegistry,
       pages:siteDiagnostics.pages.map(page=>({...page,
-        localPlaceEvidence:(industryMatched||storeRegistry?.status==='matched'&&page.url===siteDiagnostics.targetUrl)&&(hasMedicalService||page.localPlaceEvidence?.sector!=='medical')?page.localPlaceEvidence:undefined,
+        localPlaceEvidence:(industryMatched||(storeRegistry?.status==='matched'||restaurantRegistry?.status==='matched')&&page.url===siteDiagnostics.targetUrl)&&(hasMedicalService||page.localPlaceEvidence?.sector!=='medical')?page.localPlaceEvidence:undefined,
         medicalRelevant:hasMedicalService&&page.medicalRelevant,
         medicalEvidence:hasMedicalService?page.medicalEvidence:undefined,
       })),

@@ -40,8 +40,9 @@ export function buildReportSummaryPage(report:MarketingReport,measure:TextMeasur
   const local=buildLocalPlaceReview(report.siteDiagnostics);
   if(local){
     const booking=local.checks.find(check=>check.key==='booking')!;
-    text(local.medical?(local.hospitalMatched?'기본정보 저작자 · 건강보험심사평가원':'기관 대조 미확인 · 건강보험심사평가원'):local.storeCredit?'업체 기본정보 · 소상공인시장진흥공단':'업체 기본정보 · 업체 홈페이지',48,530,236,10,700,muted,1,local.medical?local.credit.url:local.storeCredit?.url||local.page.url);
+    text(local.medical?(local.hospitalMatched?'기본정보 저작자 · 건강보험심사평가원':'기관 대조 미확인 · 건강보험심사평가원'):local.storeCredit?'업체 기본정보 · 소상공인시장진흥공단':local.permitRecord?'업체 기본정보 · 행정안전부':'업체 기본정보 · 업체 홈페이지',48,530,236,10,700,muted,1,local.medical?local.credit.url:local.storeCredit?.url||(local.permitRecord?local.permitCredit.url:local.page.url));
     if(local.storeCredit)text(local.storeCredit.source.replace('소상공인시장진흥공단 · ',''),48,545,236,9,400,muted,1,local.storeCredit.url);
+    if(local.permitRecord)text('인허가 · '+local.permitRecord.status+' · 행정안전부',534,545,205,9,400,muted,1,local.permitCredit.url);
     if(local.medical)text(local.credit.title+' · '+(report.siteDiagnostics?.hospitalRegistry?.status==='matched'&&report.siteDiagnostics.hospitalRegistry.quarter?report.siteDiagnostics.hospitalRegistry.quarter+' · ':'')+'공공누리 제1유형',48,545,236,9,400,muted,1,HIRA_LICENSE);
     text('예약·문의 · '+booking.source,294,530,228,10,700,muted,1,booking.url);
     text(booking.value,294,545,228,9,400,muted,1,booking.url);
