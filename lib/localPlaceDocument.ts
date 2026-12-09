@@ -14,6 +14,7 @@ export function buildLocalPlaceDocument(report:MarketingReport,r=buildLocalPlace
     {kind:'heading',text:r.medical?'병의원 기본정보와 진료·예약 동선':LOCAL_PLACE_TITLE},
     {kind:'body',text:r.evidence.name+' · 홈페이지에서 식별',href:r.page.url},
     ...(r.medical?[{kind:'subheading' as const,text:'공공데이터 저작자 표시'},{kind:'body' as const,text:r.credit.label+(r.credit.label.includes(r.credit.date)?'':' · '+r.credit.date),href:r.credit.url},{kind:'body' as const,text:'공공누리 제1유형 이용조건',href:HIRA_LICENSE}]:[]),
+    ...(!r.medical&&r.storeStatus&&!r.storeCredit?[{kind:'body' as const,text:'상가 공공자료 대조 미확인 · 업체 홈페이지 기준'}]:[]),
     {kind:'subheading',text:r.medical?'병의원 기본정보':'업체 기본정보'},...rows(r.basic),...(r.medical&&r.credit.note?[{kind:'body' as const,text:r.credit.note}]:[]),
     {kind:'subheading',text:r.medical?'진료·예약 동선':'방문·예약 동선'},...rows(r.checks),
     {kind:'subheading',text:'네이버 플레이스 원문'},...rows(r.place),

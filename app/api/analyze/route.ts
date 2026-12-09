@@ -6,6 +6,7 @@ import {parseSmartstoreUrl} from '@/lib/smartstore';
 import {analyzeSmartstore} from '@/lib/analyzeSmartstore';
 import {analyzeOfficialSeo} from '@/lib/analyzeOfficialSeo';
 import {withBudget,optionalStage,remainingBudget} from '@/lib/runtime/budget';
+import {collectStoreRegistry} from '@/lib/storeRegistry';
 import {collectHospitalRegistry} from '@/lib/hiraHospital';
 import {collectSiteDiagnostics} from '@/lib/collectSiteDiagnostics';
 import {withMedicalCitation} from '@/lib/medicalAudit';
@@ -163,6 +164,10 @@ export async function POST(req: NextRequest) {
     const competitionScope=industryMatched?buildCompetitionScope(websiteData):undefined;
     const hasMedicalService=industryMatched&&industryDecision.category==='medical'&&competitionScope?.profile==='medical';
     if(hasMedicalService&&siteDiagnostics.medicalAudit)websiteData.medicalAudit=siteDiagnostics.medicalAudit;
+    const localBusiness=websiteData.diagnosticSeed?.page.localPlaceEvidence;
+    const checkStore=localBusiness&&localBusiness.sector!=='medical'&&!hasMedicalService&&(
+      industryMatched&&isNonCommerce(initialPurpose)||!!localBusiness.address&&(!!localBusiness.branch||['education','event','lodging'].includes(localBusiness.sector))
+    );
     const deferred={value:null};
     const pageEvidence=capturePageEvidence(websiteData);
     console.log(`[타이밍] 사이트 추출: ${Date.now() - t0}ms`);
@@ -174,13 +179,14 @@ export async function POST(req: NextRequest) {
     //    - Keyword Rank (v45-W2)
     const t1 = Date.now();
     const optionalBudget=Math.max(1,remainingBudget()-2500);
-    const [report, discoverability, llmCitation, keywordRank, answerContent, hospitalRegistry] = await Promise.all([
+    const [report, discoverability, llmCitation, keywordRank, answerContent, hospitalRegistry, storeRegistry] = await Promise.all([
       analyzeMarketing(websiteData),
       pageIdentified?optionalStage('discoverability','AI 검색 준비도',Math.min(34_000,optionalBudget),()=>analyzeDiscoverability(websiteData)):deferred,
       pageIdentified?optionalStage('citation','GEO 답변·출처 관측',Math.min(34_000,optionalBudget),()=>analyzeCitation(websiteData,geoQuestions?.map((q:string)=>q.trim()),{fixedQuestions,fresh:!!geoBaseline})):deferred,
       pageIdentified?optionalStage('keywords','네이버 키워드 관측',Math.min(30_000,optionalBudget),()=>analyzeKeywordRank(websiteData)):deferred,
       pageIdentified?optionalStage('answerContent','네이버 대응 콘텐츠 개선안',Math.min(26_000,optionalBudget),()=>analyzeAnswerContent(websiteData)):deferred,
       hasMedicalService?collectHospitalRegistry(websiteData.diagnosticSeed?.page.localPlaceEvidence,websiteData.finalUrl,!!websiteData.collectionNotice):undefined,
+      checkStore?collectStoreRegistry(localBusiness,!!websiteData.collectionNotice):undefined,
     ]);
     console.log(`[타이밍] AI 병렬 분석: ${Date.now() - t1}ms`);
 
@@ -188,9 +194,9 @@ export async function POST(req: NextRequest) {
     report.pageEvidence=pageEvidence;
     report.siteDiagnostics={...siteDiagnostics,
       medicalAudit:websiteData.medicalAudit,
-      hospitalRegistry,
+      hospitalRegistry,storeRegistry,
       pages:siteDiagnostics.pages.map(page=>({...page,
-        localPlaceEvidence:industryMatched&&(hasMedicalService||page.localPlaceEvidence?.sector!=='medical')?page.localPlaceEvidence:undefined,
+        localPlaceEvidence:(industryMatched||storeRegistry?.status==='matched'&&page.url===siteDiagnostics.targetUrl)&&(hasMedicalService||page.localPlaceEvidence?.sector!=='medical')?page.localPlaceEvidence:undefined,
         medicalRelevant:hasMedicalService&&page.medicalRelevant,
         medicalEvidence:hasMedicalService?page.medicalEvidence:undefined,
       })),

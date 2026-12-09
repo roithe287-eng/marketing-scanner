@@ -12,9 +12,11 @@ export default function LocalPlacePanel({review:r}:{review:LocalPlaceReview}){
   const source=r.medical?'병원 공식 홈페이지':'업체 홈페이지';
   return <section className="local-place" aria-label={LOCAL_PLACE_TITLE}>
     <header className="lp-heading"><h3>{r.medical?'병의원 기본정보와 진료·예약 동선':LOCAL_PLACE_TITLE}</h3><p>{r.evidence.name} · {r.sector.label}</p></header>
-    <div className="lp-stats"><div><span>기본정보 출처</span><strong>{r.medical?'심평원':'업체 홈페이지'}</strong></div>
+    <div className="lp-stats"><div><span>기본정보 출처</span><strong>{r.medical?'심평원':r.storeCredit?'소상공인시장진흥공단':'업체 홈페이지'}</strong></div>
       <div><span>홈페이지 안내 확인</span><strong>{confirmed} / {r.checks.length}</strong></div>
       <div><span>플레이스 원문</span><strong>{r.place[0].value==='원문 열기'?'링크 확인':'미확인'}</strong></div></div>
+    {!r.medical&&r.storeStatus&&!r.storeCredit&&<p className="lp-directory-credit">{r.storeStatus==='unavailable'?'상가 공공자료 조회 지연':'상가 공공자료에서 같은 지점 확인 보류'} · 아래 기본정보는 업체 홈페이지 기준입니다.</p>}
+    {r.storeCredit&&<p className="lp-directory-credit"><a href={r.storeCredit.url} target="_blank" rel="noopener noreferrer">{r.storeCredit.source} ↗</a></p>}
     {r.medical&&<aside className="lp-identity lp-credit" aria-label="공공데이터 저작자 표시"><div><small>공공데이터 저작자 표시</small><h4>건강보험심사평가원</h4>
       <p>{r.credit.title} · {r.credit.date}</p>{r.credit.note&&<p>{r.credit.note}</p>}<div className="lp-links"><a href={r.credit.url} target="_blank" rel="noopener noreferrer">공공데이터 원문 ↗</a><a href={HIRA_LICENSE} target="_blank" rel="noopener noreferrer">공공누리 제1유형 · 출처표시 ↗</a></div></div></aside>}
     <div className="report-pair-grid lp-guide-pairs">

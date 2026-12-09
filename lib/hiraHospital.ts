@@ -1,10 +1,13 @@
+import {streetAndBuilding} from './koreanRoadAddress';
 import * as cheerio from 'cheerio';
 import {budgetFetch,withBudget} from './runtime/budget';
 import type {LocalPlaceEvidence,HospitalRegistry} from './localPlaceSchema';
 
 import {AccessError} from './security/request';
+import {siteIdentity} from './siteIdentity';
+import {addressRegion} from './localDirectoryFields';
 import {observedArea} from './localArea';
-import {quarterCandidates,facilityKey,type Facility} from './hiraQuarter';
+import {quarterCandidates,facilityKey,facilityAlias,type Facility} from './hiraQuarter';
 
 const endpoint='https://apis.data.go.kr/B551182/hospInfoServicev2/getHospBasisList';
 
@@ -17,10 +20,7 @@ const validUrl=(raw:string)=>{
   } catch {return '';}
 };
 const host=(url:string)=>new URL(url).hostname.toLowerCase().replace(/^www\./,'');
-function roadKey(address:string){
-  const match=address.match(/([가-힣\d·.]+(?:로|길)(?:\s*\d+(?:번길|길))?)\s+(\d+(?:-\d+)?)(?!\d)/u);
-  return match?facilityKey(match[1]+' '+match[2]):'';
-}
+const roadKey=streetAndBuilding;
 export function readHospitalRegistry(xml:string,evidence:Pick<LocalPlaceEvidence,'name'|'address'>,site:string):HospitalRegistry{
   if(!xml||xml.length>400000||/<!DOCTYPE|<!ENTITY/i.test(xml))return {status:'unavailable'};
   const $=cheerio.load(xml,{xml:true});
@@ -39,17 +39,22 @@ export function readHospitalRegistry(xml:string,evidence:Pick<LocalPlaceEvidence
 function matchFacility(records:Facility[],evidence:Pick<LocalPlaceEvidence,'name'|'address'>,site:string){
   const siteRoad=roadKey(evidence.address),siteArea=observedArea(evidence.address);
   const district=evidence.address.match(/(?:^|\s)([가-힣]+(?:시|군|구))(?=\s)/gu)?.map(part=>part.trim()).filter(part=>!/(?:광역시|특별시|특별자치시)$/.test(part)).at(-1);
+  const province=addressRegion(evidence.address);
   const matches=records.flatMap(record=>{
-    if(facilityKey(record.name)!==facilityKey(searchName(evidence.name)))return [];
+    const name=searchName(evidence.name),exact=facilityKey(record.name)===facilityKey(name);
+    const aliasMatch=facilityAlias(record.name)===facilityAlias(name);
     const url=validUrl(record.url),officialRoad=roadKey(record.address);
     const officialArea=observedArea(record.address);
-    if(siteArea&&officialArea&&siteArea.area!==officialArea.area)return [];
+    if(province&&addressRegion(record.address)&&province!==addressRegion(record.address))return [];
+    if(!province&&siteArea&&officialArea&&siteArea.area!==officialArea.area)return [];
     const addressParts=record.address.split(/\s+/u);
     if(officialRoad&&siteRoad&&officialRoad!==siteRoad)return [];
     if(district&&!addressParts.includes(district)&&record.address)return [];
     const sameRoad=!!siteRoad&&officialRoad===siteRoad;
     const sameHost=!!url&&host(url)===host(site);
-    return sameHost||(sameRoad&&district&&addressParts.includes(district))?[{...record,url}]:[];
+    const brandOnSite=facilityAlias(name).includes(facilityAlias(record.name))&&facilityAlias(record.name).length>=3;
+    if(!exact&&!aliasMatch&&!(sameHost&&brandOnSite&&siteIdentity(site)?.shared===false))return [];
+    return (exact&&sameHost)||(sameRoad&&(district&&addressParts.includes(district)||province==='세종'&&addressRegion(record.address)===province))?[{...record,url}]:[];
   });
   return matches.length===1?matches[0]:undefined;
 }
@@ -94,7 +99,7 @@ export async function collectHospitalRegistry(evidence:LocalPlaceEvidence|undefi
   }
   if(live.status==='matched')return live;
   try {
-    const quarter=await quarterCandidates(searchName(evidence.name));
+    const quarter=await quarterCandidates(searchName(evidence.name),site);
     const record=matchFacility(quarter.candidates,evidence,site);
     if(record)return {status:'matched',record,quarter:quarter.period,liveStatus:live.status};
   }catch{/* An unavailable quarterly source must never interrupt a diagnosis. */}

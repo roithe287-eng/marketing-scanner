@@ -1,7 +1,7 @@
 import {BusinessDocumentSchema} from './businessContext';
 import {z} from 'zod';
 import {MedicalPageEvidenceSchema,MedicalAuditSchema} from './medicalAuditSchema';
-import {LocalPlaceEvidenceSchema,LocalPlaceLookupSchema,HospitalRegistrySchema} from './localPlaceSchema';
+import {LocalPlaceEvidenceSchema,LocalPlaceLookupSchema,HospitalRegistrySchema,StoreRegistrySchema} from './localPlaceSchema';
 import {InternalLinkAuditSchema,ProductOfferAuditSchema} from './searchEvidenceSchema';
 const HttpUrl=z.string().url().max(2048).refine(value=>{try{const u=new URL(value);return /^https?:$/.test(u.protocol)&&!u.username&&!u.password;}catch{return false;}},'공개 HTTP URL이 필요합니다.');
 
@@ -28,7 +28,7 @@ export const DiagnosticPageSchema=z.object({
 export const DiagnosticResourceSchema=z.object({url:HttpUrl,status:z.enum(['observed','missing','blocked','unavailable','unsupported']),note:z.string().max(1000)});
 export const SiteDiagnosticsSchema=z.object({
   internalLinks:InternalLinkAuditSchema.optional(),
-  hospitalRegistry:HospitalRegistrySchema.optional(),
+  hospitalRegistry:HospitalRegistrySchema.optional(),storeRegistry:StoreRegistrySchema.optional(),
   localPlaceLookup:LocalPlaceLookupSchema.optional(),
   medicalAudit:MedicalAuditSchema.optional(),
   version:z.literal(1),observedAt:z.string(),targetUrl:HttpUrl,limited:z.boolean(),

@@ -26,7 +26,7 @@ export const LocalPlaceEvidenceSchema=z.object({
   contextVersion:z.literal(2).optional(),
   repair:RepairContextSchema.optional(),
   seasonal:SeasonalPlaceEvidenceSchema.optional(),
-  sector:z.string().max(40),name:z.string().max(120),identity:z.string().max(500),address:z.string().max(300),
+  sector:z.string().max(40),name:z.string().max(120),legalNames:z.array(z.string().max(120)).max(4).optional(),identity:z.string().max(500),address:z.string().max(300),
   branch:z.string().max(80),franchise:z.boolean(),branchHosts:z.array(z.string().max(253)).max(12).optional(),
   journeyLinks:z.array(z.object({kind:z.enum(['offer','hours','booking','visit']),url})).max(4).optional(),
   links:z.array(z.object({url,kind:z.enum(['place','short'])})).max(8),
@@ -51,3 +51,10 @@ export const HospitalRegistrySchema=z.discriminatedUnion('status',[
   z.object({status:z.literal('not_configured')}),z.object({status:z.literal('unavailable')}),z.object({status:z.literal('unconfirmed')}),
 ]);
 export type HospitalRegistry=z.infer<typeof HospitalRegistrySchema>;
+
+export const StoreRegistrySchema=z.discriminatedUnion('status',[
+  z.object({status:z.literal('matched'),period:z.string().regex(/^20\d{2}\.\d{2}$/).optional(),
+    record:z.object({name:z.string().min(1).max(200),branch:z.string().max(200),category:z.string().max(160),address:z.string().max(400)})}),
+  z.object({status:z.literal('unconfirmed')}),z.object({status:z.literal('unavailable')}),
+]);
+export type StoreRegistry=z.infer<typeof StoreRegistrySchema>;

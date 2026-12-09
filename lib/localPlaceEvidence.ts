@@ -1,3 +1,4 @@
+import {koreanRoadAddress} from './koreanRoadAddress';
 import {captureRepairContext} from './homeRepair';
 import {placeFromDescription} from './placeIndustry';
 import {customApparelIdentity} from './customApparel';
@@ -94,6 +95,10 @@ export function captureLocalPlaceEvidence(html:string,url:string):LocalPlaceEvid
   }
   const seasonalSector=seasonalIdentitySector(semantic+' '+(!provider.test(classificationText(description))?classificationText(description):''));
   if((!sector||sector.id==='local')&&seasonalSector)sector=placeSector(seasonalSector);
+  const pageTitle=clean(title.split(/[|｜│>–—]|\s-\s|::/u)[0].trim().replace(/\s+공식\s*(?:홈페이지|사이트)$/u,''),120);
+  const storefrontBody=$('body').clone();storefrontBody.find('script,style,noscript,form,[hidden]').remove();
+  const branchPage=/(?:본점|지점|[가-힣]{2,8}점)$/u.test(pageTitle)&&/영업시간|운영시간|오시는\s*길/u.test(storefrontBody.text())&&!!koreanRoadAddress(storefrontBody.text());
+  if(!sector&&branchPage)sector=placeSector('local');
   if(!sector&&!links.length&&!entity&&!($('address,[itemprop="address"]').length&&/영업시간|운영시간|방문\s*(?:예약|상담)|오시는\s*길/.test($('body').text())))return;
   sector=sector||placeSector('local');
   const root=$('body').clone();root.find('script,style,noscript,form,input,textarea,[hidden],[aria-hidden="true"],.reviews,.testimonials,[data-private]').remove();
@@ -111,15 +116,22 @@ export function captureLocalPlaceEvidence(html:string,url:string):LocalPlaceEvid
   const positive=positiveText(lines),positiveDescription=positiveText([description]);
   const service=objects.find(o=>types(o).includes('Service')&&samePage(o.url||o['@id'])&&
     (!o.provider||o.provider===entity||typeof o.provider==='object'&&o.provider!==null&&'url' in o.provider&&sameSite(String(o.provider.url),url)));
-  const ownAddress=addressText(entity?.address)||clean(root.find('address,[itemprop="address"]').first().text(),300);
-  const addressCandidate=clean(lines.join('\n').match(/(?:서울(?:특별시)?|부산(?:광역시)?|대구(?:광역시)?|인천(?:광역시)?|광주(?:광역시)?|대전(?:광역시)?|울산(?:광역시)?|세종(?:특별자치시)?|경기(?:도)?|강원(?:특별자치도)?|충청[남북]도|충[남북]|전라[남북]도|전북(?:특별자치도)?|전남|경상[남북]도|경[남북]|제주(?:특별자치도)?)\s+[가-힣]+(?:시|군|구)\s+[^|\n]{3,65}/u)?.[0],150);
-  const address=ownAddress||(sector.id!=='home_service'||/(?:로|길|동|리)\s*\d/u.test(addressCandidate)?addressCandidate:'');
+  const structuredAddress=addressText(entity?.address);
+  const markedAddress=clean(root.find('address,[itemprop="address"]').first().text(),300);
+  const shortAddress=(value:string)=>value.length<=90&&!/[@|]|대표(?:자|이사)|전화|사업자|연락처|담당자|이메일|\d{2,3}-\d{3,4}-\d{4}/u.test(value)?value:'';
+  const address=koreanRoadAddress(structuredAddress)||koreanRoadAddress(lines.join(' '))||koreanRoadAddress(markedAddress)||shortAddress(structuredAddress)||shortAddress(markedAddress);
   const repair=sector.id==='home_service'?captureRepairContext({headings:[h1,title],description,lines,served:service?.areaServed??entity?.areaServed,address,detailPage:new URL(url).pathname.split('/').filter(Boolean).length>0}):undefined;
   const physical=!!address||!!links.length||!!entity||/오시는\s*길|매장\s*(?:안내|찾기)|방문\s*상담|주차|찾아오시는/.test(text);
   if(!physical&&apparel)return;
   if(!physical&&/쇼핑몰|온라인\s*(?:전용|전문)|인터넷\s*쇼핑/.test(identity+' '+description))return;
-  const name=clean(entity?.name,120)||siteName||clean(title.split(/[|｜–—]|\s-\s|::/)[0],120)||clean(h1,120);
+  const name=clean(entity?.name,120)||siteName||pageTitle||clean(h1,120);
   if(!name)return;
+  const legalNames=new Set<string>();
+  const legalName=clean(entity?.legalName,120);
+  if(legalName)legalNames.add(legalName);
+  if(sector.id==='education')for(const label of text.matchAll(/학원등록번호/gu)){
+    for(const match of text.slice(Math.max(0,label.index-90),label.index).matchAll(/[가-힣a-zA-Z0-9]{2,45}학원/gu))legalNames.add(match[0]);
+  }
   const branch=clean((name+' '+h1).split(/\s+/u).find(v=>/^[가-힣A-Za-z0-9]+(?:본점|지점|점)$/u.test(v)&&!/(?:음식점|제과점|소매점|판매점|대리점|전문점|가맹점)$/.test(v)),80);
   const branchHosts=linkedBranches($,url,branch);
   const franchise=/프랜차이즈|가맹\s*(?:점|문의|창업)|전국\s*매장|매장\s*찾기/.test(text);
@@ -134,5 +146,5 @@ export function captureLocalPlaceEvidence(html:string,url:string):LocalPlaceEvid
   const signals=specs.flatMap(([key,label,re])=>{const line=[...detailed,...lines].filter(v=>re.test(v)).sort((a,b)=>Number(b.length>=15)-Number(a.length>=15)||Number(/\d/.test(b))-Number(/\d/.test(a)))[0];if(!line)return [];const at=line.search(re);const section=primarySections.find(section=>section.text===line);return [{key,label,excerpt:line.slice(Math.max(0,at-35),at+110).trim(),...(section?.anchor?{anchor:section.anchor}:{}),...(section?.mobileAnchor?{mobileAnchor:section.mobileAnchor}:{}),...(section?.anchorScope?{anchorScope:section.anchorScope}:{})}];});
   const images=root.find('img').slice(0,200).toArray();
   const seasonal=captureSeasonalEvidence({sector:sector.id,identity,description,headings:root.find('h2,h3').slice(0,20).toArray().map(e=>clean($(e).text(),160)),lines});
-  return {contextVersion:2,contextReviewed:true,...(repair?{repair}:{}),...(seasonal?{seasonal}:{}),sector:sector.id,journeyLinks,name,identity,address,branch,franchise,...(branchHosts.length?{branchHosts}:{}),links,terms,signals,media:{images:images.length,described:images.filter(e=>!!clean($(e).attr('alt'))).length,videos:Math.min(100,root.find('video,iframe[src*="youtube"],iframe[src*="vimeo"]').length)}};
+  return {contextVersion:2,contextReviewed:true,...(repair?{repair}:{}),...(seasonal?{seasonal}:{}),sector:sector.id,journeyLinks,name,...(legalNames.size?{legalNames:[...legalNames].slice(0,4)}:{}),identity,address,branch,franchise,...(branchHosts.length?{branchHosts}:{}),links,terms,signals,media:{images:images.length,described:images.filter(e=>!!clean($(e).attr('alt'))).length,videos:Math.min(100,root.find('video,iframe[src*="youtube"],iframe[src*="vimeo"]').length)}};
 }

@@ -28,7 +28,7 @@ export default function SiteContentOverview({report,sources}:{report:MarketingRe
  const label=report.sitePurpose?.kind==='commerce'?'상품':report.sitePurpose?.kind==='content'?'콘텐츠':report.sitePurpose?.kind==='organization'?'사업':'서비스';
  const quote=(e:typeof active.evidence[number])=><blockquote key={e.id}><span>{e.kinds.includes('description')?'검색 설명':e.kinds.includes('title')?'검색 제목':e.heading||'홈페이지 본문'}</span><p>{e.excerpt}</p>{(e.truncated||e.excerpted)&&<small>일부 발췌 · 전체 내용은 원문 모음에서 확인</small>}<ReportJumpLink id={`report-source-${e.id}`}>이 문구의 수집 원문 보기</ReportJumpLink></blockquote>;
  return <section className="report-card site-content-overview" id="report-content-evidence" aria-label="홈페이지 내용과 진단 이유">
-  <header className="report-card-heading"><p className="report-eyebrow">01 · 홈페이지 내용 확인</p><h3>홈페이지의 <span className="report-type-highlight">{label}</span>, 이렇게 읽었습니다</h3><p className="report-note">항목을 누르면 현재 문구와 보완할 내용을 나란히 볼 수 있습니다.</p></header>
+  <p className="report-note facet-intro">{label} 안내에서 확인한 문구를 항목별로 살펴보세요.</p>
   <div className="content-facet-tabs" role="group" aria-label="홈페이지 내용 관점">{facets.map(f=><button type="button" key={f.id} aria-pressed={selected===f.id} onClick={()=>setSelected(f.id)}><DiagnosisIcon axis={f.icon}/><strong>{f.id==='offer'&&report.sitePurpose?.kind==='commerce'?'상품·주제':f.label}</strong><small>{f.count?`관련 문구 ${f.count}개`:'추가 확인'}</small></button>)}</div>
   <div className="content-evidence-heading"><h4>{active.question}</h4></div>
   <p className="content-action-lead">{active.action}</p>
