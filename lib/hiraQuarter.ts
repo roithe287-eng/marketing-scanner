@@ -1,3 +1,4 @@
+import {addressRegion,directoryKey,directoryTokens,DIRECTORY_HIRA,type DirectoryResult} from './localDirectoryFields';
 import {readFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {gunzipSync} from 'node:zlib';
@@ -21,4 +22,20 @@ export async function quarterCandidates(name:string){
   loaded??=loadIndex().catch(error=>{loaded=undefined;throw error;});
   const index=await loaded;
   return {period:index.period,candidates:index.records.get(facilityKey(name))||[]};
+}
+
+export async function searchHospitalDirectory(region:string,query:string,district:string):Promise<DirectoryResult>{
+  loaded??=loadIndex().catch(error=>{loaded=undefined;throw error;});
+  const index=await loaded,tokens=directoryTokens(query),target=directoryKey(query);
+  const hits:{record:Facility;rank:number}[]=[];
+  for(const records of index.records.values())for(const record of records){
+    if(addressRegion(record.address)!==region||district&&!record.address.split(/\s+/).join(' ').includes(district))continue;
+    const normalized=directoryKey(record.name),value=directoryKey(record.name+' '+record.address);
+    if(tokens.every(t=>value.includes(t)))hits.push({record,rank:normalized===target?0:normalized.startsWith(target)?1:2});
+  }
+  hits.sort((a,b)=>a.rank-b.rank||a.record.name.localeCompare(b.record.name,'ko'));
+  return {period:index.period,source:DIRECTORY_HIRA,more:hits.length>12,rows:hits.slice(0,12).map(({record})=>{
+    let url='';try{const u=new URL(record.url);if(/^https?:$/.test(u.protocol)&&!u.username&&!u.password)url=u.href;}catch{}
+    return {name:record.name,branch:'',category:'의료기관',address:record.address,phone:record.phone,url};
+  })};
 }

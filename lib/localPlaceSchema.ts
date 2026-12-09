@@ -51,3 +51,10 @@ export const HospitalRegistrySchema=z.discriminatedUnion('status',[
   z.object({status:z.literal('not_configured')}),z.object({status:z.literal('unavailable')}),z.object({status:z.literal('unconfirmed')}),
 ]);
 export type HospitalRegistry=z.infer<typeof HospitalRegistrySchema>;
+
+export const StoreRegistrySchema=z.discriminatedUnion('status',[
+  z.object({status:z.literal('matched'),period:z.string().regex(/^20\d{2}\.\d{2}$/).optional(),
+    record:z.object({name:z.string().min(1).max(200),branch:z.string().max(200),category:z.string().max(160),address:z.string().max(400)})}),
+  z.object({status:z.literal('unconfirmed')}),z.object({status:z.literal('unavailable')}),
+]);
+export type StoreRegistry=z.infer<typeof StoreRegistrySchema>;

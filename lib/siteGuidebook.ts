@@ -23,7 +23,7 @@ export function guideTopic(title:string):GuideTopic {
  if(/구조화|schema|json.ld/i.test(title))return 'schema';
  if(/속도|성능|모바일|CWV|LCP|INP|CLS/i.test(title))return 'speed';
  if(/이미지|\balt\b/i.test(title))return 'image';
- if(/검색 설명|메타 설명|description/i.test(title))return 'description';
+ if(/검색 설명|메타 설명|페이지 설명의 존재|description/i.test(title))return 'description';
  if(/검색 제목|\btitle\b|SEO 제목/i.test(title))return 'title';
  if(/H[1-6]|헤드라인|대표 제목|첫 화면|첫인상/i.test(title))return 'heading';
  if(/입력|제출|폼/i.test(title))return 'form';

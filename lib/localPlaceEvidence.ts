@@ -112,7 +112,7 @@ export function captureLocalPlaceEvidence(html:string,url:string):LocalPlaceEvid
   const service=objects.find(o=>types(o).includes('Service')&&samePage(o.url||o['@id'])&&
     (!o.provider||o.provider===entity||typeof o.provider==='object'&&o.provider!==null&&'url' in o.provider&&sameSite(String(o.provider.url),url)));
   const ownAddress=addressText(entity?.address)||clean(root.find('address,[itemprop="address"]').first().text(),300);
-  const addressCandidate=clean(lines.join('\n').match(/(?:서울(?:특별시)?|부산(?:광역시)?|대구(?:광역시)?|인천(?:광역시)?|광주(?:광역시)?|대전(?:광역시)?|울산(?:광역시)?|세종(?:특별자치시)?|경기(?:도)?|강원(?:특별자치도)?|충청[남북]도|충[남북]|전라[남북]도|전북(?:특별자치도)?|전남|경상[남북]도|경[남북]|제주(?:특별자치도)?)\s+[가-힣]+(?:시|군|구)\s+[^|\n]{3,65}/u)?.[0],150);
+  const addressCandidate=clean(lines.join('\n').match(/세종(?:특별자치시|시)?\s+[^|\n]{2,42}?(?:로|길)\s+\d+(?:-\d+)?/u)?.[0]||lines.join('\n').match(/(?:서울(?:특별시)?|부산(?:광역시)?|대구(?:광역시)?|인천(?:광역시)?|광주(?:광역시)?|대전(?:광역시)?|울산(?:광역시)?|세종(?:특별자치시)?|경기(?:도)?|강원(?:특별자치도)?|충청[남북]도|충[남북]|전남광주통합특별시|전라[남북]도|전북(?:특별자치도)?|전남|경상[남북]도|경[남북]|제주(?:특별자치도)?)\s+[가-힣]+(?:시|군|구)\s+[^|\n]{3,65}/u)?.[0],150);
   const address=ownAddress||(sector.id!=='home_service'||/(?:로|길|동|리)\s*\d/u.test(addressCandidate)?addressCandidate:'');
   const repair=sector.id==='home_service'?captureRepairContext({headings:[h1,title],description,lines,served:service?.areaServed??entity?.areaServed,address,detailPage:new URL(url).pathname.split('/').filter(Boolean).length>0}):undefined;
   const physical=!!address||!!links.length||!!entity||/오시는\s*길|매장\s*(?:안내|찾기)|방문\s*상담|주차|찾아오시는/.test(text);

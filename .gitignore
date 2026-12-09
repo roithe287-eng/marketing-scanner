@@ -13,3 +13,6 @@ yarn-error.log*
 
 # Generated B2C app preview (source: consumer-app)
 /public/pocket/
+
+# District files generated from the official SEMAS release during a build.
+/data/semas/

@@ -26,7 +26,6 @@ function Heading({eyebrow,title,note}:{eyebrow:string;title:React.ReactNode;note
 export function TodayWork({plan,reportUrl}:{plan:ExecutionPlan;reportUrl?:string}) {
  const brief=reportUrl&&plan.first.length?priorityAiBrief(reportUrl,plan.first):undefined;
  return <section className="report-card report-workflow work-today" id="report-today" aria-label="오늘 먼저 할 일">
-  <Heading eyebrow="우선 할 일" title="먼저 확인할 작업" note="내용과 완료 기준을 확인하세요. 전체 목록은 실행 계획에서 볼 수 있습니다."/>
   {plan.first.length?<ol className="work-today-grid">{plan.first.map((t,i)=>{
    const g=plainGuide(t.title,t.guideScope==='account'?'account':undefined),verify=needsVerification(t);
    const first=reportReadingPoints(t.instructions?.[0]||t.action)[0];
@@ -38,8 +37,8 @@ export function TodayWork({plan,reportUrl}:{plan:ExecutionPlan;reportUrl?:string
      {g.title!==t.title&&<p className="report-note">{g.title}</p>}
     </header>
     <RoleBox role={verify?'review':'proposal'} label={verify?'확인 후 적용':'수정 제안'}><p><DraftText text={preview}/></p></RoleBox>
-    <ReadingDisclosure title="수정 위치·완료 기준" className="task-reading"><RoleBox role="location" label="확인할 곳"><p>{t.location}</p></RoleBox><p className="report-action-line"><strong>완료 기준</strong><span>{t.completion}</span></p></ReadingDisclosure>
-    <WorkLink id={t.anchor}>이 작업의 상세 안내 보기</WorkLink>
+    <ReadingDisclosure title="작업 상세 · 위치와 완료 기준" className="task-reading"><RoleBox role="location" label="확인할 곳"><p>{t.location}</p></RoleBox><p className="report-action-line"><strong>완료 기준</strong><span>{t.completion}</span></p><WorkLink id={t.anchor}>실행 계획에서 작업 열기</WorkLink></ReadingDisclosure>
+
    </li>;
   })}</ol>:<p className="work-empty">현재 저장된 진단에 보완 항목이 없습니다.</p>}
   {brief&&<div className="work-ai-brief" data-hide-on-export>

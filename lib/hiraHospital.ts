@@ -3,6 +3,7 @@ import {budgetFetch,withBudget} from './runtime/budget';
 import type {LocalPlaceEvidence,HospitalRegistry} from './localPlaceSchema';
 
 import {AccessError} from './security/request';
+import {addressRegion} from './localDirectoryFields';
 import {observedArea} from './localArea';
 import {quarterCandidates,facilityKey,type Facility} from './hiraQuarter';
 
@@ -39,17 +40,19 @@ export function readHospitalRegistry(xml:string,evidence:Pick<LocalPlaceEvidence
 function matchFacility(records:Facility[],evidence:Pick<LocalPlaceEvidence,'name'|'address'>,site:string){
   const siteRoad=roadKey(evidence.address),siteArea=observedArea(evidence.address);
   const district=evidence.address.match(/(?:^|\s)([가-힣]+(?:시|군|구))(?=\s)/gu)?.map(part=>part.trim()).filter(part=>!/(?:광역시|특별시|특별자치시)$/.test(part)).at(-1);
+  const province=addressRegion(evidence.address);
   const matches=records.flatMap(record=>{
     if(facilityKey(record.name)!==facilityKey(searchName(evidence.name)))return [];
     const url=validUrl(record.url),officialRoad=roadKey(record.address);
     const officialArea=observedArea(record.address);
-    if(siteArea&&officialArea&&siteArea.area!==officialArea.area)return [];
+    if(province&&addressRegion(record.address)&&province!==addressRegion(record.address))return [];
+    if(!province&&siteArea&&officialArea&&siteArea.area!==officialArea.area)return [];
     const addressParts=record.address.split(/\s+/u);
     if(officialRoad&&siteRoad&&officialRoad!==siteRoad)return [];
     if(district&&!addressParts.includes(district)&&record.address)return [];
     const sameRoad=!!siteRoad&&officialRoad===siteRoad;
     const sameHost=!!url&&host(url)===host(site);
-    return sameHost||(sameRoad&&district&&addressParts.includes(district))?[{...record,url}]:[];
+    return sameHost||(sameRoad&&(district&&addressParts.includes(district)||province==='세종'&&addressRegion(record.address)===province))?[{...record,url}]:[];
   });
   return matches.length===1?matches[0]:undefined;
 }

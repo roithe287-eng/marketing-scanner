@@ -14,12 +14,12 @@ import {fixture} from './fixtures/report';
 import {serviceReviewReport} from './fixtures/service-review-report';
 import {visualReviewReport} from './fixtures/visual-review-report';
 
-test('every report opens with homepage content then customer questions, with scores and tasks retained later',t=>{
+test('every overview opens with priority actions, then homepage evidence and customer questions',t=>{
  const previous=(globalThis as typeof globalThis&{React?:typeof React}).React;Object.assign(globalThis,{React});
  t.after(()=>Object.assign(globalThis,{React:previous}));
  for(const report of [fixture,serviceReviewReport(),visualReviewReport()]){
   const before=JSON.stringify(report),$=load(renderToStaticMarkup(React.createElement(ReportLayout,{report})));
-  assert.deepEqual($('#report-overview [data-report-panel]').toArray().slice(0,3).map(el=>$(el).attr('data-report-panel')),['overview-main','overview-questions','overview-priority']);
+  assert.deepEqual($('#report-overview [data-report-panel]').toArray().slice(0,3).map(el=>$(el).attr('data-report-panel')),['overview-priority','overview-main','overview-questions']);
   assert.equal($('#report-view-overview-main .site-content-overview').length,1);
   assert.equal($('#report-view-overview-main .report-radar, #report-view-overview-main .work-today, #report-view-overview-main .sector-overview').length,0);
   assert.equal($('#report-view-overview-questions .answer-content').length,1);
