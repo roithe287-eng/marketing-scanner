@@ -24,6 +24,7 @@ export default function ReportReturnButton(){
     if(!report)return;
     const scope=crypto.randomUUID();
     const origins:ReadingPosition[]=[];
+    const urls=[window.location.href];
     let depth=0,revision=0,pending=false;
     let handledUrl=window.location.href;
     const observer=new IntersectionObserver(([entry])=>setInReport(entry.isIntersecting));
@@ -39,10 +40,13 @@ export default function ReportReturnButton(){
       const active=source||(document.activeElement instanceof HTMLElement?document.activeElement:null);
       origins.length=depth;
       origins.push(readingPosition(report,active));
-      if(depth===0)window.history.replaceState({...history.state,reportJump:{scope,depth}},'');
+      urls.length=depth+1;
+      urls[depth]=window.location.href;
+      if(history.state?.reportJump?.scope!==scope||history.state.reportJump.depth!==depth)
+        window.history.replaceState({...history.state,reportJump:{scope,depth}},'');
       ++depth;
       window.history.pushState({...history.state,reportJump:{scope,depth}},'',hash);
-      handledUrl=window.location.href;setCanReturn(true);
+      handledUrl=window.location.href;urls.push(handledUrl);setCanReturn(true);
     };
     const restore=(place:ReadingPosition)=>{
       const visit=++revision;
@@ -68,11 +72,17 @@ export default function ReportReturnButton(){
       if(id)revealReportTarget(id,false);
     };
     const onPop=()=>{
-      const entry=history.state?.reportJump;
-      const next=entry?.scope===scope?entry.depth:0;
-      const place=entry?.scope===scope&&next<depth?origins[next]:undefined;
-      ++revision;pending=false;handledUrl=window.location.href;
-      depth=next;if(entry?.scope!==scope)origins.length=0;
+      const entry=history.state?.reportJump,url=window.location.href;
+      // The app router may replace a fragment entry's state while rendering.
+      // Only recover adjacent URLs from jumps made by this mounted report.
+      let next:number|undefined;
+      if(entry?.scope===scope&&urls[entry.depth]===url)next=entry.depth;
+      else if(depth>0&&urls[depth-1]===url)next=depth-1;
+      else if(urls[depth+1]===url)next=depth+1;
+      const place=next!==undefined&&next<depth?origins[next]:undefined;
+      ++revision;pending=false;handledUrl=url;
+      depth=next??0;
+      if(next===undefined){origins.length=0;urls.splice(0,urls.length,url);}
       setCanReturn(depth>0);
       if(place)restore(place);else openHash();
     };
@@ -85,7 +95,7 @@ export default function ReportReturnButton(){
       if(id&&revealReportTarget(id,true,link))event.preventDefault();
     };
     goBack.current=()=>{
-      if(!pending&&depth>0&&history.state?.reportJump?.scope===scope){pending=true;window.history.back();}
+      if(!pending&&depth>0&&window.location.href===urls[depth]){pending=true;window.history.back();}
     };
     report.addEventListener('report:navigate',navigate);
     document.addEventListener('click',follow);
