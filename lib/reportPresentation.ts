@@ -11,12 +11,13 @@ import {competitorDisplay,applyCompetitorExclusions} from './competitorDisplay';
 import {reconcileKeywordMetadata} from './analyzeKeywordFreq';
 import {canonicalPage} from './geoComparison';
 import {currentPlacePolicy,buildHospitalPlaceReview} from './hospitalPlace';
+import {discardLegacyPlace} from './naverReportPolicy';
 import {retailSubscriptionAction} from './retailOffer';
 import {metadataCoverage} from './metadataCoverage';
 
 /** Reapply candidate policy to saved reports without mutating their observations. */
 export function reportForPresentation(report:MarketingReport):MarketingReport {
-  report=applyActionableGuides(reconcileStoredIndustry(report));
+  report=applyActionableGuides(reconcileStoredIndustry(discardLegacyPlace(report)));
   const purpose=report.sitePurpose;
   if(purpose?.kind==='commerce'&&purpose.goal.key==='subscribe'&&purpose.goal.observed&&purpose.goal.evidence.length){
     const valid=purpose.goal.evidence.filter(e=>retailSubscriptionAction(e.text));

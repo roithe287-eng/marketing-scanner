@@ -1,4 +1,6 @@
 import {reportForPresentation} from './reportPresentation';
+import {buildLocalPlaceReview} from './localPlaceReview';
+import {HIRA_SOURCE,HIRA_LICENSE} from './localSourceRows';
 import {nonCommerceOpening} from './reportOpening';
 import {safeHttpUrl} from './citationMeasurement';
 import {evidencePriorities} from './evidenceReview';
@@ -35,6 +37,15 @@ export function buildReportSummaryPage(report:MarketingReport,measure:TextMeasur
   text(report.meta?.siteName||report.meta?.domain||(pageUrl?new URL(pageUrl).hostname:'진단 페이지'),48,110,508,15,700,ink,1);
   text(report.url,48,138,508,10,400,muted,1,pageUrl??undefined);
   if(report.sitePurpose)text(`${report.sitePurpose.sector?.label||report.sitePurpose.label} · 다음 행동: ${report.sitePurpose.goal.label}`,48,156,508,10,600,muted,1);
+  const local=buildLocalPlaceReview(report.siteDiagnostics);
+  if(local){
+    const booking=local.checks.find(check=>check.key==='booking')!;
+    text(local.medical?'기본정보 저작자 · 건강보험심사평가원':'업체 기본정보 · 업체 홈페이지',48,530,236,10,700,muted,1,local.medical?HIRA_SOURCE:local.page.url);
+    if(local.medical)text('병원정보서비스 · 공공누리 제1유형',48,545,236,9,400,muted,1,HIRA_LICENSE);
+    text('예약·문의 · '+booking.source,294,530,228,10,700,muted,1,booking.url);
+    text(booking.value,294,545,228,9,400,muted,1,booking.url);
+    text('플레이스 원문 · '+(local.place[0].value==='원문 열기'?'링크 확인':'링크 미확인'),534,530,205,10,700,muted,1,local.place[0].url);
+  }
   if(opening){
     const blue='#174ca5',teal='#126477',questions=opening.questions.slice(0,3);
     rect(590,48,152,110,'#f3f6fc');text('콘텐츠 개선 방향',606,60,120,11,700,teal,1);
@@ -68,14 +79,14 @@ export function buildReportSummaryPage(report:MarketingReport,measure:TextMeasur
     review.axes.forEach((a,i)=>{const x=48+(i%2)*174,y=211+Math.floor(i/2)*76;rect(x,y,166,68);text(a.label,x+10,y+8,146,12,700);text(a.status==='unmeasured'?'미측정':'원문 관측·검토',x+10,y+33,146,11,400,muted,1);});
     const candidates=evidencePriorities(report);
     candidates.slice(0,3).forEach((a,i)=>{const y=211+i*104;rect(422,y,320,94);text(`0${i+1}  ${a.title}`,438,y+10,288,14,700);text(a.note,438,y+37,288,11,400,muted,2);});
-    text('관측된 보완 항목 → 추가 확인',422,529,320,10,400,muted,1);
+    if(!local)text('관측된 보완 항목 → 추가 확인',422,529,320,10,400,muted,1);
   }else{
   for(const level of [100,80,60,40,20])page.shapes.push({kind:'polygon',x:48,y:210,width:342,height:310,points:scores.map((_,i)=>radarPoint(i,level,171,150,100)),color:'#dfe4eb',...(level===100?{fill:'#f8fafc'}:{})});
   page.shapes.push({kind:'polygon',x:48,y:210,width:342,height:310,points:scores.map((s,i)=>radarPoint(i,s.score,171,150,100)),color:red,fill:'#f8e1e4'});
   scores.forEach((s,i)=>{const p=radarPoint(i,100,219,360,137);rect(p.x-33,p.y-23,66,45,'#ffffff',6);text(s.short,p.x-measure(s.short,{size:10,weight:600,color:muted,lineHeight:15})/2,p.y-21,60,10,600,muted,1);text(`${s.score}점`,p.x-measure(`${s.score}점`,{size:13,weight:700,color:s.color,lineHeight:19.5})/2,p.y-4,60,13,700,s.color,1);});
   const average=String(Math.round(scores.reduce((n,s)=>n+s.score,0)/8));rect(185,335,68,52,'#ffffff',24);text(average,219-measure(average,{size:23,weight:700,color:ink,lineHeight:34.5})/2,335,60,23,700,ink,1);text('8영역 평균',219-measure('8영역 평균',{size:10,weight:400,color:muted,lineHeight:15})/2,368,68,10,400,muted,1);
   ordered.slice(0,3).forEach((s,i)=>{const y=211+i*104;rect(422,y,320,94);rect(422,y+14,3,22,s.color,1);text(`0${i+1}  ${s.label} · ${s.score}점`,438,y+10,288,14,700,ink,1);text(s.action,438,y+37,288,11,400,muted,2);});
-  text('점수가 낮은 순 · 동점은 차트 표시 순서',422,529,320,10,400,muted,1);
+  if(!local)text('점수가 낮은 순 · 동점은 차트 표시 순서',422,529,320,10,400,muted,1);
   }
   text('03  대표 TO-BE · 사실을 채워 사용할 작성 틀',48,565,694,16,700,ink,1);
   const rewrites=buildKeywordRewrites(report.keywordFrequency,report.meta),all=[...rewrites.singles,...rewrites.phrases];

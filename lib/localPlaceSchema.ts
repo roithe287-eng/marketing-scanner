@@ -23,6 +23,7 @@ export const LocalPlaceEvidenceSchema=z.object({
   seasonal:SeasonalPlaceEvidenceSchema.optional(),
   sector:z.string().max(40),name:z.string().max(120),identity:z.string().max(500),address:z.string().max(300),
   branch:z.string().max(80),franchise:z.boolean(),branchHosts:z.array(z.string().max(253)).max(12).optional(),
+  journeyLinks:z.array(z.object({kind:z.enum(['offer','hours','booking','visit']),url})).max(4).optional(),
   links:z.array(z.object({url,kind:z.enum(['place','short'])})).max(8),
   terms:z.array(z.object({group:z.enum(['상품·서비스','방문·이용 조건','고객·목적','지역·지점']),term:z.string().max(80)})).max(32),
   signals:z.array(z.object({key:z.string().max(30),label:z.string().max(80),excerpt:z.string().max(200),anchor:z.string().min(1).max(300).optional(),mobileAnchor:z.string().min(1).max(300).optional(),anchorScope:z.enum(['mobile','desktop']).optional()})).max(8),
@@ -39,3 +40,9 @@ export const LocalPlaceLookupSchema=z.object({
 export type LocalPlaceEvidence=z.infer<typeof LocalPlaceEvidenceSchema>;
 export type LocalPlaceItem=z.infer<typeof LocalPlaceItemSchema>;
 export type LocalPlaceLookup=z.infer<typeof LocalPlaceLookupSchema>;
+
+export const HospitalRegistrySchema=z.discriminatedUnion('status',[
+  z.object({status:z.literal('matched'),record:z.object({name:z.string().min(1).max(120),address:z.string().max(400),phone:z.string().max(60),url:z.union([url,z.literal('')])})}),
+  z.object({status:z.literal('not_configured')}),z.object({status:z.literal('unavailable')}),z.object({status:z.literal('unconfirmed')}),
+]);
+export type HospitalRegistry=z.infer<typeof HospitalRegistrySchema>;

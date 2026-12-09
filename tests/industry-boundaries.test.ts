@@ -9,7 +9,7 @@ import {buildServiceStrategy} from '../lib/serviceStrategy';
 import {answerSources} from '../lib/answerContent';
 import {buildPrompt} from '../lib/analyzeMarketing';
 import {captureLocalPlaceEvidence} from '../lib/localPlaceEvidence';
-import {localPlaceItem} from '../lib/collectLocalPlace';
+import {localPlaceItem} from './helpers/legacyPlace';
 import {purposeSchemaTypes} from '../lib/websiteIdentity';
 const url='https://business.example/';
 async function extract(t:TestContext,title:string,description:string,body='',extra='',target=url){

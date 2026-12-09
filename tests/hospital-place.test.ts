@@ -19,15 +19,10 @@ test('a real clinic homepage supplies four source-bound categories and Place lin
   assert.equal(review.coverage,'sample');
   assert.deepEqual(review.groups.map(g=>g.terms.map(t=>t.term)),[['어지럼증'],['이석증'],['고막절개술'],['청력검사']]);
   assert.equal(review.link?.kind,'place');
-  const $=load(renderToStaticMarkup(React.createElement(AnswerContentPanel,{plan:report.answerContentPlan,placeReview:review})));
-  assert.equal($('.hospital-place').length,1);
-  assert.equal($('.hospital-place textarea').length,4);
-  assert.match($('.hospital-place').text(),/등록 목록/);assert.match($('.hospital-place').text(),/관리자 확인/);
-  const text=buildAnswerContentDocument(report).map(b=>b.text).join('\n');
-  assert.ok(buildAnswerContentDocument({...report,answerContentPlan:undefined}).some(b=>b.text.includes(PLACE_TITLE)));
-  assert.match(text,/합계 30개/);assert.match(text,/질병 분류로 자동 이전/);
-  assert.match(text,/11월 12일/);assert.match(text,/광고만 제외/);
-  assert.doesNotMatch(text,/도수치료|족저근막염|최대 10개/);
+  const blocks=buildAnswerContentDocument(report);
+  assert.ok(blocks.some(b=>b.text==='병의원 기본정보와 진료·예약 동선'));
+  assert.ok(blocks.some(b=>b.href?.includes('data.go.kr')));
+  assert.ok(!blocks.some(b=>b.text.includes('등록 목록')));
 });
 
 test('eligibility is on the submitted clinic page, never a vendor, directory, vet or a patient record',()=>{

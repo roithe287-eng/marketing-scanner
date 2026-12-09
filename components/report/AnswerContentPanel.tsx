@@ -7,7 +7,6 @@ import type {AnswerContentPlan,AnswerQuestion,AnswerSource} from '@/lib/answerCo
 import {ANSWER_CONTENT_TITLE,ANSWER_STATUS,answerPlanText,answerQuestionText} from '@/lib/answerContent';
 import {safeHttpUrl} from '@/lib/citationMeasurement';
 import type {HospitalPlaceReview} from '@/lib/hospitalPlace';
-import HospitalPlacePanel from './HospitalPlacePanel';
 import ReportJumpLink from './ReportJumpLink';
 import ReportItemPanels from './ReportItemPanels';
 import {PagePatternGrid} from './PagePatternGuide';
@@ -72,9 +71,6 @@ function BriefingFollowup({q,index}:{q:AnswerQuestion;index:number}){
 export default function AnswerContentPanel({plan,opportunityFirst=false,placeReview,clinicWebAllowed=true}:{plan?:AnswerContentPlan|null;opportunityFirst?:boolean;placeReview?:HospitalPlaceReview;clinicWebAllowed?:boolean}){
   const keyword=plan?.primaryKeyword;
   return <>
-    {placeReview&&<><nav className="report-search-links" aria-label="병의원 검색 분석 바로가기">
-      <ReportJumpLink id="hospital-place-title">장소·키워드</ReportJumpLink><ReportJumpLink id="hospital-place-comparison">일반검색 비교</ReportJumpLink><ReportJumpLink id="answer-content">AI 브리핑 초안</ReportJumpLink>
-    </nav><HospitalPlacePanel key={placeReview.page.url} review={placeReview} webAllowed={clinicWebAllowed}/></>}
     <section className="report-card answer-content briefing-panel" id="answer-content" aria-labelledby="answer-content-title">
       <header className="briefing-heading"><span className="briefing-symbol"><BriefIcon kind="answer"/></span><div>
         <h3 className="answer-header" id="answer-content-title">{ANSWER_CONTENT_TITLE}</h3><p>홈페이지에 넣을 질문과 답변 제안입니다. 실제 네이버 노출은 따로 확인하세요.</p>

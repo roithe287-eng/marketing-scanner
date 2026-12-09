@@ -63,6 +63,19 @@ export function captureLocalPlaceEvidence(html:string,url:string):LocalPlaceEvid
   const ownTypes=entity?types(entity):[];
   const links:LocalPlaceEvidence['links']=[];
   $('a[href]').slice(0,500).each((_,e)=>{const a=$(e);const link=placeChannel(a.attr('href')||'',clean(a.text())+' '+clean(a.attr('aria-label')),true);if(link&&!links.some(l=>l.url===link.url)&&links.length<8)links.push(link);});
+  const journeyLinks:NonNullable<LocalPlaceEvidence['journeyLinks']>=[];
+  $('a[href]').slice(0,900).each((_,el)=>{
+    const a=$(el);
+    if(a.closest('form,[hidden],[aria-hidden="true"],.reviews,.testimonials,[data-private]').length)return;
+    const label=clean(a.attr('aria-label')||a.text(),100),href=a.attr('href')?.trim();
+    if(!href||href.startsWith('#'))return;
+    let target:URL;
+    try{target=new URL(href,url);}catch{return;}
+    if(!/^https?:$/.test(target.protocol)||target.origin!==new URL(url).origin||target.username||target.password||target.href.length>2048)return;
+    if(/(?:login|mypage|patient|member|personal|logout)/i.test(target.pathname)||[...target.searchParams.keys()].some(k=>!/^(?:menuCd|menuId|menuNo|mid|lang|page|dept|deptCd|category|tab)$/i.test(k)))return;
+    const kind=/예약|상담.{0,4}(?:신청|문의)|문의하기/.test(label)?'booking':/진료시간|운영시간|영업시간|접수시간/.test(label)?'hours':/오시는\s*길|찾아오시는|교통안내|주차안내/.test(label)?'visit':/진료과|진료안내|서비스\s*안내|메뉴\s*안내/.test(label)?'offer':undefined;
+    if(kind&&!journeyLinks.some(l=>l.kind===kind))journeyLinks.push({kind,url:target.href});
+  });
   const industryText=(value:string)=>value.replace(/(?:반려동물|반려견|애견|강아지|고양이)\s*동반/gu,'');
   const semantic=classificationText(industryText([identity,clean(entity?.name),ownTypes.join(' ')].join(' ')));
   const clinical=/진료(?:시간|과목|안내|예약)?|의료진|전문의|초진|재진|내원|백내장|시력검사/i;
@@ -121,5 +134,5 @@ export function captureLocalPlaceEvidence(html:string,url:string):LocalPlaceEvid
   const signals=specs.flatMap(([key,label,re])=>{const line=[...detailed,...lines].filter(v=>re.test(v)).sort((a,b)=>Number(b.length>=15)-Number(a.length>=15)||Number(/\d/.test(b))-Number(/\d/.test(a)))[0];if(!line)return [];const at=line.search(re);const section=primarySections.find(section=>section.text===line);return [{key,label,excerpt:line.slice(Math.max(0,at-35),at+110).trim(),...(section?.anchor?{anchor:section.anchor}:{}),...(section?.mobileAnchor?{mobileAnchor:section.mobileAnchor}:{}),...(section?.anchorScope?{anchorScope:section.anchorScope}:{})}];});
   const images=root.find('img').slice(0,200).toArray();
   const seasonal=captureSeasonalEvidence({sector:sector.id,identity,description,headings:root.find('h2,h3').slice(0,20).toArray().map(e=>clean($(e).text(),160)),lines});
-  return {contextVersion:2,contextReviewed:true,...(repair?{repair}:{}),...(seasonal?{seasonal}:{}),sector:sector.id,name,identity,address,branch,franchise,...(branchHosts.length?{branchHosts}:{}),links,terms,signals,media:{images:images.length,described:images.filter(e=>!!clean($(e).attr('alt'))).length,videos:Math.min(100,root.find('video,iframe[src*="youtube"],iframe[src*="vimeo"]').length)}};
+  return {contextVersion:2,contextReviewed:true,...(repair?{repair}:{}),...(seasonal?{seasonal}:{}),sector:sector.id,journeyLinks,name,identity,address,branch,franchise,...(branchHosts.length?{branchHosts}:{}),links,terms,signals,media:{images:images.length,described:images.filter(e=>!!clean($(e).attr('alt'))).length,videos:Math.min(100,root.find('video,iframe[src*="youtube"],iframe[src*="vimeo"]').length)}};
 }
