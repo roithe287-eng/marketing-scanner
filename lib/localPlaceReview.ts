@@ -1,4 +1,4 @@
-import {SEMAS_API,SEMAS_FILE} from './localDirectoryFields';
+import {SEMAS_API,SEMAS_FILE,RESTAURANT_API} from './localDirectoryFields';
 import {repairQueries} from './homeRepair';
 import {observedArea} from './localArea';
 import {placeChannel} from './hospitalPlace';
@@ -37,7 +37,20 @@ export function buildLocalPlaceReview(diagnostics?:SiteDiagnostics|null){
     {label:'업종',value:store.record.category,...storeCredit},
     {label:'사업장 소재지',value:store.record.address,...storeCredit},
   ]:[];
-  const basic:SourceRow[]=medical?registryRows(diagnostics.hospitalRegistry):storeRows.length?storeRows:[
+  const permit=evidence.sector==='restaurant'?diagnostics.restaurantRegistry:undefined;
+  const permitCredit={source:'행정안전부 · 일반음식점 조회서비스',url:RESTAURANT_API};
+  const permitRecord=permit?.status==='matched'?permit.record:undefined;
+  const permitRows:SourceRow[]=permitRecord?[
+    {label:'인허가 등록 상태',value:permitRecord.status,...permitCredit},
+    ...(permitRecord.licensedOn?[{label:'인허가일',value:permitRecord.licensedOn,...permitCredit}]:[]),
+    ...(permitRecord.updatedOn?[{label:'자료 갱신일',value:permitRecord.updatedOn,...permitCredit}]:[]),
+  ]:[];
+  const permitNote=permit?.status==='unavailable'?'행정안전부 일반음식점 자료의 응답을 확인하지 못했습니다.':permit?.status==='unconfirmed'?'상호와 도로명주소로 같은 업소를 특정하지 못했습니다.':'';
+  const basic:SourceRow[]=medical?registryRows(diagnostics.hospitalRegistry):storeRows.length?storeRows:permitRecord?[
+    {label:'업체명',value:permitRecord.name,...permitCredit},
+    {label:'업종',value:'일반음식점',...permitCredit},
+    {label:'사업장 소재지',value:permitRecord.address,...permitCredit},
+  ]:[
     {label:'업체명',value:evidence.name,source,url:root.url},
     {label:'업종',value:sector.label,source:'마케팅스캐너 · 홈페이지 기반 분류',url:root.url},
     {label:'사업장 소재지',value:evidence.address||'홈페이지에서 미확인',source,url:root.url},
@@ -47,7 +60,7 @@ export function buildLocalPlaceReview(diagnostics?:SiteDiagnostics|null){
   const place:SourceRow[]=links.length?links.map((url,i)=>({label:links.length>1?'플레이스 원문 '+(i+1):'플레이스 원문',value:'원문 열기',source:'네이버 플레이스 · 홈페이지에 게시된 링크',url})):
     [{label:'플레이스 원문',value:'홈페이지에서 직접 연결된 장소 링크 미확인',source,url:root.url}];
   const regional=evidence.repair?.areas.length?repairQueries(evidence.repair):[];
-  return {evidence,sector,medical,hospitalMatched:diagnostics.hospitalRegistry?.status==='matched',basic,storeCredit,storeStatus:diagnostics.storeRegistry?.status,credit:registryCredit(diagnostics.hospitalRegistry),checks,place,location:observedArea(evidence.address,evidence.repair?'':evidence.name),page:{url:root.url,title:root.title},regional,
+  return {evidence,sector,medical,hospitalMatched:diagnostics.hospitalRegistry?.status==='matched',basic,storeCredit,permitRows,permitNote,permitCredit,permitRecord,storeStatus:diagnostics.storeRegistry?.status,credit:registryCredit(diagnostics.hospitalRegistry),checks,place,location:observedArea(evidence.address,evidence.repair?'':evidence.name),page:{url:root.url,title:root.title},regional,
     terms:pages.flatMap(p=>p.localPlaceEvidence!.terms.map(t=>({...t,url:p.url}))).filter((t,i,a)=>a.findIndex(v=>v.term===t.term&&v.group===t.group)===i).slice(0,40),
     seasonal:buildSeasonalPlaceReview(evidence,root.url,diagnostics.observedAt)};
 }

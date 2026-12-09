@@ -52,3 +52,36 @@
 .report-v2 .pdf-file-facts span {font-variant-numeric:tabular-nums}
 .report-v2 .pdf-save-help summary {color:#355571;font-weight:650;cursor:pointer;text-underline-offset:.2em;text-decoration:underline}
 @media print {.pdf-save-help,.pdf-scope-label {display:none}}
+
+/* A prepared file uses the entire toolbar, including the space below sharing. */
+.report-v2 .report-toolbar:has(.report-pdf-ready) {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  align-items:center;
+  gap:10px;
+}
+.report-v2 .report-toolbar:has(.report-pdf-ready):has(>.report-share) {
+  grid-template-columns:minmax(0,2fr) minmax(0,1fr);
+}
+.report-v2 .report-toolbar:has(.report-pdf-ready)>.report-download {display:contents}
+.report-v2 .report-toolbar:has(.report-pdf-ready) .report-pdf-scope {
+  grid-column:1; grid-row:1; align-items:center;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+}
+.report-v2 .report-toolbar:has(.report-pdf-ready) .pdf-scope-label {grid-column:auto}
+.report-v2 .report-toolbar:has(.report-pdf-ready)>.report-share {grid-column:2; grid-row:1; align-self:center; width:100%}
+.report-v2 .report-toolbar .report-pdf-ready {
+  display:grid; grid-column:1/-1; grid-template-columns:minmax(0,1fr) auto;
+  align-items:center; gap:4px 16px; padding:12px 14px;
+}
+.report-v2 .report-pdf-ready .pdf-file-facts {margin:0; min-width:0}
+.report-v2 .report-pdf-ready .report-pdf-actions {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px}
+.report-v2 .report-pdf-ready .report-pdf-actions>* {width:100%; min-height:44px; padding-inline:12px}
+.report-v2 .report-pdf-ready .pdf-save-help {grid-column:1/-1; margin:0; text-align:start}
+.report-v2 .report-pdf-ready .pdf-save-help summary {width:fit-content; max-width:100%; padding-block:5px}
+@media(max-width:640px) {
+  .report-v2 .report-toolbar:has(.report-pdf-ready):has(>.report-share),
+  .report-v2 .report-toolbar .report-pdf-ready {grid-template-columns:minmax(0,1fr)}
+  .report-v2 .report-toolbar:has(.report-pdf-ready)>.report-share {grid-column:1;grid-row:2}
+  .report-v2 .report-pdf-ready .report-pdf-actions {margin-top:6px}
+}

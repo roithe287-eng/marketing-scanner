@@ -2,8 +2,9 @@ export const DIRECTORY_REGIONS=['서울','부산','대구','인천','광주','�
 export const isStoreId=(value:string)=>/^MA[A-Z0-9]{18}$/.test(value);
 export const SEMAS_API='https://www.data.go.kr/data/15012005/openapi.do';
 export const SEMAS_FILE='https://www.data.go.kr/data/15083033/fileData.do';
+export const RESTAURANT_API='https://www.data.go.kr/data/15154916/openapi.do';
 export const DIRECTORY_HIRA='https://www.data.go.kr/data/15051059/fileData.do';
-export type DirectoryEntry={name:string;branch:string;category:string;address:string;storeId?:string;district?:string;phone?:string;url?:string};
+export type DirectoryEntry={name:string;branch:string;category:string;address:string;licensedOn?:string;updatedOn?:string;storeId?:string;district?:string;phone?:string;url?:string};
 export type DirectoryResult={rows:DirectoryEntry[];period:string;more:boolean;source:string};
 const aliases:Record<string,string>={'충청북도':'충북','충청남도':'충남','전라북도':'전북','전라남도':'전남','경상북도':'경북','경상남도':'경남'};
 export function addressRegion(address:string){
