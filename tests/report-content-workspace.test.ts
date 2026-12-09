@@ -96,3 +96,15 @@ test('all report categories read continuously and their menus link to individual
  for(const link of $('a[href^="#"]').toArray())assert.ok(destinations.has(decodeURIComponent($(link).attr('href')!.slice(1))),$(link).attr('href'));
  assert.equal(JSON.stringify(report),before);
 });
+
+test('the narrow source selector and the full list open the same saved excerpts',()=>{
+ const report=serviceReviewReport();
+ const $=load(renderToStaticMarkup(React.createElement(ReportSourceLibrary,{report})));
+ const picker=$('.source-mobile-choice select'),rows=$('.source-browser-list button');
+ assert.equal(picker.length,1);
+ assert.ok(rows.length>1);
+ assert.equal(picker.find('option').length,rows.length);
+ assert.equal($('.source-mobile-choice').attr('for'),picker.attr('id'));
+ assert.equal(picker.find('option[selected]').text().replace(/^\d+\. /,''),$('.source-browser-detail blockquote').text());
+ rows.each((i,row)=>assert.equal(picker.find('option').eq(i).text().replace(/^\d+\. /,''),$(row).find('strong').text()));
+});

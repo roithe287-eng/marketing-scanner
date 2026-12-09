@@ -38,15 +38,34 @@ export function buildReportSummaryPage(report:MarketingReport,measure:TextMeasur
   text(report.url,48,138,508,10,400,muted,1,pageUrl??undefined);
   if(report.sitePurpose)text(`${report.sitePurpose.sector?.label||report.sitePurpose.label} · 다음 행동: ${report.sitePurpose.goal.label}`,48,156,508,10,600,muted,1);
   const local=buildLocalPlaceReview(report.siteDiagnostics);
+  // Reserve a full source strip below the three recommendations on local reports.
+  const cardStart=local?572:602, cardStep=local?111:124, cardHeight=local?105:116;
+  const actionHeadingY=local?538:565;
   if(local){
-    const booking=local.checks.find(check=>check.key==='booking')!;
-    text(local.medical?(local.hospitalMatched?'기본정보 저작자 · 건강보험심사평가원':'기관 대조 미확인 · 건강보험심사평가원'):local.storeCredit?'업체 기본정보 · 소상공인시장진흥공단':local.permitRecord?'업체 기본정보 · 행정안전부':'업체 기본정보 · 업체 홈페이지',48,530,236,10,700,muted,1,local.medical?local.credit.url:local.storeCredit?.url||(local.permitRecord?local.permitCredit.url:local.page.url));
-    if(local.storeCredit)text(local.storeCredit.source.replace('소상공인시장진흥공단 · ',''),48,545,236,9,400,muted,1,local.storeCredit.url);
-    if(local.permitRecord)text('인허가 · '+local.permitRecord.status+' · 행정안전부',534,545,205,9,400,muted,1,local.permitCredit.url);
-    if(local.medical)text(local.credit.title+' · '+(report.siteDiagnostics?.hospitalRegistry?.status==='matched'&&report.siteDiagnostics.hospitalRegistry.quarter?report.siteDiagnostics.hospitalRegistry.quarter+' · ':'')+'공공누리 제1유형',48,545,236,9,400,muted,1,HIRA_LICENSE);
-    text('예약·문의 · '+booking.source,294,530,228,10,700,muted,1,booking.url);
-    text(booking.value,294,545,228,9,400,muted,1,booking.url);
-    text('플레이스 원문 · '+(local.place[0].value==='원문 열기'?'링크 확인':'링크 미확인'),534,530,205,10,700,muted,1,local.place[0].value==='원문 열기'?local.place[0].url:undefined);
+    const booking=local.checks.find(check=>check.key==='booking');
+    const place=local.place[0];
+    const basicTitle=local.medical
+      ?(local.hospitalMatched?'기본정보 저작자 · 건강보험심사평가원':'기관 대조 미확인 · 건강보험심사평가원')
+      :local.storeCredit?'업체 기본정보 · 소상공인시장진흥공단':local.permitRecord?'업체 기본정보 · 행정안전부':'업체 기본정보 · 업체 홈페이지';
+    const basicUrl=local.medical?local.credit.url:local.storeCredit?.url||(local.permitRecord?local.permitCredit.url:local.page.url);
+    const sourceInk='#254d4b';
+    rect(48,907,694,66,'#eff5f3',6);
+    rect(291,917,1,46,'#c8d9d4',0);
+    rect(519,917,1,46,'#c8d9d4',0);
+    text(basicTitle,58,913,224,11,700,sourceInk,1,basicUrl);
+    if(local.medical){
+      text(local.credit.title,58,929,224,10.5,400,ink,1,local.credit.url);
+      text(local.credit.date,58,944,224,10,400,ink,1,local.credit.url);
+      text('공공누리 제1유형 · 출처표시',58,958,224,10,500,sourceInk,1,HIRA_LICENSE);
+    }else if(local.storeCredit){
+      text(local.storeCredit.source.replace('소상공인시장진흥공단 · ',''),58,932,224,10.5,400,ink,2,local.storeCredit.url);
+    }
+    if(booking){
+      text('예약·문의 · '+booking.source,301,913,209,11,700,sourceInk,1,booking.url);
+      text(booking.value,301,932,209,10.5,400,ink,2,booking.url);
+    }
+    text('플레이스 원문 · '+(place.value==='원문 열기'?'링크 확인':'링크 미확인'),529,913,203,11,700,sourceInk,1,place.value==='원문 열기'?place.url:undefined);
+    if(local.permitRecord)text('인허가 · '+local.permitRecord.status+' · 행정안전부',529,932,203,10.5,400,ink,2,local.permitCredit.url);
   }
   if(opening){
     const blue='#174ca5',teal='#126477',questions=opening.questions.slice(0,3);
@@ -61,9 +80,9 @@ export function buildReportSummaryPage(report:MarketingReport,measure:TextMeasur
     text('키워드 → 고객 질문 → 홈페이지 답변',68,463,302,11,600,muted,2);
     if(questions.length)questions.forEach((q,i)=>{const y=211+i*104;rect(422,y,320,94);text(`질문 0${i+1}`,438,y+9,288,11,700,teal,1);text(q.question,438,y+31,288,13,700,ink,3);});
     else {rect(422,211,320,180);text('고객의 정보 탐색에서 시작하세요',438,230,288,14,700,ink,2);text('대상·제공 범위·이용 방법을 질문으로 정리하고, 실제 원문과 연결해 보세요.',438,282,288,13,400,muted,4);}
-    text('03  질문에서 실행으로 · 콘텐츠 보강 방향',48,565,694,16,700,ink,1);
+    text('03  질문에서 실행으로 · 콘텐츠 보강 방향',48,actionHeadingY,694,16,700,ink,1);
     const cards=questions.length?questions.map(q=>({title:q.question,detail:q.placement,copy:q.draft||q.template,label:q.draft?'원문 기반 답변':'확인 후 채울 작성 틀'})):report.sitePurpose!.checks.filter(c=>c.status!=='not_applicable').slice(0,3).map(c=>({title:c.label,detail:c.guide,copy:'현재 원문과 실제 운영 조건을 연결해 문답을 구성하세요.',label:'작성 방향'}));
-    cards.slice(0,3).forEach((c,i)=>{const y=602+i*124;rect(48,y,694,116);text(c.title,64,y+9,662,13,700,ink,1);text(`위치·방향  ${c.detail}`,64,y+33,662,11,400,muted,2);text(`${c.label}  ${c.copy}`,64,y+70,662,11,600,blue,2);});
+    cards.slice(0,3).forEach((c,i)=>{const y=cardStart+i*cardStep;rect(48,y,694,cardHeight);text(c.title,64,y+9,662,13,700,ink,1);text(`위치·방향  ${c.detail}`,64,y+33,662,11,400,muted,2);text(`${c.label}  ${c.copy}`,64,y+70,662,11,600,blue,2);});
     text(REPORT_NOTICE_SUMMARY,48,982,694,9.5,400,muted,3);
     text('콘텐츠 기획 요약 · 관측값·측정 범위는 상세 PDF / '+REPORT_NOTICE_URL,48,1026,694,8,400,muted,1,REPORT_NOTICE_URL);
     return page;
@@ -90,13 +109,13 @@ export function buildReportSummaryPage(report:MarketingReport,measure:TextMeasur
   ordered.slice(0,3).forEach((s,i)=>{const y=211+i*104;rect(422,y,320,94);rect(422,y+14,3,22,s.color,1);text(`0${i+1}  ${s.label} · ${s.score}점`,438,y+10,288,14,700,ink,1);text(s.action,438,y+37,288,11,400,muted,2);});
   if(!local)text('점수가 낮은 순 · 동점은 차트 표시 순서',422,529,320,10,400,muted,1);
   }
-  text('03  대표 TO-BE · 사실을 채워 사용할 작성 틀',48,565,694,16,700,ink,1);
+  text('03  대표 TO-BE · 사실을 채워 사용할 작성 틀',48,actionHeadingY,694,16,700,ink,1);
   const rewrites=buildKeywordRewrites(report.keywordFrequency,report.meta),all=[...rewrites.singles,...rewrites.phrases];
   const chosen:KeywordRewrite[]=[];
   for(const kind of ['구체화','정리','배치','유지','문맥 검토']){const plan=all.find(p=>p.kind===kind);if(plan&&chosen.length<3)chosen.push(plan);}
   for(const plan of all){if(chosen.length===3)break;if(!chosen.includes(plan))chosen.push(plan);}
-  chosen.forEach((p,i)=>{const y=602+i*124;rect(48,y,694,116);text(`${p.item.keyword} · ${p.kind}`,64,y+10,662,13,700,ink,1);text(`방향  ${p.action}`,64,y+34,662,11,400,muted,2);text(`작성 틀  ${p.template}`,64,y+71,662,11,600,red,2);});
-  if(!chosen.length){rect(48,602,694,116);text('저장된 반복 표현 제안이 없습니다.',64,620,662,14,700);text('단어 빈도 데이터가 수집된 보고서에서 대표 TO-BE를 표시합니다.',64,654,662,12,400,muted);}
+  chosen.forEach((p,i)=>{const y=cardStart+i*cardStep;rect(48,y,694,cardHeight);text(`${p.item.keyword} · ${p.kind}`,64,y+10,662,13,700,ink,1);text(`방향  ${p.action}`,64,y+34,662,11,400,muted,2);text(`작성 틀  ${p.template}`,64,y+71,662,11,600,red,2);});
+  if(!chosen.length){rect(48,cardStart,694,cardHeight);text('저장된 반복 표현 제안이 없습니다.',64,cardStart+18,662,14,700);text('단어 빈도 데이터가 수집된 보고서에서 대표 TO-BE를 표시합니다.',64,cardStart+52,662,12,400,muted);}
   text(REPORT_NOTICE_SUMMARY,48,982,694,9.5,400,muted,3);
   text('대표 항목 요약 · 전체 근거는 상세 PDF / 진단 이용 안내: '+REPORT_NOTICE_URL,48,1026,694,8,400,muted,1,REPORT_NOTICE_URL);
   return page;

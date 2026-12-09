@@ -1,0 +1,460 @@
+/* Reading rhythm. Keep full-size headings and figures on their own scale. */
+@media screen {
+  .report-v2.report-focused {
+    --body-leading: 1.64;
+    --note-leading: 1.52;
+    --report-type-small: .9375rem;
+    --label-leading: 1.45;
+    --heading-leading: 1.36;
+    --reader-ink: #243647;
+    --reader-muted: #475969;
+    --reader-rule: #d3dfe5;
+  }
+
+  .report-v2.report-focused :is(p, li, dd, blockquote, figcaption) {
+    line-height: var(--body-leading);
+    letter-spacing: normal;
+  }
+
+  .report-v2.report-focused :is(.report-card, .reading-body, .report-hero) :is(p, li, dd, blockquote) {
+    text-wrap: pretty;
+    overflow-wrap: anywhere;
+  }
+
+  .report-v2.report-focused :is(h2, h3, h4, h5, h6) {
+    line-height: var(--heading-leading);
+    text-wrap: balance;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+
+  .report-v2.report-focused :is(dt, legend, label, figcaption, time) {
+    letter-spacing: normal;
+    line-height: var(--label-leading);
+  }
+
+  .report-v2.report-focused :is(.report-note, .section-fact-note, .source-capture-url) {
+    font-size: .9375rem;
+    line-height: 1.55;
+    letter-spacing: normal;
+  }
+
+  .report-v2.report-focused :is(.report-note, .section-fact-note) {
+    color: var(--reader-muted);
+  }
+
+  .report-v2.report-focused :is(.report-role-content, .reading-body, .source-browser-detail) > :is(p, blockquote),
+  .report-v2.report-focused :is(.report-card-heading, .naver-check-body, .report-hero-conclusion) > p {
+    max-inline-size: 68ch;
+    margin-inline: auto;
+    text-align: start;
+    word-break: keep-all;
+  }
+
+  .report-v2.report-focused :is(.report-card-heading, .reading-caption) .report-note {
+    max-inline-size: 66ch;
+    margin-inline: auto;
+  }
+
+  .report-v2.report-focused .report-role-content > p + p,
+  .report-v2.report-focused .source-browser-detail blockquote + p {
+    margin-block-start: .55em;
+  }
+
+  .report-v2.report-focused :is(.reading-body, .report-stack, .report-hero) small:not(:where(b > small, .reading-index, .report-chapter-symbol > small)) {
+    font-size: .875rem;
+    line-height: 1.48;
+    letter-spacing: normal;
+  }
+
+  .report-v2.report-focused :is(.reading-summary, .simple-report-summary, .naver-check-main,
+    .report-role-caption, .report-diagram-node-copy, .page-pattern-card, .keyword-rewrite-cells,
+    .report-action-line, .work-task-list, .strategy-field, .briefing-answer-text) strong {
+    line-height: var(--label-leading);
+    letter-spacing: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .report-v2.report-focused :is(a, button) {
+    letter-spacing: normal;
+  }
+
+  .report-v2.report-focused :is(.naver-sources, .citation-sources, .source-detail-actions) a,
+  .report-v2.report-focused :is(.report-secondary-button, .work-link, .naver-copy, .source-pagination button) {
+    line-height: 1.46;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+
+  .report-v2.report-focused :is(.report-source-item, .source-capture-url, .lp-source,
+    .naver-sources, .citation-sources) a {
+    text-decoration-line: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: .21em;
+    text-decoration-skip-ink: auto;
+  }
+
+  .report-v2.report-focused :is(th, td) {
+    font-size: .9375rem;
+    line-height: 1.52;
+    letter-spacing: normal;
+    vertical-align: top;
+  }
+
+  .report-v2.report-focused :is(th, td)[scope="row"],
+  .report-v2.report-focused .site-diagnostics-scroll td:first-child {
+    text-align: start;
+  }
+
+  .report-v2.report-focused :is(time, .section-fact-strip b, .keyword-table td, .search-number,
+    .report-outcome-number, .naver-counts strong, .lp-phone) {
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+
+  .report-v2.report-focused .section-fact-strip {
+    align-items: baseline;
+    flex-wrap: wrap;
+    row-gap: .3rem;
+  }
+
+  .report-v2.report-focused .section-fact-strip > span {
+    display: inline-flex;
+    align-items: baseline;
+    column-gap: .32em;
+    white-space: nowrap;
+  }
+
+  .report-v2.report-focused .section-fact-strip b {
+    white-space: nowrap;
+  }
+
+  /* A source excerpt, its URL and its actions share one reading edge. */
+  .report-v2.report-focused .source-browser-detail {
+    min-inline-size: 0;
+    text-align: start;
+  }
+
+  .report-v2.report-focused .source-browser-detail > blockquote {
+    margin: .6rem 0;
+    padding: .65rem .85rem;
+    border-inline-start: 3px solid #65899a;
+    background: #f5f8fa;
+    color: var(--reader-ink);
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+
+  .report-v2.report-focused .source-browser-list > button {
+    min-inline-size: 0;
+    display: grid;
+    gap: .28rem;
+    text-align: start;
+    align-content: start;
+    padding: .65rem .8rem;
+  }
+
+  .report-v2.report-focused .source-browser-list > button[aria-pressed="true"] {
+    box-shadow: inset 3px 0 0 #365f86;
+  }
+
+  .report-v2.report-focused .source-browser-list > button strong {
+    line-height: 1.48;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+
+  .report-v2.report-focused .source-detail-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: .4rem;
+  }
+
+  .report-v2.report-focused .source-capture-url {
+    display: block;
+    margin-block: .4rem;
+    overflow-wrap: anywhere;
+  }
+
+  /* Use the chapter colour once on the frame instead of stacking vertical rules. */
+  .report-v2.report-focused .report-section-panel > .section-reading {
+    border-inline-start-width: 1px;
+    border-radius: .72rem;
+  }
+
+  .report-v2.report-focused .report-section-panel > .section-reading > .reading-summary {
+    border-inline-start: 0;
+    padding-block: .65rem;
+  }
+
+  .report-v2.report-focused .report-section-panel > .section-reading[open] > .reading-body {
+    padding-block-start: .72rem;
+  }
+
+  .report-v2.report-focused .section-reading > .reading-body > .report-stack {
+    row-gap: clamp(.65rem, 1.4vw, 1rem);
+  }
+
+  .report-v2.report-focused .section-reading > .reading-body > .report-stack > :first-child,
+  .report-v2.report-focused .report-stack > .local-place:first-child {
+    margin-block-start: 0;
+  }
+
+  .report-v2.report-focused .report-choice-value > span {
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+    line-height: 1.46;
+  }
+
+  .report-v2.report-focused :is(.report-card, .report-role-content, .source-browser) :focus-visible {
+    outline-offset: 2px;
+  }
+
+  @container today-tasks (min-width: 42rem) {
+    .report-v2.report-focused .work-today-grid > li {
+      grid-row: span 5;
+    }
+    .report-v2.report-focused .work-today-grid > li > .report-source-sketch {
+      inline-size: min(100%, 10.5rem);
+      block-size: auto;
+      justify-self: center;
+    }
+  }
+
+  @container today-tasks (max-width: 41.999rem) {
+    .report-v2.report-focused .work-today-grid > li {
+      grid-template-columns: clamp(3rem, 16cqi, 5.2rem) minmax(0, 1fr);
+      grid-template-rows: auto auto auto auto;
+      gap: .6rem .75rem;
+      align-items: start;
+    }
+    .report-v2.report-focused .work-today-grid > li > :is(.work-card-top, .report-role-box, details, .work-link) {
+      grid-column: 1 / -1;
+    }
+    .report-v2.report-focused .work-today-grid > li > .report-source-sketch {
+      grid-area: 2 / 1;
+      inline-size: 100%;
+      block-size: auto;
+      align-self: center;
+      margin: 0;
+    }
+    .report-v2.report-focused .work-today-grid .work-task-heading {
+      grid-area: 2 / 2;
+      align-self: center;
+      text-align: start;
+    }
+    .report-v2.report-focused .work-today-grid .work-task-heading :is(h4, p) {
+      text-align: start;
+    }
+  }
+}
+
+@media screen and (max-width: 44rem) {
+  .report-v2.report-focused .report-section-workspace > .report-section-nav {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-rows: 1fr;
+    gap: 2px;
+    overflow: visible;
+    padding: .25rem;
+    position: static;
+  }
+
+  .report-v2.report-focused .report-section-nav > a {
+    white-space: normal;
+    min-inline-size: 0;
+    min-block-size: 2.75rem;
+    text-align: center;
+    padding: .3rem .25rem;
+    line-height: 1.35;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+
+  .report-v2.report-focused .report-chapter-heading {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: .7rem;
+    align-items: center;
+    padding: .9rem;
+  }
+
+  .report-v2.report-focused .report-chapter-symbol {
+    width: auto;
+    min-width: 2.75rem;
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: .16rem;
+  }
+
+  .report-v2.report-focused .report-chapter-heading > div,
+  .report-v2.report-focused .report-chapter-heading :is(.report-chapter-label, h2, p) {
+    text-align: start;
+    min-inline-size: 0;
+    margin-inline: 0;
+  }
+
+  .report-v2.report-focused .report-chapter-heading p:last-child {
+    margin-block-start: .25rem;
+  }
+}
+
+@media screen and (max-width: 23rem) {
+  .report-v2.report-focused .report-section-workspace > .report-section-nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media screen and (min-width: 45rem) {
+  .report-v2.report-focused .report-section-workspace > .report-section-nav {
+    flex-wrap: wrap;
+    justify-content: center;
+    overflow-x: visible;
+  }
+}
+
+@media (forced-colors: active) {
+  .source-browser-list > button[aria-pressed="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -3px;
+  }
+}
+
+.source-mobile-choice {
+  display: none;
+}
+
+@media screen {
+  .report-v2 .source-library {
+    container: source-library / inline-size;
+  }
+
+  .report-v2.report-focused .report-role-box .report-role-content > :is(p, blockquote),
+  .report-v2.report-focused .report-role-content .report-reading-points > li {
+    line-height: var(--body-leading);
+    letter-spacing: normal;
+  }
+
+  .report-v2.report-focused :is(.work-card-top, .question-status-heading, .naver-check-meta) {
+    align-items: baseline;
+  }
+
+  .report-v2.report-focused :is(.report-secondary-button, .naver-copy, .work-link) {
+    min-block-size: 2.75rem;
+  }
+
+  .report-v2.report-focused .report-role-box > .report-role-content:not(:empty) {
+    margin-block-start: .55rem;
+  }
+
+  .report-v2.report-focused .source-pagination {
+    align-items: center;
+    gap: .45rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  @container source-library (max-width: 36rem) {
+    .report-v2.report-focused .source-browser {
+      grid-template-columns: minmax(0, 1fr);
+      align-items: start;
+      row-gap: .55rem;
+    }
+
+    .source-mobile-choice {
+      display: grid;
+      min-width: 0;
+      gap: .25rem;
+      font-size: .875rem;
+      font-weight: 650;
+      text-align: start;
+    }
+
+    .source-mobile-choice .report-choice-value > span {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      overflow: hidden;
+    }
+
+    .source-browser-list[data-has-choices] {
+      display: none;
+    }
+  }
+}
+
+@media screen and (max-width: 40rem) {
+  .access-form :is(input:not([type=checkbox]), select, textarea),
+  .scanner-url-input input,
+  .source-search-label input {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    font-size: 1rem;
+    line-height: 1.45;
+  }
+
+  .scanner-gate-entry .scanner-entry-help {
+    row-gap: .35rem;
+    line-height: 1.45;
+  }
+
+  .scanner-pricing-summary .scanner-pricing-summary-link {
+    min-inline-size: 0;
+    white-space: normal;
+    text-align: center;
+    word-break: keep-all;
+  }
+}
+
+@media screen {
+  .report-v2 .local-place {
+    container: place-record / inline-size;
+  }
+
+  .report-v2.report-focused .local-place .lp-facts dd > .lp-source a {
+    font-size: .875rem;
+    line-height: 1.5;
+  }
+
+  .report-v2.report-focused .local-place .lp-facts dd > .lp-source {
+    margin-block-start: .2em;
+  }
+
+  .report-v2.report-focused .competitor-card > div:first-child > a {
+    min-inline-size: 0;
+    font-size: .875rem;
+    line-height: 1.45;
+    word-break: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .report-v2.report-focused .competitor-card .report-competitor-relevance {
+    align-self: start;
+    max-inline-size: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  @container place-record (max-width: 24rem) {
+    .report-v2.report-focused .local-place .lp-stats {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: .4rem;
+    }
+
+    .report-v2.report-focused .local-place .lp-stats > div:first-child {
+      grid-column: 1 / -1;
+      display: flex;
+      flex-flow: row wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: .25rem .5rem;
+      padding-inline: .7rem;
+    }
+
+    .report-v2.report-focused .local-place .lp-stats > div:first-child strong {
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    }
+  }
+}
