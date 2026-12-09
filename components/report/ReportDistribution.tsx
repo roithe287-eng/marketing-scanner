@@ -23,7 +23,7 @@ export default function ReportDistribution({title, groups, selection, onSelect, 
   return <figure className="report-distribution">
     <figcaption>
       <strong>{title}</strong>
-      <span role="status">{selected ? `${selected.label} ${selected.count}${unit} 표시` : `전체 ${total}${unit}`}</span>
+      <span role="status">{selected ? `전체 ${total}${unit} 중 ${selected.label} ${selected.count}${unit} 표시` : `전체 ${total}${unit}`}</span>
       {selected && <button type="button" aria-controls={controls} onClick={() => onSelect(null)}>전체 보기</button>}
     </figcaption>
     <div className="report-distribution-track" aria-hidden="true">
@@ -35,7 +35,7 @@ export default function ReportDistribution({title, groups, selection, onSelect, 
       {groups.map(group => <button type="button" key={group.id} data-state={group.id} data-tone={group.tone}
         aria-pressed={group.id === selection} aria-controls={controls} disabled={group.count === 0}
         onClick={() => onSelect(group.id === selection ? null : group.id)}>
-        <span className="report-distribution-label"><i aria-hidden="true"/>{group.label}</span>
+        <span className="report-distribution-label"><i aria-hidden="true">{group.id===selection?'✓':''}</i>{group.label}</span>
         <strong>{group.count}<small>{unit}</small></strong>
       </button>)}
     </div>

@@ -22,6 +22,32 @@ const sectionAliases:Record<string,string>={
   'actions-kpi':'KPI 전환율 광고비 예산 목표 CPA 전환당 비용 시뮬레이션',
 };
 
+function highlightedTitle(label:string,terms:string[]){
+  if(!terms.length)return label;
+  const letters=Array.from(label);
+  const positions:number[]=[];
+  let normalized='';
+  letters.forEach((letter,index)=>{
+    const part=normalise(letter);
+    normalized+=part;
+    for(let i=0;i<part.length;i++)positions.push(index);
+  });
+  const marked=new Set<number>();
+  for(const term of terms){
+    if(!term)continue;
+    for(let start=normalized.indexOf(term);start!==-1;start=normalized.indexOf(term,start+1)){
+      for(let i=positions[start];i<=positions[start+term.length-1];i++)marked.add(i);
+    }
+  }
+  const runs:{value:string;hit:boolean}[]=[];
+  letters.forEach((char,index)=>{
+    const last=runs[runs.length-1],hit=marked.has(index);
+    if(last&&last.hit===hit)last.value+=char;
+    else runs.push({value:char,hit});
+  });
+  return runs.map((run,index)=>run.hit?<mark key={index}>{run.value}</mark>:run.value);
+}
+
 export default function ReportSectionFinder({report}:{report:MarketingReport}) {
   const [open,setOpen]=useState(false);
   const [query,setQuery]=useState('');
@@ -71,11 +97,12 @@ export default function ReportSectionFinder({report}:{report:MarketingReport}) {
     </button>
     <div id={bodyId} hidden={!open} className="section-finder-body">
       <label>찾을 항목<input ref={input} type="search" value={query} onChange={event=>setQuery(event.target.value)} placeholder="예: SEO, 경쟁사, 우선 할 일"/></label>
+      {query&&<button type="button" className="finder-clear" onClick={()=>{setQuery('');input.current?.focus();}}>검색어 지우기</button>}
       {terms.length>0&&<p role="status">{results.length?`${results.length}개 항목`:'일치하는 항목이 없습니다. 다른 단어로 찾아보세요.'}</p>}
       {results.length>0&&<ul>{results.map(item=><li key={item.id}><a href={`#${item.id}`} onClick={event=>{
         if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
         if(revealReportTarget(item.id,true,event.currentTarget)){event.preventDefault();setOpen(false);}
-      }}><span>{item.chapter}</span><strong>{item.label}</strong></a></li>)}</ul>}
+      }}><strong>{highlightedTitle(item.label,terms)}</strong><span>{item.chapter}</span></a></li>)}</ul>}
     </div>
   </div>;
 }

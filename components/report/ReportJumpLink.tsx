@@ -53,6 +53,6 @@ export function revealReportTarget(id:string,updateHistory=true,source?:HTMLElem
  }));
  return true;
 }
-export default function ReportJumpLink({id,children,className='work-link'}:{id:string;children:React.ReactNode;className?:string}) {
- return <a className={className} href={'#'+encodeURIComponent(id)} onClick={event=>{if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;if(revealReportTarget(id,true,event.currentTarget))event.preventDefault();}}>{children}<span aria-hidden="true">→</span></a>;
+export default function ReportJumpLink({id,children,className='work-link',ariaLabel}:{id:string;children:React.ReactNode;className?:string;ariaLabel?:string}) {
+ return <a className={className} aria-label={ariaLabel} href={'#'+encodeURIComponent(id)} onClick={event=>{if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;if(revealReportTarget(id,true,event.currentTarget))event.preventDefault();}}>{children}<span aria-hidden="true">→</span></a>;
 }
