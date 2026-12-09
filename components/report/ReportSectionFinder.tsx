@@ -7,13 +7,16 @@ import {revealReportTarget} from './ReportJumpLink';
 
 const normalise=(text:string)=>text.normalize('NFKC').toLocaleLowerCase('ko-KR').replace(/\s+/g,'');
 type SectionEntry={id:string;label:string;labelKey:string;chapter:string;searchText:string};
+const resultStep=8;
 const chapterAliases:Record<string,string>={geo:'GEO 생성형 엔진 최적화',search:'SEO 검색 엔진 최적화'};
 const sectionAliases:Record<string,string>={
   'overview-priority':'오늘 할 일 우선순위',
-  'overview-questions':'AEO 답변 엔진 최적화 FAQ 자주 묻는 질문',
+  'overview-questions':'예약 접수 방문 위치 영업시간 진료시간 안내 AEO 답변 엔진 최적화 FAQ 자주 묻는 질문',
   'geo-questions':'AEO 답변 엔진 최적화 고객 질문 FAQ',
   'geo-readiness':'AEO 답변 엔진 최적화',
   'search-edits':'수정 위치 CTA 행동 버튼 메타 설명 title description H1',
+  'search-scope':'분석 제한 누락 미수집 확인 범위',
+  'search-checklist':'미충족 보완 검토 점검 분야 기본 진단',
   'search-technical':'크롤러 로봇 robots.txt 사이트맵 sitemap',
   'actions-board':'담당자 업무 배정 작업 지시서',
   'actions-copy':'CTA 행동 버튼 카피라이팅',
@@ -51,6 +54,7 @@ export default function ReportSectionFinder({report}:{report:MarketingReport}) {
   const [open,setOpen]=useState(false);
   const [query,setQuery]=useState('');
   const [entries,setEntries]=useState<SectionEntry[]>([]);
+  const [limit,setLimit]=useState(resultStep);
   const toggle=useRef<HTMLButtonElement>(null);
   const input=useRef<HTMLInputElement>(null);
   const bodyId=useId();
@@ -95,13 +99,15 @@ export default function ReportSectionFinder({report}:{report:MarketingReport}) {
       보고서 항목 찾기
     </button>
     <div id={bodyId} hidden={!open} className="section-finder-body">
-      <label>찾을 항목<input ref={input} type="search" value={query} onChange={event=>setQuery(event.target.value)} placeholder="예: SEO, 경쟁사, 우선 할 일"/></label>
-      {query&&<button type="button" className="finder-clear" onClick={()=>{setQuery('');input.current?.focus();}}>검색어 지우기</button>}
-      {terms.length>0&&<p role="status">{results.length?`${results.length}개 항목`:'일치하는 항목이 없습니다. 다른 단어로 찾아보세요.'}</p>}
-      {results.length>0&&<ul>{results.map(item=><li key={item.id}><a href={`#${item.id}`} onClick={event=>{
+      <label>찾을 항목<input ref={input} type="search" value={query} onChange={event=>{setQuery(event.target.value);setLimit(resultStep);}} placeholder="예: SEO, 경쟁사, 우선 할 일"/></label>
+      {!query&&<div className="finder-suggestions" aria-label="자주 찾는 항목">{['예약','체크리스트','수정 위치'].map(word=><button key={word} type="button" onClick={()=>{setQuery(word);setLimit(resultStep);input.current?.focus();}}>{word}</button>)}</div>}
+      {query&&<button type="button" className="finder-clear" onClick={()=>{setQuery('');setLimit(resultStep);input.current?.focus();}}>검색어 지우기</button>}
+      {terms.length>0&&<p role="status">{results.length?`검색 결과 ${results.length}개 · ${Math.min(limit,results.length)}개 표시`:'일치하는 항목이 없습니다. 단어를 줄이거나 검색어를 지워 다시 찾아보세요.'}</p>}
+      {results.length>0&&<ul>{results.slice(0,limit).map(item=><li key={item.id}><a href={`#${item.id}`} onClick={event=>{
         if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
         if(revealReportTarget(item.id)){event.preventDefault();setOpen(false);}
       }}><strong>{highlightedTitle(item.label,terms)}</strong><span>{item.chapter}</span></a></li>)}</ul>}
+      {results.length>limit&&<button type="button" className="finder-more" onClick={()=>setLimit(n=>n+resultStep)}>다음 {Math.min(resultStep,results.length-limit)}개 더 보기</button>}
     </div>
   </div>;
 }

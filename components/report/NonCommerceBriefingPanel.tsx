@@ -11,7 +11,7 @@ export default function NonCommerceBriefingPanel({plan}:{plan:NonCommerceBriefin
     <h3>홈페이지 답변을 어디에 게시할까요?</h3><div className="service-strategy-lead"><LongReadingText text={plan.notice}/></div>
     <StrategyReadingTools scopeId="report-briefing-placements"/>
     <div id="report-briefing-placements" className="brief-placement-map" data-reading-topic="홈페이지 질문·답변 배치" data-reading-terms="AI 브리핑 콘텐츠 작성 초안 근거" data-reading-graphic="question-placement">{plan.blocks.map(block=><article key={block.title}>
-      <h4>{block.title}</h4><p className="brief-customer-question">{block.question}</p>
+      <h4>{block.title}</h4><p className="brief-customer-question"><strong>고객 질문</strong> {block.question}</p>
       <div className="brief-location"><b>수정 위치</b><span>{block.placement}</span></div>
       <StrategyDetail label="담을 내용·실행 제안·작성 초안" subject={block.title}>
         <StrategyField title="담을 내용"><ul className="brief-facts">{block.fields.map((field,i)=><li key={i}>{field}</li>)}</ul></StrategyField>
@@ -19,14 +19,14 @@ export default function NonCommerceBriefingPanel({plan}:{plan:NonCommerceBriefin
         <div className="strategy-landing-copy"><span>작성 초안 · 조건 확인 후 사용</span><p><DraftText text={block.draft}/></p></div>
         {block.evidence.length>0?<StrategyField title={'판단에 사용한 자사 원문 '+block.evidence.length+'개'}>
           {block.evidence.map((s,j)=><div key={j}><blockquote>{s.text}</blockquote><EvidenceSource shown url={s.url} text={s.text}/></div>)}
-        </StrategyField>:<p className="report-note">이 초안에 연결된 자사 원문이 없습니다.</p>}
+        </StrategyField>:<p className="report-note">이 초안을 뒷받침할 홈페이지 문구가 없습니다. 게시 전에 운영 조건을 확인하세요.</p>}
       </StrategyDetail>
     </article>)}</div>
-    {plan.channels.length>0&&<><h4 className="service-strategy-section-title">채널별 만들 자료와 역할</h4>
+    {plan.channels.length>0&&<><h4 className="service-strategy-section-title">채널별 만들 자료와 역할 · {plan.channels.length}개 채널</h4>
       <dl className="brief-channel-roles" id="briefing-channel-roles" data-reading-topic="채널별 제작물과 역할" data-reading-terms="블로그 콘텐츠 채널 제작물" data-reading-graphic="channel-roles">{plan.channels.map(c=><div key={c.title}>
         <dt>{c.title}</dt><dd><strong>{c.role}</strong><p>{c.deliverable}</p></dd>
       </div>)}</dl></>}
-    {plan.verification.length>0&&<><h4 className="service-strategy-section-title">게시 후 무엇을 확인할까요?</h4>
+    {plan.verification.length>0&&<><h4 className="service-strategy-section-title">게시 후 확인 순서 · {plan.verification.length}단계</h4>
       <ol className="strategy-events" data-page-model="briefing-verification" aria-label="게시 후 확인 순서">
         {plan.verification.map((v,i)=><li key={i}><span className="strategy-stop" aria-hidden="true">{i+1}</span><div>
           <h5>{v.title}</h5><LongReadingText text={v.action}/><div className="strategy-next-action"><strong>확인할 항목</strong><span>{v.metric}</span></div>

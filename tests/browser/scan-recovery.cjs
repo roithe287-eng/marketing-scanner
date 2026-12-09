@@ -149,10 +149,12 @@ async function scanJourney(browser,origin,errors){
   const search=page.getByRole('searchbox',{name:'찾을 항목'});
   for(const [term,section] of [['SEO','search-edits'],['GEO','geo-observations'],['AEO','geo-questions'],['CTA','actions-copy']]){
     await search.fill(term);
-    await page.locator('.section-finder-body a[href="#report-view-'+section+'"]').waitFor();
+    const result=page.locator('.section-finder-body a[href="#report-view-'+section+'"]');
+    while(!await result.count()&&await page.locator('.finder-more').isVisible())await page.locator('.finder-more').click();
+    await result.waitFor();
   }
   await search.fill('없는항목테스트');
-  await page.getByText('일치하는 항목이 없습니다. 다른 단어로 찾아보세요.').waitFor();
+  await page.getByText('일치하는 항목이 없습니다. 단어를 줄이거나 검색어를 지워 다시 찾아보세요.').waitFor();
   await search.press('Escape');
   assert.ok(await finder.evaluate(button=>document.activeElement===button));
   await finder.click();await search.fill('우선 할 일');

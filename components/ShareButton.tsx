@@ -11,6 +11,7 @@ export default function ShareButton({report,competitorLoading=false,onShareCreat
   const [url,setUrl] = useState('');
   const [expiresAt,setExpiresAt]=useState<number|null>(null);
   const [copied,setCopied] = useState(false);
+  const [manual,setManual]=useState(false);
   const [error,setError] = useState('');
   const busy = useRef(false);
   const active=useRef<AbortController|null>(null);
@@ -26,14 +27,14 @@ export default function ShareButton({report,competitorLoading=false,onShareCreat
     savedReport.current=retained?report:null;
     setUrl(retained?`${window.location.origin}/r/${retained.reportId}`:'');
     setExpiresAt(retained?.expiresAt??null);
-    setCopied(false);setShowDetails(false);setError('');busy.current=false;setLoading(false);
+    setManual(false);setCopied(false);setShowDetails(false);setError('');busy.current=false;setLoading(false);
   },[report]);
   useEffect(()=>()=>active.current?.abort(),[]);
   useEffect(()=>{if(!copied)return;const timer=setTimeout(()=>setCopied(false),2200);return()=>clearTimeout(timer);},[copied]);
   useEffect(()=>{if(!showDetails)return;const close=(event:PointerEvent)=>{if(event.target instanceof Node&&!wrapper.current?.contains(event.target))setShowDetails(false);};document.addEventListener('pointerdown',close);return()=>document.removeEventListener('pointerdown',close);},[showDetails]);
   async function share() {
     if (busy.current || competitorLoading) return;
-    busy.current=true;setLoading(true);setError('');setCopied(false);
+    busy.current=true;setManual(false);setLoading(true);setError('');setCopied(false);
     const snapshot=report;
     let savedSnapshot:MarketingReport|undefined;
     const controller=new AbortController();active.current=controller;
@@ -52,14 +53,18 @@ export default function ShareButton({report,competitorLoading=false,onShareCreat
         link=`${window.location.origin}/r/${data.id}`;setUrl(link);onShareCreated?.(saved);
       }
       if(!isCurrent())return;
-      try {await navigator.clipboard.writeText(link);if(isCurrent())setCopied(true);} catch {if(isCurrent())setShowDetails(true);}
+      try {await navigator.clipboard.writeText(link);if(isCurrent())setCopied(true);} catch {if(isCurrent()){setManual(true);setShowDetails(true);}}
     } catch(error) {if(!controller.signal.aborted&&currentReport.current===snapshot)setError(error instanceof Error?error.message:'공유 링크 생성에 실패했습니다. 잠시 후 다시 시도해주세요.');}
     finally {if(active.current===controller&&!controller.signal.aborted){active.current=null;busy.current=false;setLoading(false);setShowDetails(true);}}
   }
   return <div ref={wrapper} className="report-share" data-hide-on-export
     onMouseEnter={()=>setShowDetails(true)} onMouseLeave={e=>{if(!e.currentTarget.contains(document.activeElement))setShowDetails(false);}}
     onFocus={()=>setShowDetails(true)} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget)&&!e.currentTarget.matches(':hover'))setShowDetails(false);}}
-    onKeyDown={e=>{if(e.key==='Escape')setShowDetails(false);}}>
+    onKeyDown={e=>{
+      if(e.key!=='Escape')return;
+      e.currentTarget.querySelector('button')?.focus();
+      setShowDetails(false);
+    }}>
     <button type="button" className="report-share-button rounded-full border px-5 py-3 text-sm font-bold disabled:opacity-50" aria-describedby={tooltipId} disabled={loading || competitorLoading} onClick={share}>{competitorLoading?'추가 분석 완료 후 공유 가능':loading?'공유 링크 생성 중...':copied?'링크가 복사되었습니다':url?'링크 다시 복사':'결과 보관·링크 복사'}</button>
     <div id={tooltipId} role="note" aria-label="링크 보관 안내" className="report-share-tooltip" hidden={!showDetails}>
       <strong>{url?'보관된 보고서 링크':'보고서 공유'}</strong>{url&&<a href={url} target="_blank" rel="noopener noreferrer">{url}</a>}
@@ -67,6 +72,7 @@ export default function ShareButton({report,competitorLoading=false,onShareCreat
       <p>링크를 받은 사람은 만료 전까지 이 보고서를 열람할 수 있습니다.</p>
     </div>
     <span className="sr-only" role="status" aria-live="polite">{copied?'보고서 링크를 복사했습니다.':''}</span>
+    {manual&&url&&<label className="share-manual">공유 주소를 직접 복사하세요<input readOnly value={url} onFocus={e=>e.currentTarget.select()}/></label>}
     {error && <p role="alert" className="text-xs text-jm-red">{error}</p>}
   </div>;
 }

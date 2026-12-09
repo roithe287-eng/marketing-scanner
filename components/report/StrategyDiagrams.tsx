@@ -47,8 +47,8 @@ export function LandingRoutes({segments,linkQuestions}:{segments:ServiceStrategy
       <h4>{s.label}</h4>
       <div className="strategy-route-line">
         {s.keywords.length>0&&<WordList items={s.keywords}/>}
-        <div className="strategy-destination"><strong>연결할 페이지</strong>
-          {s.landingUrl?<StrategySource url={s.landingUrl}>{s.landingUrl}</StrategySource>:<p>상세 주소를 확인하지 못했습니다. 실제 페이지를 지정하세요.</p>}
+        <div className="strategy-destination"><strong>검색 후 도착할 페이지</strong>
+          {s.landingUrl?<StrategySource url={s.landingUrl}>{s.landingUrl}</StrategySource>:<p>연결할 상세 URL을 확인하지 못했습니다. 고객이 방문할 상품·서비스 페이지를 지정하세요.</p>}
         </div>
       </div>
       <div className="strategy-landing-copy"><span>첫 화면 문구 제안</span><p><DraftText text={s.headline}/></p></div>
@@ -56,7 +56,7 @@ export function LandingRoutes({segments,linkQuestions}:{segments:ServiceStrategy
         {!!s.landingBlocks.length&&<StrategyField title="도착 페이지에 놓을 내용"><ol className="strategy-outline">{s.landingBlocks.map((b,i)=><li key={i}><DraftText text={b} emphasizeLead/></li>)}</ol></StrategyField>}
         <StrategyField title="문구 제안 · 대괄호는 확인한 정보로 채우기"><LongReadingText text={s.message} draft/></StrategyField>
         <StrategyField title="버튼 문구">{s.cta}</StrategyField>
-        {linkQuestions&&<ReportJumpLink id={`report-service-segment-${s.id}`}>이 단계에서 고객이 확인할 질문</ReportJumpLink>}
+        {linkQuestions&&<ReportJumpLink id={`report-service-segment-${s.id}`}>{s.label} 단계의 고객 질문 보기</ReportJumpLink>}
       </StrategyDetail>
     </article>)}
   </div>;
@@ -66,7 +66,7 @@ export function ChannelMatrix({channels}:{channels:ServiceStrategy['channels']})
   if(!channels.length)return null;
   return <table className="strategy-matrix" data-page-model="service-channels" id="service-channel-matrix" data-reading-topic="채널별 소재·성과 비교표" data-reading-terms={['광고 소재 기획 측정 채널 운영',...channels.map(c=>c.label)].join(' ')} data-reading-graphic="channel-matrix">
     <caption className="sr-only">채널별 역할, 제작할 소재와 기록할 성과</caption>
-    <thead><tr><th scope="col">채널·역할</th><th scope="col">만들 소재</th><th scope="col">기록할 성과</th></tr></thead>
+    <thead><tr><th scope="col">채널·역할</th><th scope="col">제작할 광고·콘텐츠</th><th scope="col">기록할 성과</th></tr></thead>
     <tbody>{channels.map(c=><tr key={c.id}>
       <th scope="row"><strong>{c.label}</strong><p>{c.role}</p>
         <StrategyDetail label="운영 방법·검수" subject={c.label}>
@@ -74,7 +74,7 @@ export function ChannelMatrix({channels}:{channels:ServiceStrategy['channels']})
           <StrategyField title="집행 전·후 확인"><LongReadingText text={c.review}/></StrategyField>
         </StrategyDetail>
       </th>
-      <td><span className="strategy-mobile-label" aria-hidden="true">만들 소재</span><LongReadingText text={c.creative}/></td>
+      <td><span className="strategy-mobile-label" aria-hidden="true">제작할 광고·콘텐츠</span><LongReadingText text={c.creative}/></td>
       <td><span className="strategy-mobile-label" aria-hidden="true">기록할 성과</span><LongReadingText text={c.conversion}/></td>
     </tr>)}</tbody>
   </table>;

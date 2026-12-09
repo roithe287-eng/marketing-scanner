@@ -1,6 +1,7 @@
+'use client';
 import React from 'react';
 import ReadingDisclosure from '../ReadingDisclosure';
-import ReportJumpLink from './ReportJumpLink';
+import ReportJumpLink,{revealReportTarget} from './ReportJumpLink';
 import {CompactText} from './ReportVisualSummary';
 import type {EvidenceReview} from '@/lib/evidenceReview';
 
@@ -11,13 +12,17 @@ export default function EvidenceReviewPanel({review}:{review:EvidenceReview}) {
     <div className="report-card-heading">
       <h3>확인한 사실과 더 확인할 부분</h3>
       <dl className="criterion-totals">
-        <div><dt>판정한 항목</dt><dd>{review.assessed}개</dd></div>
+        <div><dt>판정 가능한 HTML 항목</dt><dd>{review.assessed}개</dd></div>
         <div><dt>그중 기준 충족</dt><dd>{review.passed}개</dd></div>
         <div><dt>미확인</dt><dd>{review.unknown}개</dd></div>
       </dl>
     </div>
     {review.criteria.length>0&&<nav className="report-criterion-map" style={{'--group-columns':review.criteria.length} as React.CSSProperties} aria-label="HTML 항목별 판정 근거">
-      {review.criteria.map((item,i)=><a key={item.id} aria-label={`${item.label} · ${criterionLabels[item.status]} 판정 근거 보기`} href={`#${criterionId}-${i}`} data-status={item.status}>
+      {review.criteria.map((item,i)=><a key={item.id} href={`#${criterionId}-${i}`} data-status={item.status} aria-label={`${item.label} · ${criterionLabels[item.status]} 판정 근거 보기`}
+        onClick={event=>{
+          if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+          if(revealReportTarget(`${criterionId}-${i}`))event.preventDefault();
+        }}>
         <strong>{item.label}</strong><span>{criterionLabels[item.status]}</span>
       </a>)}
     </nav>}
@@ -39,14 +44,14 @@ export default function EvidenceReviewPanel({review}:{review:EvidenceReview}) {
         </li>)}
       </ul>
     </div>}
-    <ReadingDisclosure title="HTML 항목 충족률의 산식과 원문 근거" className="report-supporting-detail">
+    <ReadingDisclosure title={`HTML 항목 충족률의 산식과 원문 근거 · ${review.criteria.length}개`} className="report-supporting-detail">
       <p className="report-note">{review.note}</p>
       <p className="report-note">수집 시각(한국시간) {Number.isFinite(Date.parse(review.capturedAt))?<time dateTime={review.capturedAt}>{new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',dateStyle:'medium',timeStyle:'short'}).format(new Date(review.capturedAt))}</time>:'기록 없음'}</p>
       <p className="report-note"><ReportJumpLink id="report-site-guide">원문·링크 모음</ReportJumpLink></p>
       <div className="report-evidence-criteria">
         {review.criteria.map((criterion,i) => <article key={criterion.id} id={`${criterionId}-${i}`}>
           <h4>{criterion.label} · {criterionLabels[criterion.status]}</h4>
-          <dl className="criterion-basis"><div><dt>판정 기준</dt><dd>{criterion.rule}</dd></div><div><dt>원문 관측</dt><dd>{criterion.evidence}</dd></div></dl>
+          <dl className="criterion-basis"><div><dt>판정 기준</dt><dd>{criterion.rule}</dd></div><div><dt>수집한 HTML에서 확인한 값</dt><dd>{criterion.evidence}</dd></div></dl>
         </article>)}
       </div>
     </ReadingDisclosure>
