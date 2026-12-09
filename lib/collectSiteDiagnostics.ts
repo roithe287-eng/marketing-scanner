@@ -49,9 +49,9 @@ export function inspectSitemapXml(text:string,url:string,now=Date.now()){
 }
 
 /** Bounded public samples: 3 supplemental HTML pages, or 7 for medical facilities; same deadline. */
-export async function collectSiteDiagnostics(url:string,options:{seed?:SiteDiagnosticSeed;robots?:RobotsObservation;limited?:boolean;budgetMs?:number}={}):Promise<SiteDiagnostics>{
+export async function collectSiteDiagnostics(url:string,options:{seed?:SiteDiagnosticSeed;robots?:RobotsObservation;limited?:boolean;budgetMs?:number;includeHospitalRegistry?:boolean}={}):Promise<SiteDiagnostics>{
   // Start alongside HTML samples. Lookup errors never fail the diagnosis.
-  const registry=collectHospitalRegistry(options.seed?.page.localPlaceEvidence,url,!!options.limited);
+  const registry=options.includeHospitalRegistry===false?undefined:collectHospitalRegistry(options.seed?.page.localPlaceEvidence,url,!!options.limited);
   const medical=!!options.seed?.page.medicalEvidence?.facilityCandidate,pageLimit=medical||options.seed?.page.localPlaceEvidence?7:3;
   const observedAt=new Date().toISOString(),pages=options.seed?[options.seed.page]:[],attempts:DiagnosticResource[]=[];
   const seeds=options.seed?[options.seed]:[];
