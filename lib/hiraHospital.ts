@@ -2,6 +2,7 @@ import * as cheerio from 'cheerio';
 import {budgetFetch,withBudget} from './runtime/budget';
 import type {LocalPlaceEvidence,HospitalRegistry} from './localPlaceSchema';
 
+import {observedArea} from './localArea';
 import {quarterCandidates,facilityKey,type Facility} from './hiraQuarter';
 
 const endpoint='https://apis.data.go.kr/B551182/hospInfoServicev2/getHospBasisList';
@@ -35,11 +36,13 @@ export function readHospitalRegistry(xml:string,evidence:Pick<LocalPlaceEvidence
 }
 
 function matchFacility(records:Facility[],evidence:Pick<LocalPlaceEvidence,'name'|'address'>,site:string){
-  const siteRoad=roadKey(evidence.address);
+  const siteRoad=roadKey(evidence.address),siteArea=observedArea(evidence.address);
   const district=evidence.address.match(/(?:^|\s)([가-힣]+(?:시|군|구))(?=\s)/gu)?.map(part=>part.trim()).filter(part=>!/(?:광역시|특별시|특별자치시)$/.test(part)).at(-1);
   const matches=records.flatMap(record=>{
     if(facilityKey(record.name)!==facilityKey(searchName(evidence.name)))return [];
     const url=validUrl(record.url),officialRoad=roadKey(record.address);
+    const officialArea=observedArea(record.address);
+    if(siteArea&&officialArea&&siteArea.area!==officialArea.area)return [];
     const addressParts=record.address.split(/\s+/u);
     if(officialRoad&&siteRoad&&officialRoad!==siteRoad)return [];
     if(district&&!addressParts.includes(district)&&record.address)return [];
@@ -57,11 +60,18 @@ export async function collectHospitalRegistry(evidence:LocalPlaceEvidence|undefi
     const url=new URL(endpoint);
     let key=rawKey;
     if(/%[0-9a-f]{2}/i.test(key))key=decodeURIComponent(key);
-    url.search=new URLSearchParams({serviceKey:key,yadmNm:searchName(evidence.name),pageNo:'1',numOfRows:'100'}).toString();
+    url.search=new URLSearchParams({ServiceKey:key,yadmNm:searchName(evidence.name),pageNo:'1',numOfRows:'100'}).toString();
     live=await withBudget(7500,async()=>{
-      const response=await budgetFetch(url,{redirect:'error',cache:'no-store',headers:{Accept:'application/xml'}});
-      if(!response.ok)return {status:'unavailable'} as const;
-      return readHospitalRegistry(await response.text(),evidence,site);
+      const options={redirect:'error',cache:'no-store',headers:{Accept:'application/xml'}} as const;
+      let response=await budgetFetch(url,options);
+      let xml=await response.text();
+      if(/<returnReasonCode>\s*(?:10|11|30)\s*<\/returnReasonCode>/i.test(xml)){
+        url.searchParams.delete('ServiceKey');
+        url.searchParams.set('serviceKey',key);
+        response=await budgetFetch(url,options);
+        xml=await response.text();
+      }
+      return response.ok?readHospitalRegistry(xml,evidence,site):{status:'unavailable'} as const;
     });
   }catch{live={status:'unavailable'};}
   if(live.status==='matched')return live;
