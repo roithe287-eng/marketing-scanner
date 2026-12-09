@@ -6,7 +6,7 @@
   }
 
   .report-v2.report-focused .report-geo-focus > .grid,
-  .report-v2.report-focused :is(.growth-concepts, .growth-measurement > div, .apply-setup-grid, .apply-fields) {
+  .report-v2.report-focused :is(.growth-concepts, .growth-measurement > div, .apply-setup-grid, .apply-fields, .work-before-after) {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
   }
 

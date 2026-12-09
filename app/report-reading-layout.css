@@ -169,10 +169,10 @@
 .benchmark-comparison dd small {margin-inline-start:.45rem;font-size:.875rem;color:var(--detail-muted);font-weight:600}
 .report-focused [data-reading-graphic] :is(a,summary,button):focus-visible {outline:3px solid #1e5d92;outline-offset:2px}
 
-@media (min-width:900px) {
+.report-focused .service-strategy {container: strategy-panel / inline-size}
+@container strategy-panel (width > 42.5rem) {
   .report-focused :is(.strategy-routes,.strategy-experiments,.brief-placement-map) {grid-template-columns:repeat(2,minmax(0,1fr))}
 }
-.report-focused .service-strategy {container: strategy-panel / inline-size}
 @container strategy-panel (max-width:42.5rem) {
   .report-focused .strategy-matrix,.report-focused .strategy-matrix :is(tbody,tr,th,td) {display:block;width:100%}
   .report-focused .strategy-matrix thead {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
