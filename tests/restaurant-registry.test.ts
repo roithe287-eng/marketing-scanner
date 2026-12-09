@@ -21,3 +21,10 @@ test('인증 오류와 깨진 데이터는 검색 결과 0건과 구분한다',(
   assert.throws(()=>page([],10));assert.deepEqual(page([]),{rows:[],incomplete:false});
   assert.equal(page([{...row,DAT_UPDT_PNT:'20260231'}]).rows[0].updatedOn,'');
 });
+
+test('공식 홈페이지의 국·영문 병기와 동일 주소의 한글 등록 상호를 대조한다',()=>{
+  const site={...e,name:'한일관 l Hanilkwan',branch:'',address:'서울특별시 강남구 압구정로38길 14'};
+  const registered={...row,BPLC_NM:'한일관',ROAD_NM_ADDR:site.address+' (신사동)'};
+  assert.equal(matchRestaurant(site,page([registered])).status,'matched');
+  assert.equal(matchRestaurant({...site,name:'한일관 압구정점'},page([registered])).status,'unconfirmed');
+});
