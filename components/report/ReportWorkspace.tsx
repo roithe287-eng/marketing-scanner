@@ -47,15 +47,7 @@ export function ReportWorkspace({children}:{children:React.ReactNode}){
    if(chapter)setSelection(previous=>({chapter,panels:panel?{...previous.panels,[chapter]:panel}:previous.panels}));
   };
   const fromHash=()=>{let id='';try{id=decodeURIComponent(window.location.hash.slice(1));}catch{return;}if(id)revealReportTarget(id,false);else setSelection(p=>({...p,chapter:'overview'}));};
-  const fromLink=(event:MouseEvent)=>{
-   if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
-   const link=(event.target as Element)?.closest<HTMLAnchorElement>('a[href^="#"]');
-   if(!link?.closest('#report-area'))return;
-   let id:string;try{id=decodeURIComponent(link.hash.slice(1));}catch{return;}
-   if(revealReportTarget(id))event.preventDefault();
-  };
-  document.addEventListener('report:reveal',activate);document.addEventListener('click',fromLink);
-  window.addEventListener('hashchange',fromHash);window.addEventListener('popstate',fromHash);fromHash();
+  document.addEventListener('report:reveal',activate);fromHash();
   // Keep an initial deep link aligned through font/image/hydration layout changes.
   // Stop as soon as the reader interacts so later reading is never pulled back.
   const initialHash=window.location.hash,interactions=['pointerdown','wheel','touchstart','keydown'] as const;
@@ -70,7 +62,7 @@ export function ReportWorkspace({children}:{children:React.ReactNode}){
    window.addEventListener('load',alignInitial,{once:true});
    void document.fonts?.ready.then(alignInitial);alignInitial();
   }
-  return()=>{stopInitialAlignment();document.removeEventListener('report:reveal',activate);document.removeEventListener('click',fromLink);window.removeEventListener('hashchange',fromHash);window.removeEventListener('popstate',fromHash);};
+  return()=>{stopInitialAlignment();document.removeEventListener('report:reveal',activate);};
  },[]);
  return <WorkspaceContext.Provider value={selection}>{children}</WorkspaceContext.Provider>;
 }
@@ -79,7 +71,7 @@ export function ReportSections({chapter,items,diagrams={},briefs={},facts={}}:{c
  const selection=useReportSelection();
  const selected=selection?.chapter===chapter?selection.panels[chapter]||items[0]?.id:undefined;
  const chapterLabel=REPORT_CHAPTERS.find(([id])=>id===chapter)?.[1]||chapter;
- return <div className="report-section-workspace"><nav className="report-section-nav" aria-label={`${chapterLabel} 세부 목차`}>{items.map(item=><a key={item.id} href={`#report-view-${item.id}`} aria-current={selected===item.id?'location':undefined} onClick={event=>{if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;if(revealReportTarget(`report-view-${item.id}`))event.preventDefault();}}>{item.label}</a>)}</nav>
+ return <div className="report-section-workspace"><nav className="report-section-nav" aria-label={`${chapterLabel} 세부 목차`}>{items.map(item=><a key={item.id} href={`#report-view-${item.id}`} aria-current={selected===item.id?'location':undefined} onClick={event=>{if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;if(revealReportTarget(`report-view-${item.id}`,true,event.currentTarget))event.preventDefault();}}>{item.label}</a>)}</nav>
   {items.map((item,i)=>{
     const diagram=item.embedded?undefined:diagrams[item.id], brief=briefs[item.id];
     const sectionFacts=facts[item.id];
@@ -101,5 +93,5 @@ export function ReportSections({chapter,items,diagrams={},briefs={},facts={}}:{c
 }
 export function ReportNavigation({chapters}:{chapters:readonly (readonly [string,string])[]}){
  const selection=useReportSelection();
- return <nav id="report-toc" className="report-nav" aria-label="보고서 목차">{chapters.map(([id,label],i)=><a key={id} href={`#report-${id}`} data-chapter-link={id} aria-current={selection?.chapter===id?'location':undefined} onClick={event=>{if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;if(revealReportTarget(`report-${id}`))event.preventDefault();}}><span aria-hidden="true">{String(i+1).padStart(2,'0')}</span>{label}</a>)}</nav>;
+ return <nav id="report-toc" className="report-nav" aria-label="보고서 목차">{chapters.map(([id,label],i)=><a key={id} href={`#report-${id}`} data-chapter-link={id} aria-current={selection?.chapter===id?'location':undefined} onClick={event=>{if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;if(revealReportTarget(`report-${id}`,true,event.currentTarget))event.preventDefault();}}><span aria-hidden="true">{String(i+1).padStart(2,'0')}</span>{label}</a>)}</nav>;
 }

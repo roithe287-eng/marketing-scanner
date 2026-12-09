@@ -52,6 +52,11 @@ export default function ReportSectionFinder({report}:{report:MarketingReport}) {
       })];
     }));
   },[open,report]);
+  useEffect(()=>{
+    const restore=(event:Event)=>{if((event as CustomEvent<{id:string}>).detail.id===bodyId)setOpen(true);};
+    document.addEventListener('report:reveal',restore);
+    return ()=>document.removeEventListener('report:reveal',restore);
+  },[bodyId]);
   useEffect(()=>{if(open)input.current?.focus();},[open]);
   const terms=query.trim().split(/[\s·,/]+/).filter(Boolean).map(normalise);
   const exact=normalise(query);
@@ -69,7 +74,7 @@ export default function ReportSectionFinder({report}:{report:MarketingReport}) {
       {terms.length>0&&<p role="status">{results.length?`${results.length}개 항목`:'일치하는 항목이 없습니다. 다른 단어로 찾아보세요.'}</p>}
       {results.length>0&&<ul>{results.map(item=><li key={item.id}><a href={`#${item.id}`} onClick={event=>{
         if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
-        if(revealReportTarget(item.id)){event.preventDefault();setOpen(false);}
+        if(revealReportTarget(item.id,true,event.currentTarget)){event.preventDefault();setOpen(false);}
       }}><span>{item.chapter}</span><strong>{item.label}</strong></a></li>)}</ul>}
     </div>
   </div>;
