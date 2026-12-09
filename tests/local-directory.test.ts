@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {addressRegion,SEMAS_FILE,storeSearchTerms} from '../lib/localDirectoryFields';
-import {sameStore} from '../lib/storeRegistry';
+import {addressRegion,isStoreId,SEMAS_FILE,storeSearchTerms} from '../lib/localDirectoryFields';
+import {currentStore,sameStore} from '../lib/storeRegistry';
 import {searchHospitalDirectory} from '../lib/hiraQuarter';
 import {buildLocalPlaceReview} from '../lib/localPlaceReview';
 import {buildLocalPlaceDocument} from '../lib/localPlaceDocument';
@@ -33,4 +33,26 @@ test('branch detail pages retain a bounded building address and specific branch 
   assert.equal(koreanRoadAddress('주소 : 울산시 남구 왕생로160 | 연락처'),'울산시 남구 왕생로 160');
   assert.equal(koreanRoadAddress('부산시 중구 구덕로 54-1Tel.'),'부산시 중구 구덕로 54-1');
   assert.ok(sameStore(['id','우리빵','본점','빵/도넛',e.address],e));
+});
+
+test('both numeric and alphanumeric government identifiers reach the live store lookup',async()=>{
+  const originalKey=process.env.SEMAS_SERVICE_KEY;
+  const originalFetch=globalThis.fetch;
+  process.env.SEMAS_SERVICE_KEY='test';
+  const alpha='MA0106202210A2420057',numeric='MA010120220800000971';
+  const seen:string[]=[];
+  try{
+    globalThis.fetch=async(input)=>{
+      const url=new URL(String(input)),id=url.searchParams.get('key')!;
+      assert.equal(url.origin,'https://apis.data.go.kr');
+      seen.push(id);
+      return Response.json({header:{resultCode:'00'},body:{items:[{bizesId:id,bizesNm:'성심당',brchNm:'본점',indsSclsNm:'빵/도넛',rdnmAdr:'대전광역시 중구 대종로480번길 15'}]}});
+    };
+    for(const id of [alpha,numeric]){assert.ok(isStoreId(id));assert.equal((await currentStore(id))?.[0],id);}
+    assert.equal(await currentStore('MA/bad'),undefined);
+    assert.deepEqual(seen,[alpha,numeric]);
+  }finally{
+    globalThis.fetch=originalFetch;
+    if(originalKey===undefined)delete process.env.SEMAS_SERVICE_KEY;else process.env.SEMAS_SERVICE_KEY=originalKey;
+  }
 });

@@ -1,6 +1,6 @@
 import {withBudget,budgetFetch} from './runtime/budget';
 import type {LocalPlaceEvidence,StoreRegistry} from './localPlaceSchema';
-import {addressRegion,directoryKey} from './localDirectoryFields';
+import {addressRegion,directoryKey,isStoreId} from './localDirectoryFields';
 import {storeDistrictRows,type StoreRow} from './semasDirectory';
 
 import {streetAndBuilding as building} from './koreanRoadAddress';
@@ -40,7 +40,7 @@ export async function collectStoreRegistry(e:LocalPlaceEvidence|undefined,limite
 
 export async function currentStore(id:string):Promise<StoreRow|undefined>{
   const raw=process.env.SEMAS_SERVICE_KEY?.trim()||process.env.HIRA_SERVICE_KEY?.trim();
-  if(!raw||!/^MA[0-9]{12,24}$/.test(id))return;
+  if(!raw||!isStoreId(id))return;
   try{return await withBudget(6500,async()=>{
     const url=new URL('https://apis.data.go.kr/B553077/api/open/sdsc2/storeOne');
     const key=/%[\da-f]{2}/i.test(raw)?decodeURIComponent(raw):raw;
