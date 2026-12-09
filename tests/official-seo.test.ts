@@ -91,7 +91,7 @@ test('stored schema, tasks, comparison, report UI and full PDF preserve the new 
  const d=await extract(t,'<link rel="canonical" href="#wrong">');const audit=analyzeOfficialSeo(d);
  const report=MarketingReportSchema.parse({...fixture,url:d.url,officialSeoAudit:audit});const restored=MarketingReportSchema.parse(JSON.parse(JSON.stringify(report)));
  assert.deepEqual(restored.officialSeoAudit,audit);assert.ok(buildReportInsights(restored).tasks.some(x=>x.id==='official-google-canonical'));assert.ok(diagnosisChecks(restored).some(c=>c.key.includes('official:2026-10-13:google-canonical')));
- const ui=renderToStaticMarkup(React.createElement(OfficialSeoPanel,{audit,targetUrl:d.url}));assert.match(ui,/공식 검색 기준 재검증/);assert.match(ui,/전체 문서 기준/);assert.match(ui,/Google 대표 URL/);assert.match(ui,/교육 PDF 2종/);
+ const ui=renderToStaticMarkup(React.createElement(OfficialSeoPanel,{audit,targetUrl:d.url}));assert.match(ui,/네이버·Google 공식 검색 기준/);assert.match(ui,/공식 문서와 속성 찾기/);assert.match(ui,/Google 대표 URL/);assert.match(ui,/교육 PDF 2종/);
  const text=buildReportDocument(restored).map(b=>b.text).join('\n');assert.match(text,/무료 영상/);assert.match(text,/merchantReturnLink/);assert.match(text,/3035947/);assert.match(text,/마지막 페이지 확인 문구/);assert.match(text,/진단 결과 이용 안내 및 책임 범위/);assert.match(text,/법정 권리/);
  const measure=(s:string,style:PdfTextStyle)=>Array.from(s).reduce((n,c)=>n+(/[ -~]/.test(c)?.5:1)*style.size,0);
  const pages=[...buildReadingPdfPages(buildReadingSections(restored),measure),...buildInsightsPdfPages(restored,measure)];

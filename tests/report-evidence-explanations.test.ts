@@ -48,7 +48,7 @@ test('missing expressions retain each checked field and the exact criteria inste
   assert.equal(check.found,false);assert.equal(check.sources.length,2);assert.ok(check.sources.every(s=>s.matches.length===0));
   assert.ok(positionCheckReason(row,check).includes(check.label));
   const $=load(renderToStaticMarkup(React.createElement(PositionCheckCard,{row,check})));
-  assert.equal($('.position-check-heading span').text(),'미탐지');assert.equal($('.position-field-findings>div').length,2);
+  assert.equal($('.position-check-heading span').text(),'수집 범위에서 미확인');assert.equal($('.position-field-findings>div').length,2);
   const shared=load(renderToStaticMarkup(React.createElement(PositionEvidenceReview,{row})));
   assert.deepEqual(shared('.position-source-fields blockquote').map((_,el)=>shared(el).text()).get(),[input.title,input.description]);
   for(const text of check.examples)assert.ok($('.position-criterion-words').text().includes(text));

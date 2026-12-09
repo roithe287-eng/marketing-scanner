@@ -146,3 +146,17 @@ test('PDF comparison boxes fit their own lines and very uneven passages reflow a
   const printed=long.lines.filter(l=>l.sourceId===1).map(l=>l.text).join('');
   assert.equal(normalize(printed),normalize('개선 후: '+after));
 });
+
+test('directory labels respect the actual number of visual pages and columns',()=>{
+  const sections:ReadingSection[]=[{id:'one',title:'첫 내용',group:'확인 항목',blocks:[]}];
+  const detail=buildReadingPdfPages(sections,measure);
+  const contents=(prefix:number)=>buildReadingContents(sections,detail,measure,prefix).flatMap(p=>p.lines);
+  assert.ok(contents(1).some(line=>line.text==='목차 1 / 1'));
+  assert.ok(!contents(1).some(line=>line.targetId==='visual-report-start'));
+  assert.equal(contents(2).find(line=>line.targetId==='visual-report-start')?.text.trim(),'차트와 인포그래픽  3쪽');
+  const longer=Array.from({length:90},(_,i)=>({...sections[0],id:'item-'+i,title:'점검 항목 '+i}));
+  const many=buildReadingContents(longer,buildReadingPdfPages(longer,measure),measure,2);
+  assert.ok(many.length>1);
+  assert.ok(many.at(-1)!.lines.some(line=>line.text===`목차 ${many.length} / ${many.length}`));
+  assert.ok(many.some(p=>p.lines.some(l=>l.text==='확인 항목 · 계속')));
+});

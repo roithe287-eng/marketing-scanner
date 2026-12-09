@@ -1,5 +1,5 @@
 'use client';
-import {useRef,useState} from 'react';
+import React,{useId,useRef,useState} from 'react';
 import type {BacklinkRow} from '@/lib/backlinkAudit';
 import {requestJson} from '@/lib/client/request';
 import {comparableUrl,maxSearchFileBytes,sourceUrlsFromFile} from '@/lib/searchConsoleFiles';
@@ -11,7 +11,8 @@ export default function BacklinkEvidencePanel({target,brand}:{target:string;bran
   const [urls,setUrls]=useState(''),[rows,setRows]=useState<BacklinkRow[]>([]),[sample,setSample]=useState(false);
   const [brandName,setBrandName]=useState(brand.slice(0,100));
   const [count,setCount]=useState(0),[working,setWorking]=useState(false),[error,setError]=useState('');
-  const inputRevision=useRef(0);
+  const inputRevision=useRef(0),id=useId();
+  const sources=[...new Set(urls.trim().split(/\r?\n/).map(line=>line.trim()).filter(Boolean))];
   async function importFile(file:File|undefined){
     if(!file)return;
     setError('');
@@ -27,7 +28,6 @@ export default function BacklinkEvidencePanel({target,brand}:{target:string;bran
   async function inspect(event:React.FormEvent<HTMLFormElement>){
     event.preventDefault();
     if(working)return;
-    const sources=[...new Set(urls.trim().split(/\r?\n/).map(line=>line.trim()).filter(Boolean))];
     if(!sources.length||sources.length>6||sources.some(u=>!comparableUrl(u)||u.length>2048)){
       setError('공개 HTTP(S) 원문 URL을 한 줄에 하나씩, 1~6개 입력해 주세요.');
       return;
@@ -48,22 +48,23 @@ export default function BacklinkEvidencePanel({target,brand}:{target:string;bran
       <div className="search-evidence-stack">
         <p className="report-note">기사·협업 게시물 등 확인하려는 공개 원문 주소를 붙여 넣으세요. 서치콘솔의 최신 링크 CSV를 쓰면 목록 중 최대 6개를 확인합니다.</p>
         <form className="access-form" onSubmit={inspect}>
-          <label>외부 원문 URL<textarea rows={3} value={urls} disabled={working} onChange={e=>{++inputRevision.current;setUrls(e.target.value);setSample(false);setRows([]);setError('');}} placeholder="https://example.com/article"/></label>
+          <label>외부 원문 URL<textarea rows={3} aria-describedby={id} value={urls} disabled={working} onChange={e=>{++inputRevision.current;setUrls(e.target.value);setSample(false);setRows([]);setError('');}} placeholder="https://example.com/article"/></label>
+          <small id={id} className="backlink-address-count">한 줄에 주소 하나 · 중복 제외 {sources.length} / 6개</small>
           <label>브랜드명 (언급 확인용)<input value={brandName} maxLength={100} disabled={working} onChange={e=>{setBrandName(e.target.value);setRows([]);}}/></label>
           <label>서치콘솔 링크 CSV<input type="file" accept=".csv,text/csv" disabled={working} onChange={e=>{void importFile(e.target.files?.[0]);e.currentTarget.value='';}}/></label>
-          {sample&&<p className="report-note">서치콘솔 내보내기 표본 · {count.toLocaleString('ko-KR')}개 주소 중 최대 6개</p>}
+          {sample&&<p className="report-note">서치콘솔 내보내기 표본 · {count.toLocaleString('ko-KR')}개 중 {sources.length}개 선택</p>}
           <button className="report-secondary-button" disabled={working}>{working?'원문 확인 중…':'외부 링크 확인'}</button>
         </form>
         {error&&<p className="access-error" role="alert">{error}</p>}
         {rows.length>0&&<>
           <div className="naver-counts">{counts.map(card=><div key={card.label} data-state={card.state}><span>{card.label}</span><strong>{card.value}<small>건</small></strong></div>)}</div>
           <div className="site-diagnostics-scroll" tabIndex={0} role="region" aria-label="백링크 원문 확인 결과"><table>
-            <caption className="sr-only">외부 원문에서 링크와 도착 페이지 확인</caption>
+            <caption>외부 원문별 확인 결과 · {rows.length}건</caption>
             <thead><tr><th scope="col">외부 원문</th><th scope="col">감지 결과</th><th scope="col">실행 내용</th></tr></thead>
             <tbody>{rows.map(row=><tr key={row.source}>
               <th scope="row"><a href={row.observedSource} {...hrefProps}>{row.observedSource} ↗</a></th>
-              <td><strong>{status[row.status]}</strong>{row.target&&<small>{row.target}{row.http?' · HTTP '+row.http:''}</small>}
-                {row.target&&<small>{row.anchor||'링크 문구 미감지'} · {row.rel?.length?row.rel.join(' · '):'특수 rel 표기 미감지'}</small>}
+              <td className="backlink-result" data-state={row.status}><strong>{status[row.status]}</strong>{row.target&&<small><b>연결 주소</b> {row.target}{row.http?' · HTTP '+row.http:''}</small>}
+                {row.target&&<small><b>링크 문구</b> {row.anchor||'미감지'}</small>}{row.target&&<small><b>rel 속성</b> {row.rel?.length?row.rel.join(' · '):'특수 rel 표기 미감지'}</small>}
                 {row.destination&&row.destination!==row.target&&<small>이동 후 · {row.destination}</small>}
                 <small>{row.note}</small>
               </td>

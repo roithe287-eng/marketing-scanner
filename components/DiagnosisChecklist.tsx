@@ -13,15 +13,20 @@ const states={pass:{label:'관측 충족',symbol:'✓'},warning:{label:'보완 �
 const categories:Record<string,string>={seo:'SEO',content:'콘텐츠',trust:'신뢰',conversion:'전환'};
 export default function DiagnosisChecklist({checklist,issues=[]}:{checklist:ChecklistItem[];issues?:MarketingReport['criticalIssues']}) {
   const [filter,setFilter]=useState<string|null>(null);
+  const [category,setCategory]=useState('');
   const listId=useId();
   if(!checklist?.length)return null;
+  const available=Array.from(new Set(checklist.map(item=>item.category).filter(Boolean)));
+  const scoped=category?checklist.filter(item=>item.category===category):checklist;
   const tones={pass:'good',warning:'attention',fail:'action',review:'review',not_applicable:'neutral'} as const;
   const groups:DistributionGroup[]=(Object.keys(states) as (keyof typeof states)[]).map(id=>({
-    id,label:states[id].label,tone:tones[id],count:checklist.filter(item=>item.status===id).length,
+    id,label:states[id].label,tone:tones[id],count:scoped.filter(item=>item.status===id).length,
   }));
   const selected=groups.some(group=>group.id===filter&&group.count>0)?filter:null;
-  const visible=selected?checklist.filter(item=>item.status===selected):checklist;
-  return <section className="report-checklist" aria-label="기본 진단 체크리스트 상세"><div className="report-card-heading"><p className="report-eyebrow">PAGE CHECKLIST</p><h3>기본 진단 체크리스트</h3><p className="report-note">상태를 선택하면 해당 항목의 수집값과 수정 방법을 볼 수 있습니다.</p></div>
+  const priority={fail:0,warning:1,review:2,pass:3,not_applicable:4};
+  const visible=scoped.filter(item=>!selected||item.status===selected).sort((a,b)=>priority[a.status]-priority[b.status]);
+  return <section className="report-checklist" aria-label="기본 진단 체크리스트 상세"><div className="report-card-heading"><h3>기본 진단 체크리스트</h3><p className="report-note">미충족·보완 검토 항목부터 표시합니다. 분야와 상태를 선택해 원문과 수정 방법을 확인하세요.</p></div>
+    {available.length>1&&<label className="checklist-category">점검 분야 <select value={category} aria-controls={listId} onChange={e=>{setCategory(e.target.value);setFilter(null);}}><option value="">전체 분야 ({checklist.length})</option>{available.map(c=><option key={c} value={c}>{categories[c]||c} ({checklist.filter(item=>item.category===c).length})</option>)}</select></label>}
     <ReportDistribution title="기본 점검 상태" groups={groups} selection={selected} onSelect={setFilter} controls={listId}/>
     <div className="report-checklist-rows" id={listId}>{visible.map((item,i)=>{
       const current=reportPhraseKey(item.currentValue),diagnosis=reportPhraseKey(item.diagnosis);
@@ -39,9 +44,9 @@ export default function DiagnosisChecklist({checklist,issues=[]}:{checklist:Chec
       }
       return <article key={item.id||i} data-state={item.status}>
         <header><span className="report-check-symbol" aria-hidden="true">{states[item.status].symbol}</span><h4>{item.label}</h4><span className="report-pill">{states[item.status].label}</span>{item.category&&<span className="report-check-category">{categories[item.category]||item.category}</span>}</header>
-        {item.currentValue&&<RoleBox role="current" className="report-check-current" label="수집한 값"><p>{item.currentValue}</p></RoleBox>}
+        {item.currentValue&&<RoleBox role="current" className="report-check-current" label="수집한 값"><p className="checklist-captured-value">{item.currentValue}</p></RoleBox>}
         {facts.length>0&&<EvidenceFlow label={`${item.label}의 판단 이유와 다음 행동`} items={facts}/>}
-        {!['pass','not_applicable'].includes(item.status)&&<ReadingDisclosure title="실제 수정 위치와 적용 방법"><Guidebook title={item.label} current={item.currentValue} evidence={item.diagnosis} proposal={item.guide} hideRepeatedProposal/></ReadingDisclosure>}
+        {!['pass','not_applicable'].includes(item.status)&&<ReadingDisclosure title={`${item.label} 수정 위치와 적용 방법`}><Guidebook title={item.label} current={item.currentValue} evidence={item.diagnosis} proposal={item.guide} hideRepeatedProposal/></ReadingDisclosure>}
       </article>;
     })}</div>
   </section>;

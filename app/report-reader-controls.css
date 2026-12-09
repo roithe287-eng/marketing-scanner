@@ -1,0 +1,54 @@
+/* Readable input, source and result states across the diagnostic workflow. */
+.scanner-url-form .scanner-option-body label {display:block;margin:.5rem 0;color:#34475b;line-height:1.55}
+.scanner-question-count,.backlink-address-count,.upload-requirement,.rewrite-length {display:block;color:#496071;font-size:.875rem;line-height:1.55;font-variant-numeric:tabular-nums}
+.scanner-question-count {margin-top:.3rem;text-align:end}
+.scanner-url-form #scanner-question-error {color:#922e29;font-weight:650;margin:.35rem 0}
+.scanner-url-form textarea[aria-invalid=true] {border-color:#a73c34;outline-color:#a73c34}
+@media(max-width:600px){.scanner-url-form :is(.scanner-url-input,#geo-questions) {font-size:16px}}
+.report-v2 .report-hero-main h1 {word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance}
+.report-v2 .report-hero-main .report-title-kind {margin-block-start:.18em}
+.report-v2 .report-hero-main .report-origin-time {margin:.35rem 0 0;color:#475b6d;font-size:.86rem;line-height:1.6}
+.report-v2 .report-domain {max-width:100%;word-break:normal;overflow-wrap:anywhere}
+.report-v2 .checklist-category {display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:.6rem;font-weight:650;margin:.5rem auto 1rem}
+.report-v2 .checklist-category select {min-height:44px;padding:.4rem 1.75rem .4rem .7rem;background:white;border:1px solid #bdcbd8;border-radius:.45rem;max-width:100%}
+.report-v2 .checklist-captured-value {white-space:pre-line;overflow-wrap:anywhere;word-break:normal;text-align:start}
+.report-v2 .failure-action {display:block;color:#34465a}
+.report-v2 .purpose-check-count {text-align:center;font-size:.91rem;font-variant-numeric:tabular-nums;color:#3d5567;margin:.5rem auto .8rem}
+.report-v2 .matrix-row-total {display:block;font-weight:500;color:#40546c;line-height:1.4}
+.report-v2 .seo-property-list {display:flex;flex-wrap:wrap;gap:.3rem;min-width:0}
+.report-v2 .seo-property-list code {max-width:100%;padding:.12rem .35rem;border:1px solid #d6e3e5;border-radius:.28rem;background:#f5f8fa;overflow-wrap:anywhere;font-size:.88rem}
+.report-v2 .official-seo .report-empty button {margin:.35rem .4rem}
+.report-v2 .search-period-pair {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.65rem;margin:.65rem 0}
+.report-v2 .search-period-pair div {padding:.55rem .7rem;border:1px solid #d4dfe4;border-radius:.5rem}
+.report-v2 .search-period-pair dt,.report-v2 .backlink-result b {font-weight:700;color:#345368}
+.report-v2 .search-period-pair dd {font-variant-numeric:tabular-nums}
+.report-v2 .search-period-pair small,.report-v2 .backlink-result small {display:block}
+.report-v2 .search-number {text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}
+.report-v2 .backlink-result>strong {display:inline-block;border-radius:.3rem;padding:.1rem .4rem;border:1px solid #b5c7cb;background:#f2f6f7}
+.report-v2 .backlink-result[data-state=broken]>strong {background:#fff1e7;border-color:#bb7848;color:#753a16}
+.report-v2 .backlink-result[data-state=linked]>strong {background:#ecf7f2;border-color:#81ac9c;color:#255a49}
+.report-v2 .site-diagnostics-scroll caption {caption-side:top;text-align:start;font-weight:700;line-height:1.5;padding:.4rem .1rem}
+.report-v2 .platform-application .platform-menu-path {display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:baseline;gap:.15rem .45rem;padding:0;margin:.28rem 0 0;list-style:none;counter-reset:none}
+.report-v2 .platform-application .platform-menu-path>li {display:block;min-height:0;margin:0;padding:0;background:none;border:0;overflow-wrap:anywhere}
+.report-v2 .platform-application .platform-menu-path>li::before {content:none}
+.report-v2 .platform-menu-path>li:not(:last-child)::after {content:'›';color:#526879;padding-left:.45rem}
+.report-v2 .platform-copy-note,.report-v2 .apply-sources>strong {display:block;font-size:.88rem;line-height:1.6;color:#3f5469}
+.report-v2 .apply-destination a {text-decoration:underline;text-underline-offset:.15em;overflow-wrap:anywhere}
+.report-v2 .rewrite-length {text-align:end}
+.report-v2 .position-terms {display:flex;flex-wrap:wrap;gap:.3rem .5rem;padding:0;list-style:none}
+.report-v2 .position-terms li {padding:.1rem .4rem;background:#f1f5f8;border-radius:.25rem}
+.report-v2 .position-field-directions {display:grid;gap:.45rem;margin:.65rem 0;text-align:start}
+.report-v2 .position-field-directions>div {display:grid;grid-template-columns:minmax(3.6rem,auto) minmax(0,1fr);gap:.6rem;align-items:baseline}
+.report-v2 .position-field-directions dt {font-weight:700}
+.restricted-result .restricted-result-head h1 {text-wrap:balance;word-break:keep-all;overflow-wrap:anywhere}
+.restricted-result .restricted-page-url {word-break:normal;overflow-wrap:anywhere}
+.restricted-observed {font-size:.88rem;line-height:1.6;color:#475b6c;margin-top:.4rem}
+.restricted-next-steps {list-style:decimal;padding-inline-start:1.5rem;margin:.8rem 0 0;text-align:start;line-height:1.7}
+.restricted-next-steps li+li {margin-top:.4rem}
+.report-v2 .report-toolbar .report-pdf-scope {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.25rem;align-content:center}
+.report-v2 .pdf-scope-label {grid-column:1/-1;text-align:center;color:#374f64;font-size:.84rem;line-height:1.4;font-weight:700}
+.report-v2 .report-pdf-scope button {min-height:44px;white-space:normal}
+.report-v2 .pdf-file-facts {display:grid;gap:.2rem;margin:.3rem 0 .6rem;color:#38536b;overflow-wrap:anywhere}
+.report-v2 .pdf-file-facts span {font-variant-numeric:tabular-nums}
+.report-v2 .pdf-save-help summary {color:#355571;font-weight:650;cursor:pointer;text-underline-offset:.2em;text-decoration:underline}
+@media print {.pdf-save-help,.pdf-scope-label {display:none}}

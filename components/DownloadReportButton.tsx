@@ -71,7 +71,7 @@ export default function DownloadReportButton({report,direct=false,pending=false,
       await pdfEvent(ticket,'ready',controller.signal,{pages:result.pages,bytes:result.blob.size,durationMs:Date.now()-started});
       controller.signal.throwIfAborted();
       setPrepared({url:URL.createObjectURL(result.blob),blob:result.blob,filename:result.filename,pages:result.pages,source:report,scope,ticket});
-      setProgress(`${scope==='summary'?'한 장 요약':'전체 상세 내용'} ${result.pages}페이지 PDF 생성 완료 · ${((Date.now()-started)/1000).toFixed(1)}초. 아래에서 저장하거나 열어보세요.`);
+      setProgress('PDF 생성 완료');
     } catch(e) {if(ticket)void pdfEvent(ticket,'failed').catch(()=>{});if(!controller.signal.aborted){setError(e instanceof Error?e.message:'PDF 생성에 실패했습니다. 잠시 후 다시 시도해주세요.');setProgress('');}}
     finally {busy.current=false;setDownloading(false);}
   }
@@ -82,12 +82,13 @@ export default function DownloadReportButton({report,direct=false,pending=false,
     await runDownload();
   }
   return <div className="report-download flex flex-col gap-2 max-w-md" data-hide-on-export>
-    <div className="report-pdf-scope" role="group" aria-label="PDF 범위"><button type="button" disabled={downloading||saving||pending} aria-pressed={scope==='full'} onClick={()=>setScope('full')}>전체 상세</button><button type="button" disabled={downloading||saving||pending} aria-pressed={scope==='summary'} onClick={()=>setScope('summary')}>한 장 요약</button></div>
-    {!ready&&<button type="button" className="jm-button" disabled={downloading || pending} onClick={()=>direct?void runDownload():setOpen(true)}>{pending?'추가 분석 완료 후 PDF 가능':downloading?'PDF 생성 중...':'PDF 리포트 다운로드'}</button>}
+    <div className="report-pdf-scope" role="group" aria-label="PDF 범위"><span className="pdf-scope-label">PDF에 담을 내용</span><button type="button" disabled={downloading||saving||pending} aria-pressed={scope==='full'} onClick={()=>setScope('full')}>전체 상세</button><button type="button" disabled={downloading||saving||pending} aria-pressed={scope==='summary'} onClick={()=>setScope('summary')}>한 장 요약</button></div>
+    {!ready&&<button type="button" className="jm-button" disabled={downloading || pending} onClick={()=>direct?void runDownload():setOpen(true)}>{pending?'추가 분석 완료 후 PDF 가능':downloading?'PDF 생성 중…':scope==='summary'?'한 장 요약 PDF 만들기':'PDF 리포트 다운로드'}</button>}
     <p role="status" aria-live="polite" className="text-xs text-jm-gray">{progress}</p>
     {ready&&<div className="report-pdf-ready">
+      <p className="pdf-file-facts"><strong>{ready.filename}</strong><span>{ready.pages.toLocaleString('ko-KR')}쪽 · {(ready.blob.size/1048576).toLocaleString('ko-KR',{maximumFractionDigits:2})} MB</span></p>
       <div className="report-pdf-actions"><button type="button" className="jm-button" disabled={saving} onClick={()=>void saveFile()}>{saving?'PDF 저장 중…':'PDF 파일 저장'}</button><a className="report-secondary-button" href={ready.url} target="_blank" rel="noopener noreferrer" onClick={()=>void trackClick(ready.ticket,'open')}>PDF 열어보기</a></div>
-      <p>저장이 시작되지 않으면 ‘PDF 열어보기’에서 브라우저의 저장·공유 메뉴를 이용해 주세요. 생성한 파일은 이 화면에서 다시 받을 수 있습니다.</p>
+      <details className="pdf-save-help"><summary>파일 저장이 시작되지 않나요?</summary><p>‘PDF 열어보기’를 누른 뒤 브라우저의 저장·공유 메뉴를 이용하세요.</p></details>
     </div>}
     {error && <p role="alert" className="text-xs text-jm-red">{error}</p>}
     {!direct && <LeadModal open={open} onClose={()=>setOpen(false)} onSubmit={handleLeadSubmit} title="PDF 리포트를 받아보세요" description={scope==='summary'?'정보를 입력하시면 핵심 진단과 대표 TO-BE를 한 장으로 정리합니다.':'정보를 입력하시면 전체 상세 내용이 포함된 PDF를 생성합니다. 생성 후 파일을 저장할 수 있습니다.'} submitLabel="PDF 만들기" />}
