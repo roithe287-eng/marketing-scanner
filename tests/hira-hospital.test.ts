@@ -105,3 +105,18 @@ test('a partial first page is expanded before trusting a hospital match',async t
   assert.equal(result?.status,'matched');
   if(result?.status==='matched')assert.equal(result.quarter,undefined);
 });
+
+test('a transient gateway error can recover within the same hospital diagnosis',async t=>{
+  const saved=process.env.HIRA_SERVICE_KEY;
+  process.env.HIRA_SERVICE_KEY='local-test-only';
+  t.after(()=>{if(saved===undefined)delete process.env.HIRA_SERVICE_KEY;else process.env.HIRA_SERVICE_KEY=saved;});
+  let calls=0;
+  t.mock.method(globalThis,'fetch',async()=>new Response(++calls===1
+    ?'<response><header><resultCode>99</resultCode><resultMsg>APPLICATION ERROR</resultMsg></header></response>'
+    :response(item)));
+  const evidence=hospitalPlaceReport().siteDiagnostics!.pages[0].localPlaceEvidence!;
+  const result=await collectHospitalRegistry({...evidence,...clinic},'https://clinic.example.com/');
+  assert.equal(calls,2);
+  assert.equal(result?.status,'matched');
+  if(result?.status==='matched')assert.equal(result.quarter,undefined);
+});
