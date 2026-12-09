@@ -64,6 +64,6 @@ export default function LocalDirectory({selectWebsite}:{selectWebsite:(url:strin
       </section>}
       {row.url&&<button type="button" aria-label={row.name+' 홈페이지 주소로 진단 준비'} onClick={()=>selectWebsite(row.url!)}>이 홈페이지 주소로 진단 준비</button>}
     </li>)}</ul>}
-    <p className="ld-source"><a href={result.source} target="_blank" rel="noreferrer">{kind==='restaurant'?'행정안전부 · 일반음식점 조회서비스':kind==='hospital'?'저작자 · 건강보험심사평가원 · 전국 병의원 및 약국 현황 · 공공누리 제1유형':'소상공인시장진흥공단 · 상가(상권)정보'} · {result.period} {kind==='restaurant'?'조회':'기준'} ↗</a></p></>}</div>
+    <p className="ld-source"><a href={result.source} target="_blank" rel="noreferrer">{kind==='restaurant'?'행정안전부 · 일반음식점 조회서비스':kind==='hospital'?'저작자 · 건강보험심사평가원 · 전국 병의원 및 약국 현황 · 공공누리 제1유형':'소상공인시장진흥공단 · 상가(상권)정보'} · {result.period} <span className="ld-source-end">{kind==='restaurant'?'조회':'기준'} ↗</span></a></p></>}</div>
   </details>;
 }

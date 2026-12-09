@@ -97,6 +97,10 @@
   text-align: start;
 }
 
+.ld-source-end {
+  white-space: nowrap;
+}
+
 .ld-detail a,.ld-source a {
   text-decoration-line: underline;
   text-underline-offset: .18em;
@@ -125,18 +129,25 @@
   margin: .55rem 0;
 }
 
-.report-v2 .official-seo-guide>summary {
+.report-v2.report-focused details.official-seo-guide>summary {
   display: grid;
   grid-template-columns: minmax(0,1fr) auto;
   align-items: start;
   gap: .6rem;
 }
 
-.report-v2 .official-seo-guide>summary>span:first-child {
+.report-v2.report-focused details.official-seo-guide>summary>span:first-child {
+  grid-area: 1 / 1;
   display: grid;
   gap: .25rem;
   min-width: 0;
   text-align: start;
+}
+
+.report-v2.report-focused details.official-seo-guide>summary>span:last-child {
+  grid-area: 1 / 2;
+  align-self: start;
+  white-space: nowrap;
 }
 
 .official-seo-guide>summary strong {
