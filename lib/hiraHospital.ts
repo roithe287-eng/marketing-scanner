@@ -1,3 +1,4 @@
+import {streetAndBuilding} from './koreanRoadAddress';
 import * as cheerio from 'cheerio';
 import {budgetFetch,withBudget} from './runtime/budget';
 import type {LocalPlaceEvidence,HospitalRegistry} from './localPlaceSchema';
@@ -19,10 +20,7 @@ const validUrl=(raw:string)=>{
   } catch {return '';}
 };
 const host=(url:string)=>new URL(url).hostname.toLowerCase().replace(/^www\./,'');
-function roadKey(address:string){
-  const match=address.match(/([가-힣\d·.]+(?:로|길)(?:\s*\d+(?:번길|길))?)\s+(\d+(?:-\d+)?)(?!\d)/u);
-  return match?facilityKey(match[1]+' '+match[2]):'';
-}
+const roadKey=streetAndBuilding;
 export function readHospitalRegistry(xml:string,evidence:Pick<LocalPlaceEvidence,'name'|'address'>,site:string):HospitalRegistry{
   if(!xml||xml.length>400000||/<!DOCTYPE|<!ENTITY/i.test(xml))return {status:'unavailable'};
   const $=cheerio.load(xml,{xml:true});

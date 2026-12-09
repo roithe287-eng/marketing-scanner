@@ -3,10 +3,9 @@ import type {LocalPlaceEvidence,StoreRegistry} from './localPlaceSchema';
 import {addressRegion,directoryKey} from './localDirectoryFields';
 import {storeDistrictRows,type StoreRow} from './semasDirectory';
 
-function building(address:string){
-  const hit=address.match(/([가-힣a-zA-Z\d·.]+(?:로|길)(?:\s*\d+(?:번길|길))?)\s+(\d+(?:-\d+)?)(?![\d-])/u);
-  return hit?directoryKey(hit[1])+' '+hit[2]:'';
-}
+import {streetAndBuilding as building} from './koreanRoadAddress';
+
+const hotelBrand=(name:string)=>name.length>=5&&/호텔|리조트/u.test(name)&&/[가-힣a-z0-9]{2,}/u.test(name.replace(/호텔|리조트|프리미어|비즈니스/gu,''));
 export function sameStore(row:StoreRow,e:LocalPlaceEvidence){
   const [,name,branch,,address]=row,road=building(e.address);
   if(!road||road!==building(address)||addressRegion(e.address)!==addressRegion(address))return false;
@@ -15,7 +14,12 @@ export function sameStore(row:StoreRow,e:LocalPlaceEvidence){
   const label=e.name.split(/\s*[|｜]\s*|\s+-\s+/u)[0],own=directoryKey(label);
   const shop=directoryKey(name),outlet=directoryKey(branch),ownBranch=directoryKey(e.branch);
   if(ownBranch&&outlet&&ownBranch!==outlet&&!own.endsWith(outlet))return false;
-  return own===shop||own===shop+outlet||!!ownBranch&&own===shop+ownBranch;
+  const venue=own.match(/^([가-힣]{2,})컨벤션$/u);
+  const venueMatch=!!venue&&e.sector==='event'&&/예식장/u.test(row[3])&&shop.endsWith(own+'센터');
+  const branchName=outlet.replace(/(?:지점|점)$/u,'');
+  const hotel=branchName.length>=2&&own.endsWith(branchName)?own.slice(0,-branchName.length):'';
+  const hotelMatch=e.sector==='lodging'&&/호텔|리조트/u.test(row[3])&&hotelBrand(hotel)&&shop.endsWith(hotel);
+  return hotelMatch||venueMatch||!!e.legalNames?.some(label=>directoryKey(label)===shop)||own===shop||own===shop+outlet||!!ownBranch&&own===shop+ownBranch;
 }
 export async function collectStoreRegistry(e:LocalPlaceEvidence|undefined,limited=false):Promise<StoreRegistry|undefined>{
   if(!e||limited||e.sector==='medical')return;

@@ -164,6 +164,10 @@ export async function POST(req: NextRequest) {
     const competitionScope=industryMatched?buildCompetitionScope(websiteData):undefined;
     const hasMedicalService=industryMatched&&industryDecision.category==='medical'&&competitionScope?.profile==='medical';
     if(hasMedicalService&&siteDiagnostics.medicalAudit)websiteData.medicalAudit=siteDiagnostics.medicalAudit;
+    const localBusiness=websiteData.diagnosticSeed?.page.localPlaceEvidence;
+    const checkStore=localBusiness&&localBusiness.sector!=='medical'&&!hasMedicalService&&(
+      industryMatched&&isNonCommerce(initialPurpose)||!!localBusiness.address&&(!!localBusiness.branch||['education','event','lodging'].includes(localBusiness.sector))
+    );
     const deferred={value:null};
     const pageEvidence=capturePageEvidence(websiteData);
     console.log(`[타이밍] 사이트 추출: ${Date.now() - t0}ms`);
@@ -182,7 +186,7 @@ export async function POST(req: NextRequest) {
       pageIdentified?optionalStage('keywords','네이버 키워드 관측',Math.min(30_000,optionalBudget),()=>analyzeKeywordRank(websiteData)):deferred,
       pageIdentified?optionalStage('answerContent','네이버 대응 콘텐츠 개선안',Math.min(26_000,optionalBudget),()=>analyzeAnswerContent(websiteData)):deferred,
       hasMedicalService?collectHospitalRegistry(websiteData.diagnosticSeed?.page.localPlaceEvidence,websiteData.finalUrl,!!websiteData.collectionNotice):undefined,
-      industryMatched&&isNonCommerce(initialPurpose)&&!hasMedicalService?collectStoreRegistry(websiteData.diagnosticSeed?.page.localPlaceEvidence,!!websiteData.collectionNotice):undefined,
+      checkStore?collectStoreRegistry(localBusiness,!!websiteData.collectionNotice):undefined,
     ]);
     console.log(`[타이밍] AI 병렬 분석: ${Date.now() - t1}ms`);
 
@@ -192,7 +196,7 @@ export async function POST(req: NextRequest) {
       medicalAudit:websiteData.medicalAudit,
       hospitalRegistry,storeRegistry,
       pages:siteDiagnostics.pages.map(page=>({...page,
-        localPlaceEvidence:industryMatched&&(hasMedicalService||page.localPlaceEvidence?.sector!=='medical')?page.localPlaceEvidence:undefined,
+        localPlaceEvidence:(industryMatched||storeRegistry?.status==='matched'&&page.url===siteDiagnostics.targetUrl)&&(hasMedicalService||page.localPlaceEvidence?.sector!=='medical')?page.localPlaceEvidence:undefined,
         medicalRelevant:hasMedicalService&&page.medicalRelevant,
         medicalEvidence:hasMedicalService?page.medicalEvidence:undefined,
       })),

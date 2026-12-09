@@ -24,3 +24,13 @@ test('regional hospital search distinguishes same-name facilities and merged-are
   assert.equal(addressRegion('전남광주통합특별시 광산구 첨단로 12'),'광주');
   assert.equal(addressRegion('전남광주통합특별시 순천시 중앙로 12'),'전남');
 });
+import {captureLocalPlaceEvidence} from '../lib/localPlaceEvidence';
+import {koreanRoadAddress} from '../lib/koreanRoadAddress';
+test('branch detail pages retain a bounded building address and specific branch name',()=>{
+  const html='<title>우리빵 본점 &gt; 브랜드 | 우리빵</title><h1>우리빵</h1><p>오시는 길 대전광역시 중구 대종로 480번길 15</p><footer><address>본사 서울특별시 종로구 종로 104 대표자 문의</address></footer>';
+  const e=captureLocalPlaceEvidence(html,'https://example.com/branch/1')!;
+  assert.equal(e.name,'우리빵 본점');assert.equal(e.address,'대전광역시 중구 대종로480번길 15');
+  assert.equal(koreanRoadAddress('주소 : 울산시 남구 왕생로160 | 연락처'),'울산시 남구 왕생로 160');
+  assert.equal(koreanRoadAddress('부산시 중구 구덕로 54-1Tel.'),'부산시 중구 구덕로 54-1');
+  assert.ok(sameStore(['id','우리빵','본점','빵/도넛',e.address],e));
+});
