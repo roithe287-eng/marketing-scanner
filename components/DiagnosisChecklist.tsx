@@ -48,7 +48,13 @@ export default function DiagnosisChecklist({checklist,issues=[]}:{checklist:Chec
           ?<ReportJumpLink id={`report-issue-${match.index}`}>{match.issue.title} · 수정 제안 보기</ReportJumpLink>
           :<ReadingPoints points={instructions}/>});
       }
-      return <article id={'report-check-row-'+(checklist.indexOf(item)+1)} key={item.id||i} data-state={item.status}>
+      // Let a long list or a captured paragraph use the full reading width on desktop.
+      const extended=(item.currentValue?.length||0)>112 ||
+        facts.some(fact=>{
+          const points=fact.role==='review'?explanation:match?[match.issue.title]:instructions;
+          return points.length>=4 || points.join(' ').length>128;
+        });
+      return <article id={'report-check-row-'+(checklist.indexOf(item)+1)} key={item.id||i} data-state={item.status} data-extended={extended||undefined}>
         <header><span className="report-check-symbol" aria-hidden="true">{states[item.status].symbol}</span><h4>{item.label}</h4><span className="report-pill">{states[item.status].label}</span>{item.category&&<span className="report-check-category">{categories[item.category]||item.category}</span>}</header>
         {item.currentValue&&<RoleBox role="current" className="report-check-current" label="수집한 값"><p className="checklist-captured-value">{item.currentValue}</p></RoleBox>}
         {facts.length>0&&<EvidenceFlow label={`${item.label}의 판단 이유와 다음 행동`} items={facts}/>}

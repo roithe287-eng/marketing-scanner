@@ -10,7 +10,6 @@
     --pc-body:1rem;
     --pc-muted:#435973;
     --pc-title:#172f4d;
-    --pc-gap:.75rem;
     --pc-target:calc(10.4rem + var(--scanner-safe-top,0px));
   }
   #report-area :where(p,li,dd,dt,td,th,blockquote,h1,h2,h3,h4,h5,summary,button,a) {
@@ -106,7 +105,10 @@
   #report-area #report-today .work-today-grid>li>.report-role-box .report-role-content {margin-top:.34rem}
   #report-area #report-today .work-today-grid .task-reading {grid-column:1/-1;grid-row:3;align-self:start;margin:0;min-width:0}
   #report-area #report-today .task-reading>.reading-summary {
-    min-height:2.64rem;padding:.36rem .72rem;gap:.32rem .6rem;
+    min-height:2.84rem;padding:.3rem .72rem;gap:.32rem .6rem;
+  }
+  #report-area #report-today .task-reading>.reading-summary>.reading-toggle {
+    min-height:2rem;height:auto;padding:.26rem .54rem;line-height:1.35;font-size:.875rem;
   }
   #report-area #report-today .task-reading[open]>.reading-body {
     display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;
@@ -158,7 +160,28 @@
   }
   #report-area #report-checklist .report-checklist-rows>article>.reading-fold {grid-column:1/-1;margin:0}
   #report-area #report-checklist .report-checklist-rows>article>.reading-fold>.reading-summary {
-    min-height:2.8rem;padding-block:.42rem;
+    min-height:2.8rem;padding:.42rem .72rem;text-align:start;
+  }
+  #report-area #report-checklist .report-checklist-rows>article>.reading-fold>.reading-summary .reading-caption {
+    text-align:start;
+  }
+  #report-area #report-checklist .report-checklist-rows>article[data-extended] {
+    grid-template-columns:minmax(0,1fr);gap:.52rem;
+  }
+  #report-area #report-checklist article[data-extended]>.report-evidence-flow {
+    grid-column:1/-1;grid-template-columns:minmax(0,1fr);gap:.52rem;
+  }
+  #report-area #report-checklist article[data-extended] :is(.report-check-current,.report-evidence-flow>div) {
+    display:grid;grid-template-columns:minmax(9rem,16%) minmax(0,1fr);gap:1rem;
+    align-items:start;padding:.6rem .82rem;
+  }
+  #report-area #report-checklist article[data-extended] :is(.report-role-content,dt) {margin:0}
+  #report-area #report-checklist article[data-extended] .report-role-content>p {margin:.2rem 0 0}
+  #report-area #report-checklist article[data-extended] .report-reading-points:has(>li:nth-child(4)) {
+    grid-template-columns:repeat(2,minmax(0,1fr));column-gap:1.15rem;
+  }
+  #report-area #report-checklist article[data-extended] .report-reading-points>li:last-child:nth-child(odd) {
+    grid-column:1/-1;
   }
   #report-area #report-platform-application .apply-fields {display:grid;grid-template-columns:minmax(0,1fr);gap:.6rem}
   #report-area #report-platform-application .apply-field {
@@ -234,7 +257,8 @@
     display:flex;flex-wrap:wrap;gap:.34rem .62rem;align-items:center;
   }
   #report-area :is(.naver-sources,.service-strategy-links,.strategy-destination,.apply-sources,.apply-destination,.report-growth-kpi,.source-capture-url,.mt-3,.text-xs) a[href],
-  #report-area :is(a.report-source-link,a.source-capture-url,a.text-xs) {
+  #report-area :is(.lp-source,.guide-links,.naver-api-evidence) a[href],
+  #report-area :is(a.report-source-link,a.source-capture-url,a.text-xs,a.naver-source-link) {
     display:inline-block;vertical-align:middle;max-width:100%;font-size:.945rem;line-height:1.5;
     font-weight:625;letter-spacing:-.005em;padding:.46rem .15rem;min-height:2.4rem;white-space:normal;
     text-decoration:underline;color:#204f97;overflow-wrap:anywhere;
@@ -275,6 +299,9 @@
   #report-area .report-competitor-url-grid>li:only-child h4 {grid-column:1;text-align:left}
   #report-area .report-competitor-url-grid>li:only-child .candidate-terms {grid-column:2;justify-self:center;text-align:center}
   #report-area .report-competitor-url-grid>li:only-child .report-competitor-original {grid-column:1;justify-self:start;padding-inline:0}
+  #report-area .report-competitor-url-grid>li:only-child:not(:has(.candidate-terms)) .report-competitor-original {
+    grid-column:2;justify-self:end;
+  }
   #report-area .report-competitor-url-grid>li:only-child .work-link {grid-column:1/-1;justify-self:center;margin:0}
   #report-area .report-competitor-url-grid>li:only-child .report-competitor-excerpt {margin:0}
   #report-area .report-competitor-url-grid>li:only-child .report-competitor-excerpt>summary {text-align:start}
