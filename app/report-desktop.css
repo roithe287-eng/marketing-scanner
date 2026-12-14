@@ -162,8 +162,8 @@
   #report-area #report-checklist .report-checklist-rows>article>.reading-fold>.reading-summary {
     min-height:2.8rem;padding:.42rem .72rem;text-align:start;
   }
-  #report-area #report-checklist .report-checklist-rows>article>.reading-fold>.reading-summary .reading-caption {
-    text-align:start;
+  #report-area #report-checklist .report-checklist-rows>article>.reading-fold>.reading-summary :is(.reading-caption,.reading-caption>strong) {
+    display:block;text-align:start;margin-inline:0;
   }
   #report-area #report-checklist .report-checklist-rows>article[data-extended] {
     grid-template-columns:minmax(0,1fr);gap:.52rem;
@@ -176,6 +176,9 @@
     align-items:start;padding:.6rem .82rem;
   }
   #report-area #report-checklist article[data-extended] :is(.report-role-content,dt) {margin:0}
+  #report-area #report-checklist article[data-extended] dd:has(>.report-reading-points) {
+    width:100%;max-inline-size:none;
+  }
   #report-area #report-checklist article[data-extended] .report-role-content>p {margin:.2rem 0 0}
   #report-area #report-checklist article[data-extended] .report-reading-points:has(>li:nth-child(4)) {
     grid-template-columns:repeat(2,minmax(0,1fr));column-gap:1.15rem;
