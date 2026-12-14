@@ -34,7 +34,7 @@ import LocalPriorityPanel from './LocalPriorityPanel';
 import {buildLocalPriority} from '@/lib/localPriority';
 import {TodayWork,PageEditPreview,PageWorkMap,ExecutionBoard} from './ExecutionWorkflow';
 import {buildExecutionPlan,buildPageEdits} from '@/lib/reportExecution';
-import {buildSourceLibrary} from '@/lib/reportContent';
+import {buildSourceLibrary,buildContentFacets} from '@/lib/reportContent';
 import {buildSectionBriefs} from '@/lib/reportSectionBriefs';
 import {reportReadingFacts} from '@/lib/reportReadingFacts';
 import StrategyReadingTools from './StrategyReadingTools';
@@ -94,6 +94,7 @@ export default function ReportLayout({report:storedReport,actions,allowAiBrief=f
   const sources=useMemo(()=>buildSourceLibrary(report),[report]);
   const siteLabel=useMemo(()=>reportSiteLabel(report),[report]);
   const focus=useMemo(()=>readingFocus(report,sources),[report,sources]);
+  const facets=useMemo(()=>buildContentFacets(sources,focus),[sources,focus]);
   const execution=useMemo(()=>buildExecutionPlan(report,data),[report,data]);
   const diagrams=useMemo(()=>buildReportDiagrams(report,data,sources,execution),[report,data,sources,execution]);
   const briefs=useMemo(()=>buildSectionBriefs(report,data,sources),[report,data,sources]);
@@ -112,7 +113,7 @@ export default function ReportLayout({report:storedReport,actions,allowAiBrief=f
   const scope=<>
     <ReportCoverageWarnings warnings={report.analysisWarnings}/>
     <ReportEvidenceGuide report={report}/>
-    {report.sitePurpose&&<ReadingDisclosure defaultOpen title="페이지 목적별 상세 점검" preview="대상·제공 범위·다음 행동의 근거"><WebsitePurposePanel purpose={report.sitePurpose}/></ReadingDisclosure>}
+    {report.sitePurpose&&<ReadingDisclosure defaultOpen title="페이지 목적별 상세 점검" preview="대상·제공 범위·다음 행동의 근거"><WebsitePurposePanel purpose={report.sitePurpose} facets={focus==='general'?undefined:facets}/></ReadingDisclosure>}
     <ReadingDisclosure title="수집 근거와 측정 범위" preview="관측값과 실제 화면 확인 항목"><CollectionCoverage data={data}/></ReadingDisclosure>
     {productContextInScope&&<section id="report-scope-product-originals" className="report-card" aria-label="상품 정보 보완"><h3>공개 경로에서 확인한 상품 정보</h3><ProductCollection context={productContextInScope}/></section>}
   </>;
@@ -128,7 +129,7 @@ export default function ReportLayout({report:storedReport,actions,allowAiBrief=f
     <Chapter id="overview" number="01" title="진단 결과와 우선 작업" note={execution.first[0]?`먼저 확인할 항목 · ${execution.first[0].title}`:'진단 근거와 고객의 이용 동선을 확인하세요.'}>
       <ReportSections chapter="overview" diagrams={diagrams} briefs={briefs} facts={facts} items={[
         {id:'overview-priority',defaultOpen:true,label:'우선 할 일',children:<TodayWork plan={execution} reportUrl={allowAiBrief?report.url:undefined}/>},
-        {id:'overview-main',label:'홈페이지 내용',defaultOpen:!!wigPurpose,embedded:!!wigPurpose,children:<>{wigPurpose&&<WigPurchaseJourney purpose={wigPurpose}/>}<SiteContentOverview report={report} sources={sources}/></>},
+        {id:'overview-main',label:'홈페이지 내용',defaultOpen:!!wigPurpose,embedded:!!wigPurpose,children:<>{wigPurpose&&<WigPurchaseJourney purpose={wigPurpose}/>}<SiteContentOverview report={report} sources={sources} content={facets}/></>},
         ...(report.serviceStrategy?[{id:'overview-services',label:report.serviceStrategy.industry==='noncommerce'?'고객의 선택 기준':'서비스·고객별 전략',children:<ServiceStrategyPanel embedded plan={report.serviceStrategy} view="segments" purpose={report.sitePurpose}/>}]:[]),
         {id:'overview-questions',leading:localPriority&&<LocalPriorityPanel brief={localPriority}/>,label:placeReview||localPlaceReview?'방문·예약과 고객 질문':'고객 질문·답변',children:<>{localPlaceReview&&<LocalPlacePanel key={localPlaceReview.page.url} review={localPlaceReview}/>}<AnswerContentPanel plan={report.answerContentPlan} opportunityFirst placeReview={placeReview} clinicWebAllowed={clinicWebAllowed}/></>},
         ...(report.sitePurpose?.sector||report.siteDiagnostics?.medicalAudit?[{id:'overview-sector',label:'업종별 확인',children:<>{report.sitePurpose&&<NonCommerceSectorPanel purpose={report.sitePurpose}/>}<MedicalAuditPanel audit={report.siteDiagnostics?.medicalAudit}/></>}]:[]),

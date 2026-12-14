@@ -206,3 +206,11 @@
     #report-content-evidence .source-route button>span {font-size:.83rem}
   }
 }
+
+@media screen {
+  #report-area .purpose-compare {margin-top:.45rem}
+  #report-area .purpose-compare p {font-size:.94rem;line-height:1.52;word-break:keep-all;overflow-wrap:anywhere;color:#405775}
+  #report-area .purpose-compare a.work-link {min-height:44px;padding:.35rem .6rem;display:inline-flex;gap:.5rem;align-items:center;margin:.4rem 0 0}
+  #report-area #report-content-evidence [id^="report-facet-"] {scroll-margin-top:calc(11rem + var(--scanner-safe-top))}
+  #report-area #report-content-evidence [id^="report-facet-"]:focus-visible {outline:3px solid #286fb3;outline-offset:2px}
+}

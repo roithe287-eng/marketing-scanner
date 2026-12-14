@@ -12,6 +12,8 @@ import {reportForPresentation,spaceTopicCaption} from '../lib/reportPresentation
 import {guideTopic} from '../lib/siteGuidebook';
 import {MANUAL_SEO_TOPICS,legacyIconStep,OFFICIAL_SEO_VERSION} from '../lib/officialSeoKnowledge';
 import SiteContentOverview from '../components/report/SiteContentOverview';
+import {TodayWork} from '../components/report/ExecutionWorkflow';
+import WebsitePurposePanel from '../components/report/WebsitePurposePanel';
 import DiagnosisChecklist from '../components/DiagnosisChecklist';
 import type {MarketingReport} from '../lib/reportSchema';
 
@@ -206,4 +208,19 @@ test('English category and Korean description have a space without editing cited
  assert.equal(shown.primaryKeyword!.term,term);assert.equal(shown.questions[0].question,term+' 선택 기준은 무엇인가요?');
  assert.equal(shown.questions[0].draft,raw);assert.equal(plan.primaryKeyword!.term,raw);
  assert.deepEqual(shown.primaryKeyword!.evidence,plan.primaryKeyword!.evidence);
+});
+
+test('missing direct evidence links to the criterion and labels related text as a comparison',()=>{
+ const report:MarketingReport=serviceReviewReport(),purpose=report.sitePurpose!;
+ purpose.checks=[{id:'audience',label:'대상과 제공 가치',status:'review',guide:'대상을 대조하세요.',evidence:[]}];
+ const plan=buildExecutionPlan(report),entry=plan.tasks.find(t=>t.id==='purpose-audience')!;
+ assert.equal(entry.criteriaOnly,true);
+ const $=load(renderToStaticMarkup(React.createElement(TodayWork,{plan:{...plan,first:[{...entry,related:[{title:entry.title,anchor:entry.anchor}]}]}})));
+ assert.equal($('.priority-proof a').attr('href'),'#report-purpose-check-1');
+ assert.match($('.priority-proof a').text(),/확인 기준 보기/);
+ const section=(count:number)=>load(renderToStaticMarkup(React.createElement(WebsitePurposePanel,{purpose,facets:[{id:'offer',label:'교육 과정',count}]})));
+ assert.equal(section(0)('.purpose-compare a').length,0);
+ assert.equal(section(2)('.purpose-compare a').attr('href'),'#report-facet-offer');
+ const view=load(renderToStaticMarkup(React.createElement(SiteContentOverview,{report})));
+ assert.equal(view('#report-facet-offer[data-report-tab=true]').length,1);
 });

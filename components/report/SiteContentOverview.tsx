@@ -31,10 +31,10 @@ const paths:Record<Exclude<ReadingFocus,'general'>,ContentFacetId[][]>={
  course:[['audience'],['offer','proof','support'],['process','conditions']],
  solution:[['offer','proof'],['audience','conditions'],['process','support']],
 };
-export default function SiteContentOverview({report,sources}:{report:MarketingReport;sources?:SourceLibrary}){
+export default function SiteContentOverview({report,sources,content}:{report:MarketingReport;sources?:SourceLibrary;content?:ReturnType<typeof buildContentFacets>}){
  const library=useMemo(()=>sources??buildSourceLibrary(report),[report,sources]);
  const focus=useMemo(()=>readingFocus(report,library),[report,library]);
- const facets=useMemo(()=>buildContentFacets(library,focus),[library,focus]);
+ const facets=useMemo(()=>content??buildContentFacets(library,focus),[content,library,focus]);
  const [selected,setSelected]=useState<ContentFacetId>(()=>facets.find(f=>f.count)?.id||'offer');
  const [position,setPosition]=useState(0);
  const id=useId();
@@ -57,7 +57,7 @@ export default function SiteContentOverview({report,sources}:{report:MarketingRe
    })}</ol>
   </div>}
   <p className="report-note facet-intro">항목을 선택하면 관련 원문과 수정 제안을 볼 수 있습니다. <span>막대 길이는 수집한 문구 수를 나타냅니다.</span></p>
-  <div className="content-facet-tabs" role="group" aria-label="확인할 홈페이지 내용">{facets.map(f=><button type="button" key={f.id} aria-controls={id} aria-pressed={selected===f.id} onClick={()=>pick(f.id)}>
+  <div className="content-facet-tabs" role="group" aria-label="확인할 홈페이지 내용">{facets.map(f=><button type="button" key={f.id} id={'report-facet-'+f.id} data-report-tab="true" aria-controls={id} aria-pressed={selected===f.id} onClick={()=>pick(f.id)}>
     <DiagnosisIcon axis={f.icon}/><strong>{f.label}</strong>
     <small>{f.count?<><b>{f.count}</b>개</>:'문구 미확인'}</small>
     <span className="source-bar" aria-hidden="true"><i style={{width:(100*f.count/strongest)+'%'}}/></span>
