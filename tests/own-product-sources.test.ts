@@ -204,3 +204,16 @@ test('product samples keep their exact source link, label and safe fallback with
   assert.equal($('.own-product-category').first().text(),'원두 / 커피');
   assert.equal($('.own-product-unavailable').text(),'원문 주소 확인 필요');
 });
+
+test('a generic option route can join a named product only for the same unambiguous path, number and host',()=>{
+  const product={name:'싱글오리진',url:'https://shop.example/product/bean/8534/',description:'',categories:[],kind:'product_page' as const};
+  const option={...product,name:'옵션 선택',url:'https://www.shop.example/product/bean/8534/category/1/display/3/'};
+  const sources=[option,product,...['other.example/product/bean/8534/','shop.example/product/bean/8535/','shop.example/product/other/8534/','shop.example/product/bean/8534/?sku=red'].map(part=>({...option,url:'https://'+part}))];
+  const $=parseHtml(renderToStaticMarkup(React.createElement(ProductCollection,{context:{status:'observed',discovery:'public_catalog',note:'',attemptedPages:1,sources}})));
+  assert.equal($('.own-product-sources>li').length,5);
+  assert.equal($('.product-option-link').length,1);
+  assert.equal($('.product-option-link').attr('href'),option.url);
+  assert.equal($('.product-option-link').closest('li').find('strong').text(),product.name);
+  assert.deepEqual($('.own-product-sources a').toArray().map(a=>$(a).attr('href')).sort(),sources.map(s=>s.url).sort());
+  assert.equal(sources[0].name,'옵션 선택');
+});

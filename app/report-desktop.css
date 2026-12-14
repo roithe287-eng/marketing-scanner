@@ -331,7 +331,7 @@
   #report-area .official-seo-controls :is(input,select) {max-width:100%;min-height:2.65rem;font-size:.97rem}
   #report-area .official-seo-controls>span {color:var(--pc-muted)}
   #report-area .naver-document-list summary {min-height:2.7rem;padding-block:.66rem}
-  #report-area .citation-question {letter-spacing:-.024em;line-height:1.41;text-wrap:balance}
+  #report-area .citation-question h4 {letter-spacing:-.024em;line-height:1.41;text-wrap:balance}
   #report-area :is(.guide-outcomes,.work-before-after,.report-evidence-flow)>.report-role-box {
     height:auto;align-self:start;
   }
@@ -456,4 +456,10 @@
     line-height:1.5;letter-spacing:-.01em;color:#194a91;text-decoration:none;
   }
   #report-area .own-product-sources a[href]:hover {background:#e8f1fd;text-decoration:underline}
+}
+
+#report-area .own-product-sources a.product-option-link {
+  display:block;width:fit-content;max-width:100%;padding:.49rem 0;min-height:2.4rem;
+  border:0;background:none;text-decoration:underline;font-size:.92rem;line-height:1.52;
+  font-weight:620;color:#365e90;overflow-wrap:anywhere;
 }
