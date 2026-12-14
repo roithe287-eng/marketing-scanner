@@ -238,12 +238,18 @@
   #answer-content .briefing-details[open]>div {padding:.5rem .7rem .7rem}
   #answer-content .briefing-pair {gap:.55rem;margin:.55rem 0 0;align-items:start}
   #answer-content .briefing-pair .briefing-details {margin:0}
-  #answer-content .briefing-steps {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.55rem}
+  /* A full-width draft must not create empty columns next to the two instructions. */
+  #answer-content .briefing-steps {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:.55rem;align-items:stretch}
   #answer-content .briefing-steps>div {border:1px solid #d8ddef;border-radius:.55rem;background:#f7f8fe}
-  #answer-content .briefing-steps strong:first-child {display:flex;align-items:center;gap:.4rem;font-size:1.05rem;color:#414878;margin-bottom:.38rem}
+  #answer-content .briefing-steps>div>strong:first-child {display:flex;align-items:center;gap:.4rem;font-size:1.05rem;color:#414878;margin-bottom:.38rem}
   #answer-content .briefing-steps :is(ol,ul) {list-style:decimal;padding-left:1.25rem}
   #answer-content .briefing-steps li::marker {font-weight:750;color:#434780}
   #answer-content .briefing-steps :is(p,li) {font-size:1rem;line-height:1.56}
+  #answer-content .briefing-steps p {white-space:pre-line}
+  #answer-content .briefing-steps li+li {margin-top:.3rem}
+  @container answer-reader (max-width:41rem) {
+    #answer-content .briefing-steps {grid-template-columns:minmax(0,1fr)}
+  }
   #answer-content .answer-copy {margin:0;gap:.4rem;align-items:center}
   #answer-content .report-item-panel>.answer-copy {justify-content:end;margin-top:.5rem}
   #answer-content .briefing-footer {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:.55rem;margin-top:.55rem}
