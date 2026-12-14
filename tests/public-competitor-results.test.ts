@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {test,type TestContext} from 'node:test';
 import {createElement} from 'react';
+import {load} from 'cheerio';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {analyzeCompetitors} from '../lib/competitorAnalysis';
 import {buildCompetitionScope} from '../lib/competitionScope';
@@ -87,6 +88,13 @@ test('general industries obtain verified direct URLs even without Naver search a
   assert.match(html,/비교 기준.*원문 조회를 시도한 곳.*비교 후보/);
   assert.ok(html.includes(`href="${peer}"`));
   assert.ok(!html.includes(`href="${marketplace}"`));
+  const destination=peer+'?lang=ko&utm_source=example&category=A%2BB#plans';
+  const analysisWithQuery={...report.competitorAnalysis!,competitors:[{...report.competitorAnalysis!.competitors[0],link:destination}]};
+  const $=load(renderToStaticMarkup(createElement(CompetitorUrlPanel,{analysis:analysisWithQuery,linkToDetails:true})));
+  assert.equal($('.report-competitor-original').attr('href'),destination);
+  assert.equal($('.candidate-address small').text(),'/services/accounting?lang=ko&category=A%2BB#plans');
+  assert.equal($('.report-competitor-url-card .work-link').attr('href'),'#report-competitor-page-1');
+
 });
 
 test('provider faults are reported separately from a completed comparison with no matches',async t=>{

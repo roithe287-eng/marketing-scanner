@@ -33,6 +33,20 @@ function taskIssueAnchor(task:ExecutionPlan['tasks'][number]) {
 }
 
 function Heading({eyebrow,title,note}:{eyebrow:string;title:React.ReactNode;note:string}) {return <div className="report-card-heading"><p className="report-eyebrow">{eyebrow}</p><h3>{title}</h3><CompactText className="report-note" text={note}/></div>;}
+/** Keep long captured values available without making all neighbouring work taller. */
+function TaskEvidence({value,title}:{value:string;title:string}){
+ const [expanded,setExpanded]=useState(false);
+ const id=useId();
+ if(!value)return <p>저장된 근거가 없습니다. 실제 화면에서 확인하세요.</p>;
+ const chars=Array.from(value);
+ const long=chars.length>86;
+ const visible=long&&!expanded?chars.slice(0,78).join('').trimEnd()+'…':value;
+ const terms=visible.match(/(?:[0-9,]+(?:[.][0-9]+)?(?:개|건|장|%|회)|미확인|미감지|누락)/g)||[];
+ return <><p id={id}><ReportEmphasis text={visible} terms={terms}/></p>
+   {long&&<button type="button" className="task-evidence-toggle" aria-controls={id} aria-expanded={expanded}
+     aria-label={title+(expanded?' 근거 접기':' 근거 전문 보기')} onClick={()=>setExpanded(!expanded)}>{expanded?'근거 접기':'근거 전문 보기'}</button>}
+ </>;
+}
 export function TodayWork({plan,reportUrl}:{plan:ExecutionPlan;reportUrl?:string}) {
  const brief=reportUrl&&plan.first.length?priorityAiBrief(reportUrl,plan.first):undefined;
  return <section className="report-card report-workflow work-today" id="report-today" aria-label="오늘 먼저 할 일">
@@ -53,7 +67,7 @@ export function TodayWork({plan,reportUrl}:{plan:ExecutionPlan;reportUrl?:string
     </header>
     <div className="priority-proof">
      <div><strong>{t.source}</strong><WorkLink id={anchor} ariaLabel={t.title+' '+linkLabel}>{linkLabel}</WorkLink></div>
-     <p>{!evidence?'저장된 근거가 없습니다. 실제 화면에서 확인하세요.':evidence.length<=86?<ReportEmphasis text={evidence} terms={evidence.match(/(?:[0-9,]+(?:[.][0-9]+)?(?:개|건|장|%|회)|미확인|미감지|누락)/g)||[]}/>:<>{evidence.slice(0,78)}…</>}</p>
+     <TaskEvidence value={evidence} title={t.title}/>
     </div>
     <RoleBox role={verify?'review':'proposal'} label={verify?'확인 후 적용':'수정 제안'}><p><DraftText text={action}/></p></RoleBox>
     <ReadingDisclosure title="작업 상세 · 위치와 완료 기준" className="task-reading"><RoleBox role="location" label="확인할 곳"><p>{t.location}</p></RoleBox><p className="report-action-line"><strong>완료 기준</strong><span>{t.completion}</span></p>{t.related.map(link=><WorkLink key={link.anchor} id={link.anchor}>{t.related.length===1?'실행 계획에서 작업 열기':link.title}</WorkLink>)}</ReadingDisclosure>
@@ -121,7 +135,7 @@ export function ExecutionBoard({report,plan,linkIssueDetails=false}:{report:Mark
         <div className="work-detail">
          <EvidenceFlow label="무엇을 근거로 고치고 어떻게 완료를 확인할까?" items={facts}/>
          {task.ownerHint&&<p className="report-note">추천 담당 · {task.ownerLabel}</p>}
-         {linkIssueDetails&&task.evidenceAnchor&&<p className="report-related-link"><WorkLink id={task.evidenceAnchor}>이 작업이 필요한 이유 보기</WorkLink></p>}
+         {linkIssueDetails&&task.evidenceAnchor&&<p className="report-related-link"><WorkLink id={task.evidenceAnchor}>{task.criteriaOnly?'이 작업의 확인 기준 보기':'이 작업이 필요한 이유 보기'}</WorkLink></p>}
          {issueAnchor&&<p className="report-related-link"><WorkLink id={issueAnchor}>페이지에서 확인한 문제와 수정안 보기</WorkLink></p>}
          <ReadingDisclosure title="작업 순서와 적용 예시" className="report-supporting-detail"><Guidebook title={task.title} scope={task.guideScope} instructions={task.instructions} completion={task.completion} current={task.current} evidence={task.evidence} proposal={task.action} hideRepeatedProposal/></ReadingDisclosure>
          {related.map(other=>{
@@ -129,7 +143,7 @@ export function ExecutionBoard({report,plan,linkIssueDetails=false}:{report:Mark
           return <details key={other.id} id={other.anchor} className="work-related-task"><summary><span>함께 발견된 내용 · {other.title}</span><ReadingToggle variant="report"/></summary><div>
            <p><strong>출처</strong>{other.source}</p>
            {otherIssue?<WorkLink id={otherIssue}>이 이슈의 관측 내용과 수정 제안</WorkLink>:<><p><strong>확인 근거</strong>{other.evidence}</p><p><strong>추가할 작업</strong><DraftText text={other.action}/></p></>}
-           {linkIssueDetails&&other.evidenceAnchor&&<WorkLink id={other.evidenceAnchor}>이 작업이 필요한 이유 보기</WorkLink>}
+           {linkIssueDetails&&other.evidenceAnchor&&<WorkLink id={other.evidenceAnchor}>{other.criteriaOnly?'이 작업의 확인 기준 보기':'이 작업이 필요한 이유 보기'}</WorkLink>}
            <p><strong>완료 확인</strong>{other.completion}</p>
            <Guidebook title={other.title} scope={other.guideScope} instructions={other.instructions} completion={other.completion} current={other.current} evidence={other.evidence} proposal={other.action} hideRepeatedProposal/>
           </div></details>;
