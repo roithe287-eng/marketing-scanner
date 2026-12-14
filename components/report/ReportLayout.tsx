@@ -1,6 +1,7 @@
 "use client";
 import ReportReadingMap from './ReportReadingMap';
 import ReportNameAccent from './ReportNameAccent';
+import {reportSiteLabel,readingFocus} from '@/lib/reportReadingFocus';
 import ReportAnchorNavigation from './ReportAnchorNavigation';
 import {groupIssues} from '@/lib/issueReading';
 import {SourceContext} from './EvidenceSource';
@@ -91,6 +92,8 @@ export default function ReportLayout({report:storedReport,actions,allowAiBrief=f
   const localPlaceReview=useMemo(()=>buildLocalPlaceReview(report.siteDiagnostics),[report.siteDiagnostics]);
   const localPriority=useMemo(()=>buildLocalPriority(report,localPlaceReview,placeReview),[report,localPlaceReview,placeReview]);
   const sources=useMemo(()=>buildSourceLibrary(report),[report]);
+  const siteLabel=useMemo(()=>reportSiteLabel(report),[report]);
+  const focus=useMemo(()=>readingFocus(report,sources),[report,sources]);
   const execution=useMemo(()=>buildExecutionPlan(report,data),[report,data]);
   const diagrams=useMemo(()=>buildReportDiagrams(report,data,sources,execution),[report,data,sources,execution]);
   const briefs=useMemo(()=>buildSectionBriefs(report,data,sources),[report,data,sources]);
@@ -117,9 +120,9 @@ export default function ReportLayout({report:storedReport,actions,allowAiBrief=f
     <ReportReadingMap report={report}/>
     <div className="report-opening-radar" id="report-top">
       <nav className="report-opening-links" aria-label="보고서 빠른 이동" data-hide-on-export><ReportJumpLink id="report-toc">보고서 목차로 이동</ReportJumpLink>{execution.first.length>0&&<ReportJumpLink id="report-view-overview-priority">우선 할 일 바로 보기</ReportJumpLink>}</nav>
-      <ScoreRadar diagnosis={report.diagnosis} plan={execution} review={report.evidenceReview} featured siteName={report.meta?.siteName||report.meta?.domain||report.url}/>
+      <ScoreRadar diagnosis={report.diagnosis} plan={execution} review={report.evidenceReview} featured siteName={siteLabel}/>
     </div>
-    <ReportHeader report={report} data={data} firstTaskCount={execution.first.length} actions={actions} topAnchor={false}/>
+    <ReportHeader report={report} focus={focus} data={data} firstTaskCount={execution.first.length} actions={actions} topAnchor={false}/>
     <ReportNavigation chapters={chapters}/>
     <div className="report-reading-tools"><ReportReadingKey/><ReportSectionFinder report={report}/></div>
     <Chapter id="overview" number="01" title="진단 결과와 우선 작업" note={execution.first[0]?`먼저 확인할 항목 · ${execution.first[0].title}`:'진단 근거와 고객의 이용 동선을 확인하세요.'}>
@@ -184,6 +187,6 @@ export default function ReportLayout({report:storedReport,actions,allowAiBrief=f
     </Chapter>
     <ReportRetentionNotice report={report}/><div className="report-ending" id="report-end"><FinalCTA report={report}/><Disclaimer/></div>
     <ReportAnchorNavigation/>
-    <ReportNameAccent site={report.meta?.siteName} local={localPriority?.name} brand={report.llmCitationTest?.brandName}/>
+    <ReportNameAccent site={siteLabel} local={localPriority?.name} brand={report.llmCitationTest?.brandName}/>
   </div></ReportPageModels></ReportWorkspace></SiteGuideProvider></SourceContext.Provider>;
 }

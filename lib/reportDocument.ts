@@ -1,3 +1,4 @@
+import {readingFocus,reportSiteLabel} from './reportReadingFocus';
 import {groupIssues,issueExpectedEffect,issueReading} from './issueReading';
 import {draftEmphasis} from './reportEmphasis';
 import {sameSite} from './siteIdentity';
@@ -52,7 +53,7 @@ export function buildReportDocument(report:MarketingReport):ReportBlock[] {
   const opening=nonCommerceOpening(report);
   const expiry=reportExpiry(report);
   const blocks:ReportBlock[] = [
-    {kind:'title',text:`${report.meta?.siteName || report.meta?.domain || '웹사이트'} 마케팅 진단 리포트`},
+    {kind:'title',text:`${reportSiteLabel(report)} 마케팅 진단 리포트`},
     ...(expiry!==null?[{kind:'body' as const,text:`보고서 열람 종료: ${retentionTime(expiry)} · 다운로드한 파일은 자동 회수되지 않습니다.`}]:[]),
     {kind:'body',text:report.url,href:safeHttpUrl(report.url)||undefined},
     ...(!opening?[{kind:'body' as const,text:evidenceScoreText(report)}]:[]),
@@ -98,7 +99,7 @@ export function buildReportDocument(report:MarketingReport):ReportBlock[] {
   if(report.keywordFrequency)blocks.push({kind:'heading',text:'반복 표현 집계 범위'},{kind:'body',text:keywordFrequencyScope(report.keywordFrequency)},{kind:'body',text:keywordDensityNote(report.keywordFrequency,false)},{kind:'body',text:keywordDensityNote(report.keywordFrequency,true)});
   blocks.push(...buildInsightsDocument(report));
   blocks.push(...buildGrowthDocument(report));
-  const facets=buildContentFacets(library);
+  const facets=buildContentFacets(library,readingFocus(report,library));
   const quotes=new Map(facets.flatMap(f=>f.evidence.map(e=>[e.id,e] as const)));
   if(quotes.size){
     blocks.push({kind:'heading',text:'홈페이지 문구와 진단 근거'});

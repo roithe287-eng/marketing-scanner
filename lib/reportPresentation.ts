@@ -1,7 +1,7 @@
 import {reconcileStoredIndustry,retainSourceDocuments} from './storedIndustry';
 import {providerIdentity} from './websiteIdentity';
 import {nonCommercePlaybook} from './nonCommercePlaybook';
-import {specificSeoGuides,MANUAL_SEO_TOPICS} from './officialSeoKnowledge';
+import {specificSeoGuides,MANUAL_SEO_TOPICS,legacyIconStep} from './officialSeoKnowledge';
 import {applyActionableGuides} from './actionableGuides';
 import {analyzeWebsitePurpose} from './websitePurpose';
 import {nonCommerceEditorialSections,buildStrategyFindings} from './nonCommerceStrategy';
@@ -24,8 +24,13 @@ export function reportForPresentation(report:MarketingReport):MarketingReport {
     const checks=audit.checks.map(check=>{
       const guide=specificSeoGuides[check.id];
       const original=MANUAL_SEO_TOPICS.find(t=>t.topic===check.topic);
-      if(!guide||!original||check.steps.length!==original.steps.length||!check.steps.every((s,i)=>s===original.steps[i]))return check;
-      return {...check,...guide};
+      const legacyIcon=check.id==='naver-favicon'&&check.interpretation.startsWith('네이버 가이드의 절대 href 요건을 확인합니다.');
+      const generic=original&&check.steps.length===original.steps.length&&check.steps.every((s,i)=>s===original.steps[i]||
+        (check.topic==='images'&&i===2&&s===legacyIconStep));
+      const next=generic&&guide?{...check,...guide}:generic&&check.steps.includes(legacyIconStep)?{...check,steps:original.steps}:check;
+      if(!legacyIcon)return next;
+      return {...next,status:'manual' as const,title:'네이버 파비콘 주소 확인',
+        interpretation:'저장한 진단에는 주소 형식별 개수만 있습니다. 실제 파일을 열어 보고 같은 rel의 중복을 확인하세요. 상대주소만으로 오류를 판정하지 않습니다.'};
     });
     if(checks.some((check,i)=>check!==audit.checks[i]))report={...report,officialSeoAudit:{...audit,checks}};
   }

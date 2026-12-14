@@ -18,6 +18,15 @@ import {buildPageEdits,changedText,executionBrief,priorityAiBrief,groupExecution
 import {needsVerification} from '@/lib/reportNextAction';
 import {reportPhraseKey,reportReadingPoints} from '@/lib/conciseReport';
 
+function taskSummary(id:string,title:string){
+ if(id==='official-html-links')return '메뉴가 어떤 주소로 연결되는지 확인하세요';
+ if(id==='official-image-source')return '이미지가 열리는지, 설명이 필요한지 확인하세요';
+ if(id==='purpose-goal')return '안내 문구에서 실제 다음 단계까지 따라가 보세요';
+ if(id==='purpose-scope')return '첫 화면의 안내와 연결된 상세 페이지를 대조하세요';
+ if(id.startsWith('purpose-')&&/거래|가격|비용/.test(title))return '금액과 적용 조건을 안내할 항목인지 확인하세요';
+ if(id.startsWith('purpose-')&&/이용 대상|고객|대상/.test(title))return '대상과 제외 조건을 구분해 안내하세요';
+ return '';
+}
 function taskIssueAnchor(task:ExecutionPlan['tasks'][number]) {
   const match=/^critical-(\d+)$/.exec(task.id);
   return match?`report-issue-${match[1]}`:undefined;
@@ -33,7 +42,7 @@ export function TodayWork({plan,reportUrl}:{plan:ExecutionPlan;reportUrl?:string
    const preview=first&&first.length<=105&&reportPhraseKey(first)!==reportPhraseKey(t.evidence)?first:verify?'실제 화면이나 운영 설정에서 이 항목을 먼저 확인하세요.':g.action;
    const anchor=t.evidenceAnchor||taskIssueAnchor(t)||t.anchor;
    const evidence=t.evidence.trim();
-   const hint=t.id==='official-html-links'?'메뉴가 어떤 주소로 연결되는지 확인하세요':g.title;
+   const hint=taskSummary(t.id,t.title)||g.title;
    const action=t.title==='이미지 ALT'?'정보를 전달하는 이미지에는 설명을 쓰고, 장식용 이미지는 빈 alt 속성으로 구분하세요.':preview;
    return <li key={t.id}>
     <div className="work-card-top"><span className="work-number" aria-hidden="true">{String(i+1).padStart(2,'0')}</span><span>담당 · {t.ownerLabel}</span></div>

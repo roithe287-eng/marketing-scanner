@@ -18,7 +18,7 @@ export type WorkZone=typeof workZones[number]['id'];
 export type WorkOwner=typeof workOwners[number]['id'];
 function zoneFor(title:string):WorkZone {
  if(/\bH1\b|첫 화면|첫인상|헤드라인|대표 제목/i.test(title))return 'hero';
- if(/robots|색인|수집|canonical|구조화|schema|메타|(?:검색|페이지) (?:제목|설명)|대표 URL|이동 경로|HTML 크기|SEO|title|description|사이트맵|성능|모바일|속도|이미지|alt|스크립트|내부 링크가 없는 페이지/i.test(title))return 'settings';
+ if(/파비콘|favicon|robots|색인|수집|canonical|구조화|schema|메타|(?:검색|페이지) (?:제목|설명)|대표 URL|이동 경로|HTML 크기|SEO|title|description|사이트맵|성능|모바일|속도|이미지|alt|스크립트|내부 링크가 없는 페이지/i.test(title))return 'settings';
  if(/CTA|버튼|전환|문의|폼|구매|신청/i.test(title))return 'action';
  if(/신뢰|후기|사례|근거|출처|자격|인증/i.test(title))return 'proof';
  return 'body';
@@ -30,7 +30,7 @@ export function buildExecutionPlan(report:MarketingReport,data:ReportInsights=bu
    const h1=/\bH1\b/i.test(task.title);
    const owner:WorkOwner=task.status==='review'||task.group==='AI 답변'?'verify':task.ownerHint?task.ownerHint==='developer'?'developer':'direct':zone.id==='settings'||h1?'developer':'direct';
    const ownerLabel=workOwners.find(o=>o.id===owner)!.label+(task.ownerHint?' · '+NAVER_OWNERS[task.ownerHint]:'');
-   const location=task.location||(zone.id==='account'?`${task.source} 관리 화면`:h1?'첫 화면 대표 제목 · 해당 제목의 H1 태그':/모바일|성능|속도/.test(task.title)?'모바일 레이아웃 · 리소스 · 클릭·입력 동작':/이미지|\balt\b/i.test(task.title)?'해당 이미지의 대체 텍스트·파일·로딩 설정':zone.hint);
+   const location=task.location||(guideTopic(task.title)==='favicon'?'홈페이지 공통 설정 · 파비콘 주소와 link rel':zone.id==='account'?`${task.source} 관리 화면`:h1?'첫 화면 대표 제목 · 해당 제목의 H1 태그':/모바일|성능|속도/.test(task.title)?'모바일 레이아웃 · 리소스 · 클릭·입력 동작':/이미지|\balt\b/i.test(task.title)?'해당 이미지의 대체 텍스트·파일·로딩 설정':zone.hint);
    const completion=task.completion||(h1?'수집 HTML과 렌더링 결과에서 의도한 대표 제목·H1 반영을 확인':zone.check);
    const goal=report.sitePurpose?.goal;
    const kpi=goal&&(zone.id==='hero'||zone.id==='action')?(goal.key==='read'?'본문 참여·원출처·관련 자료 이동을 별도로 측정':`${goal.label} 경로의 클릭·완료 이벤트를 구분해 실제 계정에서 확인`):zone.metric;
