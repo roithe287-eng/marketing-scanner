@@ -16,9 +16,23 @@ import {discardLegacyPlace} from './naverReportPolicy';
 import {retailSubscriptionAction} from './retailOffer';
 import {metadataCoverage} from './metadataCoverage';
 
+/** Visually joined category + description in scraped headings. Never edit a quote or brand. */
+export function spaceTopicCaption(term:string){
+  return term.replace(/^([A-Z]{4,})(?=[가-힣]{2,}(?:운|은|한|는|된|진|할|적인)\s)/,'$1 ');
+}
+
 /** Reapply candidate policy to saved reports without mutating their observations. */
 export function reportForPresentation(report:MarketingReport):MarketingReport {
   report=applyActionableGuides(reconcileStoredIndustry(discardLegacyPlace(report)));
+  const plan=report.answerContentPlan;
+  if(plan?.primaryKeyword){
+    const raw=plan.primaryKeyword.term,term=spaceTopicCaption(raw);
+    if(raw!==term&&term.length<=40){
+      const replace=(text:string,limit:number)=>text.startsWith(raw)&&text.length<limit?term+text.slice(raw.length):text;
+      report={...report,answerContentPlan:{...plan,primaryKeyword:{...plan.primaryKeyword,term},
+        questions:plan.questions.map(q=>({...q,question:replace(q.question,160),template:replace(q.template,1500)}))}};
+    }
+  }
   const audit=report.officialSeoAudit;
   if(audit?.mode==='diagnosis'){
     const checks=audit.checks.map(check=>{

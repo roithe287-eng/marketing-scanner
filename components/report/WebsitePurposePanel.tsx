@@ -12,7 +12,15 @@ const labels={observed:'관련 문구 확인',review:'추가 확인',not_applica
 const evidenceKey=(e:Evidence)=>JSON.stringify([e.text,e.locator]);
 export const purposeCheckAnchor=(index:number)=>`report-purpose-check-${index+1}`;
 
-export default function WebsitePurposePanel({purpose}:{purpose:WebsitePurpose}){
+type RelatedFacet={id:string;label:string;count:number};
+function RelatedText({facets,check}:{facets:RelatedFacet[];check:string}){
+  const keys:Record<string,string[]>={audience:['audience','offer'],scope:['offer'],curriculum:['offer'],goal:['process'],application:['process'],price:['conditions'],schedule:['conditions']};
+  const related=(Object.hasOwn(keys,check)?keys[check]:[]).map(key=>facets.find(f=>f.id===key&&f.count>0)).find(Boolean);
+  if(!related)return <p className="report-note">관련 근거 미수집 · 실제 페이지에서 확인하세요.</p>;
+  return <div className="purpose-compare"><p>이 항목을 판정할 근거가 부족합니다. 아래 문구를 실제 화면과 대조하세요.</p>
+   <ReportJumpLink id={'report-facet-'+related.id}>{related.label} 관련 문구 보기</ReportJumpLink></div>;
+}
+export default function WebsitePurposePanel({purpose,facets=[]}:{purpose:WebsitePurpose;facets?:RelatedFacet[]}){
   const checks=purpose.checks.filter(c=>c.status!=='not_applicable');
   const sources=new Map<string,Evidence&{id:string;number:number}>();
   for(const evidence of [...purpose.evidence,...purpose.goal.evidence,...checks.flatMap(c=>c.evidence)]){
@@ -38,7 +46,7 @@ export default function WebsitePurposePanel({purpose}:{purpose:WebsitePurpose}){
         const source=sources.get(key);
         return source?<li key={key}><ReportJumpLink id={source.id} ariaLabel={`${c.label} 근거 ${source.number} 보기`}>근거 {source.number}</ReportJumpLink></li>:null;
       })}</ul>}
-      {!c.evidence.length&&<p className="report-note">관련 근거 미수집 · 실제 페이지에서 확인하세요.</p>}
+      {!c.evidence.length&&<RelatedText facets={facets} check={c.id}/>}
     </article>)}</div>
     {purpose.community&&<CommunitySamples context={purpose.community}/>}
     <details className="report-inline-details mt-5">

@@ -42,6 +42,7 @@ export function TodayWork({plan,reportUrl}:{plan:ExecutionPlan;reportUrl?:string
    const preview=first&&first.length<=105&&reportPhraseKey(first)!==reportPhraseKey(t.evidence)?first:verify?'실제 화면이나 운영 설정에서 이 항목을 먼저 확인하세요.':g.action;
    const anchor=t.evidenceAnchor||taskIssueAnchor(t)||t.anchor;
    const evidence=t.evidence.trim();
+   const linkLabel=t.criteriaOnly||!evidence?'확인 기준 보기':'근거 보기';
    const hint=taskSummary(t.id,t.title)||g.title;
    const action=t.title==='이미지 ALT'?'정보를 전달하는 이미지에는 설명을 쓰고, 장식용 이미지는 빈 alt 속성으로 구분하세요.':preview;
    return <li key={t.id}>
@@ -51,7 +52,7 @@ export function TodayWork({plan,reportUrl}:{plan:ExecutionPlan;reportUrl?:string
      {hint!==t.title&&<p className="report-note">{hint}</p>}
     </header>
     <div className="priority-proof">
-     <div><strong>{t.source}</strong><WorkLink id={anchor} ariaLabel={t.title+' 근거 보기'}>근거 보기</WorkLink></div>
+     <div><strong>{t.source}</strong><WorkLink id={anchor} ariaLabel={t.title+' '+linkLabel}>{linkLabel}</WorkLink></div>
      <p>{!evidence?'저장된 근거가 없습니다. 실제 화면에서 확인하세요.':evidence.length<=86?<ReportEmphasis text={evidence} terms={evidence.match(/(?:[0-9,]+(?:[.][0-9]+)?(?:개|건|장|%|회)|미확인|미감지|누락)/g)||[]}/>:<>{evidence.slice(0,78)}…</>}</p>
     </div>
     <RoleBox role={verify?'review':'proposal'} label={verify?'확인 후 적용':'수정 제안'}><p><DraftText text={action}/></p></RoleBox>

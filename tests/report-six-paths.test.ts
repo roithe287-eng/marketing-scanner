@@ -8,10 +8,12 @@ import {readingFocus,reportSiteLabel} from '../lib/reportReadingFocus';
 import {buildSourceLibrary,buildContentFacets,type SourceLibrary} from '../lib/reportContent';
 import {nextUnvisited} from '../lib/reportReadingMap';
 import {buildExecutionPlan} from '../lib/reportExecution';
-import {reportForPresentation} from '../lib/reportPresentation';
+import {reportForPresentation,spaceTopicCaption} from '../lib/reportPresentation';
 import {guideTopic} from '../lib/siteGuidebook';
 import {MANUAL_SEO_TOPICS,legacyIconStep,OFFICIAL_SEO_VERSION} from '../lib/officialSeoKnowledge';
 import SiteContentOverview from '../components/report/SiteContentOverview';
+import {TodayWork} from '../components/report/ExecutionWorkflow';
+import WebsitePurposePanel from '../components/report/WebsitePurposePanel';
 import DiagnosisChecklist from '../components/DiagnosisChecklist';
 import type {MarketingReport} from '../lib/reportSchema';
 
@@ -39,6 +41,7 @@ test('product prices can guide the review without fabricating an industry or pro
  const facets=buildContentFacets(library,focus);
  assert.equal(facets.find(f=>f.id==='process')?.count,0);
  assert.equal(facets[0].count,2);
+ for(const e of facets[0].evidence){assert.equal(e.highlights.length,2);assert.ok(e.highlights.every(value=>e.text.includes(value)&&e.why.includes(value)));}
  const prices=facets.find(f=>f.id==='conditions')!;
  for(const e of prices.evidence){assert.ok(e.why.includes(e.term)&&e.text.includes(e.term));assert.match(e.term,/원/);}
  assert.equal(report.industryDecision?.status,'review');assert.equal(JSON.stringify(report),before);
@@ -139,4 +142,85 @@ test('continue reading wraps to skipped sections, ignoring already visited secti
  assert.equal(nextUnvisited(['a','b','c'],'a',['a','c']),'b');
  assert.equal(nextUnvisited(['a','b'],'report-top',[]),'a');
  assert.equal(nextUnvisited(['a','b'],'b',['a','b']),undefined);
+});
+
+test('starred and pseudonymous delivery reviews never substantiate shipping or payment policy',()=>{
+ const {library}=capture('생활몰','생활용품',[
+  ['이용자 이야기','정기배송으로 할인된 가격이에요 ★★★★★ 정기배송 4회차 김*리님'],
+  ['소감','주문하기 좋아요 정기배송 12회차 이*희님'],
+  ['구독 소개','매달 필요한 정기배송 용품을 소개합니다.'],
+  ['수령일','정기 배송 주기는 다음 회차부터 변경할 수 있습니다.'],
+  ['신청','정기배송 신청 후 옵션을 선택하세요.']
+ ]);
+ const facets=buildContentFacets(library,'shop');
+ assert.deepEqual(facets.find(f=>f.id==='support')!.evidence.map(e=>e.id),['S4']);
+ assert.deepEqual(facets.find(f=>f.id==='process')!.evidence.map(e=>e.id),['S5']);
+ assert.equal(facets.find(f=>f.id==='conditions')!.count,0);
+ assert.equal(facets.find(f=>f.id==='proof')!.count,2);
+});
+test('pricing excludes operational periods and course outcomes exclude curriculum copy',()=>{
+ const {library}=capture('교육 관련 서비스','대표 문구',[
+  ['센터 운영','고객의 문의가 많은 기간에 맞춰 상담사 일정을 조정합니다.'],
+  ['체험 안내','결제 수단 등록 없이 14일 무료체험이 가능합니다.'],
+  ['교육 과정','실습 프로젝트로 문제를 해결하고 선생님의 피드백을 받습니다.'],
+  ['수료 작품','수강생 프로젝트 발표에 초대합니다.'],
+ ]);
+ const price=buildContentFacets(library,'solution').find(f=>f.id==='conditions')!;
+ assert.equal(price.count,1);assert.equal(price.evidence[0].id,'S2');
+ const alumni=buildContentFacets(library,'course').find(f=>f.id==='proof')!;
+ assert.equal(alumni.count,1);assert.equal(alumni.evidence[0].id,'S4');
+});
+test('an internal action link is scoped to its label, donor events and external routes are excluded',()=>{
+ const {report,library}=capture('나눔재단','기부자와 함께하는 모금회',[
+  ['행사','기부자 초청행사에 참석해주신 분들께 감사드립니다.'],
+  ['상단 메뉴','정기 기부하기'],['상단 메뉴','일시 기부하기'],['안내문','기부금 영수증 발급 안내']
+ ]);
+ for(const i of [1,2]){const item=library.groups[i];item.kinds=['cta'];item.chrome=true;item.linkIds=['L'+i];
+   library.links.push({id:'L'+i,url:i===1?new URL('/support',report.url).href:'https://unrelated.invalid/donate',labels:[item.text],category:i===1?'action':'external',occurrences:1});}
+ assert.equal(readingFocus(report,library),'giving');
+ const result=buildContentFacets(library,'giving'),step=result.find(f=>f.id==='process')!;
+ assert.equal(step.count,1);assert.equal(step.evidence[0].id,'S2');
+ assert.equal(step.evidence[0].routeOnly,true);assert.match(step.why,/링크.*작동 여부/);
+ assert.ok(result.every(f=>f.id==='process'||!f.evidence.some(e=>e.routeOnly)));
+ assert.equal(result.find(f=>f.id==='support')!.evidence[0].id,'S4');
+});
+
+test('a selection criterion keeps compound roast names intact and ignores generic recommendations',()=>{
+ const {library}=capture('브랜드','상품 모음',[
+  ['식품','브랜드가 추천하는 상품을 만나보세요.'],
+  ['상품','드립백 세트 [중강배전] 15,000원'],
+  ['상품','첫 구매를 위한 중약배전 블렌드 18,000원']
+ ]);
+ const options=buildContentFacets(library,'shop').find(f=>f.id==='audience')!;
+ assert.equal(options.count,2);
+ assert.deepEqual(options.evidence.map(e=>e.term).sort(),['중강배전','중약배전']);
+});
+
+test('English category and Korean description have a space without editing cited wording',()=>{
+ const raw='NOTEBOOK가벼운 휴대용 노트',term='NOTEBOOK 가벼운 휴대용 노트';
+ assert.equal(spaceTopicCaption(raw),term);
+ assert.equal(spaceTopicCaption('PETHROOM페스룸'), 'PETHROOM페스룸');
+ assert.equal(spaceTopicCaption('AI개발자 과정'), 'AI개발자 과정');
+ const report:MarketingReport=serviceReviewReport(),plan=report.answerContentPlan!;
+ const q=plan.questions[0];q.question=raw+' 선택 기준은 무엇인가요?';q.template=raw+' 설명';q.draft=raw;
+ plan.primaryKeyword!.term=raw;
+ const shown=reportForPresentation(report).answerContentPlan!;
+ assert.equal(shown.primaryKeyword!.term,term);assert.equal(shown.questions[0].question,term+' 선택 기준은 무엇인가요?');
+ assert.equal(shown.questions[0].draft,raw);assert.equal(plan.primaryKeyword!.term,raw);
+ assert.deepEqual(shown.primaryKeyword!.evidence,plan.primaryKeyword!.evidence);
+});
+
+test('missing direct evidence links to the criterion and labels related text as a comparison',()=>{
+ const report:MarketingReport=serviceReviewReport(),purpose=report.sitePurpose!;
+ purpose.checks=[{id:'audience',label:'대상과 제공 가치',status:'review',guide:'대상을 대조하세요.',evidence:[]}];
+ const plan=buildExecutionPlan(report),entry=plan.tasks.find(t=>t.id==='purpose-audience')!;
+ assert.equal(entry.criteriaOnly,true);
+ const $=load(renderToStaticMarkup(React.createElement(TodayWork,{plan:{...plan,first:[{...entry,related:[{title:entry.title,anchor:entry.anchor}]}]}})));
+ assert.equal($('.priority-proof a').attr('href'),'#report-purpose-check-1');
+ assert.match($('.priority-proof a').text(),/확인 기준 보기/);
+ const section=(count:number)=>load(renderToStaticMarkup(React.createElement(WebsitePurposePanel,{purpose,facets:[{id:'offer',label:'교육 과정',count}]})));
+ assert.equal(section(0)('.purpose-compare a').length,0);
+ assert.equal(section(2)('.purpose-compare a').attr('href'),'#report-facet-offer');
+ const view=load(renderToStaticMarkup(React.createElement(SiteContentOverview,{report})));
+ assert.equal(view('#report-facet-offer[data-report-tab=true]').length,1);
 });
