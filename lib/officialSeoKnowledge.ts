@@ -29,3 +29,17 @@ export const MANUAL_SEO_TOPICS:{topic:OfficialSeoTopic;title:string;engines:Offi
  {topic:'indexnow',title:'IndexNow와 제휴 수집 API 구분',engines:['naver'],steps:['IndexNow는 생성·변경·삭제 알림을 위한 선택 기능입니다. 제휴 accessToken 수집 API와 구분하고 신청 수락을 색인 완료로 세지 않습니다.','네이버 가이드의 키는 UTF-8, 8~128자, a-f/A-F/0-9/하이픈으로 준비하고 호스트별 키 파일·keyLocation 경로 범위를 확인합니다. API 인증 비밀키와 혼동하지 않습니다.','POST는 같은 호스트의 URL 최대 10,000개를 사용하고 200/202·400·403·422·429·5xx를 분리해 처리합니다. 변경 없는 과거 전체 URL을 반복 제출하거나 사이트맵을 제거하지 않습니다. 제휴 API는 별도로 소유확인·자격·할당량·최종 대표 URL을 확인합니다.'],completion:'사용 기능·자격·키 검증·요청 응답·실제 수집을 따로 기록'},
  {topic:'special',title:'업종·지역·제휴 전용 기능',engines:['google'],steps:['EEA 애그리게이터/공급업체·생태계 캐러셀, 남아프리카 기능, 공유숙박·도서·채용·장소 등은 실제 대상 사업·국가·언어·제휴 여부부터 확인합니다.','신청·API·피드·계정 접근이 필요한 기능은 담당 계정에서 확인합니다. 신규 모집이 종료된 배송 추적을 일반 사이트 필수 기능으로 제안하지 않습니다.','성인 콘텐츠·페이월·AMP 등 사용 중인 기능에만 정책과 기술 기준을 적용합니다. 안전한 콘텐츠를 adult로 표시하거나 필수 동의·법적 고지를 삭제하지 않습니다.'],completion:'대상 기능·지역·콘텐츠 유형·제휴 자격 또는 적용 제외 기록'},
 ];
+
+/** Earlier snapshots used the whole topic's generic instructions for individual checks. */
+export const specificSeoGuides:Record<string,{steps:string[];completion:string}>={
+ 'naver-h1':{
+   steps:['본문을 대표하는 제목을 H1으로 두고, 같은 위계가 아닌 소제목은 H2·H3로 구분하세요.',
+     'PC와 모바일에서 중복으로 출력되는 제목이나 로고가 있는지 확인하고, 수정한 페이지의 HTML과 화면을 대조하세요.'],
+   completion:'실제 화면의 대표 제목과 H1 문구가 일치하고 하위 제목의 단계가 맞는지 확인'
+ },
+ 'html-links':{
+   steps:['다른 페이지로 이동하는 메뉴는 실제 주소가 있는 링크로 연결하고, 화면 안에서만 작동하는 버튼은 구분하세요.',
+     '메뉴의 a[href]에 올바른 주소가 있는지 확인한 뒤 PC와 모바일에서 같은 목적지가 열리는지 확인하세요.'],
+   completion:'주요 메뉴의 이동 주소와 실제로 열린 페이지가 일치하는지 확인'
+ }
+};

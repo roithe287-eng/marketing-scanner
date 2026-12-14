@@ -1,4 +1,6 @@
 "use client";
+import ReportReadingMap from './ReportReadingMap';
+import ReportNameAccent from './ReportNameAccent';
 import ReportAnchorNavigation from './ReportAnchorNavigation';
 import {groupIssues} from '@/lib/issueReading';
 import {SourceContext} from './EvidenceSource';
@@ -112,6 +114,7 @@ export default function ReportLayout({report:storedReport,actions,allowAiBrief=f
     {productContextInScope&&<section id="report-scope-product-originals" className="report-card" aria-label="상품 정보 보완"><h3>공개 경로에서 확인한 상품 정보</h3><ProductCollection context={productContextInScope}/></section>}
   </>;
   return <SourceContext.Provider value={sources}><SiteGuideProvider report={report}><ReportWorkspace key={`${report.url}:${report.pageEvidence?.capturedAt||'legacy'}`}><ReportPageModels><div className="report-v2 report-focused report-continuous" id="report-area">
+    <ReportReadingMap report={report}/>
     <div className="report-opening-radar" id="report-top">
       <nav className="report-opening-links" aria-label="보고서 빠른 이동" data-hide-on-export><ReportJumpLink id="report-toc">보고서 목차로 이동</ReportJumpLink>{execution.first.length>0&&<ReportJumpLink id="report-view-overview-priority">우선 할 일 바로 보기</ReportJumpLink>}</nav>
       <ScoreRadar diagnosis={report.diagnosis} plan={execution} review={report.evidenceReview} featured siteName={report.meta?.siteName||report.meta?.domain||report.url}/>
@@ -179,7 +182,8 @@ export default function ReportLayout({report:storedReport,actions,allowAiBrief=f
         {id:'actions-geo',label:'AI 답변 보강',children:<><GeoFocusPanel key={report.llmCitationTest?.questionSetId||report.url} report={report} linkToDetails/><CitationActionPlan citation={report.llmCitationTest}/></>},
       ]}/>
     </Chapter>
-    <ReportRetentionNotice report={report}/><div className="report-ending"><FinalCTA report={report}/><Disclaimer/></div>
+    <ReportRetentionNotice report={report}/><div className="report-ending" id="report-end"><FinalCTA report={report}/><Disclaimer/></div>
     <ReportAnchorNavigation/>
+    <ReportNameAccent site={report.meta?.siteName} local={localPriority?.name} brand={report.llmCitationTest?.brandName}/>
   </div></ReportPageModels></ReportWorkspace></SiteGuideProvider></SourceContext.Provider>;
 }
