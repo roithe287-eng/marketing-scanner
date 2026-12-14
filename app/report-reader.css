@@ -254,11 +254,14 @@
   #answer-content .report-item-panel>.answer-copy {justify-content:end;margin-top:.5rem}
   #answer-content .briefing-footer {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:.55rem;margin-top:.55rem}
   #answer-content .briefing-footer .answer-copy {display:grid}
-  #answer-content :is(.briefing-footer>.work-link,.answer-copy button) {
+  #answer-content .briefing-footer>.work-link,
+  #answer-content .answer-copy button {
     min-height:2.75rem;margin:0;padding:.5rem .75rem;display:flex;align-items:center;justify-content:center;
     text-align:center;border:1px solid #b7c6e2;border-radius:.55rem;font-size:.9375rem;line-height:1.45;font-weight:680;color:#26488e;
   }
-  #answer-content .briefing-footer button {background:#40477e;border-color:#40477e;color:white}
+  #answer-content .briefing-footer .answer-copy button {background:#40477e;border-color:#40477e;color:#fff}
+  #answer-content .briefing-footer .answer-copy button:is(:hover,:focus-visible) {background:#30376c;border-color:#30376c}
+  #answer-content .briefing-footer :is(a,button):focus-visible {outline:3px solid #2455bb;outline-offset:2px}
   @container answer-reader (min-width:41rem) {
     #answer-content .briefing-browser:has(.briefing-source-picker) {grid-template-columns:minmax(11rem,27%) minmax(0,1fr)}
     #answer-content .briefing-source-picker {padding-top:.25rem}
