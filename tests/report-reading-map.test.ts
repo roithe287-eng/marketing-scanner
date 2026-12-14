@@ -1,3 +1,4 @@
+import {visibleReturnAnchor} from '../lib/reportReadingMap';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -52,4 +53,15 @@ test('older generic H1 steps are corrected while original observations and custo
   assert.ok($('.priority-proof a[href="#report-official-check-naver-h1"]').length);
   report.officialSeoAudit.checks[0].steps=['사용자 정의 작업'];
   assert.deepEqual(reportForPresentation(report).officialSeoAudit!.checks[0].steps,['사용자 정의 작업']);
+});
+
+test('the return banner preserves the exact visible source and ignores stale destinations',()=>{
+  const box=(top:number,height=200)=>(id:string)=>id==='report-source-S23'?{top,height}:undefined;
+  const hash='#report-source-S23';
+  assert.equal(visibleReturnAnchor(hash,box(173),770),'report-source-S23');
+  assert.equal(visibleReturnAnchor(hash,box(-8),770),undefined);
+  assert.equal(visibleReturnAnchor(hash,box(800),770),undefined);
+  assert.equal(visibleReturnAnchor(hash,box(100,0),770),undefined);
+  assert.equal(visibleReturnAnchor('#report-source-S24',box(173),770),undefined);
+  assert.equal(visibleReturnAnchor('#report-%fe',box(173),770),undefined);
 });
