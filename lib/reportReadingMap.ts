@@ -1,8 +1,8 @@
 /** Only retain section keys. No names, search terms or excerpts in browser storage. */
-export function visitKey(identity:string) {
+export function visitKey(identity:string,mode:'visited'|'reviewed'='visited') {
   let hash=2166136261;
   for(let i=0;i<identity.length;i++)hash=Math.imul(hash^identity.charCodeAt(i),16777619);
-  return 'scanner:visited:v1:'+(hash>>>0).toString(36);
+  return 'scanner:'+mode+':v1:'+(hash>>>0).toString(36);
 }
 
 export type RowPosition={id:string;top:number};
