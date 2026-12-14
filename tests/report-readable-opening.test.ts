@@ -80,3 +80,19 @@ test('generated Korean question guides use a natural topic particle without alte
  assert.equal(ANSWER_GUIDES.eligibility.question('상담'),'상담은 어떤 조건에서 이용할 수 있나요?');
  assert.match(ANSWER_GUIDES.definition.template('유니폼'),/^유니폼은 /);
 });
+
+test('long priority proof has an inline control independent of the row jump, short proof is never clipped',()=>{
+ const base=buildExecutionPlan(serviceReviewReport()),row=base.first[0];
+ const long='가장 긴 화면에서 확인한 사실입니다. '.repeat(16);
+ const first=[{...row,evidence:long},{...row,id:'short',title:'값 확인',evidence:'총 152개 중 13개 누락'}];
+ const $=load(renderToStaticMarkup(React.createElement(TodayWork,{plan:{...base,first}})));
+ const control=$('.priority-proof button[aria-controls]');
+ assert.equal(control.length,1);
+ assert.equal(control.attr('aria-expanded'),'false');
+ assert.equal(control.text(),'근거 전문 보기');
+ assert.equal($('.priority-proof p').first().attr('id'),control.attr('aria-controls'));
+ assert.ok($('.priority-proof p').first().text().endsWith('…'));
+ assert.equal($('.priority-proof p').last().text(),first[1].evidence);
+ assert.equal($('.priority-proof a').length,2);
+ assert.equal(first[0].evidence,long);
+});
