@@ -32,3 +32,12 @@ export function nextUnvisited(ids:string[],current:string,visited:string[]) {
   const i=ids.indexOf(current);
   return [...ids.slice(i+1),...ids.slice(0,i+1)].find(id=>id!==current&&!seen.has(id));
 }
+
+/** A hash can outlive a scroll or a filter change. Preserve only an anchor still in view. */
+export function visibleReturnAnchor(hash:string,find:(id:string)=>{top:number;height:number}|undefined,viewport:number){
+  if(!hash.startsWith('#report-'))return;
+  let id;
+  try{id=decodeURIComponent(hash.slice(1));}catch{return;}
+  const box=find(id);
+  if(box&&box.height>0&&box.top>=0&&box.top<viewport-30)return id;
+}

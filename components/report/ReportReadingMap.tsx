@@ -2,7 +2,7 @@
 
 import React,{useEffect,useRef,useState} from 'react';
 import type {MarketingReport} from '@/lib/reportSchema';
-import {visitKey,nextUnvisited} from '@/lib/reportReadingMap';
+import {visitKey,nextUnvisited,visibleReturnAnchor} from '@/lib/reportReadingMap';
 import {REPORT_CHAPTERS} from './ReportChapter';
 import {revealReportTarget} from './ReportJumpLink';
 import {useReportSelection} from './ReportWorkspace';
@@ -19,9 +19,16 @@ function Icon({kind}:{kind:'map'|'back'|'forward'|'fold'|'close'|'tick'}){
 }
 
 function currentPlace(root:HTMLElement,current:string,topics:Topic[],trigger?:HTMLElement):Place {
-  const source=trigger&&!trigger.closest('.reader-dock,.report-nav,.section-finder-body')&&visible(trigger)?trigger:undefined;
+  const clicked=trigger&&!trigger.closest('.reader-dock,.report-nav,.section-finder-body')&&visible(trigger)?trigger:undefined;
+  // A dock button gets focus before click. Preserve the destination inside the report,
+  // so a forward trip lands on the selected excerpt instead of the start of its panel.
+  const id=!clicked&&visibleReturnAnchor(location.hash,key=>{
+    const el=document.getElementById(key);
+    return el&&root.contains(el)&&!el.closest('.reader-dock')?el.getBoundingClientRect():undefined;
+  },innerHeight);
+  const source=clicked||(id?document.getElementById(id):undefined);
   const owner=source?.closest<HTMLElement>('[id]:not(a,button)')||document.getElementById(current);
-  const anchor=owner?.closest<HTMLElement>('[data-report-item][id]')||owner;
+  const anchor=id?source:owner?.closest<HTMLElement>('[data-report-item][id]')||owner;
   const region=owner?.closest<HTMLElement>('[data-report-panel],.report-chapter,#report-header,#report-top,#report-end')?.id||current;
   const label=topics.find(t=>t.id===region)?.label||edges[region]||REPORT_CHAPTERS.find(([id])=>'report-'+id===region)?.[1]||'보고서';
   const focus=source||owner||undefined;
@@ -37,7 +44,8 @@ function restore(place:Place){
   history.replaceState(history.state,'',location.pathname+location.search+place.hash);
   // Wait for filtered items, selected questions and ancestor disclosures to reflow.
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
-    const focus=visible(place.focus)?place.focus:document.getElementById(place.id);
+    const anchorNow=document.getElementById(place.id);
+    const focus=place.focus&&visible(place.focus)&&anchorNow?.contains(place.focus)?place.focus:anchorNow;
     const top=visible(focus)&&focus?window.scrollY+focus.getBoundingClientRect().top-place.offset:place.y;
     window.scrollTo({top,behavior:'instant'});
     if(focus&&visible(focus)){
