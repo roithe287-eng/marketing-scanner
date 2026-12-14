@@ -66,9 +66,10 @@ test('resource rules use only the same origin, include scripts before removal, a
  const d=await extract(t,'<script src="/private/app.js"></script><link rel="stylesheet" href="https://cdn.example/private/style.css">','<img src="http://fixture.example/private/image.jpg" alt="상품">',{},'User-agent: Googlebot\nDisallow: /private\nUser-agent: Yeti\nAllow: /');
  assert.equal(d.officialSeoEvidence?.resources.length,3);assert.equal(check(d,'google-resources').status,'action');assert.match(check(d,'google-resources').evidence,/동일 출처 1개 · 차단 1개/);assert.equal(check(d,'naver-resources').status,'observed');
 });
-test('decorative alt, no hreflang and relative Google favicon are not blanket failures',async(t)=>{
+test('decorative alt, no hreflang and a relative favicon are not blanket failures',async(t)=>{
  const d=await extract(t,'<link rel="icon" href="/favicon.png">','<img src="/decoration.png" alt=""><a href="#section">절</a><a href="/contact"><img src="/logo.png" alt="연락처"></a>');
- assert.equal(check(d,'image-source').status,'observed');assert.equal(check(d,'hreflang').status,'manual');assert.equal(check(d,'google-favicon').status,'manual');assert.equal(check(d,'naver-favicon').status,'action');
+ assert.equal(check(d,'image-source').status,'observed');assert.equal(check(d,'hreflang').status,'manual');assert.equal(check(d,'google-favicon').status,'manual');assert.equal(check(d,'naver-favicon').status,'manual');
+ assert.match(check(d,'naver-favicon').steps[0],/rel.*href/);
  assert.equal(d.officialSeoEvidence?.links.hashRoutes,0);assert.equal(d.officialSeoEvidence?.links.emptyText,0);
 });
 test('invalid hreflang address and hash routing are observable without inventing reciprocal checks',async(t)=>{
@@ -123,4 +124,14 @@ test('each official source has a distinct Korean reading question and retains it
     assert.ok(guide.title.trim());
     assert.match(guide.url,/^https:\/\//);
   }
+});
+
+test('duplicate icon declarations and empty href get a repair, distinct rel values do not',async t=>{
+ const repeated=await extract(t,'<link rel="icon" href="small.ico"><link rel="ICON" href="b.ico">','<h1>첫 화면</h1>');
+ assert.equal(check(repeated,'naver-favicon').status,'action');
+ assert.match(check(repeated,'naver-favicon').evidence,/중복 1개/);
+ const empty=await extract(t,'<link rel="icon" href="">','<h1>첫 화면</h1>');
+ assert.equal(check(empty,'naver-favicon').status,'action');
+ const distinct=await extract(t,'<link rel="icon" href="small.ico"><link rel="apple-touch-icon" href="touch.png">','<h1>첫 화면</h1>');
+ assert.equal(check(distinct,'naver-favicon').status,'manual');
 });

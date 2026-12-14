@@ -1,10 +1,13 @@
 'use client';
-import React,{useMemo,useState} from 'react';
+import React,{useId,useMemo,useState} from 'react';
 import type {MarketingReport} from '@/lib/reportSchema';
 import {buildSourceLibrary,buildContentFacets,type ContentFacetId,type SourceLibrary} from '@/lib/reportContent';
-import ReadingDisclosure from '../ReadingDisclosure';
+import {focusPaths,readingFocus,type ReadingFocus} from '@/lib/reportReadingFocus';
+import ReportEmphasis from './ReportEmphasis';
+import {SourceSketch} from './ReportVisualSummary';
+import type {PageSketchKind} from '@/lib/reportPlainLanguage';
 import DiagnosisIcon from './DiagnosisIcon';
-import {RoleBox,RoleLabel} from './ReportRole';
+
 import {CopyWork} from './CopyWork';
 import ReportJumpLink from './ReportJumpLink';
 import {PagePatternGrid} from './PagePatternGuide';
@@ -19,25 +22,75 @@ const examples:Record<ContentFacetId,{where:string;patterns:PagePattern[]}>= {
  support:{where:'혜택·지원 안내 문구 바로 아래',patterns:[{kind:'cost',title:'지원 범위',detail:'[지원하는 것] / [별도 확인할 것]'},{kind:'flow',title:'지원 기간',detail:'[시작 시점] → [종료 시점]'},{kind:'faq',title:'이용 조건',detail:'[대상] · [신청 방법] · [제외 조건]'}]},
 };
 
+const sketches:Record<Exclude<ReadingFocus,'general'>,PageSketchKind[]>={
+ shop:['image','cost','flow'],giving:['hero','action','proof'],course:['faq','hero','action'],solution:['hero','cost','flow']
+};
+const paths:Record<Exclude<ReadingFocus,'general'>,ContentFacetId[][]>={
+ shop:[['offer','audience','proof'],['process','conditions'],['support']],
+ giving:[['offer','audience'],['process','conditions'],['proof','support']],
+ course:[['audience'],['offer','proof','support'],['process','conditions']],
+ solution:[['offer','proof'],['audience','conditions'],['process','support']],
+};
 export default function SiteContentOverview({report,sources}:{report:MarketingReport;sources?:SourceLibrary}){
  const library=useMemo(()=>sources??buildSourceLibrary(report),[report,sources]);
- const facets=useMemo(()=>buildContentFacets(library),[library]);
+ const focus=useMemo(()=>readingFocus(report,library),[report,library]);
+ const facets=useMemo(()=>buildContentFacets(library,focus),[library,focus]);
  const [selected,setSelected]=useState<ContentFacetId>(()=>facets.find(f=>f.count)?.id||'offer');
+ const [position,setPosition]=useState(0);
+ const id=useId();
  const active=facets.find(f=>f.id===selected)!;
  const example=examples[active.id];
- const label=report.sitePurpose?.kind==='commerce'?'상품':report.sitePurpose?.kind==='content'?'콘텐츠':report.sitePurpose?.kind==='organization'?'사업':'서비스';
- const quote=(e:typeof active.evidence[number])=><blockquote key={e.id}><span>{e.kinds.includes('description')?'검색 설명':e.kinds.includes('title')?'검색 제목':e.heading||'홈페이지 본문'}</span><p>{e.excerpt}</p>{(e.truncated||e.excerpted)&&<small>{e.truncated?'일부만 수집했습니다. 전체 문장은 실제 페이지에서 확인하세요.':'일부만 표시했습니다. 원문 모음에서 저장된 문장을 읽을 수 있습니다.'}</small>}<ReportJumpLink id={`report-source-${e.id}`}>이 문구의 수집 원문 보기</ReportJumpLink></blockquote>;
+ const e=active.evidence[position]||active.evidence[0];
+ const pick=(facet:ContentFacetId)=>{setSelected(facet);setPosition(0);};
+ const profile=focus==='general'?undefined:focusPaths[focus];
+ const strongest=Math.max(1,...facets.map(f=>f.count));
+ const heading=e&&(e.kinds.includes('description')?'메타 설명':e.kinds.includes('title')?'페이지 제목':!e.heading||/제목 없는 구역|본문 발췌/.test(e.heading)?'홈페이지 본문':e.heading);
+ const clipped=active.count>active.evidence.length;
+ const label=focus==='general'?(report.sitePurpose?.kind==='content'?'콘텐츠':report.sitePurpose?.kind==='organization'?'사업':'홈페이지'):profile!.title;
  return <section className="report-card site-content-overview" id="report-content-evidence" aria-label="홈페이지 내용과 진단 이유">
-  <p className="report-note facet-intro">{label} 항목을 고르면 홈페이지의 어떤 문구를 근거로 삼았는지 볼 수 있습니다.</p>
-  <div className="content-facet-tabs" role="group" aria-label="확인할 홈페이지 내용">{facets.map(f=><button type="button" key={f.id} aria-pressed={selected===f.id} onClick={()=>setSelected(f.id)}><DiagnosisIcon axis={f.icon}/><strong>{f.id==='offer'&&report.sitePurpose?.kind==='commerce'?'상품·주제':f.label}</strong><small>{f.count?`관련 문구 ${f.count}개`:'수집 문구 0개'}</small></button>)}</div>
-  <div className="content-evidence-heading"><h4>{active.question}</h4></div>
-  <p className="content-action-lead">{active.action}</p>
-  <ReadingDisclosure key={active.id} title={`현재 홈페이지 문구와 진단 근거 · ${active.evidence.length}개`} className="content-reading">
-  <div className="content-evidence-layout"><div className="content-evidence-quotes"><RoleLabel role="current" label="현재 홈페이지 문구" kicker="원문"/>{active.evidence.length?<>{quote(active.evidence[0])}{active.evidence.length>1&&<details className="source-extra-quotes"><summary className="simple-report-summary"><span>추가 근거 {active.evidence.length-1}개</span></summary>{active.evidence.slice(1).map(quote)}</details>}</>:<p className="report-empty">수집한 페이지에서 이 항목의 근거를 찾지 못했습니다. 홈페이지에서 확인하세요.</p>}</div>
-   <div className="content-evidence-reason"><RoleBox role="review" label="이 문구를 고른 이유"><p>{active.why}</p></RoleBox></div></div>
-  </ReadingDisclosure>
-  <PagePatternGrid patterns={example.patterns} label={`이렇게 배치하세요 · ${example.where}`}/>
-  <footer className="content-evidence-footer"><ReportJumpLink id="report-site-guide">전체 원문·링크 확인</ReportJumpLink><CopyWork key={active.id} label={`${active.label} 근거·수정안 복사`} text={()=>[active.label,...active.evidence.map(e=>`원문: ${e.text}`),`해석: ${active.why}`,`수정: ${active.action}`].join('\n\n')}/></footer>
+  {profile&&focus!=='general'&&<div className="source-route">
+   <strong>{profile.title}<span>점검 순서</span></strong>
+   <ol>{profile.stages.map((stage,i)=>{
+    const items=paths[focus][i];
+    const target=items.find(k=>facets.find(f=>f.id===k)?.count)||items[0];
+    return <li key={stage}><button type="button" aria-pressed={items.includes(active.id)} aria-controls={id} onClick={()=>pick(target)}><SourceSketch type={sketches[focus][i]}/><span><b>{i+1}</b>{stage}</span></button></li>;
+   })}</ol>
+  </div>}
+  <p className="report-note facet-intro">항목을 선택하면 관련 원문과 수정 제안을 볼 수 있습니다. <span>막대 길이는 수집한 문구 수를 나타냅니다.</span></p>
+  <div className="content-facet-tabs" role="group" aria-label="확인할 홈페이지 내용">{facets.map(f=><button type="button" key={f.id} aria-controls={id} aria-pressed={selected===f.id} onClick={()=>pick(f.id)}>
+    <DiagnosisIcon axis={f.icon}/><strong>{f.label}</strong>
+    <small>{f.count?<><b>{f.count}</b>개</>:'문구 미확인'}</small>
+    <span className="source-bar" aria-hidden="true"><i style={{width:(100*f.count/strongest)+'%'}}/></span>
+  </button>)}</div>
+  <div id={id} className="source-selection">
+   <div className="content-evidence-heading"><h4>{active.question}</h4>
+    {active.count>0&&<span>{clipped?'관련 문구 '+active.count+'개 중 대표 근거 '+active.evidence.length+'개':'관련 문구 '+active.count+'개'}</span>}
+   </div>
+   <div className="content-evidence-layout">
+    <div className="content-evidence-quotes">
+     <div className="source-facet-caption"><strong>수집한 원문</strong>
+      {active.evidence.length>1&&<div role="group" aria-label={active.label+' 근거 선택'}>{active.evidence.map((sample,index)=>
+       <button key={sample.id} type="button" aria-pressed={sample===e} aria-controls={id+'-quote'} onClick={()=>setPosition(index)}>근거 {index+1}</button>)}</div>}
+     </div>
+     <div id={id+'-quote'} aria-live="polite" aria-atomic="true">
+      {e?<blockquote key={e.id}>
+       <span>{heading}</span>
+       <p><ReportEmphasis text={e.excerpt} terms={[e.term]}/></p>
+       {(e.truncated||e.excerpted)&&<small>{e.truncated?'일부만 수집했습니다. 전체 문장은 실제 페이지에서 확인하세요.':'긴 문구의 일부입니다. 저장한 전체 문구는 원문에서 볼 수 있습니다.'}</small>}
+       <ReportJumpLink id={'report-source-'+e.id} ariaLabel={active.label+' 선택한 근거의 수집 원문 보기'}>이 문구의 수집 원문 보기</ReportJumpLink>
+      </blockquote>:<p className="report-empty">수집한 페이지에서 이 항목에 해당하는 문구를 찾지 못했습니다. 실제 화면과 연결된 상세 페이지도 확인하세요.</p>}
+     </div>
+    </div>
+    <div className="content-evidence-reason">
+     {e&&<div className="source-why"><strong>이 문구를 고른 이유</strong><p><ReportEmphasis text={e.why} terms={[e.term]}/></p></div>}
+     <div className="source-action"><strong>{e?'수정 제안':'확인 후 작성할 내용'}</strong><p>{active.action}</p></div>
+    </div>
+   </div>
+  </div>
+  {!profile&&<PagePatternGrid patterns={example.patterns} label={'이렇게 배치하세요 · '+example.where}/>}
+  <footer className="content-evidence-footer"><ReportJumpLink id="report-site-guide">전체 원문·링크 확인</ReportJumpLink>
+    <CopyWork key={active.id+'-'+(e?.id||'empty')} label={active.label+(e?' 근거·수정안 복사':' 확인 사항 복사')} text={()=>[label+' · '+active.label,...(e?['수집 위치  '+e.sourceUrl,'원문  '+e.text,'선정 이유  '+e.why]:[active.why]),'수정 제안  '+active.action].join('\n\n')}/>
+  </footer>
   <p className="report-note content-evidence-scope">후기·경력·수상은 홈페이지에 적힌 내용입니다. 외부에서 검증한 결과는 아닙니다.</p>
  </section>;
 }

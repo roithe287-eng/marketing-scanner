@@ -25,3 +25,10 @@ export function companyTerms(names:(string|undefined)[]) {
   }
   return [...terms].sort((a,b)=>b.length-a.length);
 }
+
+/** Continue after the section in sight and loop back to skipped sections. */
+export function nextUnvisited(ids:string[],current:string,visited:string[]) {
+  const seen=new Set(visited);
+  const i=ids.indexOf(current);
+  return [...ids.slice(i+1),...ids.slice(0,i+1)].find(id=>id!==current&&!seen.has(id));
+}

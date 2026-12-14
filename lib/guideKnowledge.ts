@@ -1,5 +1,7 @@
 export const GUIDE_REVIEWED_AT='2026-10-06';
 export const GUIDE_SOURCES={
+ naverIcon:{title:'네이버 · 파비콘 설정',url:'https://searchadvisor.naver.com/guide/markup-favicon'},
+ googleIcon:{title:'Google · 사이트 아이콘 설정',url:'https://developers.google.com/search/docs/appearance/favicon-in-search?hl=ko'},
  godomallDesign:{title:'고도몰 · 작업 스킨 편집',url:'https://godomall-help.nhn-commerce.com/beginner/design/skin-setting/pc'},
  godomallSeo:{title:'고도몰 · 검색엔진 최적화 설정',url:'https://marketing-help.nhn-commerce.com/traffic-growth-strategies/godomall-seo-setting'},
  makeshopSeo:{title:'메이크샵 · 상품별·페이지별 SEO',url:'https://help.makeshop.co.kr/faq/pc-and/seo'},
@@ -38,9 +40,10 @@ export const GUIDE_SOURCES={
  wixSeo:{title:'Wix · 페이지 SEO 패널',url:'https://support.wix.com/en/article/customizing-your-pages-seo-settings-in-the-seo-panel'},
 } as const;
 export type GuideSourceId=keyof typeof GUIDE_SOURCES;
-export type GuideTopic='account'|'social'|'viewport'|'canonical'|'title'|'description'|'heading'|'cta'|'form'|'image'|'content'|'trust'|'ai'|'crawl'|'schema'|'speed'|'measurement';
+export type GuideTopic='favicon'|'account'|'social'|'viewport'|'canonical'|'title'|'description'|'heading'|'cta'|'form'|'image'|'content'|'trust'|'ai'|'crawl'|'schema'|'speed'|'measurement';
 export type GuideEffect={mechanism:string;expected:string;limit:string;metric:string;check:string;sources:GuideSourceId[]};
 export const GUIDE_EFFECTS:Record<GuideTopic,GuideEffect>={
+ favicon:{mechanism:'홈페이지의 아이콘 주소를 통해 검색 로봇이 사이트 대표 이미지를 발견할 수 있습니다.',expected:'대표 이미지가 검색 결과와 브라우저에 표시될 수 있습니다.',limit:'실제 검색 노출과 반영 시점은 수집 상태에 따라 다릅니다.',metric:'홈페이지에서 참조한 아이콘 파일의 응답과 검색 결과 표시 여부',check:'홈페이지의 아이콘 주소와 실제 파일을 대조',sources:['naverIcon','googleIcon']},
  account:{mechanism:'공개 HTML만으로는 운영 계정의 설정·권한·연동·실적 상태를 확인할 수 없습니다. 원래 진단의 계정별 절차에 따라 직접 대조해야 합니다.',expected:'미확인으로 남은 설정과 연동 상태를 실제 계정의 기록으로 확인하고 후속 작업을 정할 수 있습니다.',limit:'계정 점검 자체가 노출·전환·매출을 높인다는 근거로 사용하지 않습니다.',metric:'설정·권한·연동 상태와 확인 날짜, 실제 오류 또는 수신 기록',check:'담당 계정에서 원래 진단의 완료 조건과 실제 상태를 대조',sources:[]},
 
  social:{mechanism:'Open Graph는 웹페이지의 제목·유형·이미지·대표 URL을 공유 서비스에 전달하는 메타데이터 규격입니다.',expected:'공유 링크에 전달할 페이지 정보를 일관되게 정리할 수 있습니다.',limit:'서비스별 캐시·해석이 달라 미리보기 반영과 클릭 증가를 보장하지 않습니다.',metric:'공유 미리보기의 제목·이미지·URL 일치 여부',check:'최종 og 태그와 실제 공유 미리보기를 대조',sources:['social','naver']},

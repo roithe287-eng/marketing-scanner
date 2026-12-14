@@ -1,3 +1,4 @@
+import type {ReadingFocus} from '@/lib/reportReadingFocus';
 import EvidenceSource from './EvidenceSource';
 import React from 'react';
 import type {MarketingReport} from '@/lib/reportSchema';
@@ -12,13 +13,14 @@ import type {PurposeKind} from '@/lib/websitePurpose';
 const fieldNames={title:'페이지 제목',heading:'대표 제목',description:'메타 설명',body:'본문',product:'상품 원문',document:'서비스·이용 안내',action:'전환 동선'};
 const typeNames:Record<PurposeKind,string>={commerce:'상품 판매형',service:'서비스·상담형',organization:'기업·기관형',education:'교육·프로그램형',content:'정보·콘텐츠형',public_service:'공공·지원 안내형',mixed:'판매·서비스 혼합형',unknown:'확인 필요'};
 
-export default function ReportIndustryEvidence({report,linkToPurpose=false}:{report:MarketingReport;linkToPurpose?:boolean}){
+export default function ReportIndustryEvidence({report,linkToPurpose=false,focus='general'}:{report:MarketingReport;focus?:ReadingFocus;linkToPurpose?:boolean}){
   const review=report.industryDecision;
   if(review){
     const purpose=report.sitePurpose;
     const confirmed=review.status==='matched';
     const pageType=review.status==='page_type';
     const held=review.status==='review';
+    const scoped=held&&review.reason==='insufficient'&&(focus==='shop'||focus==='giving');
     const original=safeHttpUrl(review.sourceUrl);
     const multiple=held&&review.reason==='multiple_offers';
     const offerPages=multiple?review.offerPages?.filter(offer=>sameSite(offer.url,review.sourceUrl))||[]:[];
@@ -28,7 +30,8 @@ export default function ReportIndustryEvidence({report,linkToPurpose=false}:{rep
         {confirmed&&purpose&&<div><dt>페이지 유형</dt><dd>{typeNames[purpose.kind]}</dd></div>}
         <div><dt>{confirmed?'고객의 다음 행동':'적용 범위'}</dt><dd>{pageType?'콘텐츠·검색 점검':confirmed?(purpose?.goal.label||'업종별 점검'):'공통 페이지 점검'}</dd></div>
       </dl>
-      {held&&<p className="industry-review-note">{industryReviewMessage[review.reason]}</p>}
+      {held&&<div className="industry-review-note">{scoped?<><span>세부 업종을 확정할 자료가 부족해 공통 항목을 진단했습니다.</span>
+         {linkToPurpose&&<ReportJumpLink id="report-view-overview-main">{focus==='shop'?'상품·가격 문구 보기':'기부·참여 문구 보기'}</ReportJumpLink>}</>:industryReviewMessage[review.reason]}</div>}
       {!!offerPages.length&&<ul className="industry-offer-pages" aria-label="확인한 사업별 상세 주소">
         {offerPages.map(offer=>{const url=safeHttpUrl(offer.url);return url?<li key={`${offer.category}:${offer.url}`}>
           <a href={url} target="_blank" rel="noopener noreferrer"><strong>{INDUSTRY_LABELS[offer.category]}</strong><span>{offer.title} ↗</span></a>
@@ -39,8 +42,8 @@ export default function ReportIndustryEvidence({report,linkToPurpose=false}:{rep
       {confirmed&&!!review.retailItems?.length&&<div className="industry-merchandise"><strong>확인한 판매 품목</strong><ul>{review.retailItems.map(item=><li key={item}>{item}</li>)}</ul></div>}
       {(held&&review.reason==='redirected'&&original)&&<p className="industry-review-note"><a href={original} target="_blank" rel="noopener noreferrer">최종 주소 열기 · {new URL(original).host} ↗</a></p>}
       {review.evidence.length>0&&<details><summary className="simple-report-summary"><span>{confirmed?'업종 판단 근거 보기':pageType?'URL 유형 판정 근거 보기':'수집한 페이지 문구 보기'}</span></summary>
-        <dl>{review.evidence.map(item=>{const url=safeHttpUrl(item.url);return <div key={item.text}>
-          <dt>{fieldNames[item.field]}{url&&<EvidenceSource shown className="industry-evidence-link" url={url} text={item.text} locator={fieldNames[item.field]} metadata={item.field==="title"||item.field==="description"} visible={item.field==="heading"||item.field==="body"} partial={item.field==="body"}/>}</dt><dd>{item.text}</dd>
+        <dl className="industry-quotes">{review.evidence.map((item,i)=>{const url=safeHttpUrl(item.url);return <div key={i+'-'+item.text}>
+          <dt><span><b aria-hidden="true">{String(i+1).padStart(2,'0')}</b>{fieldNames[item.field]}</span>{url&&<EvidenceSource shown className="industry-evidence-link" url={url} text={item.text} locator={fieldNames[item.field]} metadata={item.field==="title"||item.field==="description"} visible={item.field==="heading"||item.field==="body"} partial={item.field==="body"}/>}</dt><dd>{item.text}</dd>
         </div>;})}</dl>
         {linkToPurpose&&<p className="report-related-link"><ReportJumpLink id="report-view-search-scope">페이지 목적과 항목별 판단 근거 보기</ReportJumpLink></p>}
       </details>}

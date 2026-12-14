@@ -1,3 +1,4 @@
+import {checkoutNotice,customerVoice,pressOrNews,isCatalogQuote,retailPrice,focusPaths,type ReadingFocus} from './reportReadingFocus';
 import {elementLocation,excerptLocation,evidenceExcerpt,type SourcePosition} from './sourceLocation';
 import type {MarketingReport} from './reportSchema';
 import type {PageElement} from './siteEditingSchema';
@@ -109,18 +110,52 @@ export function isBoilerplateSource(group:SourceGroup){
  return group.chrome||isConsentBoilerplate(text)||/(?:사업자\s*등록\s*번호|통신\s*판매업?\s*(?:신고|등록)(?:번호)?)\s*[:：\-]?\s*(?:제)?\d{2,}|copyright|all\s+rights?\s+reserved|terms\s*(?:&|and)\s*conditions?|privacy\s*policy|^(?:이용약관|개인정보\s*(?:처리방침|취급방침))$/i.test(text);
 }
 /** Explain the mapping with literal words from the page, never assert a business claim is verified. */
-export function buildContentFacets(library:SourceLibrary){
- const pool=library.groups.filter(g=>!isBoilerplateSource(g)&&!g.kinds.every(k=>['image','form','cta'].includes(k)));
+export function buildContentFacets(library:SourceLibrary,focus:ReadingFocus='general'){
+ const pool=library.groups.filter(g=>!isBoilerplateSource(g)&&!checkoutNotice.test(g.text)&&!g.kinds.every(k=>['image','form','cta'].includes(k)));
  const specific:Record<ContentFacetId,RegExp>={offer:/어학연수|대학유학|조기유학|영어캠프|인턴십|워킹홀리데이|프로그램|커리큘럼|컨설팅|서비스|제품|사업/,audience:/대상|자격|학생|대학생|직장인|가족|지역|위치/,process:/절차|단계|신청 후|접수 후|상담 후|준비 서류/,conditions:/비용|가격|수강료|기간|일정|포함|제외/,proof:/후기|사례|경력|수상|인증|실적/,support:/혜택|장학|정착|사후|현지|출국|케어/};
- return CONTENT_FACETS.map(f=>{
-  const matches=pool.filter(g=>f.match.test(g.text));
-  const score=(g:SourceGroup)=>Number(specific[f.id].test(g.text))*8+Number(g.kinds.includes('text'))*2+Number(g.text.length>=60);
-  const ranked=[...matches].sort((a,b)=>score(b)-score(a)||b.text.length-a.text.length);
-  const evidence:SourceGroup[]=[];
+ return CONTENT_FACETS.map(base=>{
+  const definition=focus==='general'?undefined:focusPaths[focus].fields[base.id];
+  const f=definition?{...base,label:definition[0],match:definition[1],question:definition[2],action:definition[3]}:base;
+  const matchWord=(g:SourceGroup)=>{
+   const source=g.heading+' '+g.text;
+   const testimonial=customerVoice.test(source);
+   if(f.id!=='proof'&&(testimonial||pressOrNews.test(source)))return '';
+   if(focus==='giving'&&pressOrNews.test(source))return '';
+   if(f.id==='offer'&&focus==='shop'&&/배송비|반품비|교환비|쿠폰|적립금|이상 구매|무료배송/.test(g.text)&&!isCatalogQuote(g.text))return '';
+   if(f.id==='offer'&&/^(?:보도자료|고객센터|개인정보|서비스 이용약관|결제 안내)/.test(g.text))return '';
+   const token=g.text.match(f.match)?.[0];
+   if(token==='사업'&&/인사업무|사업자등록/.test(g.text))return '';
+   if(token)return token;
+   if(f.id==='proof'&&testimonial&&focus!=='giving')return g.heading.match(customerVoice)?.[0]||g.text.match(customerVoice)?.[0]||'';
+   return '';
+  };
+  const matches=pool.map(group=>({group,word:matchWord(group)})).filter(m=>m.word);
+  const score=(g:SourceGroup)=>{
+    const baseline=Number(specific[f.id].test(g.text))*(definition?2:8)+Number(g.kinds.includes('text'))*2+Number(g.text.length>=60);
+    if(!definition)return baseline;
+    const price=focus==='shop'&&(f.id==='offer'||f.id==='conditions');
+    return baseline+(price&&isCatalogQuote(g.text)?20:price&&retailPrice.test(g.text)?13:0)
+       +Number(g.text.length>11&&g.text.length<=210)*4+Number(!g.truncated)*2
+       +Number(f.id==='offer'&&g.kinds.includes('description'))*7
+       +Number(f.id==='proof'&&customerVoice.test(g.heading))*5
+       +Number(f.id==='process'&&g.linkIds.length>0)*4;
+  };
+  const ranked=matches.map(m=>({...m,weight:score(m.group)})).sort((a,b)=>b.weight-a.weight||b.group.text.length-a.group.text.length);
   const comparable=(text:string)=>text.normalize('NFKC').replace(/\s/g,'').toLowerCase();
-  for(const group of ranked){const value=comparable(group.text);if(evidence.some(e=>comparable(e.text).includes(value)||value.includes(comparable(e.text))))continue;evidence.push(group);if(evidence.length===3)break;}
-  const words=[...new Set(evidence.map(e=>e.text.match(f.match)?.[0]).filter((v):v is string=>!!v))];
-  return {...f,count:matches.length,evidence:evidence.map(e=>{const at=Math.max(0,e.text.search(f.match));const start=e.text.length>240?Math.max(0,at-60):0;const end=Math.min(e.text.length,start+240);return {...e,excerpt:(start?'…':'')+e.text.slice(start,end)+(end<e.text.length?'…':''),excerpted:start>0||end<e.text.length};}),why:words.length?`원문에 ${words.map(w=>`‘${w}’`).join('·')} 표현이 있습니다. ‘${f.label}’ 항목에 연결했습니다. 실제 제공 범위와 조건은 본문과 대조하세요.`:'수집한 원문에서 이 내용을 찾지 못했습니다. 실제 페이지에 있는지 먼저 확인하세요.'};
+  const evidence:{group:SourceGroup;word:string}[]=[];
+  for(const entry of ranked){
+   const value=comparable(entry.group.text);
+   if(evidence.some(e=>comparable(e.group.text).includes(value)||value.includes(comparable(e.group.text))))continue;
+   evidence.push(entry);if(evidence.length===3)break;
+  }
+  const examples=evidence.map(({group:e,word})=>{
+   const term=focus==='shop'&&f.id==='conditions'?e.text.match(retailPrice)?.[0]||word:word;
+   const at=Math.max(0,e.text.indexOf(term));
+   const start=e.text.length>240?Math.max(0,at-70):0,end=Math.min(e.text.length,start+240);
+   const why=(e.text.includes(term)?'원문의 ': '원문 구역 제목의 ')+'‘'+term+'’ 표현을 기준으로 ‘'+f.label+'’에 연결했습니다.';
+   return {...e,term,why,excerpt:(start?'…':'')+e.text.slice(start,end)+(end<e.text.length?'…':''),excerpted:start>0||end<e.text.length};
+  });
+  return {...f,count:matches.length,evidence:examples,why:examples.length?examples.map(e=>e.why).filter((why,i,all)=>all.indexOf(why)===i).join(' '):'수집한 원문에서 이 내용을 찾지 못했습니다. 실제 페이지에 있는지 먼저 확인하세요.'};
  });
 }
 

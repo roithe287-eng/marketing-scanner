@@ -7,6 +7,7 @@ type PlainGuide={title:string;meaning:string;location:string;action:string;patte
 
 /** Reading aids only. Original findings, conditions and execution instructions stay intact. */
 export const PLAIN_GUIDES:Record<GuideTopic,PlainGuide>={
+ favicon:{title:'검색 결과의 사이트 아이콘을 확인하세요',meaning:'파비콘은 사이트 이름과 함께 보일 수 있는 작은 대표 아이콘입니다.',location:'홈페이지 공통 설정과 head 영역',action:'아이콘 주소를 직접 열어 보고 빈 주소와 같은 rel의 중복 여부를 확인하세요.',patterns:[{kind:'settings',title:'홈페이지 설정',detail:'사이트 아이콘 경로'},{kind:'image',title:'실제 파일',detail:'아이콘 모양과 크기'},{kind:'search',title:'표시 확인',detail:'검색 결과와 브라우저'}]},
  heading:{title:'첫 화면의 큰 제목을 확인하세요',meaning:'큰 글씨와 검색엔진이 읽는 대표 제목(H1)은 다를 수 있습니다.',location:'홈페이지 첫 화면의 대표 제목',action:'첫 화면에 서비스명을 제목으로 쓰고 해당 요소를 H1으로 지정해야 합니다. 모바일에서도 잘림 없이 보여야 합니다.',patterns:[{kind:'hero',title:'첫 화면 제목',detail:'누구를 위한 · 어떤 상품이나 서비스'},{kind:'settings',title:'제목 설정',detail:'글자 크기와 H1 설정을 함께 확인'}]},
  title:{title:'검색 결과에 나올 제목을 다듬으세요',meaning:'검색 제목은 검색 결과의 제목 후보로 쓰이는 문구입니다.',location:'페이지 관리 → 검색 제목 입력란',action:'title에 실제 상품·서비스명과 업체명을 입력하고 중복된 title 태그를 제거해야 합니다.',patterns:[{kind:'search',title:'검색 결과 제목',detail:'[상품·서비스명] | [브랜드]'},{kind:'hero',title:'본문과 대조',detail:'제목에서 약속한 내용이 본문에도 있는지'}]},
  description:{title:'검색 제목 아래의 소개를 다듬으세요',meaning:'검색 설명은 이 페이지를 짧게 소개하는 문장입니다.',location:'페이지 관리 → 검색 설명 입력란',action:'검색 설명에 대상·제공 내용·이용 조건을 1~2문장으로 입력하고 본문과 대조해야 합니다.',patterns:[{kind:'search',title:'제목 아래 설명',detail:'누구에게 · 무엇을 제공하는지'},{kind:'proof',title:'사실 확인',detail:'본문에 있는 내용만 소개'}]},
@@ -26,4 +27,3 @@ export const PLAIN_GUIDES:Record<GuideTopic,PlainGuide>={
  account:{title:'담당 계정에서 설정을 확인하세요',meaning:'로그인한 계정 안의 설정은 홈페이지 문구만으로 확인할 수 없습니다.',location:'이 항목에서 안내한 운영 계정',action:'아래의 원래 작업 순서에 따라 계정의 실제 상태를 확인하세요.',patterns:[{kind:'settings',title:'담당 계정',detail:'설정 권한과 메뉴 확인'},{kind:'proof',title:'작업 결과',detail:'원래 진단의 완료 조건과 대조'}]},
 };
 export function plainGuide(title:string,topic?:GuideTopic){return PLAIN_GUIDES[topic||guideTopic(title)];}
-

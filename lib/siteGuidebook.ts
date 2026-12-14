@@ -13,6 +13,8 @@ export function editingPlatform(report:MarketingReport){
  return {candidates,platform:candidates.length===1?candidates[0].id:undefined,label:candidates.length===1?`${PLATFORM_NAMES[candidates[0].id]} 흔적 감지`:candidates.length>1?'여러 제작 도구 흔적 · 확인 필요':'제작 도구 미확인'};
 }
 export function guideTopic(title:string):GuideTopic {
+ if(/파비콘|favicon/i.test(title))return 'favicon';
+ if(/(?:이미지|image).{0,14}(?:\balt\b|대체\s*텍스트)|(?:\balt\b|대체\s*텍스트).{0,10}이미지/i.test(title))return 'image';
  if(/Open Graph|오픈.?그래프|og[:_]|공유 미리보기/i.test(title))return 'social';
  if(/viewport|뷰포트/i.test(title))return 'viewport';
  if(/canonical|대표 URL|중복 URL/i.test(title))return 'canonical';
@@ -41,6 +43,7 @@ export function editorRoute(platform:PlatformId|undefined,topic:GuideTopic,url:s
  const seo=topic==='title'||topic==='description',heading=topic==='heading';
  let pathname='/';try{pathname=new URL(url).pathname;}catch{}
  const scope='공식 도움말 기준 경로입니다. 관리자에 접속해 확인한 값이 아니며 계정 권한·테마·버전에 따라 달라질 수 있습니다.';
+ if(topic==='favicon')return {path:['홈페이지 공통 설정','사이트 아이콘 또는 HTML head','아이콘 주소와 rel'],instruction:'홈페이지에서 아이콘 파일의 경로를 확인하고 실제 파일을 열어 보세요.',scope,sources:['naverIcon','googleIcon']};
  const field=topic==='title'?'페이지 제목':'페이지 설명';
  if(platform==='godomall'&&['title','description','heading','content','cta','ai','trust','image'].includes(topic))return seo?{path:['기본설정','기본정책','검색엔진최적화설정','해당 페이지의 제목·설명'],instruction:'상품 URL은 상품 편집의 개별 SEO 설정도 대조하세요. 공통 설정으로 여러 페이지를 덮어쓰지 않고 이 URL의 최종 출력값을 확인합니다.',sources:['godomallSeo'],scope}:{path:['디자인','디자인 설정','디자인 스킨 리스트','작업중인 스킨 → 해당 페이지'],instruction:'해당 사이트에서 이용·수정 권한이 있는 작업 스킨에서 원문을 찾습니다. 문구만 바꾸고 기존 치환코드·조건문·반복문은 유지하세요. PC·모바일 스킨을 각각 미리 확인한 뒤 적용합니다.',sources:['godomallDesign'],scope};
  if(platform==='makeshop'&&['title','description','heading','content','cta','ai','trust','image'].includes(topic))return seo?{path:['설정','기본설정','페이지별 SEO 관리','해당 URL의 제목·설명'],instruction:'상품 상세 URL은 상품 관리 → 상품 등록·수정의 상품별 SEO 설정을 먼저 대조하세요. 디자인의 Meta Tag 입력란과 중복되지 않는지 확인합니다.',sources:['makeshopSeo'],scope}:{path:['디자인','디자인 스킨 관리','디자인 스킨 관리 → 디자인 편집하기','해당 URL의 원문 검색'],instruction:'기존 스킨과 원문을 보관한 뒤 해당 문구만 수정하세요. 상품·장바구니 기능을 출력하는 가상태그는 유지하고 PC·모바일 미리보기에서 확인합니다. 실제 파일명은 관리자에서 대조해야 합니다.',sources:['makeshopDesign'],scope};
@@ -64,7 +67,7 @@ export function buildSiteGuide(report:MarketingReport,request:GuideRequest){
  const matched=matchGuideElements(candidates,topic,request),targets=matched.targets,focus=matched.focus,settings=matchingSettings(capture,topic,request.title);
  const missing=!targets.length&&!settings.length;
  const nearby=missing&&['heading','content','trust','ai','cta','form'].includes(topic)?candidates.filter(e=>!['nav','header','footer'].includes(e.region||'')&&(e.kind==='heading'||e.kind==='text')).slice(0,1):[];
- const fields=topic==='account'?[{label:'운영 계정에서 확인할 작업',before:request.evidence||'계정 설정 미확인',action:request.instructions?.join('\n')||request.proposal||'해당 계정에서 원래 진단의 실행 절차를 확인하세요.',done:request.completion||'원래 진단의 완료 조건과 실제 계정 상태 대조'}]:editFields(topic,focus,settings),location=topic==='account'?'담당 운영 계정 · 내부 상태 미확인':focus?elementLocation(focus):settings.length?'페이지의 검색·공유 설정 / HTML 원본':'수정 위치 확인 필요';
+ const fields=topic==='account'?[{label:'운영 계정에서 확인할 작업',before:request.evidence||'계정 설정 미확인',action:request.instructions?.join('\n')||request.proposal||'해당 계정에서 원래 진단의 실행 절차를 확인하세요.',done:request.completion||'원래 진단의 완료 조건과 실제 계정 상태 대조'}]:editFields(topic,focus,settings),location=topic==='favicon'?'홈페이지 head · 파비콘 링크':topic==='account'?'담당 운영 계정 · 내부 상태 미확인':focus?elementLocation(focus):settings.length?'페이지의 검색·공유 설정 / HTML 원본':'수정 위치 확인 필요';
  const route=editorRoute(platform.platform,topic,url,focus);
  const technical:Partial<Record<GuideTopic,string>>={
  crawl:'이 URL을 공개할지 먼저 정합니다. 공개 대상의 robots.txt·robots 메타·응답 헤더·대표 URL·내부 링크 중 원래 진단이 지목한 항목만 수정합니다. 관리자·회원 정보의 접근 제한은 유지하고, 재수집 후 관리 도구의 상태를 별도로 확인합니다.',

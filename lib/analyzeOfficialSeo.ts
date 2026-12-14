@@ -43,8 +43,12 @@ export function analyzeOfficialSeo(d:ExtractedWebsiteData|null,targetUrl=''):Off
   add('anchor-text','링크 설명·유료/UGC 표시','links',both,'manual',`텍스트·title·이미지 alt 미감지 링크 ${o.links.emptyText}개 · sponsored ${o.links.sponsored}개 · ugc ${o.links.ugc}개 · nofollow ${o.links.nofollow}개`,'링크의 유료·사용자 작성 여부와 문맥은 HTML 개수만으로 알 수 없습니다. 목적에 맞는 앵커·alt·rel을 확인합니다.');
   add('naver-protocol','네이버 내부 링크의 프로토콜','links',['naver'],o.links.insecureInternal?'action':'observed',`HTTPS 페이지에서 같은 호스트의 HTTP 링크 ${o.links.insecureInternal}개`,'내부 링크와 최종 대표 URL의 프로토콜을 맞춥니다. 다른 호스트의 http 링크를 이 검사에 합산하지 않습니다.');
   add('image-source','이미지 src·대체 텍스트','images',both,e.imagesMissingAlt||o.imagesWithoutSrc?'action':d.imageCount?'observed':'manual',`이미지 ${d.imageCount}개 · alt 속성 없음 ${e.imagesMissingAlt}개 · 빈 alt ${e.imagesEmptyAlt}개 · src 없음 ${o.imagesWithoutSrc}개`,'장식 이미지는 빈 alt가 적절할 수 있습니다. 핵심 이미지의 설명·src 대체 주소·반응형 로딩은 실제 용도와 렌더링을 확인합니다.');
-  const relativeIcons=o.icons.filter(i=>!/^https?:\/\//i.test(i.href));
-  add('naver-favicon','네이버 파비콘 명시 주소','images',['naver'],relativeIcons.length?'action':o.icons.length?'observed':'manual',`head 파비콘 ${o.icons.length}개 · 절대 HTTP(S) 주소 아님 ${relativeIcons.length}개`,'네이버 가이드의 절대 href 요건을 확인합니다. /favicon.ico 관행 경로를 추정한 값만으로 실제 파일·크기·반영을 통과 처리하지 않습니다.');
+  const relations=o.icons.map(item=>item.rel.trim().toLowerCase().replace(/\s+/g,' '));
+  const repeats=relations.length-new Set(relations).size;
+  const empty=o.icons.filter(i=>!i.href.trim()).length;
+  add('naver-favicon','네이버 파비콘 주소와 중복 선언','images',['naver'],empty||repeats?'action':'manual',
+    `head 파비콘 ${o.icons.length}개 · 빈 주소 ${empty}개 · 같은 rel 중복 ${repeats}개`,
+    '같은 rel은 하나만 남기고 실제 파일과 수집 여부를 확인하세요. 상대주소만으로 오류를 판정하지 않습니다.');
   add('google-favicon','Google 파비콘 파일·호스트','images',['google'],'manual',`명시 태그 ${o.icons.length}개 · 선언 sizes: ${o.icons.map(i=>i.sizes||'없음').join(', ')||'없음'}`,'Google은 상대 URL도 허용합니다. 실제 파일의 정사각형·8×8 이상·48×48 초과 권장, 안정된 주소·봇 접근과 홈페이지 적용은 파일/호스트에서 검증합니다.');
   const badAlternate=o.alternates.filter(a=>{try{const v=new URL(a.href);return !/^https?:$/.test(v.protocol)||!!v.username||!!v.password||!!v.hash;}catch{return true;}});
   const duplicateLanguage=o.alternates.some((a,i)=>o.alternates.some((b,j)=>i!==j&&a.language.toLowerCase()===b.language.toLowerCase()&&a.href!==b.href));

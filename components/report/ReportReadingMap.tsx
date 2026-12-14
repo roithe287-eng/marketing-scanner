@@ -2,7 +2,7 @@
 
 import React,{useEffect,useRef,useState} from 'react';
 import type {MarketingReport} from '@/lib/reportSchema';
-import {visitKey} from '@/lib/reportReadingMap';
+import {visitKey,nextUnvisited} from '@/lib/reportReadingMap';
 import {REPORT_CHAPTERS} from './ReportChapter';
 import {revealReportTarget} from './ReportJumpLink';
 import {useReportSelection} from './ReportWorkspace';
@@ -167,6 +167,8 @@ export default function ReportReadingMap({report}:{report:MarketingReport}){
   },[current,open,browse]);
 
   if(!topics.length)return null;
+  const upcoming=nextUnvisited(topics.map(t=>t.id),current,visited);
+  const upcomingLabel=topics.find(t=>t.id===upcoming)?.label;
   function travel(back:boolean){
     const root=document.getElementById('report-area');
     const target=back?previous:next;
@@ -187,6 +189,11 @@ export default function ReportReadingMap({report}:{report:MarketingReport}){
         <span className="map-count">방문 {visited.length}/{topics.length}</span><Icon kind="fold"/>
       </button>
       <div className="map-body" hidden={!open} id="report-map-body">
+        <section className="map-progress" aria-label="방문한 세부 구역">
+          <progress aria-label="방문한 구역 수" max={topics.length} value={visited.length}/>
+          {upcoming&&<a className="map-next-section" href={'#'+upcoming}><span><small>다음 미방문 구역</small><strong>{upcomingLabel}</strong></span><span aria-hidden="true">→</span></a>}
+          {visited.length===topics.length&&<p><Icon kind="tick"/>모든 구역을 방문했습니다</p>}
+        </section>
         <div className="map-start">{link('report-top','진단 레이더')}{link('report-header','진단 요약')}</div>
         {REPORT_CHAPTERS.map(([id,title],i)=>{
           const group=topics.filter(t=>t.chapter===id);
