@@ -7,7 +7,8 @@ import {productSourcesFromHtml,ownProductUrl,collectOwnProductContext} from '../
 import {analyzeCompetitors} from '../lib/competitorAnalysis';
 import {MarketingReportSchema} from '../lib/reportSchema';
 import {buildCompetitorDocument} from '../lib/competitorDocument';
-import CompetitorLandscape from '../components/report/CompetitorLandscape';
+import {load as parseHtml} from 'cheerio';
+import CompetitorLandscape,{ProductCollection} from '../components/report/CompetitorLandscape';
 import {fixture} from './fixtures/report';
 import {loadPublicProductCatalog} from '../lib/publicProductCatalog';
 import {extractWebsite} from '../lib/extractWebsite';
@@ -187,4 +188,19 @@ test('merchant research inspects late shopping candidates before information pag
   const items=[...Array.from({length:8},(_,i)=>({link:`https://info${i}.example/`,title:'비타민 안내센터',description:'비타민의 종류'})),{link:'https://shop.example/',title:'비타민 전문몰',description:'비타민 쇼핑몰'}];
   const selected=selectSearchCandidates(items,'onnuristore.com','비타민',8,true);assert.equal(selected.candidates[0].domain,'shop.example');assert.equal(selected.candidates[0].searchRank,9);
   const pages=selected.candidates.map(c=>({...c,metaTitle:c.title,metaDescription:c.description}));const result=finalizeSearchCandidates(pages,'비타민',selected.excluded,5,true);assert.deepEqual(result.map(c=>c.domain),['shop.example']);
+});
+
+test('product samples keep their exact source link, label and safe fallback without hiding long names',()=>{
+  const name='싱글오리진 커피 '.repeat(20).trim();
+  const url='https://shop.example/products/item?no=17&color=black#detail';
+  const good={name,url,description:'',categories:['원두','커피'],kind:'product_page' as const};
+  const $=parseHtml(renderToStaticMarkup(React.createElement(ProductCollection,{context:{
+    status:'observed',discovery:'public_links',note:'',attemptedPages:2,sources:[good,{...good,name:'다른 상품',url:'javascript:void(0)'}]
+  }})));
+  const links=$('.own-product-sources a');
+  assert.equal(links.length,1);
+  assert.equal(links.attr('href'),url);
+  assert.equal(links.attr('aria-label'),'상품 원문 확인 · 1. '+name);
+  assert.equal($('.own-product-category').first().text(),'원두 / 커피');
+  assert.equal($('.own-product-unavailable').text(),'원문 주소 확인 필요');
 });
