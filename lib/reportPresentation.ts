@@ -1,6 +1,7 @@
 import {reconcileStoredIndustry,retainSourceDocuments} from './storedIndustry';
 import {providerIdentity} from './websiteIdentity';
 import {nonCommercePlaybook} from './nonCommercePlaybook';
+import {specificSeoGuides,MANUAL_SEO_TOPICS} from './officialSeoKnowledge';
 import {applyActionableGuides} from './actionableGuides';
 import {analyzeWebsitePurpose} from './websitePurpose';
 import {nonCommerceEditorialSections,buildStrategyFindings} from './nonCommerceStrategy';
@@ -18,6 +19,16 @@ import {metadataCoverage} from './metadataCoverage';
 /** Reapply candidate policy to saved reports without mutating their observations. */
 export function reportForPresentation(report:MarketingReport):MarketingReport {
   report=applyActionableGuides(reconcileStoredIndustry(discardLegacyPlace(report)));
+  const audit=report.officialSeoAudit;
+  if(audit?.mode==='diagnosis'){
+    const checks=audit.checks.map(check=>{
+      const guide=specificSeoGuides[check.id];
+      const original=MANUAL_SEO_TOPICS.find(t=>t.topic===check.topic);
+      if(!guide||!original||check.steps.length!==original.steps.length||!check.steps.every((s,i)=>s===original.steps[i]))return check;
+      return {...check,...guide};
+    });
+    if(checks.some((check,i)=>check!==audit.checks[i]))report={...report,officialSeoAudit:{...audit,checks}};
+  }
   if(report.quickWinsDetailed?.some(win=>win.title.endsWith(' 확인 확인'))){
     report={...report,quickWinsDetailed:report.quickWinsDetailed.map(win=>win.title.endsWith(' 확인 확인')
       ?{...win,title:win.title.replace(/ 확인 확인$/,' 확인')}:win)};

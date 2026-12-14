@@ -1,0 +1,27 @@
+/** Only retain section keys. No names, search terms or excerpts in browser storage. */
+export function visitKey(identity:string) {
+  let hash=2166136261;
+  for(let i=0;i<identity.length;i++)hash=Math.imul(hash^identity.charCodeAt(i),16777619);
+  return 'scanner:visited:v1:'+(hash>>>0).toString(36);
+}
+
+export type RowPosition={id:string;top:number};
+export function activeRow(rows:RowPosition[],line:number,preferred?:string) {
+  const top=rows.filter(row=>row.top<=line).at(-1)?.top;
+  if(top===undefined)return;
+  const twins=rows.filter(row=>Math.abs(row.top-top)<2);
+  return (twins.find(row=>row.id===preferred)||twins[0])?.id;
+}
+
+export function companyTerms(names:(string|undefined)[]) {
+  const terms=new Set<string>();
+  for(const raw of names){
+    const name=raw?.trim();
+    if(!name||name.length<2||name.length>80||/^https?:|^(?:홈페이지|공식 홈페이지|병원|한방병원|의원|회사|브랜드|서비스|사이트|미확인|없음)$/i.test(name))continue;
+    terms.add(name);
+    // Some site titles prefix the business name with the region.
+    const short=name.split(/\s+/).at(-1)!;
+    if(/^.{2,}(?:한방병원|병원|의원|치과|약국|법률사무소|학원|호텔|리조트|스튜디오|클리닉)$/u.test(short)&&short!=='한방병원')terms.add(short);
+  }
+  return [...terms].sort((a,b)=>b.length-a.length);
+}

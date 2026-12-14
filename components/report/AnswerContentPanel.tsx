@@ -24,17 +24,26 @@ function BriefIcon({kind}:{kind:'answer'|'source'|'question'}){
 }
 
 function BriefingEvidence({evidence,targetUrl,quotedAbove}:{evidence:AnswerSource[];targetUrl:string;quotedAbove:boolean}){
-  const [selected,setSelected]=useState('');
+  const [selected,setSelected]=useState(0);
   const excerptId=useId();
-  const item=evidence.find(e=>e.id===selected)||evidence[0];
-  if(!item)return null;
+  const item=evidence[selected]||evidence[0];
+  if(!item)return <p className="briefing-gap">이 질문에 연결된 수집 원문이 없습니다. 게시 전에 해당 페이지의 안내와 실제 운영 조건을 대조하세요.</p>;
   const href=safeHttpUrl(item.url??targetUrl);
-  return <details className="briefing-evidence"><summary className="simple-report-summary"><span>원문 위치와 출처 {evidence.length}개</span></summary>
-    <div className="briefing-source-title"><BriefIcon kind="source"/><strong>{quotedAbove?'인용문이 나온 페이지 위치':'참고할 페이지 문구'}</strong></div>
-    {evidence.length>1&&<div className="briefing-source-picker" role="group" aria-label="답변 근거 선택">{evidence.map((e,i)=>
-      <button type="button" key={e.id} aria-controls={excerptId} aria-pressed={item.id===e.id} onClick={()=>setSelected(e.id)} title={e.location}>근거 {i+1}</button>)}</div>}
-    <div id={excerptId} className="briefing-excerpt" aria-live="polite"><strong>{item.location}</strong>{(!quotedAbove||item.id!==evidence[0].id)&&<blockquote>{item.text}</blockquote>}
-      {href&&<EvidenceSource shown url={href} text={item.text} legacyBody={item.kind==='body'&&!item.location.startsWith('보완 원문')} locator={item.selector||item.location} metadata={item.kind==='title'||item.kind==='description'} visible={item.kind==='body'&&(item.location.startsWith('보완 원문')||!item.url||item.url===targetUrl)}/>}</div>
+  return <details className="briefing-evidence" open={quotedAbove||undefined}>
+    <summary className="simple-report-summary"><span><BriefIcon kind="source"/>원문 위치와 출처 <b>{evidence.length}개</b></span></summary>
+    <div className="briefing-browser">
+      {evidence.length>1&&<div className="briefing-source-picker" role="group" aria-label="답변 근거 선택">{evidence.map((e,i)=>
+        <button type="button" key={e.id+i} aria-controls={excerptId} aria-pressed={item===e} onClick={()=>setSelected(i)}>
+          <strong>근거 {i+1}</strong><span>{e.location.replace(/^보완 원문\s*·\s*/,'')||'저장된 문구'}</span>
+        </button>)}</div>}
+      <div id={excerptId} className="briefing-excerpt" aria-live="polite" aria-atomic="true">
+        <div className="briefing-origin"><strong>{item.location||'저장된 원문'}</strong>
+          {href?<EvidenceSource shown url={href} text={item.text} legacyBody={item.kind==='body'&&!item.location.startsWith('보완 원문')} locator={item.selector||item.location} metadata={item.kind==='title'||item.kind==='description'} visible={item.kind==='body'&&(item.location.startsWith('보완 원문')||!item.url||item.url===targetUrl)}/>:<small>원문 주소 미확인</small>}
+        </div>
+        <blockquote>{item.text}</blockquote>
+        {href&&<small className="briefing-path">{new URL(href).host}{new URL(href).pathname}</small>}
+      </div>
+    </div>
   </details>;
 }
 
@@ -42,23 +51,28 @@ function BriefingQuestion({q,targetUrl}:{q:AnswerQuestion;targetUrl:string}){
   const quotedAbove=!!q.draft&&q.draft===q.evidence.map(e=>e.text).join('\n');
   return <article className="answer-question">
     <div className="briefing-query"><BriefIcon kind="question"/><h4>{q.question}</h4></div>
-
-    <div className="briefing-answer"><div className="briefing-answer-meta"><span><BriefIcon kind="answer"/>{quotedAbove?'홈페이지에서 확인한 문구':q.draft?'홈페이지 원문으로 작성한 답변 초안':'운영 정보 확인 후 완성할 답변'}</span><small data-state={q.status}>{ANSWER_STATUS[q.status]}</small></div>
+    <div className="briefing-answer">
+      <div className="briefing-answer-meta"><span><BriefIcon kind="answer"/>{quotedAbove?(q.missingFacts.length?'홈페이지 참고 문구':'홈페이지에서 확인한 문구'):q.draft?'홈페이지 원문으로 작성한 답변 초안':'운영 정보 확인 후 완성할 답변'}</span><small data-state={q.status}>{ANSWER_STATUS[q.status]}</small></div>
       {quotedAbove?<blockquote className="briefing-answer-text">{q.draft}</blockquote>:<p className="briefing-answer-text"><DraftText text={q.draft||q.template}/></p>}
       {!q.draft&&<small>[대괄호] 안은 고객에게 안내할 실제 비용·기간·조건 등으로 바꿔 쓰세요.</small>}
-      {q.explanation&&q.explanation!==q.draft&&<div className="briefing-interpretation"><strong>고객에게 이 질문이 필요한 이유</strong><LongReadingText text={q.explanation}/></div>}
-      {!!q.missingFacts.length&&<p className="briefing-review-link"><ReportJumpLink id={`report-question-check-${q.id}`}>게시 전 확인할 항목 {q.missingFacts.length}개</ReportJumpLink></p>}
       <BriefingEvidence evidence={q.evidence} targetUrl={targetUrl} quotedAbove={quotedAbove}/>
+      <div className="briefing-decision">
+        {q.explanation&&q.explanation!==q.draft&&<div className="briefing-interpretation"><strong>답변에 담을 내용</strong><LongReadingText text={q.explanation}/></div>}
+        {!!q.missingFacts.length&&<div className="briefing-review-link">
+          <ReportJumpLink id={`report-question-check-${q.id}`}>게시 전 확인할 항목 {q.missingFacts.length}개</ReportJumpLink>
+          <ul>{q.missingFacts.map(fact=><li key={fact}>{fact}</li>)}</ul>
+        </div>}
+      </div>
     </div>
   </article>;
 }
 
 function BriefingFollowup({q,index}:{q:AnswerQuestion;index:number}){
-  return <><details className="briefing-details" id={`report-question-check-${q.id}`}><summary className="report-caption-fold"><span>홈페이지에 넣을 위치와 게시 전 확인 사항</span><ReadingToggle variant="report"/></summary><div className="report-pair-grid briefing-steps">
-      <div><strong>적용 위치</strong><p>{q.placement}</p></div>
-      {q.missingFacts.length>0&&<div><strong>게시 전 확인</strong><ul>{q.missingFacts.map(f=><li key={f}>{f}</li>)}</ul></div>}
-      {!!q.steps.length&&<div><strong>작성 순서</strong><ol>{q.steps.map(step=><li key={step}>{step}</li>)}</ol></div>}
-      {q.draft&&q.missingFacts.length>0&&<div><strong>추가 작성 형식 보기</strong><p><DraftText text={q.template}/></p></div>}
+  return <><details className="briefing-details" id={`report-question-check-${q.id}`}><summary className="report-caption-fold"><span>적용 위치와 작성 순서</span><ReadingToggle variant="report"/></summary><div className="report-pair-grid briefing-steps">
+      <div><strong><BriefIcon kind="source"/>적용 위치</strong><p>{q.placement}</p></div>
+
+      {!!q.steps.length&&<div><strong><BriefIcon kind="question"/>작성 순서</strong><ol>{q.steps.map(step=><li key={step}>{step}</li>)}</ol></div>}
+      {q.draft&&q.missingFacts.length>0&&<div><strong><BriefIcon kind="answer"/>추가 작성 형식</strong><p><DraftText text={q.template}/></p></div>}
     </div></details>
     <CopyText text={answerQuestionText(q)} label={'질문 '+(index+1)+' · 답변 초안 복사'}/>
   </>;
@@ -82,9 +96,9 @@ export default function AnswerContentPanel({plan,opportunityFirst=false,placeRev
           }))}/>:<p className="briefing-unavailable">이 페이지에서 확인할 고객 질문이 아직 없습니다.</p>}
         </>:<p className="briefing-unavailable">수집한 내용이 부족해 페이지의 대표 주제를 정하기 어렵습니다. {opportunityFirst?'누구에게 무엇을 제공하는지 설명한 페이지의 주소를 확인하세요.':'개별 상품이나 서비스를 소개하는 페이지로 다시 진단하세요.'}</p>}
         <div className="report-pair-grid briefing-pair">
-          {keyword&&<details className="briefing-details briefing-keywords"><summary className="report-caption-fold"><span>이 질문 주제를 고른 홈페이지 문구</span><ReadingToggle variant="report"/></summary><div>{[keyword,...plan.secondaryKeywords].map(k=>
+          {keyword&&<details className="briefing-details briefing-keywords"><summary className="report-caption-fold"><span>이 질문의 근거가 된 문구</span><ReadingToggle variant="report"/></summary><div>{[keyword,...plan.secondaryKeywords].map(k=>
             <section key={k.term}><h4>{k.term}</h4><p>{k.reason}</p>{k.evidence.map(e=><blockquote key={e.id}><strong>{e.location}</strong>{e.text}</blockquote>)}</section>)}</div></details>}
-          <details className="briefing-details answer-scope-detail"><summary className="report-caption-fold"><span>질문을 만든 방식과 분석 범위</span><ReadingToggle variant="report"/></summary><div><p className="answer-tags">{plan.mode==='ai-assisted'?'페이지 맞춤 질문':plan.mode==='limited'&&opportunityFirst?'페이지 주제 기반 가이드':'기본 질문 가이드'} · {plan.scope==='submitted-page-and-business'?'페이지·서비스 상세 기반':plan.scope==='submitted-page-and-products'?'페이지·상품 표본 기반 질문':'입력 페이지 기반'} · 실제 네이버 노출 미측정</p><p>{plan.notice}</p>
+          <details className="briefing-details answer-scope-detail"><summary className="report-caption-fold"><span>질문 선정 방법과 분석 범위</span><ReadingToggle variant="report"/></summary><div><p className="answer-tags">{plan.mode==='ai-assisted'?'페이지 맞춤 질문':plan.mode==='limited'&&opportunityFirst?'페이지 주제 기반 가이드':'기본 질문 가이드'} · {plan.scope==='submitted-page-and-business'?'페이지·서비스 상세 기반':plan.scope==='submitted-page-and-products'?'페이지·상품 표본 기반 질문':'입력 페이지 기반'} · 실제 네이버 노출 미측정</p><p>{plan.notice}</p>
             {plan.mode!=='ai-assisted'&&<p>{plan.mode==='limited'?'수집한 본문이 적어 기본 질문을 보여 줍니다.':'페이지 주제에 맞춘 기본 질문입니다.'} 게시하기 전에 비용·기간 등 실제 운영 조건을 확인하세요.</p>}
           </div></details>
         </div>

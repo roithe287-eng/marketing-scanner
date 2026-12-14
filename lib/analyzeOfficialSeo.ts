@@ -1,6 +1,6 @@
 import type {ExtractedWebsiteData} from './extractWebsite';
 import type {OfficialSeoAudit,OfficialSeoCheck,OfficialSeoEngine} from './officialSeoSchema';
-import {MANUAL_SEO_TOPICS,OFFICIAL_SEO_VERSION,type OfficialSeoTopic} from './officialSeoKnowledge';
+import {specificSeoGuides,MANUAL_SEO_TOPICS,OFFICIAL_SEO_VERSION,type OfficialSeoTopic} from './officialSeoKnowledge';
 import {googleDirectives} from './growthEvidence';
 import {evaluateRobots} from './robotsRules';
 import {inspectOfficialStructuredData} from './officialSeoStructuredData';
@@ -9,7 +9,7 @@ export function analyzeOfficialSeo(d:ExtractedWebsiteData|null,targetUrl=''):Off
  const checks:OfficialSeoCheck[]=[];
  const audit:OfficialSeoAudit={version:1,catalogVersion:OFFICIAL_SEO_VERSION,targetUrl:(d?.url||targetUrl).slice(0,4000),observedAt:d?.seoEvidence?.capturedAt,mode:d?.seoEvidence&&d.officialSeoEvidence?'diagnosis':'guide',checks};
  const add=(id:string,title:string,topic:OfficialSeoTopic,engines:OfficialSeoEngine[],status:OfficialSeoCheck['status'],evidence:string,interpretation:string,steps?:string[])=>{
-  const manual=MANUAL_SEO_TOPICS.find(t=>t.topic===topic)!;
+  const manual=specificSeoGuides[id]??MANUAL_SEO_TOPICS.find(t=>t.topic===topic)!;
   checks.push({id,title,topic,engines,status,evidence:evidence.slice(0,6000),interpretation,steps:steps||manual.steps,completion:manual.completion});
  };
  if(d?.seoEvidence&&d.officialSeoEvidence){

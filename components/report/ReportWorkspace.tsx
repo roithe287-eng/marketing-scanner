@@ -1,13 +1,15 @@
 'use client';
 import React,{createContext,useContext,useEffect,useState} from 'react';
+import {activeRow} from '@/lib/reportReadingMap';
 import {revealReportTarget} from './ReportJumpLink';
+import ReportEmphasis from './ReportEmphasis';
 import ReadingDisclosure from '../ReadingDisclosure';
 import ReportSectionDiagram,{diagramToggleLabel} from './ReportSectionDiagram';
 import {REPORT_CHAPTERS} from './ReportChapter';
 import type {ReadingFacts} from '@/lib/reportReadingFacts';
 import type {ReportDiagram} from '@/lib/reportDiagrams';
 
-type Selection={chapter:string;panels:Record<string,string>};
+type Selection={current?:string;chapter:string;panels:Record<string,string>};
 const WorkspaceContext=createContext<Selection|null>(null);
 export function ReportWorkspace({children}:{children:React.ReactNode}){
  const [selection,setSelection]=useState<Selection>({chapter:'overview',panels:{}});
@@ -18,25 +20,34 @@ export function ReportWorkspace({children}:{children:React.ReactNode}){
   let frame=0;
   const update=()=>{
    frame=0;
-   const anchorOffset=chapters[0]?parseFloat(getComputedStyle(chapters[0]).scrollMarginTop)||0:0;
-   const line=Math.max(report.querySelector('.report-nav')?.getBoundingClientRect().bottom||0,anchorOffset)+8;
-   const active=chapters.filter(chapter=>chapter.getBoundingClientRect().top<=line).at(-1)||chapters[0];
-   const chapter=active?.dataset.chapter;
-   const panels=active?Array.from(active.querySelectorAll<HTMLElement>('[data-report-panel]')):[];
-   const positions=panels.map(element=>({id:element.dataset.reportPanel,top:element.getBoundingClientRect().top}));
-   const row=(positions.filter(item=>item.top<=line).at(-1)||positions[0])?.top;
-   const visibleRow=positions.filter(item=>row!==undefined&&Math.abs(item.top-row)<2);
-   if(chapter)setSelection(previous=>{
-    const current=previous.panels[chapter];
-    const panel=visibleRow.some(item=>item.id===current)?current:visibleRow[0]?.id;
-    if(previous.chapter===chapter&&(!panel||current===panel))return previous;
-    return {chapter,panels:panel?{...previous.panels,[chapter]:panel}:previous.panels};
+   if(!report.getClientRects().length)return;
+   const line=Math.min(window.innerHeight*.48,194);
+   const active=chapters.filter(chapter=>chapter.getBoundingClientRect().top<=line).at(-1);
+   const chapter=active?.dataset.chapter||'overview';
+   const panels=Array.from(active?.querySelectorAll<HTMLElement>('[data-report-panel]')||[]);
+   const positions=panels.map(element=>({id:element.dataset.reportPanel!,top:element.getBoundingClientRect().top}));
+   const passed=(id:string)=>(document.getElementById(id)?.getBoundingClientRect().top??Infinity)<=line;
+   const outside=passed('report-end')?'report-end':!active?(passed('report-header')?'report-header':'report-top'):undefined;
+   setSelection(previous=>{
+    const selected=previous.panels[chapter];
+    const panel=activeRow(positions,line,selected);
+    const current=outside||(panel?'report-view-'+panel:'report-'+chapter);
+    if(previous.chapter===chapter&&previous.current===current&&(!panel||selected===panel))return previous;
+    return {chapter,current,panels:panel?{...previous.panels,[chapter]:panel}:previous.panels};
    });
   };
   const schedule=()=>{if(!frame)frame=requestAnimationFrame(update);};
   const observer=new ResizeObserver(schedule);observer.observe(report);
+  const selectRow=(event:Event)=>{
+    const item=event.target instanceof Element?event.target.closest<HTMLElement>('[data-report-panel]'):null;
+    const chapter=item?.closest<HTMLElement>('[data-chapter]')?.dataset.chapter;
+    const panel=item?.dataset.reportPanel;
+    if(chapter&&panel)setSelection(previous=>({...previous,panels:{...previous.panels,[chapter]:panel}}));
+    schedule();
+  };
+  report.addEventListener('click',selectRow,true);
   window.addEventListener('scroll',schedule,{passive:true});window.addEventListener('resize',schedule);schedule();
-  return()=>{observer.disconnect();window.removeEventListener('scroll',schedule);window.removeEventListener('resize',schedule);if(frame)cancelAnimationFrame(frame);};
+  return()=>{report.removeEventListener('click',selectRow,true);observer.disconnect();window.removeEventListener('scroll',schedule);window.removeEventListener('resize',schedule);if(frame)cancelAnimationFrame(frame);};
  },[]);
  useEffect(()=>{
   const activate=(event:Event)=>{
@@ -44,7 +55,7 @@ export function ReportWorkspace({children}:{children:React.ReactNode}){
    const target=document.getElementById(id)||host;
    const chapter=target?.closest<HTMLElement>('[data-chapter]')?.dataset.chapter;
    const panel=target?.closest<HTMLElement>('[data-report-panel]')?.dataset.reportPanel;
-   if(chapter)setSelection(previous=>({chapter,panels:panel?{...previous.panels,[chapter]:panel}:previous.panels}));
+   if(chapter)setSelection(previous=>({chapter,current:panel?'report-view-'+panel:'report-'+chapter,panels:panel?{...previous.panels,[chapter]:panel}:previous.panels}));
   };
   const fromHash=()=>{let id='';try{id=decodeURIComponent(window.location.hash.slice(1));}catch{return;}if(id)revealReportTarget(id,false);else setSelection(p=>({...p,chapter:'overview'}));};
   document.addEventListener('report:reveal',activate);fromHash();
@@ -75,9 +86,11 @@ export function ReportSections({chapter,items,diagrams={},briefs={},facts={}}:{c
   {items.map((item,i)=>{
     const diagram=item.embedded?undefined:diagrams[item.id], brief=briefs[item.id];
     const sectionFacts=facts[item.id];
+    const summary=brief&&<ReportEmphasis text={brief} terms={brief.match(/(?:[0-9,]+(?:개|건|곳|회|종|단계)|미확인|확인 필요|보완 필요|판정 보류|직접 확인)/g)||[]}/>;
+
     const content=<>
-      {diagram?.inline&&brief&&<p className="report-note">{brief}</p>}
-      {diagram&&!diagram.inline&&<details className="report-inline-details report-section-reading-guide report-section-diagram-entry"><summary className="simple-report-summary" aria-controls={`report-diagram-${item.id}`} aria-label={`${diagramToggleLabel(diagram.kind)} · ${item.label}`}><span>{diagramToggleLabel(diagram.kind)}</span></summary><ReportSectionDiagram diagram={diagram} id={item.id}/></details>}
+      {diagram?.inline&&brief&&<p className="report-note">{summary}</p>}
+      {diagram&&!diagram.inline&&<details open className="report-inline-details report-section-reading-guide report-section-diagram-entry"><summary className="simple-report-summary" aria-controls={`report-diagram-${item.id}`} aria-label={`${diagramToggleLabel(diagram.kind)} · ${item.label}`}><span>{diagramToggleLabel(diagram.kind).replace(/ 보기$/,'')}</span></summary><ReportSectionDiagram diagram={diagram} id={item.id}/></details>}
       <div className="report-stack">{item.children}</div>
     </>;
     return <section key={item.id} id={`report-view-${item.id}`} data-report-panel={item.id}
@@ -85,7 +98,7 @@ export function ReportSections({chapter,items,diagrams={},briefs={},facts={}}:{c
       {item.leading}
       {diagram?.inline&&<ReportSectionDiagram diagram={diagram} id={item.id}/>}
       {brief
-        ? <ReadingDisclosure defaultOpen={item.defaultOpen||item.id==='overview-questions'} title={diagram?.inline?`${item.label} 상세 보기`:item.label} index={diagram?.inline?undefined:String(i+1).padStart(2,'0')} preview={diagram?.inline?undefined:sectionFacts?<><span className="section-fact-strip" data-reading-graphic="section-facts">{sectionFacts.map(f=><span key={f.label}>{f.label} <b>{f.count.toLocaleString('ko-KR')}<small>{f.unit}</small></b></span>)}</span><span className="section-fact-note">{brief}</span></>:brief} className="section-reading">{content}</ReadingDisclosure>
+        ? <ReadingDisclosure defaultOpen={item.defaultOpen||item.id==='overview-questions'} title={diagram?.inline?`${item.label} 상세 보기`:item.label} index={diagram?.inline?undefined:String(i+1).padStart(2,'0')} preview={diagram?.inline?undefined:sectionFacts?<><span className="section-fact-strip" data-reading-graphic="section-facts">{sectionFacts.map(f=><span key={f.label}>{f.label} <b>{f.count.toLocaleString('ko-KR')}<small>{f.unit}</small></b></span>)}</span><span className="section-fact-note">{summary}</span></>:summary} className="section-reading">{content}</ReadingDisclosure>
         : <><div className="report-section-divider"><span>{String(i+1).padStart(2,'0')}</span><strong>{item.label}</strong><i aria-hidden="true"/></div>{content}</>}
     </section>;
   })}

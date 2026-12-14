@@ -62,7 +62,8 @@ test('identical industry quotations stay in one review section and links reach t
   assert.ok(question);
   const panel=$(`#report-question-check-${question.id}`).parent();
   assert.equal(panel.find('blockquote.briefing-answer-text').text(),question.draft);
-  assert.equal(panel.find('.briefing-excerpt blockquote').length,0);
+  assert.equal(panel.find('.briefing-excerpt blockquote').text(),question.evidence[0].text);
+  assert.ok(panel.find('.briefing-evidence').is('[open]'));
   assert.equal(panel.find(`a[href="#report-question-check-${question.id}"]`).length,1);
 });
 

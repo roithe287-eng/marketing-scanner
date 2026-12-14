@@ -9,6 +9,7 @@ import ReportItemPanels from './ReportItemPanels';
 import {Guidebook} from './SiteGuidebook';
 import {buildSiteGuide,guideInstruction} from '@/lib/siteGuidebook';
 import {RoleBox,RoleLabel} from './ReportRole';
+import ReportEmphasis from './ReportEmphasis';
 import EvidenceFlow from './EvidenceFlow';
 import React,{useId,useState} from 'react';
 import type {MarketingReport} from '@/lib/reportSchema';
@@ -30,13 +31,21 @@ export function TodayWork({plan,reportUrl}:{plan:ExecutionPlan;reportUrl?:string
    const g=plainGuide(t.title,t.guideScope==='account'?'account':undefined),verify=needsVerification(t);
    const first=reportReadingPoints(t.instructions?.[0]||t.action)[0];
    const preview=first&&first.length<=105&&reportPhraseKey(first)!==reportPhraseKey(t.evidence)?first:verify?'실제 화면이나 운영 설정에서 이 항목을 먼저 확인하세요.':g.action;
+   const anchor=t.evidenceAnchor||taskIssueAnchor(t)||t.anchor;
+   const evidence=t.evidence.trim();
+   const hint=t.id==='official-html-links'?'메뉴가 어떤 주소로 연결되는지 확인하세요':g.title;
+   const action=t.title==='이미지 ALT'?'정보를 전달하는 이미지에는 설명을 쓰고, 장식용 이미지는 빈 alt 속성으로 구분하세요.':preview;
    return <li key={t.id}>
     <div className="work-card-top"><span className="work-number" aria-hidden="true">{String(i+1).padStart(2,'0')}</span><span>담당 · {t.ownerLabel}</span></div>
     <SourceSketch type={g.patterns[0].kind}/>
     <header className="work-task-heading"><h4>{t.title}</h4>
-     {g.title!==t.title&&<p className="report-note">{g.title}</p>}
+     {hint!==t.title&&<p className="report-note">{hint}</p>}
     </header>
-    <RoleBox role={verify?'review':'proposal'} label={verify?'확인 후 적용':'수정 제안'}><p><DraftText text={preview}/></p></RoleBox>
+    <div className="priority-proof">
+     <div><strong>{t.source}</strong><WorkLink id={anchor} ariaLabel={t.title+' 근거 보기'}>근거 보기</WorkLink></div>
+     <p>{!evidence?'저장된 근거가 없습니다. 실제 화면에서 확인하세요.':evidence.length<=86?<ReportEmphasis text={evidence} terms={evidence.match(/(?:[0-9,]+(?:[.][0-9]+)?(?:개|건|장|%|회)|미확인|미감지|누락)/g)||[]}/>:<>{evidence.slice(0,78)}…</>}</p>
+    </div>
+    <RoleBox role={verify?'review':'proposal'} label={verify?'확인 후 적용':'수정 제안'}><p><DraftText text={action}/></p></RoleBox>
     <ReadingDisclosure title="작업 상세 · 위치와 완료 기준" className="task-reading"><RoleBox role="location" label="확인할 곳"><p>{t.location}</p></RoleBox><p className="report-action-line"><strong>완료 기준</strong><span>{t.completion}</span></p>{t.related.map(link=><WorkLink key={link.anchor} id={link.anchor}>{t.related.length===1?'실행 계획에서 작업 열기':link.title}</WorkLink>)}</ReadingDisclosure>
 
    </li>;

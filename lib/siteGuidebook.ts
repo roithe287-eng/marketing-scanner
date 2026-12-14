@@ -19,7 +19,7 @@ export function guideTopic(title:string):GuideTopic {
  if(/서브 헤드라인/i.test(title))return 'content';
  if(/대표 검색어와 페이지 주제/.test(title))return 'title';
  if(/측정|추적|이벤트|스크립트|태그 매니저|GA4|광고 계정/i.test(title))return 'measurement';
- if(/canonical|robots|사이트맵|색인|수집|대표 URL|내부 링크|접근/i.test(title))return 'crawl';
+ if(/canonical|robots|사이트맵|색인|수집|대표 URL|내부 링크|탐색 링크|접근/i.test(title))return 'crawl';
  if(/구조화|schema|json.ld/i.test(title))return 'schema';
  if(/속도|성능|모바일|CWV|LCP|INP|CLS/i.test(title))return 'speed';
  if(/이미지|\balt\b/i.test(title))return 'image';

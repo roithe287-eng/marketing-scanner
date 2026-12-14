@@ -27,6 +27,7 @@ export function revealReportTarget(id:string,updateHistory=true) {
   target=location.container||null;
  }
  if(!target)return false;
+ if(updateHistory)document.dispatchEvent(new CustomEvent('report:depart',{detail:{id}}));
  const visit=++navigation;
  const previousFocus=document.activeElement;
  const hash='#'+encodeURIComponent(id);
@@ -47,6 +48,7 @@ export function revealReportTarget(id:string,updateHistory=true) {
   destination.scrollIntoView({behavior:'instant',block:'start'});
   if(!destination.matches('button,input,select,textarea,a[href]'))destination.tabIndex=-1;
   destination.focus({preventScroll:true});
+  document.dispatchEvent(new CustomEvent('report:arrived',{detail:destination}));
  }));
  return true;
 }
