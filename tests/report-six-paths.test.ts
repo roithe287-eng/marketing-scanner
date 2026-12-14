@@ -8,7 +8,7 @@ import {readingFocus,reportSiteLabel} from '../lib/reportReadingFocus';
 import {buildSourceLibrary,buildContentFacets,type SourceLibrary} from '../lib/reportContent';
 import {nextUnvisited} from '../lib/reportReadingMap';
 import {buildExecutionPlan} from '../lib/reportExecution';
-import {reportForPresentation} from '../lib/reportPresentation';
+import {reportForPresentation,spaceTopicCaption} from '../lib/reportPresentation';
 import {guideTopic} from '../lib/siteGuidebook';
 import {MANUAL_SEO_TOPICS,legacyIconStep,OFFICIAL_SEO_VERSION} from '../lib/officialSeoKnowledge';
 import SiteContentOverview from '../components/report/SiteContentOverview';
@@ -192,4 +192,18 @@ test('a selection criterion keeps compound roast names intact and ignores generi
  const options=buildContentFacets(library,'shop').find(f=>f.id==='audience')!;
  assert.equal(options.count,2);
  assert.deepEqual(options.evidence.map(e=>e.term).sort(),['중강배전','중약배전']);
+});
+
+test('English category and Korean description have a space without editing cited wording',()=>{
+ const raw='NOTEBOOK가벼운 휴대용 노트',term='NOTEBOOK 가벼운 휴대용 노트';
+ assert.equal(spaceTopicCaption(raw),term);
+ assert.equal(spaceTopicCaption('PETHROOM페스룸'), 'PETHROOM페스룸');
+ assert.equal(spaceTopicCaption('AI개발자 과정'), 'AI개발자 과정');
+ const report:MarketingReport=serviceReviewReport(),plan=report.answerContentPlan!;
+ const q=plan.questions[0];q.question=raw+' 선택 기준은 무엇인가요?';q.template=raw+' 설명';q.draft=raw;
+ plan.primaryKeyword!.term=raw;
+ const shown=reportForPresentation(report).answerContentPlan!;
+ assert.equal(shown.primaryKeyword!.term,term);assert.equal(shown.questions[0].question,term+' 선택 기준은 무엇인가요?');
+ assert.equal(shown.questions[0].draft,raw);assert.equal(plan.primaryKeyword!.term,raw);
+ assert.deepEqual(shown.primaryKeyword!.evidence,plan.primaryKeyword!.evidence);
 });
