@@ -3,6 +3,8 @@
 import React,{useEffect,useRef,useState} from 'react';
 import type {MarketingReport} from '@/lib/reportSchema';
 import {visitKey,nextUnvisited,visibleReturnAnchor} from '@/lib/reportReadingMap';
+import type {ReviewCheck} from '@/lib/reportReviewChecks';
+import ReportReviewChecks from './ReportReviewChecks';
 import {REPORT_CHAPTERS} from './ReportChapter';
 import {revealReportTarget} from './ReportJumpLink';
 import {useReportSelection} from './ReportWorkspace';
@@ -55,17 +57,20 @@ function restore(place:Place){
   }));
 }
 
-export default function ReportReadingMap({report}:{report:MarketingReport}){
+export default function ReportReadingMap({report,checks}:{report:MarketingReport;checks:ReviewCheck[]}){
   const current=useReportSelection()?.current||'report-top';
   const [topics,setTopics]=useState<Topic[]>([]);
   const [visited,setVisited]=useState<string[]>([]);
   const [open,setOpen]=useState(false);
+  const [checksOpen,setChecksOpen]=useState(false);
+  const checksToggle=useRef<HTMLButtonElement>(null);
   const [browse,setBrowse]=useState('');
   const [trail,setTrail]=useState<Trail>({past:[],future:[]});
   const dock=useRef<HTMLDivElement>(null);
   const toggle=useRef<HTMLButtonElement>(null);
   const cursor=useRef(current);
   const key=visitKey([locationKey(report),report.url,report.pageEvidence?.capturedAt].join('|'));
+  const reviewKey=visitKey([report.url,report.pageEvidence?.capturedAt||locationKey(report)].join('|'),'reviewed');
   const active=topics.find(t=>t.id===current);
   const chapter=active?.chapter||REPORT_CHAPTERS.find(([id])=>'report-'+id===current)?.[0];
   const expanded=browse||chapter;
@@ -78,14 +83,20 @@ export default function ReportReadingMap({report}:{report:MarketingReport}){
   },[current]);
   useEffect(()=>{
     const media=window.matchMedia(compact);
-    const size=()=>setOpen(!media.matches);
+    const size=()=>{setOpen(!media.matches);setChecksOpen(!media.matches);};
     size();media.addEventListener('change',size);
     const dismiss=(event:Event)=>{
-      if(media.matches&&event.target instanceof Node&&!dock.current?.contains(event.target))setOpen(false);
+      if(!media.matches||!(event.target instanceof Node))return;
+      if(!dock.current?.querySelector('.reader-map')?.contains(event.target))setOpen(false);
+      if(!dock.current?.querySelector('.reader-checks')?.contains(event.target))setChecksOpen(false);
     };
     const escape=(event:KeyboardEvent)=>{
       if(event.key==='Escape'&&dock.current?.contains(document.activeElement)){
-        setOpen(false);toggle.current?.focus();
+        if(checksToggle.current?.closest('.reader-checks')?.contains(document.activeElement)){
+          setChecksOpen(false);checksToggle.current.focus();
+        }else if(toggle.current?.closest('.reader-map')?.contains(document.activeElement)){
+          setOpen(false);toggle.current.focus();
+        }
       }
     };
     document.addEventListener('keydown',escape);
@@ -125,7 +136,7 @@ export default function ReportReadingMap({report}:{report:MarketingReport}){
     const depart=()=>{
       const place=currentPlace(root,cursor.current,topics,trigger);
       setTrail(old=>({past:[...old.past.slice(-29),place],future:[]}));
-      if(window.matchMedia(compact).matches)setOpen(false);
+      if(window.matchMedia(compact).matches){setOpen(false);setChecksOpen(false);}
     };
     const openHash=()=>setTrail({past:[],future:[]});
     const opened=(event:Event)=>{
@@ -167,7 +178,7 @@ export default function ReportReadingMap({report}:{report:MarketingReport}){
     return ()=>clearTimeout(timer);
   },[active]);
   useEffect(()=>{
-    const nav=dock.current?.querySelector('.map-body');
+    const nav=dock.current?.querySelector('.reader-map .map-body');
     const selected=nav?.querySelector('[aria-current="location"]');
     if(!open||!nav||!selected||browse)return;
     const target=selected.getBoundingClientRect(),box=nav.getBoundingClientRect();
@@ -183,7 +194,7 @@ export default function ReportReadingMap({report}:{report:MarketingReport}){
     if(!root||!target)return;
     const here=currentPlace(root,current,topics,document.activeElement instanceof HTMLElement?document.activeElement:undefined);
     setTrail(back?{past:trail.past.slice(0,-1),future:[...trail.future,here]}:{past:[...trail.past,here],future:trail.future.slice(0,-1)});
-    if(window.matchMedia(compact).matches)setOpen(false);
+    if(window.matchMedia(compact).matches){setOpen(false);setChecksOpen(false);}
     restore(target);
   }
   const link=(id:string,label:string)=><a key={id} href={'#'+id} aria-current={current===id?'location':undefined} data-visited={visited.includes(id)||undefined}>
@@ -192,7 +203,10 @@ export default function ReportReadingMap({report}:{report:MarketingReport}){
   </a>;
   return <div ref={dock} className="reader-dock" data-hide-on-export>
     <nav className="reader-map" aria-label="보고서 구역 지도">
-      <button type="button" ref={toggle} className="map-toggle" aria-expanded={open} aria-controls="report-map-body" onClick={()=>{setBrowse('');setOpen(!open);}}>
+      <button type="button" ref={toggle} className="map-toggle" aria-expanded={open} aria-controls="report-map-body" onClick={()=>{
+        setBrowse('');setOpen(!open);
+        if(window.matchMedia(compact).matches)setChecksOpen(false);
+      }}>
         <Icon kind="map"/><span><strong>보고서 지도</strong><span className="map-current">{heading}</span></span>
         <span className="map-count">방문 {visited.length}/{topics.length}</span><Icon kind="fold"/>
       </button>
@@ -220,12 +234,19 @@ export default function ReportReadingMap({report}:{report:MarketingReport}){
         <div className="map-bottom">{link('report-end','마무리')}<span>● 현재　✓ 방문</span></div>
       </div>
     </nav>
-    {(previous||next)&&<aside className="reader-return" aria-label="최근 본 위치">
-      {previous&&<button type="button" className="map-back" aria-label={'이전 봤던 페이지 다시 가기 · '+previous.label} onClick={()=>travel(true)}>
-        <Icon kind="back"/><span><strong>이전 봤던 페이지 다시 가기</strong><small>{previous.label}</small></span><b>이전 위치</b>
-      </button>}
-      {next&&<button type="button" className="map-forward" title={'다시 앞으로 · '+next.label} aria-label={'다시 앞으로 · '+next.label} onClick={()=>travel(false)}><Icon kind="forward"/><span>{next.label}</span></button>}
-    </aside>}
+    <div className="reader-tools">
+      <ReportReviewChecks key={reviewKey} storageKey={reviewKey} current={current} open={checksOpen} toggleRef={checksToggle}
+        checks={checks.filter(check=>topics.some(t=>t.id===check.panel))} onToggle={()=>{
+          setChecksOpen(!checksOpen);
+          if(window.matchMedia(compact).matches)setOpen(false);
+        }}/>
+      {(previous||next)&&<aside className="reader-return" aria-label="최근 본 위치">
+        {previous&&<button type="button" className="map-back" aria-label={'이전 봤던 페이지 다시 가기 · '+previous.label} onClick={()=>travel(true)}>
+          <Icon kind="back"/><span><strong>이전 봤던 페이지 다시 가기</strong><small>{previous.label}</small></span><b>이전 위치</b>
+        </button>}
+        {next&&<button type="button" className="map-forward" title={'다시 앞으로 · '+next.label} aria-label={'다시 앞으로 · '+next.label} onClick={()=>travel(false)}><Icon kind="forward"/><span>{next.label}</span></button>}
+      </aside>}
+    </div>
   </div>;
 }
 
