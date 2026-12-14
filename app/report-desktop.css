@@ -325,8 +325,55 @@
     border:1px solid #d4e0ef;border-radius:.55rem;padding-inline:.66rem;text-decoration:none;background:#f7faff;
   }
   #report-area :is(.naver-sources,.service-strategy-links,.apply-sources) a[href]:hover {background:#eaf2ff;color:#163f79}
-  #report-area :is(.official-seo-coverage,.official-seo-controls,.simple-report-summary>span,.report-competitor-url-card h4>small,.candidate-address small) {
+  #report-area :is(.official-seo-coverage,.official-seo-controls,.official-seo-coverage>span,.official-seo-controls>span,.official-seo-controls label,.growth-action-meta,.naver-document-list summary,.simple-report-summary>span,.report-competitor-url-card h4>small,.candidate-address small) {
     font-size:.92rem;line-height:1.48;letter-spacing:-.008em;
+  }
+  #report-area .official-seo-controls :is(input,select) {max-width:100%;min-height:2.65rem;font-size:.97rem}
+  #report-area .official-seo-controls>span {color:var(--pc-muted)}
+  #report-area .naver-document-list summary {min-height:2.7rem;padding-block:.66rem}
+  #report-area .citation-question {letter-spacing:-.024em;line-height:1.41;text-wrap:balance}
+  #report-area :is(.guide-outcomes,.work-before-after,.report-evidence-flow)>.report-role-box {
+    height:auto;align-self:start;
+  }
+  #report-area .report-purpose-checks {
+    grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:.78rem;
+  }
+  #report-area .report-purpose-checks>article {padding:.88rem 1rem;min-width:0}
+  #report-area .report-purpose-checks>article:last-child:nth-child(odd) {grid-column:1/-1}
+  #report-area .report-purpose-checks .report-coverage-row-heading {align-items:center;margin-bottom:.44rem}
+  #report-area .report-purpose-checks h4 {font-size:1.1rem;line-height:1.44;letter-spacing:-.017em}
+  #report-area .report-purpose-checks .report-purpose-instruction :is(p,li) {
+    font-size:1rem;line-height:1.58;letter-spacing:-.012em;word-break:keep-all;overflow-wrap:anywhere;
+  }
+  #report-area .report-purpose-links {display:flex;flex-wrap:wrap;gap:.35rem .58rem;margin-top:.6rem}
+  #report-area .report-purpose-links li {margin:0;min-width:0}
+  /* Keep the CMS menu, instructions, and acceptance check together on one line. */
+  #report-area #report-platform-application .apply-setup-grid {grid-template-columns:minmax(0,1fr);gap:.78rem}
+  #report-area #report-platform-application .apply-setup-card {
+    display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.9fr) minmax(0,.93fr);
+    grid-template-rows:auto 1fr;align-items:start;
+  }
+  #report-area #report-platform-application .apply-setup-card>h5 {
+    grid-column:1;grid-row:1;text-align:start;padding:.72rem .95rem;
+    font-size:1.09rem;line-height:1.45;letter-spacing:-.017em;
+  }
+  #report-area #report-platform-application .apply-location {grid-column:1;grid-row:2;padding:.78rem .95rem;text-align:start}
+  #report-area #report-platform-application .apply-setup-card>ol {
+    grid-column:2;grid-row:1/3;align-self:center;margin:0;padding:.8rem 1rem .8rem 2.1rem;
+    font-size:1rem;line-height:1.56;letter-spacing:-.012em;
+  }
+  #report-area #report-platform-application .apply-setup-card>ol>li {
+    word-break:keep-all;overflow-wrap:anywhere;font-size:inherit;line-height:inherit;
+  }
+  #report-area #report-platform-application .apply-setup-card>ol>li+li {margin-top:.32rem}
+  #report-area #report-platform-application .apply-setup-card>ol>li::marker {color:#2e558c;font-weight:750}
+  #report-area #report-platform-application .apply-check {
+    grid-column:3;grid-row:1/3;align-self:stretch;display:grid;align-content:center;
+    background:#f1faf6;border:0;border-left:1px solid #cbe4da;padding:.82rem .98rem;text-align:start;
+  }
+  #report-area #report-platform-application :is(.apply-check,.apply-location)>strong {font-size:.95rem;line-height:1.5}
+  #report-area #report-platform-application :is(.platform-menu-path li,.apply-check p) {
+    font-size:.96rem;line-height:1.56;word-break:keep-all;overflow-wrap:anywhere;letter-spacing:-.01em;
   }
   #report-area :is(.simple-report-summary,.reading-summary)>span:first-child {min-width:0;overflow-wrap:anywhere}
   #report-area :is(.briefing-answer-text,.source-browser-detail blockquote,.report-competitor-excerpt blockquote) {
