@@ -22,18 +22,42 @@ function productSnapshotKey(context:OwnProductContext) {
     context.sources.map(s=>[s.url,s.name,s.description,s.categories,s.kind])]);
 }
 
+// Only pair an option link with an unambiguous product path in this snapshot.
+// Do not infer a title from a slug or discard a channel's original URL.
+function groupProductRoutes(sources:OwnProductContext['sources']){
+  const rows=sources.map((source,index)=>{
+    const href=safeHttpUrl(source.url);
+    const url=href?new URL(href):null;
+    const path=url&&!url.search&&!url.hash&&/^\/product\/[^/]+\/\d+(?:\/category\/\d+\/display\/\d+)?\/?$/.test(url.pathname)
+      ?url.host.replace(/^www\./,'')+url.pathname.replace(/\/category\/\d+\/display\/\d+\/?$/,'').replace(/\/$/,''):'';
+    return {source,index,href,path,option:/^옵션\s*선택$/.test(source.name.trim()),more:[] as number[]};
+  });
+  return rows.filter(row=>{
+    if(!row.option||!row.path)return true;
+    const matches=rows.filter(other=>!other.option&&other.source.name.trim()&&other.path===row.path);
+    if(matches.length!==1)return true;
+    matches[0].more.push(row.index);
+    return false;
+  });
+}
+
 export function ProductCollection({context,defaultOpen=true}:{context?:OwnProductContext;defaultOpen?:boolean}){
   if(!context)return null;
+  const groups=groupProductRoutes(context.sources);
   const labels={observed:'자사 상품 원문 확인',not_observed:'공개 경로에서 상품 원문 미확인',unavailable:'상품 원문 추가 수집 제한',blocked:'상품 원문 접근 규칙에 따라 수집 중단'};
-  return <details className="position-method" open={defaultOpen}><summary className="report-caption-fold"><span>{labels[context.status]}{context.sources.length?` · 표본 ${context.sources.length}개`:''}</span><ReadingToggle variant="report"/></summary><div>
+  return <details className="position-method" open={defaultOpen}><summary className="report-caption-fold"><span>{labels[context.status]}{context.sources.length?(groups.length<context.sources.length?` · 상품 카드 ${groups.length}개 · 원문 ${context.sources.length}개`:` · 표본 ${context.sources.length}개`):''}</span><ReadingToggle variant="report"/></summary><div>
     <p>{context.discovery==='public_catalog'?'로그인 없이 열린 상품 목록에서 상품명·분류·설명·주소를 읽었습니다. 상세 페이지를 확인한 상품은 구분해 표시합니다. 가격·재고·고객·주문 정보는 저장하지 않습니다.':(context.discovery==='naver_web'||context.discovery==='naver_shop')?(context.sources.length?'네이버 검색 API에서 상품 주소를 찾았습니다. 상품 근거와 AI 분석에는 검색 요약을 제외하고 상품 원문만 사용했습니다.':'네이버 공식 검색 API에서 자사 상품 주소를 찾고, 해당 페이지의 원문을 읽으려 했습니다.'):context.discovery==='public_sitemap'?'사이트맵에서 상품 주소를 찾은 뒤 상세 페이지를 직접 읽었습니다. 상품 설명의 출처는 해당 상세 페이지입니다.':context.discovery==='public_categories'?'홈페이지의 공개 상품 분류나 목록에서 상품을 찾고, 상세 페이지에 접속을 시도했습니다.':context.discovery==='public_links'?'홈페이지에 연결된 상품 페이지에 접속해 공개 원문을 읽으려 했습니다.':'입력한 페이지에서 공개 상품 정보와 구조화 데이터를 읽으려 했습니다.'}</p>
     <CompactText text={context.note}/>{context.discoveryAttempts?.map((a,i)=><p key={i}>{a.provider==='naver_shop'?'쇼핑 검색':'웹문서 검색'} · {a.status==='unavailable'?'API 응답 확인 제한':`응답 ${a.returnedCount}건 중 자사 상품 링크 ${a.productLinkCount}개`}</p>)}
-    {context.sources.length?<ul className="own-product-sources">{context.sources.map((s,i)=>{
-      const href=safeHttpUrl(s.url);
-      const name=s.name.trim()||('상품 '+(i+1));
+    {context.sources.length?<ul className="own-product-sources">{groups.map(({source:s,href,index:i,option,more})=>{
+      const name=option?'옵션 선택 링크 · 상품명 확인 필요':s.name.trim()||('상품 '+(i+1));
       return <li key={`${s.url}-${i}`}>
         <div><strong>{name}</strong>{s.kind==='catalog_product'?' · 공개 상품 목록':''}
           {s.categories.length>0&&<span className="own-product-category">{s.categories.join(' / ')}</span>}
+          {more.map(index=>{
+            const alternate=context.sources[index],url=safeHttpUrl(alternate.url);
+            return url&&<a className="product-option-link" key={index} href={url} title={url} target="_blank" rel="noopener noreferrer"
+              aria-label={`옵션 선택 경로 · ${index+1}. ${name}`}>옵션 선택 경로{alternate.categories.length>0?' · '+alternate.categories.join(' / '):''} <span aria-hidden="true">↗</span></a>;
+          })}
         </div>
         {href?<p><a href={href} title={href} target="_blank" rel="noopener noreferrer" aria-label={`상품 원문 확인 · ${i+1}. ${name}`}>상품 원문 확인 <span aria-hidden="true">↗</span></a></p>
           :<span className="own-product-unavailable">원문 주소 확인 필요</span>}
