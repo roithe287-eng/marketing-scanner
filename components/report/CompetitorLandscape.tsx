@@ -28,7 +28,17 @@ export function ProductCollection({context,defaultOpen=true}:{context?:OwnProduc
   return <details className="position-method" open={defaultOpen}><summary className="report-caption-fold"><span>{labels[context.status]}{context.sources.length?` · 표본 ${context.sources.length}개`:''}</span><ReadingToggle variant="report"/></summary><div>
     <p>{context.discovery==='public_catalog'?'로그인 없이 열린 상품 목록에서 상품명·분류·설명·주소를 읽었습니다. 상세 페이지를 확인한 상품은 구분해 표시합니다. 가격·재고·고객·주문 정보는 저장하지 않습니다.':(context.discovery==='naver_web'||context.discovery==='naver_shop')?(context.sources.length?'네이버 검색 API에서 상품 주소를 찾았습니다. 상품 근거와 AI 분석에는 검색 요약을 제외하고 상품 원문만 사용했습니다.':'네이버 공식 검색 API에서 자사 상품 주소를 찾고, 해당 페이지의 원문을 읽으려 했습니다.'):context.discovery==='public_sitemap'?'사이트맵에서 상품 주소를 찾은 뒤 상세 페이지를 직접 읽었습니다. 상품 설명의 출처는 해당 상세 페이지입니다.':context.discovery==='public_categories'?'홈페이지의 공개 상품 분류나 목록에서 상품을 찾고, 상세 페이지에 접속을 시도했습니다.':context.discovery==='public_links'?'홈페이지에 연결된 상품 페이지에 접속해 공개 원문을 읽으려 했습니다.':'입력한 페이지에서 공개 상품 정보와 구조화 데이터를 읽으려 했습니다.'}</p>
     <CompactText text={context.note}/>{context.discoveryAttempts?.map((a,i)=><p key={i}>{a.provider==='naver_shop'?'쇼핑 검색':'웹문서 검색'} · {a.status==='unavailable'?'API 응답 확인 제한':`응답 ${a.returnedCount}건 중 자사 상품 링크 ${a.productLinkCount}개`}</p>)}
-    {context.sources.length?<ul>{context.sources.map((s,i)=><li key={`${s.url}-${i}`}><strong>{s.name}</strong>{s.kind==='catalog_product'?' · 공개 상품 목록':''}{s.categories.length?` · ${s.categories.join(' / ')}`:''}{safeHttpUrl(s.url)&&<p><a href={safeHttpUrl(s.url)!} target="_blank" rel="noopener noreferrer">상품 원문 확인</a></p>}</li>)}</ul>:<p>동적 로딩, 사이트의 접근 규칙, 검색 API 범위 때문에 상품 원문을 읽지 못할 수 있습니다. 상품 유무는 해당 사이트에서 확인하세요.</p>}
+    {context.sources.length?<ul className="own-product-sources">{context.sources.map((s,i)=>{
+      const href=safeHttpUrl(s.url);
+      const name=s.name.trim()||('상품 '+(i+1));
+      return <li key={`${s.url}-${i}`}>
+        <div><strong>{name}</strong>{s.kind==='catalog_product'?' · 공개 상품 목록':''}
+          {s.categories.length>0&&<span className="own-product-category">{s.categories.join(' / ')}</span>}
+        </div>
+        {href?<p><a href={href} title={href} target="_blank" rel="noopener noreferrer" aria-label={`상품 원문 확인 · ${i+1}. ${name}`}>상품 원문 확인 <span aria-hidden="true">↗</span></a></p>
+          :<span className="own-product-unavailable">원문 주소 확인 필요</span>}
+      </li>;
+    })}</ul>:<p>동적 로딩, 사이트의 접근 규칙, 검색 API 범위 때문에 상품 원문을 읽지 못할 수 있습니다. 상품 유무는 해당 사이트에서 확인하세요.</p>}
   </div></details>;
 }
 
