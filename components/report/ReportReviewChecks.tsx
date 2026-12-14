@@ -45,7 +45,7 @@ export default function ReportReviewChecks({checks,storageKey,current,open,onTog
             <strong>{title}</strong><small>{detail}</small>
           </a>
           <label>
-            <input type="checkbox" checked={done} aria-label={title+' 검토 완료'}
+            <input type="checkbox" checked={done} aria-label={title+' · 확인 완료'}
               onChange={event=>mark(panel,event.currentTarget.checked)}/>
           </label>
         </div>;

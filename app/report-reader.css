@@ -105,7 +105,17 @@
   .reader-checks .review-row label {display:grid;place-items:center;cursor:pointer;min-height:2.75rem;border-radius:.5rem}
   .reader-checks .review-row label:hover {background:#e2f4ef}
   .reader-checks .review-row input {
-    appearance:auto;accent-color:#087b71;width:1.14rem;height:1.14rem;margin:0;cursor:pointer;
+    appearance:none;display:grid;place-items:center;margin:0;cursor:pointer;
+    width:1.18rem;height:1.18rem;border-radius:.34rem;border:1.5px solid #879db7;background:#fff;
+  }
+  .reader-checks .review-row input:checked {border-color:#087b71;background:#087b71}
+  .reader-checks .review-row input:checked::after {
+    content:"";width:.34rem;height:.64rem;border:solid white;border-width:0 2px 2px 0;
+    transform:translateY(-.05rem) rotate(45deg);
+  }
+  @media (forced-colors:active) {
+    .reader-checks .review-row input {appearance:auto}
+    .reader-checks .review-row input:checked::after {content:none}
   }
   .reader-checks .review-row input:focus-visible {outline:2px solid #2455bb;outline-offset:3px}
   .reader-checks .review-row[data-checked] {background:#edf8f5}
@@ -140,7 +150,7 @@
     background:var(--scanner-ivory);padding-block:.28rem;
   }
   .reader-tools {display:contents}
-  #report-area .reader-dock :is(.reader-map,.reader-checks) {min-width:0;flex:1;max-width:26rem;max-height:none}
+  #report-area .reader-dock :is(.reader-map,.reader-checks) {min-width:0;flex:1;max-height:none}
   .reader-dock .reader-checks .map-body {left:auto;right:0}
   .reader-dock .reader-checks .review-row {grid-template-columns:minmax(0,1fr) 2.75rem}
   #report-area .reader-dock .map-toggle {
@@ -161,6 +171,13 @@
   .reader-return .map-back+.map-forward {border-top:0;border-left:1px solid #dce4ec}
   #report-area.report-focused .report-nav {position:static}
   #report-area.report-focused :is([data-report-panel],.report-chapter,[id^=report-question-check-],.report-item-panel,.report-ending) {scroll-margin-top:calc(9.8rem + var(--scanner-safe-top))}
+}
+@media screen and (min-width:48rem) and (max-width:99rem) {
+  /* Anchor each drop-down to its own trigger, including when history controls appear. */
+  .reader-dock :is(.reader-map,.reader-checks) {position:relative}
+  .reader-dock :is(.reader-map,.reader-checks) .map-body {
+    left:-1px;right:auto;width:calc(100% + 2px);top:calc(100% + .35rem);
+  }
 }
 @media screen and (max-width:767px) {
   #report-area .reader-dock {--bar-top:calc(64px + var(--scanner-safe-top));gap:.25rem}
