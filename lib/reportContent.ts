@@ -1,4 +1,5 @@
 import {checkoutNotice,customerVoice,pressOrNews,isCatalogQuote,retailPrice,focusPaths,type ReadingFocus} from './reportReadingFocus';
+import {sameSite} from './siteIdentity';
 import {elementLocation,excerptLocation,evidenceExcerpt,type SourcePosition} from './sourceLocation';
 import type {MarketingReport} from './reportSchema';
 import type {PageElement} from './siteEditingSchema';
@@ -109,15 +110,42 @@ export function isBoilerplateSource(group:SourceGroup){
  const text=group.text;
  return group.chrome||isConsentBoilerplate(text)||/(?:사업자\s*등록\s*번호|통신\s*판매업?\s*(?:신고|등록)(?:번호)?)\s*[:：\-]?\s*(?:제)?\d{2,}|copyright|all\s+rights?\s+reserved|terms\s*(?:&|and)\s*conditions?|privacy\s*policy|^(?:이용약관|개인정보\s*(?:처리방침|취급방침))$/i.test(text);
 }
+function explainSelection(focus:ReadingFocus,facet:ContentFacetId,label:string,group:SourceGroup,term:string,routeOnly:boolean){
+ const cue=(group.text.includes(term)?'원문의 ':'원문 구역 제목의 ')+'‘'+term+'’';
+ if(routeOnly)return cue+' 링크를 확인했습니다. 연결된 화면의 절차와 작동 여부는 직접 확인하세요.';
+ if(focus==='shop'){
+   const amount=group.text.match(retailPrice)?.[0];
+   if(facet==='offer'&&amount&&term!==amount)return cue+' 문구와 '+amount+'이 함께 표시돼 상품과 가격을 대조할 수 있습니다.';
+   if(facet==='conditions'&&amount)return cue+'은 표시 금액입니다. 옵션과 배송비를 포함한 결제액은 주문 단계에서 확인하세요.';
+   if(facet==='conditions'&&/할인|쿠폰|적립/.test(term))return cue+' 혜택을 받으려면 어떤 조건을 충족해야 하는지 확인할 문구입니다.';
+   if(facet==='audience')return cue+' 표현은 상품을 고를 때 비교할 수 있는 기준입니다.';
+   if(facet==='proof'&&customerVoice.test(group.heading+' '+group.text))return cue+' 표시를 바탕으로 후기에서 골랐습니다. 개별 경험으로 배송이나 가격 정책을 판단할 수는 없습니다.';
+ }
+ if(focus==='solution'){
+   if(facet==='conditions'&&/체험/.test(term))return cue+' 문구는 체험 조건을 보여줍니다. 종료 후 요금은 별도 확인이 필요합니다.';
+   if(facet==='offer')return cue+' 표현에서 어떤 업무를 지원하는지 살펴볼 수 있습니다.';
+ }
+ if(focus==='course'&&facet==='conditions'&&/주간|개월|시간/.test(term))return cue+' 표현에서 학습 기간을 확인할 수 있습니다. 수강료는 별도 항목입니다.';
+ if(focus==='giving'&&facet==='offer')return cue+' 문구에서 재단이 다루는 주제를 살펴볼 수 있습니다. 기부금 집행 내역은 별도 확인이 필요합니다.';
+ return cue+' 표현을 기준으로 ‘'+label+'’에 연결했습니다.';
+}
 /** Explain the mapping with literal words from the page, never assert a business claim is verified. */
 export function buildContentFacets(library:SourceLibrary,focus:ReadingFocus='general'){
- const pool=library.groups.filter(g=>!isBoilerplateSource(g)&&!checkoutNotice.test(g.text)&&!g.kinds.every(k=>['image','form','cta'].includes(k)));
+ // A captured menu can substantiate a route, never the terms on the destination page.
+ const linked=new Set(library.links.filter(x=>x.category!=='page'&&sameSite(x.url,library.pageUrl)).map(x=>x.id));
+ const route=(g:SourceGroup)=>g.chrome||g.kinds.every(k=>k==='cta');
+ const pool=library.groups.filter(g=>{
+   if(checkoutNotice.test(g.text)||isConsentBoilerplate(g.text))return false;
+   if(route(g))return focus!=='general'&&g.kinds.includes('cta')&&!g.truncated&&g.text.length<=60&&g.linkIds.some(id=>linked.has(id));
+   return !isBoilerplateSource(g)&&!g.kinds.every(k=>['image','form','cta'].includes(k));
+ });
  const specific:Record<ContentFacetId,RegExp>={offer:/어학연수|대학유학|조기유학|영어캠프|인턴십|워킹홀리데이|프로그램|커리큘럼|컨설팅|서비스|제품|사업/,audience:/대상|자격|학생|대학생|직장인|가족|지역|위치/,process:/절차|단계|신청 후|접수 후|상담 후|준비 서류/,conditions:/비용|가격|수강료|기간|일정|포함|제외/,proof:/후기|사례|경력|수상|인증|실적/,support:/혜택|장학|정착|사후|현지|출국|케어/};
  return CONTENT_FACETS.map(base=>{
   const definition=focus==='general'?undefined:focusPaths[focus].fields[base.id];
   const f=definition?{...base,label:definition[0],match:definition[1],question:definition[2],action:definition[3]}:base;
   const matchWord=(g:SourceGroup)=>{
    const source=g.heading+' '+g.text;
+   if(route(g)&&f.id!=='process')return '';
    const testimonial=customerVoice.test(source);
    if(f.id!=='proof'&&(testimonial||pressOrNews.test(source)))return '';
    if(focus==='giving'&&pressOrNews.test(source))return '';
@@ -126,13 +154,14 @@ export function buildContentFacets(library:SourceLibrary,focus:ReadingFocus='gen
    const token=g.text.match(f.match)?.[0];
    if(token==='사업'&&/인사업무|사업자등록/.test(g.text))return '';
    if(token)return token;
-   if(f.id==='proof'&&testimonial&&focus!=='giving')return g.heading.match(customerVoice)?.[0]||g.text.match(customerVoice)?.[0]||'';
+   if(f.id==='proof'&&testimonial&&focus!=='giving'&&focus!=='course')return g.heading.match(customerVoice)?.[0]||g.text.match(customerVoice)?.[0]||'';
    return '';
   };
   const matches=pool.map(group=>({group,word:matchWord(group)})).filter(m=>m.word);
   const score=(g:SourceGroup)=>{
     const baseline=Number(specific[f.id].test(g.text))*(definition?2:8)+Number(g.kinds.includes('text'))*2+Number(g.text.length>=60);
     if(!definition)return baseline;
+    if(route(g))return -1;
     const price=focus==='shop'&&(f.id==='offer'||f.id==='conditions');
     return baseline+(price&&isCatalogQuote(g.text)?20:price&&retailPrice.test(g.text)?13:0)
        +Number(g.text.length>11&&g.text.length<=210)*4+Number(!g.truncated)*2
@@ -152,10 +181,12 @@ export function buildContentFacets(library:SourceLibrary,focus:ReadingFocus='gen
    const term=focus==='shop'&&f.id==='conditions'?e.text.match(retailPrice)?.[0]||word:word;
    const at=Math.max(0,e.text.indexOf(term));
    const start=e.text.length>240?Math.max(0,at-70):0,end=Math.min(e.text.length,start+240);
-   const why=(e.text.includes(term)?'원문의 ': '원문 구역 제목의 ')+'‘'+term+'’ 표현을 기준으로 ‘'+f.label+'’에 연결했습니다.';
-   return {...e,term,why,excerpt:(start?'…':'')+e.text.slice(start,end)+(end<e.text.length?'…':''),excerpted:start>0||end<e.text.length};
+   const why=explainSelection(focus,f.id,f.label,e,term,route(e));
+   const amount=focus==='shop'&&f.id==='offer'?e.text.match(retailPrice)?.[0]:undefined;
+   const highlights=amount?[term,amount]:[term];
+   return {...e,term,highlights,why,routeOnly:route(e),excerpt:(start?'…':'')+e.text.slice(start,end)+(end<e.text.length?'…':''),excerpted:start>0||end<e.text.length};
   });
-  return {...f,count:matches.length,evidence:examples,why:examples.length?examples.map(e=>e.why).filter((why,i,all)=>all.indexOf(why)===i).join(' '):'수집한 원문에서 이 내용을 찾지 못했습니다. 실제 페이지에 있는지 먼저 확인하세요.'};
+  return {...f,count:matches.length,evidence:examples,why:examples.length?examples[0].why:'수집한 원문에서 이 내용을 찾지 못했습니다. 실제 페이지에 있는지 먼저 확인하세요.'};
  });
 }
 

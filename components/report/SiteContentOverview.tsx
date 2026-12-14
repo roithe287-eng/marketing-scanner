@@ -44,7 +44,7 @@ export default function SiteContentOverview({report,sources}:{report:MarketingRe
  const pick=(facet:ContentFacetId)=>{setSelected(facet);setPosition(0);};
  const profile=focus==='general'?undefined:focusPaths[focus];
  const strongest=Math.max(1,...facets.map(f=>f.count));
- const heading=e&&(e.kinds.includes('description')?'메타 설명':e.kinds.includes('title')?'페이지 제목':!e.heading||/제목 없는 구역|본문 발췌/.test(e.heading)?'홈페이지 본문':e.heading);
+ const heading=e&&(e.routeOnly?'페이지의 이동 링크':e.kinds.includes('description')?'메타 설명':e.kinds.includes('title')?'페이지 제목':!e.heading||/제목 없는 구역|본문 발췌/.test(e.heading)?'홈페이지 본문':e.heading);
  const clipped=active.count>active.evidence.length;
  const label=focus==='general'?(report.sitePurpose?.kind==='content'?'콘텐츠':report.sitePurpose?.kind==='organization'?'사업':'홈페이지'):profile!.title;
  return <section className="report-card site-content-overview" id="report-content-evidence" aria-label="홈페이지 내용과 진단 이유">
@@ -75,14 +75,14 @@ export default function SiteContentOverview({report,sources}:{report:MarketingRe
      <div id={id+'-quote'} aria-live="polite" aria-atomic="true">
       {e?<blockquote key={e.id}>
        <span>{heading}</span>
-       <p><ReportEmphasis text={e.excerpt} terms={[e.term]}/></p>
+       <p><ReportEmphasis text={e.excerpt} terms={e.highlights}/></p>
        {(e.truncated||e.excerpted)&&<small>{e.truncated?'일부만 수집했습니다. 전체 문장은 실제 페이지에서 확인하세요.':'긴 문구의 일부입니다. 저장한 전체 문구는 원문에서 볼 수 있습니다.'}</small>}
        <ReportJumpLink id={'report-source-'+e.id} ariaLabel={active.label+' 선택한 근거의 수집 원문 보기'}>이 문구의 수집 원문 보기</ReportJumpLink>
       </blockquote>:<p className="report-empty">수집한 페이지에서 이 항목에 해당하는 문구를 찾지 못했습니다. 실제 화면과 연결된 상세 페이지도 확인하세요.</p>}
      </div>
     </div>
     <div className="content-evidence-reason">
-     {e&&<div className="source-why"><strong>이 문구를 고른 이유</strong><p><ReportEmphasis text={e.why} terms={[e.term]}/></p></div>}
+     {e&&<div className="source-why"><strong>이 문구를 고른 이유</strong><p><ReportEmphasis text={e.why} terms={e.highlights}/></p></div>}
      <div className="source-action"><strong>{e?'수정 제안':'확인 후 작성할 내용'}</strong><p>{active.action}</p></div>
     </div>
    </div>
@@ -91,6 +91,6 @@ export default function SiteContentOverview({report,sources}:{report:MarketingRe
   <footer className="content-evidence-footer"><ReportJumpLink id="report-site-guide">전체 원문·링크 확인</ReportJumpLink>
     <CopyWork key={active.id+'-'+(e?.id||'empty')} label={active.label+(e?' 근거·수정안 복사':' 확인 사항 복사')} text={()=>[label+' · '+active.label,...(e?['수집 위치  '+e.sourceUrl,'원문  '+e.text,'선정 이유  '+e.why]:[active.why]),'수정 제안  '+active.action].join('\n\n')}/>
   </footer>
-  <p className="report-note content-evidence-scope">후기·경력·수상은 홈페이지에 적힌 내용입니다. 외부에서 검증한 결과는 아닙니다.</p>
+  {e&&<p className="report-note content-evidence-scope">홈페이지에서 수집한 문구입니다. 외부에서 검증한 결과는 아닙니다.</p>}
  </section>;
 }
