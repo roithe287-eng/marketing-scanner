@@ -69,3 +69,13 @@ test('four distinct groups, actionable findings, safe reuse of archived evidence
  assert.deepEqual(pageActions({...view,industryDecision:{status:'review',sourceUrl:url,evidence:[],reason:'restricted'}}),[]);
  assert.match(renderToStaticMarkup(createElement(ReportIndustryEvidence,{report:view})),/페이지 개선 체크리스트/);
 });
+
+test('an equipment supplier is not a research client, and a founding year is not a startup offer',()=>{
+ const supplier={...base,description:'혁신적인 의료장비를 제조, 판매하는 회사로서 국내 제약회사와 협력합니다.',bodyText:base.bodyText+'신약개발 연구소와 공동 연구를 진행합니다.\n의료장비\n영상진단'};
+ const decision=reviewIndustry(supplier);
+ assert.equal(decision.status,'matched');assert.equal(decision.label,'의료기기·진단 장비');
+ const archive={...base,title:'한빛제약',description:'1983년 창업 이래 전문의약품과 일반의약품을 생산하는 제약회사입니다.',bodyText:base.bodyText+'창업회장 인사말\n창업정신\n일반의약품'};
+ assert.notEqual(analyzeWebsitePurpose(archive).sector?.id,'startup');
+ const result=reviewIndustry(archive);
+ assert.equal(result.status,'matched');assert.equal(result.label,'제약·바이오');
+});

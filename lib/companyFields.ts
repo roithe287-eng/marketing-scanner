@@ -52,7 +52,7 @@ const fields:Field[]=[
  ['display',m,'디스플레이·조명',/디스플레이|발광다이오드|백라이트|전광판|조명기구|조명제품|LED조명|사이니지|올레드|유기발광|\b(?:oled|microled|lcd|led|uvled|backlight|lighting|signage|touch panel|display panel)\b/i,'제품 크기와 설치 환경','밝기·사용 환경별 비교 자료'],
  ['cell',m,'배터리·에너지 저장',/이차전지|2차전지|전지부품|전지소재|배터리|이차전지사업|리튬이온|양극재|음극재|전해액|전구체|분리막|양극활물질|이차전지소재|2차전지소재|리튬|축전지|연료전지|축전지|전력저장장치|에너지저장|\bESS\b|battery|batteries|cathode|anode|lithium|precursor|energy storage/i,'배터리 관련 품목과 적용처','제공 제품과 지원 규격'],
  ['steel',m,'철강·금속 가공',/철강|특수강|형강|평철|철근|후판|스틸$|철판|철골|냉연|열연|강판|강관|선재|스테인리스|압연|철강재|도금강|탄소강|강재|금속가공|알루미늄압출|steel|철강재|철강산업|스테인레스|stainless|wire rod|hot rolled|cold rolled|galvanized/i,'소재와 가공 형태','취급 규격표와 품질 자료'],
- ['materials',m,'산업 소재·화학제품',/화학소재|케미칼|석유화학|화학사업|케미컬|계면활성제|시약|접착제|코팅제|반도체재료|고기능성소재|기능성재료|기능성화학|정밀화학|화학제품|화학물질|첨단소재|기능성소재|전자재료|신소재|고분자|합성수지|플라스틱|표면처리|접착제|합성고무|실리콘소재|컴파운드|폴리우레탄|반도체소재|전자화학|디스플레이소재|촉매|chemical|polymer|resin|coatings?|specialty materials|petrochemical|silicone|폴리에틸렌/i,'소재별 용도와 공급 형태','제품별 공개 기술 자료'],
+ ['materials',m,'산업 소재·화학제품',/케미칼소재|공정소재|노광소재|반도체용소재|화학소재|케미칼|석유화학|화학사업|케미컬|계면활성제|시약|접착제|코팅제|반도체재료|고기능성소재|기능성재료|기능성화학|정밀화학|화학제품|화학물질|첨단소재|기능성소재|전자재료|신소재|고분자|합성수지|플라스틱|표면처리|접착제|합성고무|실리콘소재|컴파운드|폴리우레탄|반도체소재|반도체재료|식각소재|반도체및케미칼|전자화학|디스플레이소재|촉매|chemical|polymer|resin|coatings?|specialty materials|petrochemical|silicone|폴리에틸렌/i,'소재별 용도와 공급 형태','제품별 공개 기술 자료'],
  ['ceramic',m,'세라믹·정밀 소재',/세라믹|페라이트|쿼츠|석영|산업용도자기|절삭공구|초경공구|내화물|ceramic|quartz|ferrite|cutting tools|advanced ceramics|refractory/i,'재질과 적용 분야','제품군별 사양과 가공 자료'],
  ['paper',m,'제지·포장재',/제지|골판지|골심지|라이너원지|산업용지|백판지|크라프트지|종이상자|포장재|포장용기|판지|펄프|연포장|carton|kraft paper|corrugated|linerboard|paperboard|packaging|pulp|paper mfg/i,'포장재 종류와 규격','용도별 재질과 납품 사례'],
  ['power',m,'전력·에너지 설비',/발전소|열병합|발전설비|전력기기|발전정비|경상정비|발전소정비|발전사업|송배전|전력설비|배전반|변압기|수배전|변전소|전력변환|발전기|풍력|태양광|신재생에너지|전선사업|전력케이블|power plant|power generation|renewable energy|전력사업|배전사업|전선|송전|배전|해저케이블|지역난방|집단에너지|solar power|transformer|wind turbine|photovoltaic/i,'공급 설비와 사업 범위','설치 사례와 유지보수 범위'],
@@ -92,7 +92,7 @@ const fields:Field[]=[
  ['furnish',m,'가구·공간 제품',/사무가구|사무용가구|가구전문|수납가구|주방가구|사무용의자|매트리스|학생용의자|소파|붙박이장|침대프레임|furniture|mattress|office chair/i,'가구 종류와 설치 공간','제품 치수와 배송·설치 조건'],
 ];
 export const companyFields=fields.map(([id,category,label,pattern,item,proof])=>({
- id:'corp_'+id,category,label,pattern,item,proof,
+ id:'corp_'+id,key:id,category,label,pattern,item,proof,
  fields:[item,proof,'비용과 적용 조건','상세 자료와 담당 창구'] as [string,string,string,string],
  firstStep:'첫 화면에서 ‘'+item+'’ 항목을 먼저 보여 주세요. 상세 페이지에서는 ‘'+proof+'’ 항목을 바로 찾을 수 있게 하세요.',
 }));
