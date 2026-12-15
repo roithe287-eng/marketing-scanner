@@ -120,8 +120,13 @@ test('column path alone is insufficient and a mixed purpose requires distinct fi
   const controls=editing.elements.filter(row=>row.kind==='cta');
   const buy=controls.find(c=>c.text.includes('구매하기'))!,contact=controls.find(c=>c.text.includes('상담 문의'))!;
   assert.ok(buy && contact);
+  // Both the article and the shared footer contain a contact action.
+  const isContact=(row:typeof controls[number])=>row.kind==='cta' && row.text.includes('상담 문의');
+  assert.ok(controls.filter(isContact).length>1);
+  const remaining={...editing,elements:editing.elements.filter(row=>row!==contact)};
+  assert.equal(analyzeWebsitePurpose({...held,siteEditing:remaining}).kind,'mixed');
   for(const href of [undefined,'#',buy.href,'https://other.example.org/contact']){
-    const siteEditing={...editing,elements:editing.elements.map(row=>row===contact?{...row,href}:row)};
+    const siteEditing={...editing,elements:editing.elements.map(row=>isContact(row)?{...row,href}:row)};
     assert.equal(analyzeWebsitePurpose({...held,siteEditing}).kind,'unknown');
   }
   for(const reason of ['restricted','redirected','conflicting','multiple_offers'] as const){
