@@ -23,6 +23,7 @@ export default function HomePage() {
   const {access,refresh}=useAccess();
   const allowed=access.kind==='internal'||access.kind==='account';
   const plan=accountPlan(access.account);
+  const followUpAccess=access.kind==='internal'?'internal':access.kind==='account'&&plan==='monthly'&&access.account?.features.reports?'account':undefined;
   const singleUsed=plan!=='monthly'&&!!access.usage?.analyze;
   const [report, setReport] = useState<MarketingReport | null>(null);
   const [storeReport,setStoreReport]=useState<SmartstoreReport|null>(null);
@@ -190,10 +191,10 @@ export default function HomePage() {
           <div
             className="report-page-content"
           >
-            <ReportLayout report={report} allowAiBrief={allowed} canDeepDive={access.kind==='internal'||!!access.account?.features.deepdive} searchEvidenceAllowed={allowed} clinicWebAllowed={canReadClinicWebsite(access)} competitorLoading={competitorLoading} onRetry={competitorRequest.current?()=>{
+            <ReportLayout report={report} followUpAccess={followUpAccess} allowAiBrief={allowed} canDeepDive={access.kind==='internal'||!!access.account?.features.deepdive} searchEvidenceAllowed={allowed} clinicWebAllowed={canReadClinicWebsite(access)} competitorLoading={competitorLoading} onRetry={competitorRequest.current?()=>{
               const request=competitorRequest.current;
               if(request && !competitorLoading) void fetchCompetitor(request.url,request.hints,request.run);
-            }:undefined} actions={<>{allowed&&plan!=='single'&&<DownloadReportButton targetId="report-area" report={report} pending={competitorLoading} direct/>}{(access.kind==='internal'||(plan==='monthly'&&access.account?.features.reports))&&<ShareButton report={report} competitorLoading={competitorLoading} onShareCreated={saved=>{if(displayedRun.current===reportKey)setReport(saved);}}/>}</>}/>
+            }:undefined} actions={<>{allowed&&plan!=='single'&&<DownloadReportButton targetId="report-area" report={report} pending={competitorLoading} direct/>}{followUpAccess&&<ShareButton report={report} competitorLoading={competitorLoading} onShareCreated={saved=>{if(displayedRun.current===reportKey)setReport(saved);}}/>}</>}/>
 
           </div>
         </section>

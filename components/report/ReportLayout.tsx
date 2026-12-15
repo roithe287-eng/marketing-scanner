@@ -13,6 +13,7 @@ import CompetitorLandscape,{ProductCollection} from './CompetitorLandscape';
 import {ReportWorkspace,ReportNavigation,ReportSections} from './ReportWorkspace';
 import ReportJumpLink from './ReportJumpLink';
 import SiteContentOverview from './SiteContentOverview';
+import ReportFollowUp,{type FollowUpAccess,type FollowUpHandle} from './ReportFollowUp';
 import ReportHeader from './ReportHeader';
 import ReportRetentionNotice from './ReportRetentionNotice';
 import {reportExpiry} from '@/lib/reportRetention';
@@ -77,8 +78,9 @@ import Disclaimer from '@/components/Disclaimer';
 import GrowthPlanPanel from './GrowthPlanPanel';
 import GrowthKpiPanel from './GrowthKpiPanel';
 import {REPORT_CHAPTERS as chapters,ReportChapter as Chapter} from './ReportChapter';
-export default function ReportLayout({report:storedReport,actions,allowAiBrief=false,canDeepDive=false,clinicWebAllowed=true,searchEvidenceAllowed=false,competitorLoading=false,onRetry}:{report:MarketingReport;actions?:React.ReactNode;allowAiBrief?:boolean;canDeepDive?:boolean;clinicWebAllowed?:boolean;searchEvidenceAllowed?:boolean;competitorLoading?:boolean;onRetry?:()=>void}) {
+export default function ReportLayout({report:storedReport,followUpAccess,actions,allowAiBrief=false,canDeepDive=false,clinicWebAllowed=true,searchEvidenceAllowed=false,competitorLoading=false,onRetry}:{report:MarketingReport;followUpAccess?:FollowUpAccess;actions?:React.ReactNode;allowAiBrief?:boolean;canDeepDive?:boolean;clinicWebAllowed?:boolean;searchEvidenceAllowed?:boolean;competitorLoading?:boolean;onRetry?:()=>void}) {
   const report=useMemo(()=>reportForPresentation(storedReport),[storedReport]);
+  const followUp=React.useRef<FollowUpHandle>(null);
   const expiry=reportExpiry(report);
   const [expired,setExpired]=useState(false);
   useEffect(()=>{
@@ -125,11 +127,12 @@ export default function ReportLayout({report:storedReport,actions,allowAiBrief=f
       <ScoreRadar diagnosis={report.diagnosis} plan={execution} review={report.evidenceReview} featured siteName={siteLabel}/>
     </div>
     <ReportHeader report={report} focus={focus} data={data} firstTaskCount={execution.first.length} actions={actions} topAnchor={false}/>
+    {followUpAccess&&<ReportFollowUp ref={followUp} report={storedReport} access={followUpAccess} plan={execution} edits={pageEdits} pending={competitorLoading}/>}
     <ReportNavigation chapters={chapters}/>
     <div className="report-reading-tools"><ReportReadingKey/><ReportSectionFinder report={report}/></div>
     <Chapter id="overview" number="01" title="진단 결과와 우선 작업" note={execution.first[0]?`먼저 확인할 항목 · ${execution.first[0].title}`:'진단 근거와 고객의 이용 동선을 확인하세요.'}>
       <ReportSections chapter="overview" diagrams={diagrams} briefs={briefs} facts={facts} items={[
-        {id:'overview-priority',defaultOpen:true,label:'우선 할 일',children:<TodayWork plan={execution} reportUrl={allowAiBrief?report.url:undefined}/>},
+        {id:'overview-priority',defaultOpen:true,label:'우선 할 일',children:<TodayWork plan={execution} onRequest={followUpAccess ? id=>followUp.current?.openTask(id) : undefined} reportUrl={allowAiBrief?report.url:undefined}/>},
         {id:'overview-main',label:'홈페이지 내용',defaultOpen:!!wigPurpose,embedded:!!wigPurpose,children:<>{wigPurpose&&<WigPurchaseJourney purpose={wigPurpose}/>}<SiteContentOverview report={report} sources={sources} content={facets}/></>},
         ...(report.serviceStrategy?[{id:'overview-services',label:report.serviceStrategy.industry==='noncommerce'?'고객의 선택 기준':'서비스·고객별 전략',children:<ServiceStrategyPanel embedded plan={report.serviceStrategy} view="segments" purpose={report.sitePurpose}/>}]:[]),
         {id:'overview-questions',leading:localPriority&&<LocalPriorityPanel brief={localPriority}/>,label:placeReview||localPlaceReview?'방문·예약과 고객 질문':'고객 질문·답변',children:<>{localPlaceReview&&<LocalPlacePanel key={localPlaceReview.page.url} review={localPlaceReview}/>}<AnswerContentPanel plan={report.answerContentPlan} opportunityFirst placeReview={placeReview} clinicWebAllowed={clinicWebAllowed}/></>},

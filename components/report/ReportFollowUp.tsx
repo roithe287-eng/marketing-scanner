@@ -1,0 +1,61 @@
+'use client';
+
+import React, {forwardRef, useEffect, useId, useImperativeHandle, useMemo, useRef, useState} from 'react';
+import type {MarketingReport} from '@/lib/reportSchema';
+import type {ExecutionPlan, buildPageEdits} from '@/lib/reportExecution';
+import {pageActions} from '@/lib/pageActions';
+import {reportBriefs} from '@/lib/scannerBrief';
+import BriefEditor from './BriefEditor';
+import ReportChanges from './ReportChanges';
+
+type Panel = 'brief'|'changes';
+export type FollowUpAccess = 'account'|'internal';
+export type FollowUpHandle = {openTask:(id:string)=>void};
+type Props = {
+  report:MarketingReport; access:FollowUpAccess; plan:ExecutionPlan;
+  edits:ReturnType<typeof buildPageEdits>; pending:boolean;
+};
+
+const ReportFollowUp=forwardRef<FollowUpHandle, Props>(function ReportFollowUp({report,access,plan,edits,pending},ref) {
+  const [panel,setPanel]=useState<Panel>();
+  const [selected,setSelected]=useState('');
+  const [saved,setSaved]=useState<number>();
+  const panelId=useId();
+  const head=useRef<HTMLButtonElement>(null);
+  const items=useMemo(()=>panel==='brief' ? reportBriefs(plan,edits,pageActions(report)) : [],[panel,plan,edits,report]);
+  useImperativeHandle(ref,()=>({
+    openTask(id:string) {
+      setSelected(id);setPanel('brief');
+      requestAnimationFrame(()=>{
+        head.current?.focus({preventScroll:true});
+        head.current?.scrollIntoView({block:'start',behavior:'instant'});
+      });
+    },
+  }),[]);
+  useEffect(()=>{
+    if (!saved) return;
+    const expire=()=>{if(Date.now()>=saved)setSaved(undefined);};
+    const timer=setTimeout(expire, Math.max(0,saved-Date.now()+10));
+    window.addEventListener('pageshow',expire);document.addEventListener('visibilitychange',expire);
+    return ()=>{clearTimeout(timer);window.removeEventListener('pageshow',expire);document.removeEventListener('visibilitychange',expire);};
+  },[saved]);
+  function toggle(value:Panel) { setPanel(open=>open===value ? undefined : value); }
+  return <section className="msb-tools" aria-label="수정 요청과 재진단 비교" data-hide-on-export>
+    <div className="msb-toolbar">
+      <div><h3>진단 후 할 일</h3><p>수정할 내용을 전달하고, 다시 진단한 뒤 변화를 확인하세요.</p></div>
+      <div className="msb-buttons">
+        <button className="msb-btn" ref={head} type="button" aria-expanded={panel==='brief'} aria-controls={panelId} onClick={()=>toggle('brief')}>
+          수정 요청서 만들기 <span aria-hidden="true">{panel==='brief'?'−':'＋'}</span>
+        </button>
+        <button className="msb-btn" type="button" aria-expanded={panel==='changes'} aria-controls={panelId} onClick={()=>toggle('changes')}>
+          보관·재진단 비교 <span aria-hidden="true">{panel==='changes'?'−':'＋'}</span>
+        </button>
+      </div>
+    </div>
+    <div className="msb-panel" id={panelId} hidden={!panel}>
+      {panel==='brief' && <BriefEditor items={items} selected={selected} onSelect={setSelected}/>}
+      {panel==='changes' && <ReportChanges report={report} network={access==='internal'} pending={pending} saved={saved} onSave={setSaved}/>}
+    </div>
+  </section>;
+});
+export default ReportFollowUp;

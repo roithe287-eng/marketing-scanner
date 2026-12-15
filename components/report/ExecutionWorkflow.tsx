@@ -47,7 +47,7 @@ function TaskEvidence({value,title}:{value:string;title:string}){
      aria-label={title+(expanded?' 근거 접기':' 근거 전문 보기')} onClick={()=>setExpanded(!expanded)}>{expanded?'근거 접기':'근거 전문 보기'}</button>}
  </>;
 }
-export function TodayWork({plan,reportUrl}:{plan:ExecutionPlan;reportUrl?:string}) {
+export function TodayWork({plan,reportUrl,onRequest}:{plan:ExecutionPlan;reportUrl?:string;onRequest?:(id:string)=>void}) {
  const brief=reportUrl&&plan.first.length?priorityAiBrief(reportUrl,plan.first):undefined;
  return <section className="report-card report-workflow work-today" id="report-today" aria-label="오늘 먼저 할 일">
   {plan.first.length?<ol className="work-today-grid">{plan.first.map((t,i)=>{
@@ -71,7 +71,7 @@ export function TodayWork({plan,reportUrl}:{plan:ExecutionPlan;reportUrl?:string
     </div>
     <RoleBox role={verify?'review':'proposal'} label={verify?'확인 후 적용':'수정 제안'}><p><DraftText text={action}/></p></RoleBox>
     <ReadingDisclosure title="작업 상세 · 위치와 완료 기준" className="task-reading"><RoleBox role="location" label="확인할 곳"><p>{t.location}</p></RoleBox><p className="report-action-line"><strong>완료 기준</strong><span>{t.completion}</span></p>{t.related.map(link=><WorkLink key={link.anchor} id={link.anchor}>{t.related.length===1?'실행 계획에서 작업 열기':link.title}</WorkLink>)}</ReadingDisclosure>
-
+    {onRequest&&<button type="button" data-hide-on-export className="msb-task" aria-label={t.title+' 요청서 만들기'} onClick={()=>onRequest(t.anchor)}>이 작업 전달하기 <span aria-hidden="true">↗</span></button>}
    </li>;
   })}</ol>:<p className="work-empty">이 보고서에는 보완이 필요한 작업이 저장돼 있지 않습니다.</p>}
   {brief&&<div className="work-ai-brief" data-hide-on-export>

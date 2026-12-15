@@ -26,18 +26,21 @@ local function read(k,depth)
  if tonumber(data.expiresAt) then expiry=math.min(expiry,tonumber(data.expiresAt)) end
  if ttl>=0 then expiry=math.min(expiry,now+ttl) end
  local report=wrapped and data.report or data
+ local function follow(id)
+  if type(id)~='string' or not string.match(id,'^[A-Za-z0-9]+$') or #id<4 or #id>12 then expiry=now
+  else local previous=read(ARGV[2]..id,depth+1);expiry=math.min(expiry,previous and previous.expiresAt or now) end
+ end
  for _,field in ipairs({'diagnosisBaseline','geoBaseline'}) do
   local baseline=report[field]
-  if type(baseline)=='table' then
-   local id=baseline.reportId
-   if type(id)~='string' or not string.match(id,'^[A-Za-z0-9]+$') or #id<4 or #id>12 then expiry=now
-   else local previous=read(ARGV[2]..id,depth+1);expiry=math.min(expiry,previous and previous.expiresAt or now) end
-  end
+  if type(baseline)=='table' then follow(baseline.reportId) end
+ end
+ if wrapped and type(data.comparisonSources)=='table' then
+  for _,id in ipairs(data.comparisonSources) do follow(id) end
  end
  seen[k]=nil
  if expiry<=now then redis.call('DEL',k);return nil end
  redis.call('PEXPIREAT',k,math.floor(expiry))
- return {raw=raw,ownerId=data.ownerId,createdAt=created,expiresAt=expiry}
+ return {raw=raw,report=report,ownerId=data.ownerId,createdAt=created,expiresAt=expiry}
 end
 local data=read(KEYS[1],0)
 `;
