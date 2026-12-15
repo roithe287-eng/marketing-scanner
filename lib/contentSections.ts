@@ -1,7 +1,7 @@
 import type {CheerioAPI} from 'cheerio';
 import type {Element} from 'domhandler';
 import {fortunePersonalData,fortuneTopic} from './fortuneService';
-import {pageRegion} from './pageRegions';
+import {pageRegion,within} from './pageRegions';
 import {CONSENT_WIDGET_SELECTOR,isConsentBoilerplate} from './contentBoilerplate';
 
 export type ContentSection={id:string;heading:string;text:string;truncated:boolean;url?:string};
@@ -9,13 +9,14 @@ const clean=(text:string)=>text.replace(/\s+/g,' ').trim();
 /** Excerpts from the fetched public document, excluding menus, hidden widgets and forms. */
 export function captureContentSections($:CheerioAPI,baseUrl?:string):ContentSection[]{
  const fortune=fortuneTopic.test($('head > title, main h1').text()+' '+($('meta[name="description"]').attr('content')||''));
- const textContentIsControl=(item:ReturnType<CheerioAPI>)=>item.is('a')&&clean(item.text()).length<60;
+ const textContentIsControl=(item:ReturnType<CheerioAPI>)=>item.get(0)?.type==='tag'&&item.prop('tagName')==='A'&&clean(item.text()).length<60;
+ const blocked=within($,'script,style,noscript,template,nav,footer,form,aside,[role="navigation"],[hidden],[aria-hidden="true"],'+CONSENT_WIDGET_SELECTOR);
+ const insideMain=within($,'main,[role="main"]');
  const candidates:{heading:string;text:string;order:number;score:number;url?:string}[]=[];
  const seen=new Set<string>();let heading='',order=0;
  $('body h1,body h2,body h3,body p,body li,body td,body blockquote,body dd,body dt,body a,body div,body section,body article').each((_,node)=>{
   const el=node as Element,item=$(el),tag=el.tagName;
-  if(item.parents('script,style,noscript,template,nav,footer,form,aside,[role="navigation"],[hidden],[aria-hidden="true"]').length||item.is('[hidden],[aria-hidden="true"]'))return;
-  if(item.closest(CONSENT_WIDGET_SELECTOR).length)return;
+  if(blocked(el))return;
   const lineage=[el,...item.parents().toArray()];
   const region=pageRegion($,el);
   const inServiceIntro=fortune&&item.closest('main > header,[role="main"] > header').length>0;
@@ -33,7 +34,7 @@ export function captureContentSections($:CheerioAPI,baseUrl?:string):ContentSect
   const section=item.closest('section,article,[data-section],.section_wrap');
   const label=clean(section.find('h1,h2,h3').first().text())||heading;
   let url:string|undefined;const href=item.attr('href')||item.find('a[href]').first().attr('href');if(href&&baseUrl){try{const u=new URL(href,baseUrl);if(/^https?:$/.test(u.protocol)&&!u.username&&!u.password&&u.href.length<=4000)url=u.href;}catch{}}
-  const main=!!item.closest('main,[role="main"]').length;
+  const main=insideMain(el);
   candidates.push({heading:label.slice(0,180),text,url,order:order++,score:(inputGuide?12:0)+(main?8:0)+(text.length>=60?4:0)+(/[.!?]|합니다|입니다|제공|포함|신청|기간|대상|조건|과정|상담/.test(text)?3:0)});
  });
  // Prefer explanatory paragraphs, then restore reading order. No leading-menu bias.

@@ -1,3 +1,4 @@
+import {visitorFor} from './visitorProfiles';
 import {companyFor} from './companyFields';
 import type {MarketingReport} from './reportSchema';
 import {positionProfile} from './industryPositioning';
@@ -59,11 +60,12 @@ export function pageActions(report:Input):PageAction[]{
     '정보를 전달하는 이미지에는 내용을 짧게 적고 장식용 이미지는 대체 문구를 비워 두세요.');
   add(1,'reading','모바일 가독성',null,s?.isJsHeavy?'화면을 불러온 뒤 본문 확인 필요':p.bodyTruncated?'본문 일부만 수집':'화면 폭에 따라 직접 비교',
     '휴대폰에서 글자를 확대해도 가격·단위가 떨어지거나 버튼이 본문을 가리지 않는지 확인하세요.');
+  const visitor=visitorFor(d);
   const industry=d.status==='matched'?d.category:'etc',service=serviceFor(d),company=companyFor(d);
   const profile=positionProfile(industry);
   const proof=d.evidence.filter(e=>sameSite(e.url,p.finalUrl)).length;
   add(2,'industry','제공 업무',d.status==='review'?false:true,d.status==='review'?'업종 단서 추가 확인':d.label+' · 근거 '+proof+'개',
-    company?.firstStep||service?.firstStep||(d.status==='page_type'?'운영 기관과 정보의 출처, 적용 대상을 본문 앞에 적으세요.':'회사 소개에서 직접 제공하는 업무와 고객사의 사업을 구분해 적으세요.'));
+    visitor?.firstStep||company?.firstStep||service?.firstStep||(d.status==='page_type'?'운영 기관과 정보의 출처, 적용 대상을 본문 앞에 적으세요.':'회사 소개에서 직접 제공하는 업무와 고객사의 사업을 구분해 적으세요.'));
   const material=[title,desc,...headings,...subs,text].join('\n');
   const publicOnly=d.status==='page_type';
   const publicChecks=[
@@ -73,6 +75,14 @@ export function pageActions(report:Input):PageAction[]{
     ['이용 방법',/다운로드|신청|이용방법|열람|문의/,'열람·신청 방법과 수정 사항을 확인할 수 있는 경로를 연결하세요.'],
   ] as const;
   profile.criteria.forEach((c,i)=>{
+    if(visitor){
+      const name=visitor.fields[i];
+      add(2,'visitor-'+i,name,null,'이용 안내와 실제 절차 대조',
+        [visitor.firstStep,'‘'+name+'’ 항목을 쉽게 찾을 수 있도록 해당 정보를 한 구역에 모으세요.',
+          '‘'+name+'’ 안내에 적용 시점과 변경된 내용을 구분해 표시하세요.',
+          '첫 화면에서 ‘'+visitor.fallback+'’ 경로를 따라가며 이전에 선택한 조건이 유지되는지 확인하세요.'][i]);
+      return;
+    }
     const custom=(company||service)?.fields[[2,0,1,3][i]];
     const [label,pattern,action]=publicOnly?publicChecks[i]:[custom||c.label,c.pattern,c.action] as const;
     const hit=material.match(pattern)?.[0];

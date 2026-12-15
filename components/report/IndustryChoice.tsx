@@ -1,11 +1,13 @@
 'use client';
 import React,{useState} from 'react';
+import {visitorProfiles} from '@/lib/visitorProfiles';
 import {companyFields} from '@/lib/companyFields';
 import {POSITION_INDUSTRIES,positionProfile,type PositionCategory} from '@/lib/industryPositioning';
 import {services} from '@/lib/serviceProfiles';
 
 const categories=(Object.keys(POSITION_INDUSTRIES) as PositionCategory[]).filter(k=>k!=='etc');
 const options=[
+  {name:'기관·방문 서비스',list:visitorProfiles},
   {name:'전문 서비스',list:services.map(s=>({id:'service-'+s.id,label:s.label}))},
   {name:'기업·산업 분야',list:companyFields},
   {name:'업종·업태',list:categories.map(id=>({id,label:POSITION_INDUSTRIES[id]}))},
@@ -17,7 +19,7 @@ export default function IndustryChoice({conflict=false}:{conflict?:boolean}){
   const [value,select]=useState('');
   const [query,search]=useState('');
   const service=services.find(s=>'service-'+s.id===value);
-  const company=companyFields.find(c=>c.id===value);
+  const company=visitorProfiles.find(s=>s.id===value)||companyFields.find(c=>c.id===value);
   const category=categories.find(c=>c===value);
   const profile=category?positionProfile(category):null;
   const fields=company?.fields||service?.fields||profile?.criteria.map(c=>c.label);

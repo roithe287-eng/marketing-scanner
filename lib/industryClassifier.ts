@@ -1,3 +1,5 @@
+import {catalogIdentity,catalogFallback} from "./catalogIdentity";
+import {visitorDecision} from './visitorEvidence';
 import {companyDecision} from './companyEvidence';
 import {serviceDecision} from './serviceEvidence';
 import {pageSignal,signalDecision} from './pageSignals';
@@ -146,6 +148,8 @@ export function reviewIndustry(input:IndustryInput):IndustryDecision{
   const data={...input,businessDocuments:industryDocuments(sourceUrl,input.businessDocuments)};
   if(!sameSite(sourceUrl,data.url)&&!sameSite(data.url,sourceUrl))return {status:'review',reason:'redirected',sourceUrl,evidence:[]};
   if(data.collectionNotice)return {status:'review',reason:'restricted',sourceUrl,evidence:[]};
+  const visitor=visitorDecision(data)??catalogIdentity(data);
+  if(visitor)return visitor;
   const signal=!data.communityContext&&!isEditorialPage(data)&&pageSignal(data);
   if(signal)return signalDecision(signal);
   const purpose=analyzeWebsitePurpose(data);
@@ -256,10 +260,13 @@ export function reviewIndustry(input:IndustryInput):IndustryDecision{
   const explicitProvider=direct.some(row=>row.field!=='description'&&directIndustries(row.text).length>0);
   const placeSupported=!!(place?.sector&&place.sector!=='local'&&place.address&&matched.length);
   const supported=collection||specialistSupported||shop||verifiedProducts||explicitProvider||corroboratingFields.size>=2||placeSupported;
-  if(!candidate||candidate==='etc'||!supported)return {status:'review',reason:'insufficient',sourceUrl,evidence:primary.slice(0,2)};
+  if(!candidate||candidate==='etc'||!supported)return catalogFallback(data)??{status:'review',reason:'insufficient',sourceUrl,evidence:primary.slice(0,2)};
   const actions=rows.filter(row=>row.field==='action');
   const evidence=[...new Set([...specialistEvidence,...direct,...actions,...(verifiedProducts?products:[]),...matched])].slice(0,4);
-  const families=purpose.kind==='commerce'?retailFamilies(providerIdentity(data),inventory,sourceUrl):[];
+  const marketplace=purpose.kind==='commerce'&&/온라인\s*쇼핑|오픈\s*마켓|종합\s*쇼핑/.test(data.description)&&
+    /전체\s*카테고리/.test(data.bodyText)&&/판매자|셀러|슈퍼딜|입점\s*신청/.test(data.description+' '+data.bodyText)&&products.length>=2&&
+    !/전문\s*(?:몰|쇼핑)|반려|여성의류|의류전문/.test(data.title+' '+data.description);
+  const families=marketplace?['종합 쇼핑']:purpose.kind==='commerce'?retailFamilies(providerIdentity(data),inventory,sourceUrl):[];
   const local=place&&isNonCommerce(purpose)&&(PLACE_INDUSTRIES[place.sector]===candidate||place.sector==='rental'&&candidate==='automotive')
     ?place.sector==='rental'?(candidate==='automotive'?'렌터카·차량 대여':INDUSTRY_LABELS.rental):placeSector(place.sector).label
     :undefined;
@@ -268,7 +275,7 @@ export function reviewIndustry(input:IndustryInput):IndustryDecision{
     const description=primary.find(r=>r.field==='description'&&retailFamilies(r.text,[],sourceUrl).length);
     if(description&&!evidence.includes(description)&&evidence.length<4)evidence.push(description);
   }
-  const retail=families.length===1?`${families[0]} 판매`:undefined;
+  const retail=families[0]==='종합 쇼핑'?'종합 쇼핑몰':families.length===1?`${families[0]} 판매`:undefined;
   const label=(local&&place?.repair?.services[0])||purpose.business?.label||purpose.sector?.label||(purpose.community?'커뮤니티':retail||local||INDUSTRY_LABELS[candidate]);
   return {status:'matched',category:candidate,sourceUrl,label,evidence,...(items.length?{retailItems:items}:{}),...(families.length>1?{retailSpecialties:families.slice(0,8)}:{})};
 }

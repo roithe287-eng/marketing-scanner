@@ -1,3 +1,4 @@
+import {visitorProfiles} from './visitorProfiles';
 import {companyFields} from './companyFields';
 import {services} from './serviceProfiles';
 import {positionProfile} from './industryPositioning';
@@ -55,6 +56,9 @@ export const NONCOMMERCE_PLAYBOOKS:Record<string,NonCommercePlaybook>={
 };
 const serviceMatchers:[string,RegExp][]=[['software',/소프트웨어|SaaS|software|업무\s*솔루션/i],['accounting',/세무|회계|기장|tax\s*account/i],['agency',/마케팅|광고\s*대행|브랜딩|웹\s*제작|디자인\s*(?:대행|스튜디오)/i],['home',/인테리어|리모델링|시공|청소/i],['repair',/수리|복원|수선|repair/i],['hospitality',/숙박|호텔|리조트|펜션|캠핑|체험|렌탈|대관/i],['hiring',/채용\s*(?:대행|서비스)|헤드헌팅|인력\s*(?:서비스|파견)/i],['event',/촬영|웨딩|행사\s*(?:대행|기획)|스튜디오/i]];
 export function nonCommercePlaybook(p:WebsitePurpose,identity='',place?:LocalPlaceEvidence):NonCommercePlaybook{
+  const visitor=visitorProfiles.find(v=>v.label===p.label&&v.kind===p.kind);
+  if(visitor)return make(visitor.id,visitor.label,visitor.audience,visitor.fields.slice(0,3),visitor.fields[1],visitor.fields.slice(0,3),
+    [visitor.fields[0],visitor.fields[1],visitor.fields[2],visitor.fields[3],visitor.outcome],visitor.outcome,visitor.cta);
   const company=p.kind==='organization'&&companyFields.find(c=>c.label===p.label);
   if(company)return make(company.id,company.label,'사업 분야와 적용 조건을 비교하는 담당자',
     [company.item,'적용 목적','필요한 자료'],company.proof,company.fields.slice(0,3),

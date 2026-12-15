@@ -1,3 +1,4 @@
+import {visitorFor} from './visitorProfiles';
 import {companyFor} from './companyFields';
 import {serviceFor} from './serviceProfiles';
 import {pageSignal} from './pageSignals';
@@ -88,6 +89,25 @@ export function analyzeWebsitePurpose(data:PurposeInput):WebsitePurpose{
   if(data.communityContext){
     const c=data.communityContext,checks=communityChecks(c),goal=checks.find(check=>check.id==='goal')!;
     return WebsitePurposeSchema.parse({version:1,kind:'content',label:c.pageType==='discussion'?'커뮤니티·게시글형':'커뮤니티·정보 포털형',sourceUrl:data.finalUrl||data.url,capturedAt:data.seoEvidence?.capturedAt,evidence:c.evidence,community:c,goal:{key:'read',label:'게시글 탐색·회원 참여',observed:goal.status==='observed',evidence:goal.evidence},pricingObserved:false,checks,note:c.note});
+  }
+  const visitor=visitorFor(industry);
+  if(visitor&&industry?.status==='matched'){
+    const evidence=industry.evidence.map(e=>({text:e.text,locator:e.url}));
+    const candidates=(data.siteEditing?.elements||[]).filter(e=>e.kind==='cta'&&!unrelatedAction.test([e.text,e.href].join(' ')))
+      .map(e=>({text:short(e.text),locator:e.selector}));
+    if(!data.siteEditing)candidates.push(...(data.ctaButtons||[]).map(text=>({text:short(text),locator:'입력 페이지의 버튼·링크'})));
+    const links=candidates.filter((row,i,list)=>row.text.length<=60&&list.findIndex(x=>x.text===row.text)===i&&
+      !unrelatedAction.test(row.text)&&!/조회만|마감|불가|종료|취소|확인서|매진|준비 중|내역|대행|오류|유의사항|예약 안내|접수 안내/.test(row.text));
+    const primary=links.filter(r=>visitor.action.test(r.text)).slice(0,3);
+    const actions=primary.length?primary:links.filter(r=>visitor.read.test(r.text)).slice(0,3);
+    const goal={key:primary.length?visitor.key:'read',label:primary.length?visitor.cta:visitor.fallback+(actions.length?'':' · 경로 점검'),
+      observed:actions.length>0,evidence:actions};
+    return WebsitePurposeSchema.parse({version:1,kind:visitor.kind,label:visitor.label,sourceUrl:industry.sourceUrl,
+      capturedAt:data.seoEvidence?.capturedAt,evidence,goal,pricingObserved:/이용료|관람료|운임표|요금표|등록금/.test(data.bodyText),
+      checks:[{id:'scope',label:visitor.fields[0],status:'observed',evidence:evidence.slice(0,3),guide:visitor.firstStep},
+        {id:'proof',label:visitor.fields[1],status:'review',evidence:[],guide:'대상과 이용 조건이 바뀌면 관련 안내와 연결된 신청 화면을 함께 수정하세요.'},
+        {id:'goal',label:goal.label,status:actions.length?'observed':'review',evidence:actions,guide:visitor.firstStep}],
+      note:'방문 목적은 안내 문구를 기준으로 구분했습니다. 이용 결과는 실제 운영 기록과 대조하세요.'});
   }
   const company=companyFor(industry);
   if(company&&industry?.status==='matched'){
@@ -242,6 +262,8 @@ export function analyzeWebsitePurpose(data:PurposeInput):WebsitePurpose{
   const goalLabel=business?.goalLabel||(!action&&catalogGoal&&goalKey==='purchase'?'상품 상세·구매 경로 점검':undefined)||(fortuneOverview&&goalKey==='read'?'운세 안내 열람':actionLabels[goalKey]);
   const evidence=(signal?[{text:short(signal.text),locator:signal.url}]:business?business.evidence:structuredKind&&(articleTypes.length||courseTypes.length)?[{text:'@type: '+[...articleTypes,...courseTypes].join(', '),locator:'script[type="application/ld+json"] · @type'},...units]:sector?sector.evidence:candidate?(matched[candidate].length?matched[candidate]:place?[{text:short(place.identity),locator:'입력 페이지 업체 정보'}]:units):units).slice(0,commerce?6:8).map(original);
   if(commerce&&evidence.length<8)evidence.push(...purchase.slice(0,8-evidence.length));
+  // Classification can expand abbreviated wording. Bound the final restored sources as well.
+  const bounded=evidence.map(e=>({text:short(e.text),locator:e.locator.slice(0,1000)}));
   const pricingPattern=business?.industry==='fortune'?fortunePricing:business?.id==='hairpieces_wigs'
     ?/판매\s*가|소비자\s*가|상품\s*가격|옵션\s*추가금|\d[\d,]*\s*원/
     :/가격|비용|요금|견적|유료|무료|수강료|구독료|수수료|참가비|pricing|fees|\bcost\b/i;
@@ -284,7 +306,7 @@ export function analyzeWebsitePurpose(data:PurposeInput):WebsitePurpose{
   const explicitLabel=editorial?'정보·콘텐츠형':fortuneOverview?'사주·운세 정보 안내형':declaredIndustry&&!sector&&(!place||place.sector==='local')&&!structuredKind&&
     (!commerce||declaredIndustry.category==='ecommerce')?`${INDUSTRY_LABELS[declaredIndustry.category]} · ${labels[kind]}`:labels[kind];
   const note=fortuneOverview?'검색 설명에서 사주·운세 주제를 확인했습니다. 풀이·상담의 시작 링크와 완료 화면은 확인되지 않았습니다. 도구 페이지나 예약 안내 주소를 입력하면 해당 동선을 따로 진단할 수 있습니다.':undefined;
-  return WebsitePurposeSchema.parse({version:1,kind,label:business?.label||explicitLabel,declaredIndustry,sourceUrl:data.finalUrl||data.url,capturedAt:data.seoEvidence?.capturedAt,evidence,...(sector&&!commerce&&!business?{sector}:{}),...(business?{business}:{}),goal:{key:goalKey,label:goalLabel,observed:!!action,evidence:goalEvidence},pricingObserved,checks,note:business?.note||note||'입력 페이지의 제목·본문·행동 문구로 분류한 목적 후보입니다. 사업 전체의 유형이나 실제 전환 성과를 확정하지 않습니다. 문구 관측은 내용의 정확성·최신성·실제 동작 검증과 구분하며, 미확인은 부재나 감점 사유가 아닙니다.'});
+  return WebsitePurposeSchema.parse({version:1,kind,label:business?.label||explicitLabel,declaredIndustry,sourceUrl:data.finalUrl||data.url,capturedAt:data.seoEvidence?.capturedAt,evidence:bounded,...(sector&&!commerce&&!business?{sector}:{}),...(business?{business}:{}),goal:{key:goalKey,label:goalLabel,observed:!!action,evidence:goalEvidence},pricingObserved,checks,note:business?.note||note||'입력 페이지의 제목·본문·행동 문구로 분류한 목적 후보입니다. 사업 전체의 유형이나 실제 전환 성과를 확정하지 않습니다. 문구 관측은 내용의 정확성·최신성·실제 동작 검증과 구분하며, 미확인은 부재나 감점 사유가 아닙니다.'});
 }
 
 export function purposePrompt(data:PurposeInput){const p=analyzeWebsitePurpose(data);return JSON.stringify({kind:p.kind,label:p.label,note:p.note,goal:p.goal,evidence:p.evidence,community:p.community,sector:p.sector,business:p.business?JSON.parse(businessPrompt(p.business)):undefined,medical:medicalPrompt(data.medicalAudit),checks:p.checks.map(c=>({label:c.label,applicable:c.status!=='not_applicable',status:c.status,evidence:c.evidence.slice(0,2)})),rule:'community가 있을 때 커뮤니티는 게시판 탐색·글 열람·회원가입·질문과 댓글 참여·재방문을 주된 흐름으로 평가한다. 교육·광고·대행 의뢰는 별도 목적이다. 게시글 제목과 입점업체의 금액·주장을 운영사의 CTA·가격·서비스·실적으로 해석하지 않는다. 공개 글 표본의 근거는 원문 URL과 구분하고 홈페이지에 합산하지 않는다. 페이지 목적과 업종별 기준에 맞춰 분석한다. sector가 있으면 해당 업종의 실제 제공 범위·담당 주체·조건·상담 행동을 우선하며 각 evidence를 현재 원문으로만 취급한다. 기준 항목과 추천 질문은 업체가 제공한다고 확인된 사실이 아니다. 정보형·기업형·공공형과 비커머스 서비스에 상품 배송·재고·장바구니·후기·별점을 필수로 요구하지 않는다. 업종의 caution을 지키며 미확인 목적·수치·운영 조건은 추측하지 않는다.'});}
