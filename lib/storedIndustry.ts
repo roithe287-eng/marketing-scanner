@@ -1,3 +1,6 @@
+import {serviceDecision} from './serviceEvidence';
+import {serviceFor} from './serviceProfiles';
+import {buildNonCommerceStrategy} from './nonCommerceStrategy';
 import {pageSignal,signalDecision} from './pageSignals';
 import {directIndustries} from './providerClaims';
 import {buildAnswerContentPlan} from './answerContent';
@@ -65,6 +68,28 @@ export function reconcileStoredIndustry(report:MarketingReport):MarketingReport{
   const signal=allowed&&!report.sitePurpose?.community&&!page.metadataTruncated?.title
     ?pageSignal({...page,url:report.url,productContext:report.productContext}):undefined;
   const correction=signal&&(signal.kind==='public_service'||signal.kind!==report.sitePurpose?.kind)?signal:undefined;
+  if(!correction&&prior&&allowed&&!report.sitePurpose?.community&&!page.metadataTruncated?.title&&
+     canonicalPage(prior.sourceUrl)===canonicalPage(page.finalUrl)&&
+     (prior.status==='review'||prior.status==='matched'&&prior.category==='rental'&&!serviceFor(prior))){
+    const businessDocuments=(diagnostics?.pages||[]).flatMap(p=>!p.noindex&&p.businessDocument&&
+      canonicalPage(p.businessDocument.url)===canonicalPage(p.url)?[p.businessDocument]:[]);
+    const original={...page,url:report.url,ogDescription:'',isJsHeavy:false,businessDocuments,
+      productContext:report.productContext??undefined};
+    const industryDecision=serviceDecision(original);
+    const profile=serviceFor(industryDecision);
+    if(profile&&industryDecision?.status==='matched'&&(prior.status==='review'||prior.category===profile.category)){
+      const data={...original,industryDecision};
+      const sitePurpose={...analyzeWebsitePurpose(data),capturedAt:page.capturedAt};
+      const strategy=buildNonCommerceStrategy(data);
+      // Do not fabricate a new measurement, change the score, or renew retention.
+      return {...report,industryDecision,sitePurpose,oneLineSummary:profile.firstStep,
+        analysisWarnings:report.analysisWarnings?.filter(w=>w.key!=='industry'),
+        competitorAnalysis:null,industryBenchmark:null,
+        competitorStatus:{status:'unavailable',message:'보관한 원문으로 업종을 다시 분류했습니다. 경쟁사 비교는 새 진단에서 진행합니다.'},
+        serviceStrategy:strategy?{...strategy,capturedAt:page.capturedAt}:undefined,
+        answerContentPlan:{...buildAnswerContentPlan(data),observedAt:report.answerContentPlan?.observedAt||page.capturedAt}};
+    }
+  }
   if(prior&&!correction)return report;
   const root=diagnostics?.pages.find(p=>canonicalPage(p.url)===canonicalPage(page.finalUrl));
   const capturedBody=providerBody(page).split(/\n+/u);

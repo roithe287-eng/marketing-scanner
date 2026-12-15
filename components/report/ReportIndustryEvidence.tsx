@@ -1,3 +1,5 @@
+import IndustryChoice from './IndustryChoice';
+import {serviceFor} from '@/lib/serviceProfiles';
 import type {ReadingFocus} from '@/lib/reportReadingFocus';
 import EvidenceSource from './EvidenceSource';
 import React from 'react';
@@ -20,18 +22,21 @@ export default function ReportIndustryEvidence({report,linkToPurpose=false,focus
     const confirmed=review.status==='matched';
     const pageType=review.status==='page_type';
     const held=review.status==='review';
-    const scoped=held&&review.reason==='insufficient'&&(focus==='shop'||focus==='giving');
+    const insufficient=held&&review.reason==='insufficient';
+    const service=serviceFor(review);
     const original=safeHttpUrl(review.sourceUrl);
     const multiple=held&&review.reason==='multiple_offers';
     const offerPages=multiple?review.offerPages?.filter(offer=>sameSite(offer.url,review.sourceUrl))||[]:[];
     return <section className="industry-original" aria-label="업종과 분석 범위">
       <dl className={`industry-decision${confirmed&&purpose?' industry-decision-flow':''}`} data-industry-status={review.status}>
-        <div><dt>{pageType?'URL 유형':'업종 판정'}</dt><dd>{held?(multiple?'여러 사업 영역 확인':'업종 확인 필요'):review.label}</dd></div>
+        <div><dt>{pageType?'URL 유형':'업종 판정'}</dt><dd>{held?(multiple?'여러 사업 영역 확인':insufficient?'업종 직접 선택':'업종 확인 필요'):review.label}</dd></div>
         {confirmed&&purpose&&<div><dt>페이지 유형</dt><dd>{typeNames[purpose.kind]}</dd></div>}
         <div><dt>{confirmed?'고객의 다음 행동':'적용 범위'}</dt><dd>{pageType?'콘텐츠·검색 점검':confirmed?(purpose?.goal.label||'업종별 점검'):'공통 페이지 점검'}</dd></div>
       </dl>
-      {held&&<div className="industry-review-note">{scoped?<><span>세부 업종을 확정할 자료가 부족해 공통 항목을 진단했습니다.</span>
-         {linkToPurpose&&<ReportJumpLink id="report-view-overview-main">{focus==='shop'?'상품·가격 문구 보기':'기부·참여 문구 보기'}</ReportJumpLink>}</>:industryReviewMessage[review.reason]}</div>}
+      {service&&<p className="industry-review-note"><strong>먼저 할 일</strong>　{service.firstStep}</p>}
+      {insufficient&&<IndustryChoice key={review.sourceUrl}/>}
+      {insufficient&&linkToPurpose&&(focus==='shop'||focus==='giving')&&<ReportJumpLink id="report-view-overview-main">{focus==='shop'?'상품·가격 문구 보기':'기부·참여 문구 보기'}</ReportJumpLink>}
+      {held&&!insufficient&&<div className="industry-review-note">{industryReviewMessage[review.reason]}</div>}
       {!!offerPages.length&&<ul className="industry-offer-pages" aria-label="확인한 사업별 상세 주소">
         {offerPages.map(offer=>{const url=safeHttpUrl(offer.url);return url?<li key={`${offer.category}:${offer.url}`}>
           <a href={url} target="_blank" rel="noopener noreferrer"><strong>{INDUSTRY_LABELS[offer.category]}</strong><span>{offer.title} ↗</span></a>

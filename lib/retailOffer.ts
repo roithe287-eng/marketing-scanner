@@ -9,7 +9,7 @@ const families:[string,RegExp][]=[
   ['반려동물 용품',/(?:반려동물|반려견|강아지|고양이|애견)\s*(?:용품|사료|간식|모래|하네스)|캣타워/iu],
   ['교재·학습용품',/교재|학습지|문제집|참고서|학습\s*키트|코딩\s*키트/iu],
   ['가구·리빙',/가구|홈데코|수납장|책장|책상|소파|쇼파|식탁|거실\s*조명/iu],
-  ['화장품·뷰티용품',/화장품|스킨케어|선크림|마스카라|립스틱|샴푸|토너|로션|네일\s*(?:제품|용품|폴리시)/iu],
+  ['화장품·뷰티용품',/화장품|스킨케어|(?:커버|파운데이션|메이크업|매트)\s*쿠션|쿠션\s*퍼프|립\s*틴트|선크림|마스카라|립스틱|샴푸|토너|로션|네일\s*(?:제품|용품|폴리시)/iu],
   ['건강식품·영양제',/건강\s*(?:기능\s*)?식품|영양제|종합비타민|비타민|유산균|오메가\s*[36]/iu],
   ['식품·음료',/(?<![\p{L}])식품(?!의약품)|식재료|원두|커피\s*캡슐|디저트\s*(?:세트|판매)|과자|과일\s*주스|녹차|홍차|티백/iu],
   ['스포츠용품',/(?:스포츠|골프|헬스|스키|수영|테니스|캠핑)\s*(?:용품|장비)|골프채|테니스\s*라켓/iu],
@@ -65,10 +65,20 @@ function productEvidence(products:OwnProductSource[],url:string){
 
 export function verifiedRetailCollection(data:Partial<ExtractedWebsiteData>&{url:string}){
   const url=data.finalUrl||data.url;
-  if(!purposeSchemaTypes(data).includes('CollectionPage'))return false;
+
   const headings=[...(data.h1||[]),data.title||''].join(' ');
   const role=ownBusinessRole({title:headings});
   if(role&&role!=='retail')return false;
+  // Shops without CollectionPage markup may still publish a priced catalogue.
+  // Require two named products on distinct internal detail URLs plus cart navigation.
+  const body=data.bodyText||'';
+  if(data.productDiscovery?.commerce&&/(?:장바구니|\bcart\b)/i.test(body)&&
+     /(?:주문조회|주문내역|주문하기|결제하기|\border\b)/i.test(body)&&!/(?:학원|강좌|대행|제작사|포트폴리오|제조사)/.test(headings)){
+    const listed=data.productDiscovery.sources.filter(p=>p.kind==='catalog_product'&&sameSite(p.url,url)&&p.url!==url&&
+      p.name.length>=3&&body.includes(p.name)&&/\d[\d,]{2,}\s*원/.test(body.slice(body.indexOf(p.name),body.indexOf(p.name)+190)));
+    if(new Set(listed.map(p=>p.url)).size>=2&&new Set(listed.map(p=>p.name)).size>=2)return true;
+  }
+  if(!purposeSchemaTypes(data).includes('CollectionPage'))return false;
   const products=(data.productDiscovery?.sources||[]).filter(p=>p.kind==='structured_product'&&p.url!==url&&sameSite(p.url,url));
   if(new Set(products.map(p=>p.url)).size<2)return false;
   const headingItems=retailItems(headings,[],url);

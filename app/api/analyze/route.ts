@@ -22,7 +22,7 @@ import { extractWebsite } from "@/lib/extractWebsite";
 import { analyzeMarketing } from "@/lib/analyzeMarketing";
 import { analyzeDiscoverability } from "@/lib/analyzeDiscoverability";
 import { analyzeCitation } from "@/lib/analyzeCitation";
-import {industryDocuments} from '@/lib/industrySourceScope';
+import {industryDocuments,isIndustryOverview} from '@/lib/industrySourceScope';
 import {reviewIndustry} from '@/lib/industryClassifier';
 import {industryReviewMessage} from '@/lib/industryDecisionSchema';
 import { analyzeKeywordRank } from "@/lib/analyzeKeywordRank";
@@ -130,7 +130,9 @@ export async function POST(req: NextRequest) {
         robots:websiteData.seoEvidence?.robots,
         productLinks:websiteData.productDiscovery?.productLinks,
         links:websiteData.businessLinks,
-        nonCommerce:isNonCommerce(initialPurpose),
+        nonCommerce:isNonCommerce(initialPurpose)||(
+          initialPurpose.kind==='unknown'&&isIndustryOverview(websiteData.finalUrl)&&!!websiteData.businessLinks?.length
+        ),
         commerceGuides:initialPurpose.business?.id==='hairpieces_wigs',
         budgetMs:6000,
       }),
