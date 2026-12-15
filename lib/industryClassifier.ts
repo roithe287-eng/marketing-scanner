@@ -1,3 +1,4 @@
+import {companyDecision} from './companyEvidence';
 import {serviceDecision} from './serviceEvidence';
 import {pageSignal,signalDecision} from './pageSignals';
 import {repairServices} from './homeRepair';
@@ -224,6 +225,22 @@ export function reviewIndustry(input:IndustryInput):IndustryDecision{
     if(service?.status==='review')return service;
     if(service?.status==='matched'&&(!allClaims.size||allClaims.has(comparableCategory(service.category))||
         service.category==='media'&&allClaims.size===1&&allClaims.has('event')))return service;
+  }
+  // Product families on first-party business pages outrank weak terms like
+  // "개발" or "투자". Do not override an explicit provider or a shop.
+  const catalogueOnly=(inventory.length>0||data.productDiscovery?.commerce)&&inventory.every(x=>x.kind==='catalog_product')&&
+    !/결제|구매하기|주문하기|장바구니|판매가|공식몰|쇼핑몰|배송비|buy now|checkout/i.test([data.title,data.description,data.bodyText].join(' '));
+  if(!purpose.community&&!purpose.business&&!publication&&!shop&&(!collection||catalogueOnly)&&
+     !purpose.declaredIndustry&&(purpose.kind!=='commerce'||catalogueOnly)){
+    const company=companyDecision(data);
+    if(company?.status==='matched'&&(!allClaims.size||allClaims.has(comparableCategory(company.category)))){
+      const heading=[data.title,...data.h1].join(' ');
+      const medicalSupply=purpose.sector?.id==='medical'&&company.category==='manufacturing'&&
+        /의료기기|의약품|제약|치과용|제품소개|치료제/.test(company.evidence.map(r=>r.text).join(' '))&&
+        !/진료예약|진료안내|의료진|병원|의원|한의원|클리닉|진료시간/.test(heading.replace(/\s/g,''));
+      const agency=purpose.sector?.id==='franchise'&&company.category==='consulting'&&/브랜드\s*빌더|마케팅\s*(?:대행|기업)/.test(data.description)&&!/가맹\s*(?:희망|신청|모집|개설)/.test(heading);
+      if(!purpose.sector||medicalSupply||agency)return company;
+    }
   }
   const specialists=[...purpose.business?.evidence||[],...purpose.sector?.evidence||[],...purpose.community?.evidence||[]];
   const direct=selected?rows.filter(row=>providerClaims(row).some(category=>comparableCategory(category)===selected)):[];

@@ -59,7 +59,7 @@ export function withoutThirdPartyRoles(text:string):string{
 }
 
 export function industryLanguage(text:string):string{
-  let value=withoutThirdPartyRoles(text.normalize('NFKC'));
+  let value=withoutThirdPartyRoles(text.normalize('NFKC')).replace(/철강의(?=\s|$)/gu,'철강 ');
   for(const pattern of homonyms)value=value.replace(pattern,' ');
   return value.replace(/[ \t]+/gu,' ').trim();
 }

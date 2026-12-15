@@ -1,3 +1,4 @@
+import {companyFor} from './companyFields';
 import {captureRepairContext,repairServices,type RepairContext} from './homeRepair';
 import {RepairContextSchema} from './localPlaceSchema';
 import {observedArea,areaLabel} from './localArea';
@@ -109,6 +110,8 @@ function providerSpecialties(profile:string,data:Input):string[]{
 export function buildCompetitionScope(input:Input):CompetitionScope{
   const data={...input,finalUrl:input.finalUrl||input.url,title:input.title||'',description:input.description||'',h1:input.h1||[],h2:input.h2||[],bodyText:input.bodyText||''};
   if(data.industryDecision?.status==='review')return {version:1,sourceUrl:data.finalUrl,kind:'unknown',profile:'unknown',label:'업종 확인 필요',specialties:[],area:'',destinations:[],nationwide:false};
+  const company=companyFor(data.industryDecision);
+  if(company)return {version:1,sourceUrl:data.finalUrl,kind:'organization',profile:company.id,label:company.label,specialties:[],area:'',destinations:[],nationwide:false};
   const pageType=data.industryDecision?.status==='page_type'?data.industryDecision.kind:!data.communityContext&&isEditorialPage(data)?'editorial':undefined;
   if(pageType)return {version:1,sourceUrl:data.finalUrl,kind:pageType==='editorial'?'content':'public_service',profile:pageType,
     label:pageType==='editorial'?'정보·콘텐츠 페이지':'공공·지원 안내',specialties:[],area:'',destinations:[],nationwide:false};
