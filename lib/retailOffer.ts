@@ -100,6 +100,12 @@ export function retailFamilies(identity:string,products:OwnProductSource[],url:s
   const retailText=(text:string)=>classificationText(text).replace(/건강\s*(?:기능\s*)?식품/gu,'영양제');
   const primary=retailText(identity);
   const items=productEvidence(products,url).map(item=>retailText([item.name,...item.categories].join(' ')));
+  // A pet shop's toys and carriers do not imply a nursery or handbag store.
+  if(/(?:반려동물|반려견|강아지|고양이|애견)\s*용품\s*(?:전문|쇼핑몰|공식몰)/u.test(primary)&&
+     !/유아동|출산|아기용품|키즈|베이비/u.test(primary)&&!/(?:전문몰|쇼핑몰)\s*(?:제작|광고|개발)/u.test(primary))return ['반려동물 용품'];
+  if(/전체\s*카테고리|종합\s*쇼핑|온라인\s*쇼핑|오픈\s*마켓/.test(primary)&&
+    new Set(items.flatMap(item=>families.filter(([,regex])=>regex.test(item)).map(([label])=>label))).size>=3)
+    return ['종합 쇼핑'];
   const catalog=families.filter(([,pattern])=>items.some(item=>pattern.test(item)));
   return (catalog.length?catalog:families.filter(([,pattern])=>pattern.test(primary))).map(([label])=>label);
 }

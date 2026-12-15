@@ -1,3 +1,4 @@
+import {within} from './pageRegions';
 import {classificationText} from './websiteIdentity';
 import {customApparelIdentity} from './customApparel';
 import {restoreStreamedHtml} from './streamedHtml';
@@ -76,9 +77,10 @@ export function captureSiteDiagnosticSeed(html:string,url:string,hospitalContext
   const links=$('a[href]').slice(0,400).map((_,e)=>$(e).attr('href')||'').get();
   let linkBase=url;
   try{linkBase=new URL($('head base[href]').first().attr('href')||url,url).href;}catch{/* Fall back to the fetched URL. */}
+  const hiddenLink=within($,'template,noscript,[hidden],[aria-hidden="true"]');
   const anchors=$('a[href]').slice(0,400).map((_,el)=>{
     const a=$(el);
-    if(a.closest('template,noscript,[hidden],[aria-hidden="true"]').length)return;
+    if(hiddenLink(el))return;
     const raw=a.attr('href')?.trim();if(!raw||raw.startsWith('#'))return;
     try{return {href:new URL(raw,linkBase).href,label:clean(a.attr('aria-label')||a.text()||a.find('img').first().attr('alt')||a.attr('title'),160)};}
     catch{return;}

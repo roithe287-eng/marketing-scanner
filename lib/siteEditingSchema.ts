@@ -12,7 +12,18 @@ export const PageElementSchema=z.object({
   attributes:z.object({alt:z.string().max(1400).optional(),src:z.string().max(4000).optional(),type:z.string().max(100).optional(),ariaLabel:z.string().max(300).optional()}).optional(),
   fields:z.array(z.object({selector:z.string().max(1000),tag:z.string().max(20),label:z.string().max(300),type:z.string().max(100),required:z.boolean()})).max(20).optional(),
 });
+const count=z.number().int().nonnegative();
+export const InterfaceFactsSchema=z.object({
+  deviceWidth:z.boolean(),zoomLocked:z.boolean(),language:z.boolean(),sameShare:z.boolean(),absoluteShare:z.boolean(),
+  viewport:count,main:count,headings:count,jumps:count,emptyHeadings:count,
+  images:count,noSize:count,responsive:count,filenameAlt:count,duplicateIds:count,
+  links:count,noTarget:count,fragments:count,brokenFragments:count,noLinkName:count,
+  buttons:count,noButtonName:count,fields:count,placeholderOnly:count,forms:count,
+  implicit:count,shareTitles:count,shareDescriptions:count,shareImages:count,
+});
+export type InterfaceFacts=z.infer<typeof InterfaceFactsSchema>;
 export const SiteEditingSchema=z.object({
+  interfaceFacts:InterfaceFactsSchema.optional(),
   version:z.literal(1),source:z.literal('static-html'),
   signals:z.array(z.object({id:PlatformIdSchema,kind:z.enum(['cms','framework','delivery']),evidence:z.array(z.string().max(250)).max(8)})).max(10),
   elements:z.array(PageElementSchema).max(100),elementsTruncated:z.boolean(),

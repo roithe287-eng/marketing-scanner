@@ -1,3 +1,4 @@
+import {within} from './pageRegions';
 import {naverReportSearchAllowed} from './naverReportPolicy';
 import {restoreStreamedHtml} from './streamedHtml';
 import * as cheerio from 'cheerio';
@@ -39,9 +40,10 @@ export function captureBusinessLinks(html:string,url:string):string[]{
   const hairStore=hairGoodsIdentity(url,headings,classificationText(headings),[],[]);
   const hairGuides=new Map<number,string>();
   const fortune=fortuneTopic.test($('title,h1').text()+' '+($('meta[name="description"]').attr('content')||''));
+  const hiddenLink=within($,'[hidden],[aria-hidden="true"]');
   $('a[href]').slice(0,500).each((_,el)=>{
     const a=$(el),raw=a.attr('href')||'',target=ownPublicUrl(raw,url);
-    if(!target||raw.startsWith('#')||target.href===new URL(url).href||a.closest('[hidden],[aria-hidden="true"]').length)return;
+    if(!target||raw.startsWith('#')||target.href===new URL(url).href||hiddenLink(el))return;
     const refundPath=fortune&&/\brefund\b/i.test(target.pathname);
     if((!refundPath&&/policy/i.test(target.pathname))||/(?:logout|delete|remove|unsubscribe|write|modify|edit|submit|download|privacy|review|testimonial|account|\/my(?:\/|$)|\/results?(?:\/|$)|checkout|payment|login)/i.test(target.pathname)||/\.(?:pdf|zip|png|jpe?g|mp4)$/i.test(target.pathname))return;
     if([...target.searchParams.keys()].some(k=>/token|auth|session|email|phone|password|action|mode/i.test(k)))return;

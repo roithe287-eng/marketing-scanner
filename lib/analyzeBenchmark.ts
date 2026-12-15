@@ -1,3 +1,4 @@
+import {visitorFor} from './visitorProfiles';
 import {companyFor} from './companyFields';
 import {serviceFor} from './serviceProfiles';
 import type { ExtractedWebsiteData } from './extractWebsite';
@@ -8,7 +9,7 @@ export async function analyzeBenchmark(data: ExtractedWebsiteData, ourScores: Di
     if(data.collectionNotice)return null; // Uncollected HTML cannot become an industry benchmark sample.
     if (category === 'etc')
         return { methodVersion: 2, category, categoryLabel: '업종 미확정', sampleSize: 0, hasSufficientSample: false, summary: '명확한 업종을 확인하지 못해 서로 다른 업종의 점수를 합산하지 않았습니다.', scopeNote: BENCHMARK_NOTE };
-    const service=serviceFor(data.industryDecision)||companyFor(data.industryDecision);
+    const service=visitorFor(data.industryDecision)||serviceFor(data.industryDecision)||companyFor(data.industryDecision);
     // Never pool, for example, counselling sessions with marketing consultancies.
     const group=service?method+':service:'+service.id:method;
     const label=service?.label||industryLabel(category);

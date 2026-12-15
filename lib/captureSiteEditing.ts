@@ -1,6 +1,7 @@
+import {captureInterfaceFacts} from './interfaceFacts';
 import {fortuneStart} from './fortuneService';
 import {captureContentSections} from './contentSections';
-import {pageRegion} from './pageRegions';
+import {pageRegion,within} from './pageRegions';
 import {CONSENT_WIDGET_SELECTOR} from './contentBoilerplate';
 import type {CheerioAPI} from 'cheerio';
 import type {Element} from 'domhandler';
@@ -42,10 +43,13 @@ export function captureSiteEditing($:CheerioAPI,finalUrl:string,headers:Headers)
   const limits:Record<PageElement['kind'],number>={title:2,description:2,heading:20,text:36,cta:24,image:12,form:4};
   const purchaseLabel=/장바구니\s*(?:담기|추가)|바로\s*구매|구매하기|add to cart|buy now/i;
   const iconControl=(el:Element)=>el.tagName==='img'&&!!$(el).attr('onclick')&&purchaseLabel.test($(el).attr('alt')||'');
+  const texts=new Map<Element,string>();
   const controlText=(el:Element)=>{
+    if(texts.has(el))return texts.get(el)!;
     const item=$(el),icon=el.tagName==='img'?item:item.find('img[alt]').first();
     const alt=icon.attr('alt')||'';
-    return clean(item.text()||item.attr('value')||item.attr('aria-label')||(purchaseLabel.test(alt)?alt:''));
+    const label=clean(item.text()||item.attr('value')||item.attr('aria-label')||(purchaseLabel.test(alt)?alt:''));
+    texts.set(el,label);return label;
   };
   const controlSelector='body a,body button,body [role="button"],body input[type="submit"],body img[onclick][alt]';
   // Navigation and CMS account controls often precede the real content. Reserve the
@@ -56,10 +60,12 @@ export function captureSiteEditing($:CheerioAPI,finalUrl:string,headers:Headers)
     const region=pageRegion($,el),main=region==='main',chrome=['header','nav','footer'].includes(region);
     return main&&actionable?0:main?1:!chrome&&actionable?2:chrome&&actionable?3:chrome?5:4;
   };
+  const blocked=within($,'script,style,noscript,template,[hidden],[aria-hidden="true"],'+CONSENT_WIDGET_SELECTOR);
+  const inForm=within($,'form');
   const sampledIcons=new Map<string,number>();
   const sampledControls=new Set($(controlSelector).toArray().filter(el=>{
-    const item=$(el);return (el.tagName!=='img'||iconControl(el as Element))&&!item.closest(CONSENT_WIDGET_SELECTOR).length&&!item.parents('script,style,noscript,template,[hidden],[aria-hidden="true"]').length&&!item.is('[hidden],[aria-hidden="true"]')&&!!controlText(el as Element);
-  }).sort((a,b)=>controlPriority(a as Element)-controlPriority(b as Element)).filter(el=>{
+    return (el.tagName!=='img'||iconControl(el as Element))&&!blocked(el)&&!!controlText(el as Element);
+  }).map(el=>({el,rank:controlPriority(el as Element)})).sort((a,b)=>a.rank-b.rank).map(row=>row.el).filter(el=>{
     if(el.tagName!=='img')return true;
     const label=controlText(el as Element),count=(sampledIcons.get(label)||0)+1;
     sampledIcons.set(label,count);
@@ -67,16 +73,19 @@ export function captureSiteEditing($:CheerioAPI,finalUrl:string,headers:Headers)
   }).slice(0,limits.cta));
   $(`head title,head meta[name="description" i],body h1,body h2,body h3,body p,body li,${controlSelector},body img,body form`).each((_,node)=>{
     const el=node as Element,item=$(node),tag=el.tagName;
-    if(item.parents('script,style,noscript,template,[hidden],[aria-hidden="true"]').length||item.is('[hidden],[aria-hidden="true"]'))return;
-    if(item.closest(CONSENT_WIDGET_SELECTOR).length)return;
+    if(blocked(el))return;
     const control=tag==='a'||tag==='button'||item.attr('role')==='button'||(tag==='input'&&item.attr('type')?.toLowerCase()==='submit')||iconControl(el);
-    const copy=item.clone();copy.find('script,style,noscript,template').remove();copy.find('br').replaceWith(' ');
-    const visibleText=copy.text();
+    if(tag==='li'&&!control&&item.children('p,ul,ol,a').length)return;
+    let visibleText='';
+    if(!control&&tag!=='meta'&&tag!=='img'&&tag!=='form'){
+      const copy=item.clone();copy.find('script,style,noscript,template').remove();copy.find('br').replaceWith(' ');
+      visibleText=copy.text();
+    }
     const text=clean(tag==='meta'?item.attr('content')||'':control?controlText(el):tag==='img'?item.attr('alt')||'':tag==='form'?'문의·입력 폼':visibleText);
-    if(!text&&tag!=='img')return;if(tag==='li'&&!control&&item.children('p,ul,ol,a').length)return;
+    if(!text&&tag!=='img')return;
     if(/^h[1-3]$/.test(tag))lastHeading=text.slice(0,300);
     const kind:PageElement['kind']=tag==='title'?'title':tag==='meta'?'description':/^h[1-3]$/.test(tag)?'heading':control?'cta':tag==='img'?'image':tag==='form'?'form':'text';
-    if(item.parents('form').length&&['heading','text','image'].includes(kind))return;
+    if(inForm(el)&&['heading','text','image'].includes(kind))return;
     const region=pageRegion($,el);
     if(['nav','header','footer'].includes(region)&&['heading','text','image','form'].includes(kind))return;
     total++;order++;if(elements.length>=100||counts[kind]>=limits[kind]||(control&&!sampledControls.has(el)))return;counts[kind]++;
@@ -102,5 +111,5 @@ export function captureSiteEditing($:CheerioAPI,finalUrl:string,headers:Headers)
     const value=el.tagName==='script'?item.text():item.attr('content')||item.attr('href')||'';
     settings.push({name,selector:selector(el),value:value.slice(0,3000),truncated:value.length>3000});
   });
-  return {version:1,source:'static-html',signals,elements,elementsTruncated:total>elements.length,settings,contentSections:captureContentSections($,finalUrl)};
+  return {version:1,source:'static-html',interfaceFacts:captureInterfaceFacts($,finalUrl),signals,elements,elementsTruncated:total>elements.length,settings,contentSections:captureContentSections($,finalUrl)};
 }

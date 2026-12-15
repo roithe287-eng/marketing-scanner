@@ -1,4 +1,6 @@
+import {visitorFor} from '@/lib/visitorProfiles';
 import {companyFor} from '@/lib/companyFields';
+import {interfaceActions} from '@/lib/interfaceActions';
 import PageActionList from './PageActionList';
 import {pageActions} from '@/lib/pageActions';
 import IndustryChoice from './IndustryChoice';
@@ -27,7 +29,7 @@ export default function ReportIndustryEvidence({report,linkToPurpose=false,focus
     const held=review.status==='review';
     const insufficient=held&&review.reason==='insufficient';
     const choose=insufficient||held&&review.reason==='conflicting';
-    const service=serviceFor(review)||companyFor(review);
+    const service=visitorFor(review)||serviceFor(review)||companyFor(review);
     const original=safeHttpUrl(review.sourceUrl);
     const multiple=held&&review.reason==='multiple_offers';
     const offerPages=multiple?review.offerPages?.filter(offer=>sameSite(offer.url,review.sourceUrl))||[]:[];
@@ -56,7 +58,7 @@ export default function ReportIndustryEvidence({report,linkToPurpose=false,focus
         </div>;})}</dl>
         {linkToPurpose&&<p className="report-related-link"><ReportJumpLink id="report-view-search-scope">페이지 목적과 항목별 판단 근거 보기</ReportJumpLink></p>}
       </details>}
-      <PageActionList key={'actions:'+review.sourceUrl} items={pageActions(report)}/>
+      <PageActionList key={'actions:'+review.sourceUrl} items={pageActions(report)} extra={interfaceActions(report)}/>
     </section>;
   }
 
