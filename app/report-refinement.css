@@ -54,12 +54,23 @@
 }
 
 /* Toolbar notes occupy a popover, never a permanent column below the copy button. */
-.report-share {position:relative;min-width:0;align-self:start;z-index:40}
+.report-share {position:relative;min-width:0;align-self:start}
 .report-share-button {width:100%;display:flex;align-items:center;justify-content:center;min-height:48px;text-align:center;line-height:1.5}
-.report-share-tooltip {position:absolute;right:0;top:100%;width:330px;max-width:min(330px,calc(100vw - 64px));padding:18px;border:1px solid #b9cbe1;border-radius:12px;background:#fff;box-shadow:0 12px 30px #183a6826;color:#274262;font-size:13px;line-height:1.7;z-index:30;text-align:left;overflow-wrap:anywhere}
+.report-share-tooltip {
+  width:100%;margin-top:.5rem;padding:.85rem 1rem;
+  border:1px solid #cbd9e9;border-radius:12px;background:#f7faff;
+  color:#274262;font-size:.875rem;line-height:1.55;text-align:left;
+  word-break:keep-all;overflow-wrap:anywhere;text-wrap:pretty;
+}
 .report-share-tooltip[hidden] {display:none!important}
 .report-share-tooltip>strong,.report-share-tooltip>a {display:block;margin-bottom:8px}
-.report-share-tooltip>a {color:#1b4fab;text-decoration:underline;text-underline-offset:3px}
+.report-share-tooltip>a {
+  min-height:2.75rem;display:grid;align-items:center;
+  grid-template-columns:minmax(0,1fr);padding:.4rem .5rem;
+  border-radius:.45rem;background:white;color:#1b4fab;
+  text-decoration:underline;text-underline-offset:3px;word-break:normal;text-wrap:balance;
+}
+.report-share-tooltip>a span {display:inline-block;max-width:100%;overflow-wrap:anywhere}
 .report-share-tooltip>p {margin:8px 0 0}
 .report-v2.report-focused .task-reading>.reading-summary {display:flex;align-items:center;justify-content:space-between;min-height:64px;gap:10px;padding:12px;margin:0}
 .report-v2.report-focused .task-reading .reading-caption {display:flex;align-items:center;flex:1;min-width:0}
@@ -102,7 +113,7 @@
 .report-v2.report-focused .report-input-needed {font-weight:850;color:#203e69;text-decoration:underline;text-decoration-color:#9bb6d7;text-decoration-thickness:2px;text-underline-offset:4px;overflow-wrap:anywhere}
 @media(max-width:767px){
  .report-share {width:100%}
- .report-share-tooltip {width:100%;max-width:100%;right:0;padding:15px}
+ .report-share-tooltip {padding:.8rem}
  .report-v2.report-focused .work-today-grid>li {grid-template-rows:auto}
  .report-v2.report-focused .report-diagram-node-copy {grid-column:1/-1}
 }

@@ -15,6 +15,13 @@ export function reportSiteLabel(report:MarketingReport) {
  const identity=(word:string)=>word.length>=2&&word.length<=28&&/[가-힣a-z]/i.test(word)&&
    !/^(?:공식|대표|메인|홈페이지|쇼핑몰|회사소개|공식몰|공식 홈페이지|HOME|MAIN|index|welcome|로그인|메인화면|페이지 없음|오류|access denied|not found|오시는 길|고객센터|새 페이지|공지사항|상세페이지|사이트맵)$/i.test(word)&&
    !/솔루션$|서비스$|관리 시스템$|하세요|입니다|[!?<>/]|https?:|404|403|error/i.test(word);
+ // A navigation label or a promotional tagline can precede the actual page name.
+ const navigation=/^(?:메인(?:화면)?|홈(?:페이지)?|main|home|index)$/i;
+ if(navigation.test(fallback)){
+   const candidates=parts.filter(identity);
+   return candidates.length===1?candidates[0]:host;
+ }
+ if(fallback.length>26&&/[#?!。]|[.]\s*$/.test(fallback)&&identity(title)&&title.length<=18&&parts.length===1)return title;
  const named=parts.find(p=>identity(p)&&description.includes(p)&&
    (p===report.answerContentPlan?.primaryKeyword?.term||p===report.llmCitationTest?.brandName||
    (p.length<=14&&['는','은','의','에서','가','와','를','으로'].some(suffix=>description.includes(p+suffix)))));

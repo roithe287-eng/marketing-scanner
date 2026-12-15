@@ -17,6 +17,10 @@ const fortuneOverview:Completion={label:'운세 안내 열람',start:'관심 주
 
 export function reportGoal(purpose:WebsitePurpose|undefined):Completion|undefined {
   if(!purpose)return;
+  if(purpose.kind==='unknown'&&purpose.goal.key==='unknown')return {
+    label:'주요 행동 완료',start:'방문자가 이 페이지에서 할 일을 하나 정하고 해당 경로를 따라가 보세요.',
+    check:'자료 열람이나 신청 등 목표에 맞춰 완료 기준을 정하고 버튼 클릭과 구분하세요.',
+  };
   if(purpose.kind==='commerce'||purpose.kind==='mixed'){
     const {goal}=purpose;
     if(goal.observed){

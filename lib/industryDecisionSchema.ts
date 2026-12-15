@@ -16,7 +16,7 @@ export type IndustryOfferPage=z.infer<typeof offerPage>;
 export type IndustryEvidence=IndustryDecision['evidence'][number];
 
 export const industryReviewMessage={
-  insufficient:'자사 상품이나 서비스를 확인할 원문이 부족합니다. 대표 상품·서비스 상세 주소로 다시 진단해 주세요.',
+  insufficient:'이 페이지의 주된 목적을 판단할 근거가 부족합니다. 주요 내용을 자세히 설명한 페이지 주소로 다시 진단해 주세요.',
   multiple_offers:'서로 다른 사업 영역을 확인했습니다. 분석할 상품이나 서비스의 상세 주소를 선택해 해당 영역을 진단할 수 있습니다.',
   conflicting:'페이지 제목·소개·제공 업무의 업종 단서가 서로 다릅니다. 서비스나 상품을 직접 소개하는 주소로 다시 진단해 주세요.',
   redirected:'입력한 주소와 다른 도메인에 도착했습니다. 아래 최종 주소가 진단하려던 사이트인지 확인해 주세요.',

@@ -1,3 +1,4 @@
+import {pageSignal,signalDecision} from './pageSignals';
 import {repairServices} from './homeRepair';
 import {INDUSTRY_LABELS} from './industryCategory';
 export {INDUSTRY_LABELS} from './industryCategory';
@@ -143,6 +144,8 @@ export function reviewIndustry(input:IndustryInput):IndustryDecision{
   const data={...input,businessDocuments:industryDocuments(sourceUrl,input.businessDocuments)};
   if(!sameSite(sourceUrl,data.url)&&!sameSite(data.url,sourceUrl))return {status:'review',reason:'redirected',sourceUrl,evidence:[]};
   if(data.collectionNotice)return {status:'review',reason:'restricted',sourceUrl,evidence:[]};
+  const signal=!data.communityContext&&!isEditorialPage(data)&&pageSignal(data);
+  if(signal)return signalDecision(signal);
   const purpose=analyzeWebsitePurpose(data);
   const place=data.localPlaceEvidence||data.diagnosticSeed?.page.localPlaceEvidence;
   const rows:IndustryEvidence[]=[];
