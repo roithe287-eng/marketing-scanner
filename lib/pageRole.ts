@@ -26,6 +26,10 @@ export function isEditorialPage(data:RolePage):boolean{
   const path=page.pathname.split('/').filter(Boolean).map(segment=>{
     try{return decodeURIComponent(segment);}catch{return segment;}
   });
+  // A standalone column can live at /column without a child slug. Require an
+  // explicit editorial heading as well as the path, never a path match alone.
+  if(path.length===1 && /^(?:column|칼럼)$/iu.test(path[0]) &&
+      names.some(title=>/(?:^|\s)칼럼(?:\s*[|·–-]|\s*$)/u.test(title)))return true;
   if(path.length<2||!articles.test(path[0]))return false;
   return editorialHeading.test(name)||!ownBusinessRole({title:name});
 }

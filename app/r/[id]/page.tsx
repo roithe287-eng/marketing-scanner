@@ -1,7 +1,7 @@
 import type {Metadata} from 'next';
 import {notFound} from 'next/navigation';
 import {getPrincipal} from '@/lib/saas/auth';
-import {getPublicSharedReport,getSharedReport} from '@/lib/shareStore';
+import {getPublicSharedReport,getSharedReport,getComparisonSource} from '@/lib/shareStore';
 import {canReadClinicWebsite} from '@/lib/clinicPlaceInsights';
 import SharedReportView from '@/components/SharedReportView';
 import {headers} from 'next/headers';
@@ -17,8 +17,11 @@ export default async function SharedReportPage({params}:{params:Promise<{id:stri
   const report=publicReport??ownReport;
   if(!report)notFound();
   const canSave=!!publicReport&&!!ownReport&&!!principal&&canShareReports(principal);
+  const eligible=ownReport&&principal&&canShareReports(principal);
+  const followUpAccess=eligible&&(principal.kind==='internal'||principal.account.role!=='admin'||await getComparisonSource(id,principal))
+    ? principal.kind : undefined;
   const h=await headers();
   if(principal?.kind==='account'&&!h.get('next-router-prefetch')&&!/prefetch/i.test(h.get('purpose')||h.get('sec-purpose')||''))
     await captureActivity(principal.account.id,'report_view',h,{reportId:id,target:targetHost(report.url)});
-  return <SharedReportView key={id} report={report} shareId={id} canSave={canSave} canDeepDive={principal?.kind==='internal'||!!principal&&planFeatures(principal.account).deepdive} privateReport={!publicReport} clinicWebAllowed={canReadClinicWebsite(principal)}/>;
+  return <SharedReportView key={id} followUpAccess={followUpAccess} report={report} shareId={id} canSave={canSave} canDeepDive={principal?.kind==='internal'||!!principal&&planFeatures(principal.account).deepdive} privateReport={!publicReport} clinicWebAllowed={canReadClinicWebsite(principal)}/>;
 }

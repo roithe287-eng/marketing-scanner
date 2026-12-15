@@ -8,7 +8,7 @@ export type AccessState = {
   admin?: boolean;
   account?: Omit<Account, "passwordHash">;
   usage?: Record<string, number>;
-  reports?: { id: string; url: string; title: string }[];
+  reports?: { id: string; url: string; title: string; createdAt?: number; expiresAt?: number; isPrivate?:boolean }[];
   message?: string;
 };
 const AccountSchema=z.object({
@@ -20,7 +20,7 @@ const AccountSchema=z.object({
 });
 const AccessSchema=z.object({
   kind:z.enum(['guest','internal','account']),admin:z.boolean().optional(),account:AccountSchema.optional(),
-  usage:z.record(z.number()).optional(),reports:z.array(z.object({id:z.string(),url:z.string(),title:z.string()})).optional(),
+  usage:z.record(z.number()).optional(),reports:z.array(z.object({id:z.string(),url:z.string(),title:z.string(),createdAt:z.number().optional(),expiresAt:z.number().optional(),isPrivate:z.boolean().optional()})).optional(),
 }).refine(value=>value.kind!=='account'||!!value.account);
 export function useAccess(withReports = false) {
   const [access,setAccess]=useState<AccessState>({kind:'loading'});

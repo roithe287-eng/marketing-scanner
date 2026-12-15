@@ -16,18 +16,21 @@ type Stored = {
   createdAt: number;
   expiresAt: number;
   visibility?: 'private';
+  comparisonSources?: string[];
   report: MarketingReport;
 };
 export async function saveSharedReport(
   report: MarketingReport,
   principal: Principal,
+  visibility: 'shared' | 'private' = 'shared',
 ): Promise<string | null> {
   const ownerId =
     principal.kind === "internal" ? "internal" : principal.account.id;
   if (!canShareReports(principal)) return null;
   const createdAt=Date.now();
   let expiresAt=createdAt+TTL_SECONDS*1000;
-  const references=[report.sharedRetention?.reportId,report.diagnosisBaseline?.reportId,report.geoBaseline?.reportId].filter((id):id is string=>!!id);
+  const comparisonSources=[...new Set([report.diagnosisBaseline?.reportId,report.geoBaseline?.reportId].filter((id):id is string=>!!id))];
+  const references=report.sharedRetention ? [report.sharedRetention.reportId,...comparisonSources] : comparisonSources;
   for(const sourceId of new Set(references)) {
     const source=await getSharedReport(sourceId,principal);
     if(!source?.sharedRetention)throw new AccessError(410,'보고서가 만료되었거나 열람 권한이 없습니다. 새로 진단해 주세요.');
@@ -40,6 +43,9 @@ export async function saveSharedReport(
     const stored: Stored = {
       version: 2,
       ownerId,
+      ...(visibility === 'private' ? {visibility} : {}),
+      // Legacy comparisons retain only dependency IDs in the private envelope.
+      ...(comparisonSources.length ? {comparisonSources} : {}),
       createdAt,
       expiresAt,
       report:snapshot,
@@ -69,18 +75,59 @@ export async function getPublicSharedReport(id: string): Promise<MarketingReport
   return readSharedReport(id, null);
 }
 
-async function readSharedReport(id: string, principal: Principal | null): Promise<MarketingReport | null> {
+// Administrator access to other accounts is deliberately not used for comparisons.
+export async function getComparisonSource(id: string, principal: Principal) {
+  if (!canShareReports(principal)) return null;
+  return readSharedReport(id, principal, true);
+}
+
+// Keep crawled text and full reports inside Redis until the owner explicitly selects one.
+const COMPARISON_INDEX_LUA = RETENTION_LUA + `
+if not data or data.ownerId~=ARGV[3] then return nil end
+local p=data.report.pageEvidence
+if type(p)~='table' or type(p.requestedUrl)~='string' or type(p.finalUrl)~='string'
+ or type(p.capturedAt)~='string' or type(data.report.url)~='string' then return nil end
+return {data.report.url,p.requestedUrl,p.finalUrl,p.capturedAt,data.expiresAt}`;
+
+export async function recentComparisonSources(principal: Principal) {
+  if (!canShareReports(principal)) return [];
+  const owner = principal.kind === 'internal' ? 'internal' : principal.account.id;
+  const ids = (await db().zrange<string[]>(key('reports:' + owner), 0, 49, {rev:true})).filter(validId);
+  const results: {id:string;url:string;requestedUrl:string;finalUrl:string;capturedAt:string;expiresAt:number}[] = [];
+  for (let i=0; i<ids.length; i+=10) {
+    const batch = ids.slice(i,i+10);
+    const pipe = db().pipeline();
+    for (const id of batch) pipe.eval(COMPARISON_INDEX_LUA,[reportKey(id)],[...retentionArgs(),owner]);
+    const rows = await pipe.exec<([string,string,string,string,number]|null)[]>();
+    rows.forEach((row,index) => {
+      if (!row || !Array.isArray(row) || row.length!==5) return;
+      const [url,requestedUrl,finalUrl,capturedAt,expiresAt]=row;
+      results.push({id:batch[index],url,requestedUrl,finalUrl,capturedAt,expiresAt});
+    });
+  }
+  return results;
+}
+
+async function readSharedReport(id: string, principal: Principal | null, ownOnly = false): Promise<MarketingReport | null> {
+  return (await readStoredReport(id,principal,ownOnly))?.report ?? null;
+}
+
+async function readStoredReport(id: string, principal: Principal | null, ownOnly = false) {
   if (!validId(id)) return null;
   const stored=await db().eval<unknown[],[unknown,number,number,string]|null>(READ_REPORT_LUA,[reportKey(id)],retentionArgs());
   if(!stored||!Array.isArray(stored)||(principal&&!canReadOwner(stored[3],principal)))return null;
   const record=decode<Stored>(stored[0]);if(!record)return null;
+  if (ownOnly) {
+    const owner = principal?.kind === 'internal' ? 'internal' : principal?.account.id;
+    if (!owner || stored[3] !== owner || record.ownerId !== owner) return null;
+  }
   if(!principal&&record.visibility==='private')return null;
   const parsed=MarketingReportSchema.safeParse(record.report);
   if(!parsed.success)return null;
   const {diagnosisBaseline:_diagnosis,geoBaseline:_geo,...current}=parsed.data;
   const report=reconcileStoredIndustry(commercialSearchSnapshot(current));
-  return {...report,sharedRetention:{reportId:id,createdAt:stored[1],expiresAt:stored[2]},adWasteSimulation:null,industryBenchmark:presentBenchmark(report.industryBenchmark),
-    llmCitationTest:reviewStoredCitation(report.llmCitationTest,report.url)};
+  return {isPrivate:record.visibility==='private',report:{...report,sharedRetention:{reportId:id,createdAt:stored[1],expiresAt:stored[2]},adWasteSimulation:null,industryBenchmark:presentBenchmark(report.industryBenchmark),
+    llmCitationTest:reviewStoredCitation(report.llmCitationTest,report.url)}};
 }
 export async function updateSharedReportCompetitor(
   id: string,
@@ -129,13 +176,15 @@ export async function listReportsForOwner(owner:string,principal:Principal) {
   });
   const records = await Promise.all(
     ids.map(async (id) => {
-      const report = await getSharedReport(id, principal);
+      const entry = await readStoredReport(id, principal);
+      const report = entry?.report;
       if(!report)await db().zrem(key("reports:"+owner),id);
       return report
         ? {
             id,
-            createdAt:report.sharedRetention!.createdAt,
-            expiresAt:report.sharedRetention!.expiresAt,
+            isPrivate:entry.isPrivate,
+            createdAt:report.sharedRetention.createdAt,
+            expiresAt:report.sharedRetention.expiresAt,
             url: report.url,
             title: report.meta?.siteName || report.meta?.domain || report.url,
           }

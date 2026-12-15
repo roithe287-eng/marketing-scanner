@@ -69,10 +69,12 @@ test('saved reports and owner indexes expire within seven days; reads, resaves a
  assert.ok(copied.sharedRetention.expiresAt<=first.sharedRetention.expiresAt);
 });
 
-test('expired old 21-day reports are deleted and denied by the actual baseline API; seven-day boundary is exclusive',async()=>{
+test('the retired baseline API stays closed; owner reads remove old reports at the exclusive seven-day boundary',async()=>{
  await db().set(reportKey('expired7'),stored(7*day),{ex:21*86400});
  const response=await GET(new NextRequest('https://scanner.example/api/share?id=expired7&mode=diagnosis',{headers:{'x-vercel-forwarded-for':'203.0.113.10'}}));
- assert.equal(response.status,404);assert.match(response.headers.get('cache-control')!,/no-store/);
+ assert.equal(response.status,410);assert.match(response.headers.get('cache-control')!,/no-store/);
+ assert.deepEqual(await response.json(),{message:'이 기능은 종료되었습니다.'});
+ assert.equal(await getSharedReport('expired7',principal),null);
  assert.equal(await db().exists(reportKey('expired7')),0);assert.equal(await updateSharedReportCompetitor('expired7',{},principal),false);
  assert.equal(await getSharedReport('expired7',principal),null);
 });
@@ -84,6 +86,9 @@ test('comparison snapshots inherit the earlier source expiry; missing or expired
  const id=await saveSharedReport(combined,principal);assert.ok(id);
  const combinedReport=await getSharedReport(id,principal);assert.ok(combinedReport?.sharedRetention);
  assert.ok(combinedReport.sharedRetention.expiresAt<=prior.sharedRetention.expiresAt);
+ assert.equal('comparisonSources' in combinedReport,false);
+ assert.equal('diagnosisBaseline' in combinedReport,false);
+ assert.equal(JSON.stringify(await getPublicSharedReport(id)).includes('prior123'),false);
  assert.ok(Number(await db().ttl(reportKey(id)))<=86400);
  await db().del(reportKey('prior123'));
  assert.equal(await getSharedReport(id,principal),null);assert.equal(await db().exists(reportKey(id)),0);

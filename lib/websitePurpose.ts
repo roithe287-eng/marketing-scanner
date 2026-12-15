@@ -52,10 +52,31 @@ const short=(s:string,max=600)=>s.replace(/\s+/g,' ').trim().slice(0,max);
 export const isNonCommerce=(p:WebsitePurpose|undefined)=>!!p&&!['commerce','mixed','unknown'].includes(p.kind);
 export const showProductCollection=(p:WebsitePurpose|undefined)=>!p||!isNonCommerce(p);
 
+// Industry certainty and a visitor's available actions are separate observations.
+// Preserve a mixed purpose only for two distinct first-party transaction and inquiry paths.
+function hasMixedActions(data:PurposeInput) {
+  const url=data.finalUrl||data.url;
+  const links=(data.siteEditing?.elements||[]).flatMap(element=>{
+    if(element.kind!=='cta'||!element.href||element.href.startsWith('#')||unrelatedAction.test(element.text))return [];
+    try {
+      const target=new URL(element.href,url);target.hash='';
+      if(!sameSite(target.href,url)||target.href===url)return [];
+      return [{label:element.text.trim(),destination:target.href}];
+    } catch {return [];}
+  });
+  return links.some(link=>/^(?:바로\s*)?(?:구매하기|결제하기|buy now|checkout)$/iu.test(link.label) &&
+    links.some(other=>other.destination!==link.destination&&/^(?:상담\s*문의|견적\s*요청|상담\s*신청|견적\s*문의)(?:하기)?$/u.test(other.label)));
+}
+
 /** Submitted-page purpose candidates, not a verified business model or a performance score. */
 export function analyzeWebsitePurpose(data:PurposeInput):WebsitePurpose{
   const industry=data.industryDecision;
   if(industry?.status==='review'){
+    if(industry.reason==='insufficient'&&hasMixedActions(data)){
+      const purpose=analyzeWebsitePurpose({...data,industryDecision:undefined});
+      if(purpose.kind==='mixed'&&purpose.goal.key==='purchase'&&purpose.goal.observed&&!purpose.business&&!purpose.sector)
+        return purpose;
+    }
     const note=industryReviewMessage[industry.reason];
     const guide='상세 페이지에서 안내하는 내용과 방문자의 다음 행동을 확인하세요.';
     return {version:1,kind:'unknown',label:'공통 페이지 점검',sourceUrl:industry.sourceUrl,capturedAt:data.seoEvidence?.capturedAt,

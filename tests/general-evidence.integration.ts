@@ -13,6 +13,7 @@ import {reportForPresentation} from '../lib/reportPresentation';
 import {startRedisBridge} from './helpers/redisBridge';
 import {fixture} from './fixtures/report';
 import {captureSiteDiagnosticSeed} from '../lib/siteDiagnostics';
+import {DIAGNOSIS_METHOD} from '../lib/diagnosisComparison';
 import {diagnosticPageUrl} from '../lib/collectSiteDiagnostics';
 import {generalEvidenceCases,generalPageResponse} from './fixtures/general-evidence';
 import {noncommerceCases,noncommerceResponse} from './fixtures/noncommerce';
@@ -52,7 +53,7 @@ for(const site of cases)test(`general API returns and stores shared evidence for
   const report=MarketingReportSchema.parse(body);
   assert.equal(report.url,site.url);
   assert.equal(report.evidenceReview?.sourceUrl,'finalUrl' in site?site.finalUrl:new URL(site.url).href);
-  assert.ok(report.diagnosisMethod?.includes('general-evidence'));
+  assert.equal(report.diagnosisMethod,DIAGNOSIS_METHOD+':'+(process.env.OPENAI_MODEL||'gpt-4.1-mini'));
   assert.equal(report.evidenceReview?.axes.filter(a=>a.status==='unmeasured').length,4);
   assert.ok(report.checklist?.every(c=>c.sourceUrl===report.evidenceReview?.sourceUrl));
   if('kind' in site){
