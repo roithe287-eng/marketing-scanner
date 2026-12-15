@@ -47,7 +47,7 @@
     display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.375rem;margin:.44rem .28rem;
   }
   #report-area .reader-dock .map-start>a {
-    justify-content:center;gap:.25rem;min-height:2.4rem;padding:.34rem .1rem;
+    justify-content:center;gap:.25rem;min-height:2.75rem;padding:.34rem .1rem;
     border:1px solid #dae4ee;background:#f8fafc;color:#365274;
     font-size:.8125rem;line-height:1.38;font-weight:670;text-align:center;
   }
@@ -55,7 +55,7 @@
     background:#edf3fc;border-color:#aac1ee;color:var(--map-color);font-weight:780;
   }
   .map-body .map-bottom {display:flex; align-items:center; justify-content:space-between; gap:.14rem}
-  #report-area .map-body .map-bottom>a {padding:.38rem .32rem; min-height:2.5rem; font-size:.8125rem; gap:.25rem}
+  #report-area .map-body .map-bottom>a {padding:.38rem .32rem; min-height:2.75rem; font-size:.8125rem; gap:.25rem}
   .map-body .map-bottom>span {font-size:.75rem;color:var(--map-muted);padding-right:.32rem}
   .reader-dock .map-chapter {border-top:1px solid #e4ebf2;padding-block:.18rem}
   .map-chapter:nth-of-type(3) {--map-color:#7147a5}
@@ -67,13 +67,13 @@
   .map-group>a>b {display:grid;place-items:center;border-radius:.43rem;color:var(--map-color);background:#eef4fa;font-size:.875rem;width:1.55rem;height:1.65rem}
   .map-chapter[data-active] .map-group b {background:var(--map-color);color:white}
   .map-group>a>span {flex:1}
-  #report-area .reader-dock .map-group button {min-height:2.75rem;width:2.6rem;justify-content:center;color:var(--map-muted)}
+  #report-area .reader-dock .map-group button {min-height:2.75rem;width:2.75rem;justify-content:center;color:var(--map-muted)}
   .map-segments {display:flex;gap:2px;margin-top:.3rem}
   .map-segments i {height:.25rem;border-radius:.2rem;background:#d8e2ec;flex:1}
   .map-segments i[data-visited] {background:#289381}
   .map-segments i[data-current] {background:var(--map-color)}
   .map-list {padding:0 0 .2rem .25rem}
-  #report-area .map-list a {padding:.44rem .38rem; min-height:2.15rem; color:#435775; font-weight:550}
+  #report-area .map-list a {padding:.44rem .38rem; min-height:2.75rem; color:#435775; font-weight:550}
   .reader-map .map-pin {flex:none;display:grid;place-items:center;inline-size:.83rem;block-size:.83rem;border-radius:50%;border:1px solid #b8c8dc}
   .map-pin svg {width:.7rem;height:.7rem;stroke-width:3}
   .reader-map a[data-visited] .map-pin {border:0;background:#dbf2eb;color:#076b61}
@@ -91,7 +91,7 @@
   .reader-dock .map-toggle {flex:none}
   .reader-dock .map-body {min-height:0}
   .reader-dock .review-row {
-    display:grid;grid-template-columns:minmax(0,1fr) 2.55rem;align-items:stretch;
+    display:grid;grid-template-columns:minmax(0,1fr) 2.75rem;align-items:stretch;
     margin:.15rem 0;border-radius:.55rem;
   }
   .review-row+.review-row {border-top:1px solid #e5ecf3}
@@ -123,7 +123,7 @@
   .reader-checks .review-row a[aria-current] {background:#edf3fc;box-shadow:inset .18rem 0 var(--map-color)}
   .reader-checks .review-row a[aria-current] strong {color:var(--map-color)}
   #report-area .reader-checks .review-note {
-    font-size:.78rem;line-height:1.45;color:var(--map-muted);text-align:center;word-break:keep-all;
+    font-size:.8125rem;line-height:1.5;color:var(--map-muted);text-align:center;word-break:keep-all;
     padding:.65rem .1rem .46rem;border-top:1px solid #e5ecf3;margin:0;
   }
   .reader-return {padding:.28rem;flex:none}
@@ -152,7 +152,6 @@
   .reader-tools {display:contents}
   #report-area .reader-dock :is(.reader-map,.reader-checks) {min-width:0;flex:1;max-height:none}
   .reader-dock .reader-checks .map-body {left:auto;right:0}
-  .reader-dock .reader-checks .review-row {grid-template-columns:minmax(0,1fr) 2.75rem}
   #report-area .reader-dock .map-toggle {
     display:flex; justify-content:flex-start; gap:.5rem; min-height:2.875rem; padding:.38rem .75rem;
   }
@@ -356,5 +355,54 @@
   #answer-content .briefing-footer .work-copy button {width:100%;height:100%}
   @container answer-reader (max-width:34rem) {
     #answer-content .answer-copy .work-copy {width:100%}
+  }
+}
+
+/* Keep the labels and source links readable inside expanded report panels. */
+@media screen {
+  #report-area #report-platform-application .apply-sources>div {align-items:stretch;gap:.38rem .85rem}
+  #report-area #report-platform-application .apply-sources a[href] {
+    display:inline-flex;align-items:center;justify-content:center;
+    min-height:2.75rem;max-width:100%;padding:.34rem .4rem;
+    font-size:.875rem;line-height:1.5;text-align:center;overflow-wrap:anywhere;
+  }
+  #report-area :is(.report-radar-site,.report-display-name) {
+    word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance;
+  }
+  #report-area .report-hero-main .report-domain {
+    min-height:2.75rem;max-width:100%;overflow-wrap:anywhere;
+  }
+}
+@media screen and (min-width:40rem) and (max-width:63.999rem) {
+  #report-area #report-platform-application .apply-fields {grid-template-columns:minmax(0,1fr)}
+  #report-area #report-platform-application .apply-field {
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;
+    padding:.8rem;gap:.55rem .8rem;
+  }
+  #report-area #report-platform-application .apply-field h5 {grid-area:1/1/2/2;align-self:center;margin:0}
+  #report-area #report-platform-application .apply-field .apply-copy {grid-area:1/2/2/3;margin:0}
+  #report-area #report-platform-application .apply-field :is(.apply-current,.apply-value) {min-width:0;min-height:0;height:auto;flex:none;margin:0}
+}
+@media screen and (max-width:36rem) {
+  #report-area .report-competitor-urls .report-competitor-flow {
+    grid-template-columns:minmax(0,1fr);gap:.4rem;
+  }
+  #report-area .report-competitor-urls .report-competitor-flow>li {
+    min-width:0;min-height:0;padding:.65rem .75rem;gap:.25rem;
+    grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;align-content:center;
+    justify-items:center;text-align:center;word-break:keep-all;overflow-wrap:anywhere;
+  }
+  #report-area .report-competitor-flow>li:not(:last-child)::before,
+  #report-area .report-competitor-flow>li:not(:last-child)::after {content:none}
+  #report-area #report-platform-application {padding:.7rem}
+  #report-area #report-platform-application .apply-setup-card>ol {
+    padding:0 .6rem .7rem 1.55rem;line-height:1.66;word-break:normal;text-wrap:pretty;
+  }
+  #report-area #report-platform-application .apply-field {padding:.6rem;gap:.55rem}
+  #report-area #report-platform-application .apply-field :is(.apply-current,.apply-value) {
+    padding:.55rem .6rem;min-width:0;overflow-wrap:anywhere;
+  }
+  #report-area #report-platform-application .apply-sources a[href] {
+    width:100%;background:#f4f8fc;border-radius:.5rem;
   }
 }

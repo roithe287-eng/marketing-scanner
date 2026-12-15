@@ -1,3 +1,4 @@
+import {pageSignal,signalDecision} from './pageSignals';
 import {directIndustries} from './providerClaims';
 import {buildAnswerContentPlan} from './answerContent';
 import {apparelTerms,customApparelIdentity} from './customApparel';
@@ -56,9 +57,15 @@ export function reconcileStoredIndustry(report:MarketingReport):MarketingReport{
     const alert={key:'citationTarget',label:'AI 답변의 관측 주소 불일치',status:'unavailable' as const};
     report={...report,llmCitationTest:null,analysisWarnings:[alert,...warnings.filter(w=>w.key!==alert.key)].slice(0,10)};
   }
-  if(report.industryDecision)return report;
   const page=report.pageEvidence, diagnostics=report.siteDiagnostics;
   if(!page||canonicalPage(page.requestedUrl)!==canonicalPage(report.url)||!sameSite(page.finalUrl,report.url))return report;
+  // Reuse only the captured page, never subsequent search results or other domains.
+  const prior=report.industryDecision;
+  const allowed=prior&&(prior.status==='matched'||prior.status==='review'&&prior.reason==='insufficient');
+  const signal=allowed&&!report.sitePurpose?.community&&!page.metadataTruncated?.title
+    ?pageSignal({...page,url:report.url,productContext:report.productContext}):undefined;
+  const correction=signal&&(signal.kind==='public_service'||signal.kind!==report.sitePurpose?.kind)?signal:undefined;
+  if(prior&&!correction)return report;
   const root=diagnostics?.pages.find(p=>canonicalPage(p.url)===canonicalPage(page.finalUrl));
   const capturedBody=providerBody(page).split(/\n+/u);
   const old=root?.localPlaceEvidence, sector=root&&correctedSector(root,capturedBody);
@@ -70,10 +77,13 @@ export function reconcileStoredIndustry(report:MarketingReport):MarketingReport{
   const reviewClaim=!!previous&&!previous.declaredIndustry&&!previous.business&&!previous.sector&&(!old||old.sector==='local')&&
     [page.title,page.description,...page.h1].some(v=>directIndustries(v).length>0);
   const reviewFortune=previous?.kind==='unknown'&&(hasFortuneOverview(page.description)||firstPartyFortuneTools(page.finalUrl,page.siteEditing?.elements).length>=2);
-  if(!changedPlace&&!needsApparel&&!reviewPurpose&&!reviewClaim&&!reviewFortune)return report;
+  if(!correction&&!changedPlace&&!needsApparel&&!reviewPurpose&&!reviewClaim&&!reviewFortune)return report;
 
   const pages=diagnostics?.pages.map(p=>{
-    const item=p.localPlaceEvidence, next=p===root?sector:correctedSector(p);
+    const item=p.localPlaceEvidence;
+    if(correction&&item&&(correction.kind==='public_service'&&['travel','education'].includes(item.sector)||
+      correction.kind==='commerce'&&item.sector==='retail'))return {...p,localPlaceEvidence:undefined};
+    const next=p===root?sector:correctedSector(p);
     if(!item||!next||next===item.sector)return p;
     const terms=item.terms.filter(term=>term.group!=='상품·서비스');
     if(next==='custom_apparel')for(const term of apparelTerms){
@@ -94,7 +104,8 @@ export function reconcileStoredIndustry(report:MarketingReport):MarketingReport{
   const data={...page,url:report.url,ogDescription:'',isJsHeavy:report.answerContentPlan?.coverage==='limited',businessDocuments:documents,
     productContext:report.productContext??undefined,communityContext:report.sitePurpose?.community,diagnosticSeed:current?{page:current,links:[]}:undefined};
   const purpose=analyzeWebsitePurpose(data);
-  const changedPurpose=(reviewPurpose&&(purpose.business?.id!==previous?.business?.id||purpose.sector?.id!==previous?.sector?.id))||
+  if(correction&&purpose.kind!==correction.kind)return report;
+  const changedPurpose=!!correction||(reviewPurpose&&(purpose.business?.id!==previous?.business?.id||purpose.sector?.id!==previous?.sector?.id))||
     (reviewFortune&&(purpose.business?.id==='fortune_digital'||(purpose.kind==='content'&&purpose.declaredIndustry?.category==='fortune')));
   if(!changedPlace&&!changedPurpose&&!(reviewClaim&&purpose.declaredIndustry)&&purpose.business?.id!=='custom_apparel')return report;
   purpose.capturedAt=report.sitePurpose?.capturedAt||page.capturedAt;
@@ -103,15 +114,22 @@ export function reconcileStoredIndustry(report:MarketingReport):MarketingReport{
   const staleBenchmark=!!report.industryBenchmark&&(changedPlace||changedPurpose||reviewClaim&&!!purpose.declaredIndustry&&purpose.declaredIndustry.category!==report.industryBenchmark.category)||report.industryBenchmark?.category==='medical'&&book.id!=='medical'&&current?.localPlaceEvidence?.sector!=='medical';
   const comparison=report.competitorAnalysis;
   return {...report,pageEvidence:retainSourceDocuments(page,report.sitePurpose),sitePurpose:purpose,
-    ...((changedPlace||changedPurpose)&&comparison?.ourSite?.scope&&[old?.sector,previous?.business?.id,previous?.sector?.id,previous?.kind==='unknown'?'unknown':undefined].includes(comparison.ourSite.scope.profile)?
+    ...(correction?{industryDecision:signalDecision(correction),
+      analysisWarnings:report.analysisWarnings?.filter(w=>w.key!=='industry')}:{}),
+    ...(correction&&comparison?{competitorAnalysis:null,competitorStatus:{status:'unavailable' as const,
+      message:'페이지 유형이 달라져 이전 업종으로 수집한 비교 후보는 제외했습니다.'}}:
+      (changedPlace||changedPurpose)&&comparison?.ourSite?.scope&&[old?.sector,previous?.business?.id,previous?.sector?.id,previous?.kind==='unknown'?'unknown':undefined].includes(comparison.ourSite.scope.profile)?
       {competitorAnalysis:null,competitorStatus:{status:'unavailable' as const,message:'업종을 바로잡아 이전 업종으로 수집한 경쟁사 비교를 제외했습니다.'}}:{}),
-    ...(report.evidenceReview&&report.oneLineSummary.startsWith('HTML 기본 항목 ')?{oneLineSummary:`HTML 기본 항목 ${report.evidenceReview.assessed}개 중 ${report.evidenceReview.passed}개 충족 · ${purpose.label} · ${purpose.goal.label} 동선과 실제 화면은 별도 확인이 필요합니다.`}:{}),
-    ...(diagnostics&&pages?{siteDiagnostics:{...diagnostics,pages,...(changedPlace?{localPlaceLookup:undefined,hospitalRegistry:undefined}:{}),
+    ...(correction?{oneLineSummary:purpose.kind==='public_service'?'주요 안내와 자료를 찾고 공식 출처와 이용 방법을 확인할 수 있는지 점검하세요.':
+        purpose.kind==='commerce'?'상품별 가격·옵션과 주문 전 배송·교환 조건을 확인할 수 있는지 점검하세요.':
+        '교육 대상과 수업 내용을 확인한 뒤 상담이나 수강 신청으로 이어지는 경로를 점검하세요.'}:
+      report.evidenceReview&&report.oneLineSummary.startsWith('HTML 기본 항목 ')?{oneLineSummary:`HTML 기본 항목 ${report.evidenceReview.assessed}개 중 ${report.evidenceReview.passed}개 충족 · ${purpose.label} · ${purpose.goal.label} 동선과 실제 화면은 별도 확인이 필요합니다.`}:{}),
+    ...(diagnostics&&pages?{siteDiagnostics:{...diagnostics,pages,...(changedPlace?{localPlaceLookup:undefined,hospitalRegistry:undefined}:correction&&old&&!current?.localPlaceEvidence?{localPlaceLookup:undefined}:{}),
       ...(changedPlace&&!pages.some(p=>p.medicalRelevant)?{medicalAudit:undefined}:{}),
       findings:diagnostics.findings.filter(f=>!f.id.startsWith('medical-missing-')||pages.some(p=>p.medicalRelevant&&f.urls.includes(p.url))).map(f=>
       f.id.startsWith('background-')?{...f,action:f.action.replace('진료·상품 설명','상품·서비스의 핵심 설명')}:f)}}:{}),
     ...(staleBenchmark?{industryBenchmark:null}:{}),
-    ...(sourcePlan?.industry==='noncommerce'?{serviceStrategy:isNonCommerce(purpose)?{...sourcePlan,sources,
+    ...(correction&&sourcePlan?.industry!=='noncommerce'?{serviceStrategy:undefined}:sourcePlan?.industry==='noncommerce'?{serviceStrategy:isNonCommerce(purpose)?{...sourcePlan,sources,
       ...nonCommerceEditorialSections(purpose,sources,page.finalUrl,page.h1[0]||page.title,book),
       findings:buildStrategyFindings(purpose,sources,page.finalUrl)}:undefined}:{}),
     answerContentPlan:{...rebuilt,observedAt:report.answerContentPlan?.observedAt||page.capturedAt},

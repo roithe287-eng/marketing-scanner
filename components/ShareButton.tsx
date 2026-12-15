@@ -67,7 +67,7 @@ export default function ShareButton({report,competitorLoading=false,onShareCreat
     }}>
     <button type="button" className="report-share-button rounded-full border px-5 py-3 text-sm font-bold disabled:opacity-50" aria-describedby={tooltipId} disabled={loading || competitorLoading} onClick={share}>{competitorLoading?'추가 분석이 끝나면 공유 가능':loading?'공유 링크 생성 중...':copied?'링크가 복사되었습니다':url?'링크 다시 복사':'결과 보관·링크 복사'}</button>
     <div id={tooltipId} role="note" aria-label="공유 링크 보관 기간" className="report-share-tooltip" hidden={!showDetails}>
-      <strong>{url?'보관된 보고서 링크':'보고서 공유'}</strong>{url&&<a href={url} target="_blank" rel="noopener noreferrer">{url}</a>}
+      <strong>{url?'보관된 보고서 링크':'보고서 공유'}</strong>{url&&<a href={url} target="_blank" rel="noopener noreferrer"><span>{url.slice(0,url.lastIndexOf('/')+1)}<wbr/>{url.slice(url.lastIndexOf('/')+1)}</span></a>}
       <p>{expiresAt?`${retentionTime(expiresAt)}에 자동 만료됩니다.`:'최대 7일간 보관됩니다.'}</p>
       <p>링크를 받은 사람은 만료 전까지 보고서를 열 수 있습니다.</p>
     </div>

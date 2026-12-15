@@ -1,3 +1,4 @@
+import {pageSignal} from './pageSignals';
 import {directIndustries} from './providerClaims';
 import {retailFormats,retailSubscriptionAction,verifiedRetailCollection} from './retailOffer';
 import {IndustryCategorySchema,INDUSTRY_LABELS} from './industryCategory';
@@ -53,7 +54,7 @@ export function analyzeWebsitePurpose(data:PurposeInput):WebsitePurpose{
   const industry=data.industryDecision;
   if(industry?.status==='review'){
     const note=industryReviewMessage[industry.reason];
-    const guide='대표 상품·서비스 상세에서 제공 범위와 실제 다음 행동을 확인하세요.';
+    const guide='상세 페이지에서 안내하는 내용과 방문자의 다음 행동을 확인하세요.';
     return {version:1,kind:'unknown',label:'공통 페이지 점검',sourceUrl:industry.sourceUrl,capturedAt:data.seoEvidence?.capturedAt,
       evidence:industry.evidence.map(item=>({text:item.text,locator:item.url})),
       goal:{key:'unknown',label:'다음 행동 확인',observed:false,evidence:[]},pricingObserved:false,note,
@@ -65,7 +66,8 @@ export function analyzeWebsitePurpose(data:PurposeInput):WebsitePurpose{
     return WebsitePurposeSchema.parse({version:1,kind:'content',label:c.pageType==='discussion'?'커뮤니티·게시글형':'커뮤니티·정보 포털형',sourceUrl:data.finalUrl||data.url,capturedAt:data.seoEvidence?.capturedAt,evidence:c.evidence,community:c,goal:{key:'read',label:'게시글 탐색·회원 참여',observed:goal.status==='observed',evidence:goal.evidence},pricingObserved:false,checks,note:c.note});
   }
   const editorial=isEditorialPage(data);
-  const business=editorial?undefined:analyzeBusinessContext(data);
+  const signal=editorial?undefined:pageSignal(data);
+  const business=editorial||signal?undefined:analyzeBusinessContext(data);
   const elements=(data.siteEditing?.elements||[]).filter(e=>!['nav','header','footer'].includes(e.region||'')&&!isSecondarySection(e.section?.label||e.heading,e.text,e.href));
   const units:{text:string;locator:string}[]=[];
   const add=(text:string,locator:string)=>{const value=short(text);if(value&&!units.some(u=>u.text===value))units.push({text:value,locator});};
@@ -106,7 +108,7 @@ export function analyzeWebsitePurpose(data:PurposeInput):WebsitePurpose{
   }
   const articleTypes=purposeSchemaTypes(data).filter(t=>/^(?:Article|BlogPosting|NewsArticle|TechArticle|ScholarlyArticle)$/i.test(t));
   const courseTypes=purposeSchemaTypes(data).filter(t=>/^(?:Course|EducationalOccupationalProgram)$/i.test(t));
-  const structuredKind=editorial?'content':courseTypes.length?'education':undefined;
+  const structuredKind=editorial?'content':signal?.kind==='public_service'?'public_service':courseTypes.length||signal?.kind==='education'?'education':undefined;
   const primaryWeight=(u:{locator:string})=>u.locator==='head > title'?16:u.locator==='h1'?12:u.locator==='meta[name="description"]'?10:0;
   const purposeScore=(key:keyof typeof patterns)=>matched[key].reduce((n,u)=>n+primaryWeight(u),0)+Math.min(6,matched[key].filter(u=>u.locator==='h2').length*2)+Math.min(3,matched[key].filter(u=>!primaryWeight(u)&&u.locator!=='h2').length);
   // A secondary training/blog section must not outrank the page's own title,
@@ -131,7 +133,7 @@ export function analyzeWebsitePurpose(data:PurposeInput):WebsitePurpose{
   const sectorPrimary=sectorCandidate?.evidence.reduce((n,u)=>n+primaryWeight(u),0)||0;
   const informative=genericCandidate&&['content','education','public_service'].includes(genericCandidate)&&purposeScore(genericCandidate)>=sectorPrimary;
   const competingPrimary=!sectorPrimary&&genericCandidate&&matched[genericCandidate].some(u=>primaryWeight(u)>0);
-  const sector=structuredKind||competingPrimary||(informative&&!(genericCandidate==='public_service'&&sectorCandidate?.id==='startup'))?undefined:sectorCandidate;
+  const sector=signal||structuredKind||competingPrimary||(informative&&!(genericCandidate==='public_service'&&sectorCandidate?.id==='startup'))?undefined:sectorCandidate;
   const purchase=actions.filter(a=>actionPatterns.purchase.test(a.text));
   const localPayment=!!place&&['restaurant','cafe','lodging','fitness','education','culture','rental','medical','veterinary','pet_care'].includes(place.sector)&&purchase.length>0&&purchase.every(a=>/결제하기|checkout/i.test(a.text))&&!data.productDiscovery?.sources.length&&!data.productDiscovery?.productLinks.length&&!data.productContext?.sources.length&&role!=='retail';
   // Select one provider claim from the submitted page. Conflicting categories need more evidence.
@@ -141,15 +143,15 @@ export function analyzeWebsitePurpose(data:PurposeInput):WebsitePurpose{
   const declaredKind=providerClaim&&({manufacturing:'organization',education:'education',media:'content',ecommerce:'commerce'} as Partial<Record<string,PurposeKind>>)[providerClaim.category];
   const candidate=sector?(genericCandidate==='public_service'?'public_service':'service'):genericCandidate||(place&&(!purchase.length||localPayment)&&!data.productContext?.commerce&&!data.productDiscovery?.commerce?'service':undefined);
   const explicitStore=role==='retail'&&/쇼핑몰|공식몰|전문몰|온라인\s*(?:몰|스토어|판매)/.test(providerIdentity(data));
-  const collection=!editorial&&!structuredKind&&verifiedRetailCollection(data);
-  const commerce=collection||explicitStore||purchase.length>0&&!localPayment||(!candidate&&(data.productContext?.commerce===true||data.productDiscovery?.commerce===true||
-    data.productContext?.discovery==='public_catalog'&&data.productContext.sources.some(product=>sameSite(product.url,data.finalUrl||data.url))));
+  const collection=signal?.kind==='commerce'||!editorial&&!structuredKind&&verifiedRetailCollection(data);
+  const commerce=collection||!signal&&(explicitStore||purchase.length>0&&!localPayment||(!candidate&&(data.productContext?.commerce===true||data.productDiscovery?.commerce===true||
+    data.productContext?.discovery==='public_catalog'&&data.productContext.sources.some(product=>sameSite(product.url,data.finalUrl||data.url)))));
   const fortuneDescription=data.description||data.ogDescription||'';
   const serviceAction=actions.some(a=>actionPatterns.booking.test(a.text)||actionPatterns.contact.test(a.text)||actionPatterns.application.test(a.text));
   const topicOnly=!candidate||candidate==='service'&&!sector&&!serviceAction;
   const fortuneOverview=!business&&topicOnly&&!providerClaim&&!role&&!commerce&&hasFortuneOverview(fortuneDescription);
-  const declaredIndustry=editorial?undefined:fortuneOverview?{category:'fortune' as const,evidence:{text:short(fortuneDescription),locator:data.description?'meta[name="description"]':'meta[property="og:description"]'}}:providerClaim;
-  const kind:PurposeKind=editorial?'content':business?.kind||(collection?'commerce':fortuneOverview?'content':commerce?(candidate&&candidate!=='content'&&role!=='retail'?'mixed':'commerce'):candidate||declaredKind||(declaredIndustry?'service':'unknown'));
+  const declaredIndustry=editorial||signal?undefined:fortuneOverview?{category:'fortune' as const,evidence:{text:short(fortuneDescription),locator:data.description?'meta[name="description"]':'meta[property="og:description"]'}}:providerClaim;
+  const kind:PurposeKind=signal?signal.kind:editorial?'content':business?.kind||(collection?'commerce':fortuneOverview?'content':commerce?(candidate&&candidate!=='content'&&role!=='retail'?'mixed':'commerce'):candidate||declaredKind||(declaredIndustry?'service':'unknown'));
   const subscriptionStore=kind==='commerce'&&retailFormats([providerIdentity(data),...(data.productDiscovery?.sources||[]).filter(p=>sameSite(p.url,data.finalUrl||data.url)).map(p=>p.name)].join('\n')).includes('정기구독');
   const preferred:Record<PurposeKind,(keyof typeof actionPatterns)[]>={commerce:subscriptionStore?['subscribe','purchase','contact']:['purchase','contact'],mixed:['purchase','contact','booking','application','download'],service:['booking','contact','application','download'],organization:['contact','download','application'],education:['application','booking','download','contact'],content:['subscribe','download'],public_service:['application','download','contact'],unknown:['contact','booking','application','download','subscribe']};
   const provider=sector?.id==='medical_consulting'&&!commerce;
@@ -160,10 +162,10 @@ export function analyzeWebsitePurpose(data:PurposeInput):WebsitePurpose{
     if((kind==='commerce'||kind==='mixed')&&(key==='purchase'||!key&&business?.goalKey==='purchase')&&/불가|구매\s*후기|구매\s*가이드|구매\s*내역|장바구니\s*(?:비우기|삭제)|sold out/iu.test(text))return false;
     return (goalPattern||key&&actionPatterns[key])?.test(text)||fortuneTools.some(tool=>short(tool.text)===text);
   };
-  const action=business?(actions.some(a=>matchesGoal(a.text))?business.goalKey:undefined):provider?(actions.some(a=>actionPatterns.contact.test(a.text))?'contact':undefined):preferred[kind].find(k=>actions.some(a=>matchesGoal(a.text,k)));
+  const action=signal?.kind==='education'&&actions.some(a=>/상담\s*신청|상담\s*문의/.test(a.text))&&!actions.some(a=>/수강\s*신청/.test(a.text))?'contact':business?(actions.some(a=>matchesGoal(a.text))?business.goalKey:undefined):provider?(actions.some(a=>actionPatterns.contact.test(a.text))?'contact':undefined):preferred[kind].find(k=>actions.some(a=>matchesGoal(a.text,k)));
   const goalKey=business?.goalKey||(provider?'contact':action)||(['content','organization','education','public_service'].includes(kind)?'read':'unknown');
   const goalLabel=business?.goalLabel||(fortuneOverview&&goalKey==='read'?'운세 안내 열람':actionLabels[goalKey]);
-  const evidence=(business?business.evidence:structuredKind&&(articleTypes.length||courseTypes.length)?[{text:'@type: '+[...articleTypes,...courseTypes].join(', '),locator:'script[type="application/ld+json"] · @type'},...units]:sector?sector.evidence:candidate?(matched[candidate].length?matched[candidate]:place?[{text:short(place.identity),locator:'입력 페이지 업체 정보'}]:units):units).slice(0,commerce?6:8).map(original);
+  const evidence=(signal?[{text:short(signal.text),locator:signal.url}]:business?business.evidence:structuredKind&&(articleTypes.length||courseTypes.length)?[{text:'@type: '+[...articleTypes,...courseTypes].join(', '),locator:'script[type="application/ld+json"] · @type'},...units]:sector?sector.evidence:candidate?(matched[candidate].length?matched[candidate]:place?[{text:short(place.identity),locator:'입력 페이지 업체 정보'}]:units):units).slice(0,commerce?6:8).map(original);
   if(commerce&&evidence.length<8)evidence.push(...purchase.slice(0,8-evidence.length));
   const pricingPattern=business?.industry==='fortune'?fortunePricing:business?.id==='hairpieces_wigs'
     ?/판매\s*가|소비자\s*가|상품\s*가격|옵션\s*추가금|\d[\d,]*\s*원/
