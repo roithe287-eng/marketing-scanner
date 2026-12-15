@@ -1,3 +1,4 @@
+import {serviceDecision} from './serviceEvidence';
 import {pageSignal,signalDecision} from './pageSignals';
 import {repairServices} from './homeRepair';
 import {INDUSTRY_LABELS} from './industryCategory';
@@ -191,7 +192,9 @@ export function reviewIndustry(input:IndustryInput):IndustryDecision{
     }
   }
   const inventory=[...data.productDiscovery?.sources||[],...data.productContext?.sources||[]];
-  for(const product of inventory)add('product',product.name,product.url);
+  for(const product of inventory){
+    if(!/^(?:[+>›→\s]*더\s*보기|banner|배너|상품\s*(?:섬네일|썸네일)|상세\s*보기|상품\s*이미지|view\s*more)$/i.test(product.name.trim()))add('product',product.name,product.url);
+  }
   const publication=isEditorialPage(data);
   if(!purpose.community&&(publication||purpose.kind==='public_service')&&primary.length){
     const kind=purpose.kind==='public_service'&&!publication?'public_service':'editorial';
@@ -216,6 +219,12 @@ export function reviewIndustry(input:IndustryInput):IndustryDecision{
     if(offerPages.size>=2)return {status:'review',reason:'multiple_offers',sourceUrl,evidence,offerPages:[...offerPages.values()].slice(0,4)};
     return {status:'review',reason:'conflicting',sourceUrl,evidence};
   }
+  if(!purpose.business&&!purpose.sector&&!purpose.community&&!shop&&!collection){
+    const service=serviceDecision(data);
+    if(service?.status==='review')return service;
+    if(service?.status==='matched'&&(!allClaims.size||allClaims.has(comparableCategory(service.category))||
+        service.category==='media'&&allClaims.size===1&&allClaims.has('event')))return service;
+  }
   const specialists=[...purpose.business?.evidence||[],...purpose.sector?.evidence||[],...purpose.community?.evidence||[]];
   const direct=selected?rows.filter(row=>providerClaims(row).some(category=>comparableCategory(category)===selected)):[];
   const specialistEvidence=rows.filter(row=>specialists.some(s=>s.text.replace(/\s+/g,' ').includes(row.text)));
@@ -238,6 +247,10 @@ export function reviewIndustry(input:IndustryInput):IndustryDecision{
     ?place.sector==='rental'?(candidate==='automotive'?'렌터카·차량 대여':INDUSTRY_LABELS.rental):placeSector(place.sector).label
     :undefined;
   const items=purpose.kind==='commerce'?retailItems(providerIdentity(data),inventory,sourceUrl):[];
+  if(families.length&&!products.length){
+    const description=primary.find(r=>r.field==='description'&&retailFamilies(r.text,[],sourceUrl).length);
+    if(description&&!evidence.includes(description)&&evidence.length<4)evidence.push(description);
+  }
   const retail=families.length===1?`${families[0]} 판매`:undefined;
   const label=(local&&place?.repair?.services[0])||purpose.business?.label||purpose.sector?.label||(purpose.community?'커뮤니티':retail||local||INDUSTRY_LABELS[candidate]);
   return {status:'matched',category:candidate,sourceUrl,label,evidence,...(items.length?{retailItems:items}:{}),...(families.length>1?{retailSpecialties:families.slice(0,8)}:{})};

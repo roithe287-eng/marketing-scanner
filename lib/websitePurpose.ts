@@ -1,3 +1,4 @@
+import {serviceFor} from './serviceProfiles';
 import {pageSignal} from './pageSignals';
 import {directIndustries} from './providerClaims';
 import {retailFormats,retailSubscriptionAction,verifiedRetailCollection} from './retailOffer';
@@ -64,6 +65,30 @@ export function analyzeWebsitePurpose(data:PurposeInput):WebsitePurpose{
   if(data.communityContext){
     const c=data.communityContext,checks=communityChecks(c),goal=checks.find(check=>check.id==='goal')!;
     return WebsitePurposeSchema.parse({version:1,kind:'content',label:c.pageType==='discussion'?'커뮤니티·게시글형':'커뮤니티·정보 포털형',sourceUrl:data.finalUrl||data.url,capturedAt:data.seoEvidence?.capturedAt,evidence:c.evidence,community:c,goal:{key:'read',label:'게시글 탐색·회원 참여',observed:goal.status==='observed',evidence:goal.evidence},pricingObserved:false,checks,note:c.note});
+  }
+  const service=serviceFor(industry);
+  if(service&&industry?.status==='matched'){
+    const evidence=industry.evidence.map(e=>({text:e.text,locator:e.url}));
+    const links=(data.siteEditing?.elements||[]).filter(e=>e.kind==='cta'&&!isSecondarySection(e.heading,e.text,e.href));
+    const contact=links.map(e=>({text:short(e.text),locator:e.selector})).concat((data.ctaButtons||[]).map(text=>({text,locator:'입력 페이지의 버튼·링크'})))
+      .filter(e=>e.text.length<=65&&!/제휴|가맹|기업상담|채용|복사|이용약관|문의내역|조회|준비\s*중|불가|개인정보|취소|고객센터/.test(e.text)&&
+         /예약|문의|견적|상담\s*(?:신청|하기|받기|요청)|전화하기|contact/i.test(e.text))
+      .filter((e,i,list)=>list.findIndex(a=>a.text===e.text)===i).slice(0,4);
+    const booking=contact.some(e=>/예약/.test(e.text));
+    const goal=booking?service.cta.replace(/문의$/,'예약'):service.cta;
+    const observed=contact.filter(e=>booking===/예약/.test(e.text));
+    const checks:WebsitePurpose['checks']=[
+      {id:'scope',label:'원문에서 확인한 업무 · '+service.label,status:'observed',evidence:evidence.slice(0,3),guide:service.firstStep},
+      ...['proof','price','process'].map((id,i)=>({id,label:service.fields[i+1],status:'review' as const,evidence:[],
+        guide:['실제 담당 범위와 공개 사례를 대조해 설명하세요.','기본 범위와 별도 협의가 필요한 항목을 나눠 안내하세요.','고객이 준비할 사항과 담당자가 다음에 안내할 내용을 구분하세요.'][i]})),
+      {id:'goal',label:'다음 행동 · '+goal,status:observed.length?'observed':'review',evidence:observed.slice(0,3),
+        guide:service.firstStep+' '+service.outcome+' 여부는 실제 기록과 대조하세요.'},
+    ];
+    return WebsitePurposeSchema.parse({version:1,kind:'service',label:service.label,sourceUrl:industry.sourceUrl,
+      capturedAt:data.seoEvidence?.capturedAt,evidence,checks,goal:{key:booking?'booking':'contact',
+        label:observed.length?goal:goal+' 경로 점검',observed:!!observed.length,evidence:observed},
+      pricingObserved:/비용|요금|견적|단가/.test(data.bodyText),
+      note:'제공 업무를 확인한 원문과 점검할 조건을 구분했습니다. 문의 문구만으로 접수 완료나 계약 실적을 판단하지 않습니다.'});
   }
   const editorial=isEditorialPage(data);
   const signal=editorial?undefined:pageSignal(data);
@@ -158,13 +183,15 @@ export function analyzeWebsitePurpose(data:PurposeInput):WebsitePurpose{
   const fortuneTools=business?.id==='fortune_digital'?firstPartyFortuneTools(data.finalUrl||data.url,ctaElements):[];
   const goalPattern=business?.id==='fortune_consultation'?/예약|(?:상담|전화|카톡|카카오톡|채팅)\s*(?:문의|신청|하기)|^상담$/u:business? actionPatterns[business.goalKey]:undefined;
   const matchesGoal=(text:string,key?:keyof typeof actionPatterns)=>{
+    if(kind==='public_service'&&/시스템\s*고객문의|광고\s*문의|제휴\s*문의|웹진\s*신청|뉴스레터\s*신청|채용\s*지원/.test(text))return false;
     if((kind==='commerce'||kind==='mixed')&&key==='subscribe')return retailSubscriptionAction(text);
     if((kind==='commerce'||kind==='mixed')&&(key==='purchase'||!key&&business?.goalKey==='purchase')&&/불가|구매\s*후기|구매\s*가이드|구매\s*내역|장바구니\s*(?:비우기|삭제)|sold out/iu.test(text))return false;
     return (goalPattern||key&&actionPatterns[key])?.test(text)||fortuneTools.some(tool=>short(tool.text)===text);
   };
   const action=signal?.kind==='education'&&actions.some(a=>/상담\s*신청|상담\s*문의/.test(a.text))&&!actions.some(a=>/수강\s*신청/.test(a.text))?'contact':business?(actions.some(a=>matchesGoal(a.text))?business.goalKey:undefined):provider?(actions.some(a=>actionPatterns.contact.test(a.text))?'contact':undefined):preferred[kind].find(k=>actions.some(a=>matchesGoal(a.text,k)));
-  const goalKey=business?.goalKey||(provider?'contact':action)||(['content','organization','education','public_service'].includes(kind)?'read':'unknown');
-  const goalLabel=business?.goalLabel||(fortuneOverview&&goalKey==='read'?'운세 안내 열람':actionLabels[goalKey]);
+  const catalogGoal=kind==='commerce'&&(collection||data.industryDecision?.status==='matched'&&data.industryDecision.category==='ecommerce');
+  const goalKey=business?.goalKey||(provider?'contact':action)||(catalogGoal?'purchase':undefined)||(['content','organization','education','public_service'].includes(kind)?'read':'unknown');
+  const goalLabel=business?.goalLabel||(!action&&catalogGoal&&goalKey==='purchase'?'상품 상세·구매 경로 점검':undefined)||(fortuneOverview&&goalKey==='read'?'운세 안내 열람':actionLabels[goalKey]);
   const evidence=(signal?[{text:short(signal.text),locator:signal.url}]:business?business.evidence:structuredKind&&(articleTypes.length||courseTypes.length)?[{text:'@type: '+[...articleTypes,...courseTypes].join(', '),locator:'script[type="application/ld+json"] · @type'},...units]:sector?sector.evidence:candidate?(matched[candidate].length?matched[candidate]:place?[{text:short(place.identity),locator:'입력 페이지 업체 정보'}]:units):units).slice(0,commerce?6:8).map(original);
   if(commerce&&evidence.length<8)evidence.push(...purchase.slice(0,8-evidence.length));
   const pricingPattern=business?.industry==='fortune'?fortunePricing:business?.id==='hairpieces_wigs'

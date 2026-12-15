@@ -8,7 +8,7 @@ type Page = {
 };
 
 const entry=/^\/(?:(?:ko|kr|kor|web|user|front|home|portal|main)\/){0,3}(?:(?:main|index|home)(?:\.(?:do|html?|jsp|php|aspx?))?\/?)?$/i;
-const organization=/(?:^|[\s|｜·:–-])(?:(?:한국|국립|국가|국토|대한민국)[가-힣·]{0,22}(?:연구원|재단|진흥원|박물관|공단|위원회|자원관|국어원|국악원)|[가-힣]{2,16}(?:위원회|진흥원|연구원))(?=$|[\s|｜·:–-])/;
+const organization=/(?:^|[\s|｜·:–-])(?:(?:한국|국립|국가|국토|대한민국)[가-힣·]{0,22}(?:연구원|재단|진흥원|평가원|개발원|박물관|공단|위원회|자원관|국어원|국악원)|[가-힣]{2,16}(?:위원회|진흥원|연구원))(?=$|[\s|｜·:–-])/;
 const services=/정보\s*공개|공공\s*데이터|연구\s*(?:보고서|성과|자료|과제|배경)|정책\s*(?:자료|연구)|경영\s*공시|주요\s*사업|사업\s*공고|민원\s*신청|기관\s*소개|보도\s*자료|소장품|발간물|공모\s*결과|고용\s*지원|지원\s*사업|사업\s*안내|복지\s*서비스|지원금/;
 
 /** Use the submitted page only. A related article or the domain alone is insufficient. */
@@ -21,7 +21,12 @@ export function pageSignal(p:Page){
   const entryPage=entry.test(address.pathname)&&!address.search;
   const store=p.productContext?.commerce||p.productDiscovery?.commerce||
     /쇼핑몰|공식몰|장바구니|주문하기|구매하기|바로\s*구매|여행\s*예약|정기\s*후원|후원하기/.test([name,...p.ctaButtons||[]].join(' '));
-  if(entryPage&&!store&&/\.(?:go|or|re)\.kr$/i.test(address.hostname)&&organization.test(name)){
+  // Institutional portals also use a single site directory before main.do.
+  const portal=!address.search&&/^\/[a-z0-9_-]{2,20}\/(?:main|index)\.(?:do|jsp|html?)$/i.test(address.pathname)
+    &&/정보\s*공개|경영\s*공시/.test(body)&&/연구\s*보고서|사업\s*공고|공공\s*데이터/.test(body);
+  const institution=/\.(?:go|or|re)\.kr$/i.test(address.hostname)||
+    portal&&/\.kr$/i.test(address.hostname)&&/경영\s*공시/.test(body)&&/정보\s*공개/.test(body)&&h1.some(v=>v.includes(title)&&organization.test(v));
+  if((entryPage||portal)&&!store&&institution&&organization.test(name)){
     const gov=address.hostname.endsWith('.go.kr');
     const heading=h1.find(v=>organization.test(v));
     if(gov||services.test(description+' '+body)||heading&&organization.test(title)){
