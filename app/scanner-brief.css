@@ -212,6 +212,12 @@
 .access-reports .msb-archive {display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;color:#526783;font-size:14px;line-height:1.55;margin-bottom:9px}
 .access-reports .msb-archive span {font-weight:700;background:#e9f1ff;color:#2049a8;padding:4px 10px;border-radius:8px}
 .access-reports .msb-archive [data-private=true] {background:#e6f6f2;color:#086357}
-.access-reports .msb-archive time {font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.access-reports .msb-archive time {font-variant-numeric:tabular-nums;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance}
+.access-reports:has(.msb-archive)>p {word-break:keep-all;overflow-wrap:anywhere;text-wrap:pretty}
 .access-reports li:has(.msb-archive) h3 {overflow-wrap:anywhere;word-break:keep-all}
 .access-reports li:has(.msb-archive) a {display:inline-flex;align-items:center;min-height:44px}
+@media (max-width:480px) {
+  .access-reports li:has(.msb-archive) {padding:18px 16px 12px;gap:12px}
+  .access-reports .msb-archive {align-items:flex-start;flex-direction:column}
+  .access-reports li:has(.msb-archive) h3 {line-height:1.5;text-wrap:pretty}
+}
