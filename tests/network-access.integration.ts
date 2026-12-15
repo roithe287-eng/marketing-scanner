@@ -13,6 +13,8 @@ import * as access from '../app/api/access/route';
 import * as analyze from '../app/api/analyze/route';
 import * as competitor from '../app/api/competitor/route';
 import * as deepdive from '../app/api/deepdive/route';
+import * as changes from '../app/api/report-changes/route';
+import {serviceReviewReport} from './fixtures/service-review-report';
 import * as share from '../app/api/share/route';
 import * as activity from '../app/api/activity/route';
 import * as admin from '../app/api/admin/route';
@@ -70,10 +72,16 @@ test('login-free networks never gain account management or setup-owner privilege
 });
 
 test('network reports can be saved, reopened, compared and updated, but cannot access customer reports',async()=>{
-  const saved=await share.POST(request('/api/share',{report:fixture}));assert.equal(saved.status,200);
+  const report=serviceReviewReport(), observed=report.pageEvidence!;
+  const page={url:report.url,finalUrl:observed.finalUrl,capturedAt:new Date(Date.parse(observed.capturedAt)+60000).toISOString()};
+  const saved=await share.POST(request('/api/share',{report}));assert.equal(saved.status,200);
   const {id}=await saved.json();assert.ok(id);
   assert.ok((await getSharedReport(id,network))?.sharedRetention);
-  assert.equal((await share.GET(request('/api/share?id='+id+'&mode=diagnosis'))).status,200);
+  assert.equal((await share.GET(request('/api/share?id='+id+'&mode=diagnosis'))).status,410);
+  const compared=await changes.POST(request('/api/report-changes',{action:'compare',id,page}));
+  assert.equal(compared.status,200);
+  assert.equal((await compared.json()).baseline.capturedAt,observed.capturedAt);
+  assert.equal((await changes.POST(request('/api/report-changes',{action:'compare',id,page},outside))).status,401);
   assert.equal((await share.GET(request('/api/share?id='+id+'&mode=diagnosis',undefined,outside))).status,401);
   const own=await (await access.GET(request('/api/access?reports=1'))).json();assert.equal(own.reports[0].id,id);
   assert.equal(await updateSharedReportCompetitor(id,{searchKeyword:'test',competitors:[]},network),true);

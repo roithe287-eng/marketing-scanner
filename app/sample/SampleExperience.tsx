@@ -1,12 +1,13 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import BriefEditor from '@/components/report/BriefEditor';
+import BriefEditor, {type BriefDrafts} from '@/components/report/BriefEditor';
 import {scannerSamples, sampleBriefs} from '@/lib/scannerSamples';
 
 export default function SampleExperience() {
   const [sector,setSector] = useState(scannerSamples[0].id);
   const [index,setIndex] = useState(0);
+  const [drafts,setDrafts]=useState<BriefDrafts>({});
   const [open,setOpen] = useState(false);
   const [shared,setShared] = useState('');
   const sample = scannerSamples.find(s => s.id === sector) || scannerSamples[0];
@@ -63,7 +64,14 @@ export default function SampleExperience() {
       </div>
       <div className="msb-buttons">
         <button type="button" className="msb-btn is-primary" aria-expanded={open} aria-controls="sample-brief"
-          onClick={()=>setOpen(value=>!value)}>{open ? '수정 요청서 접기' : '수정 요청서 만들기'}<span aria-hidden="true">{open?'−':'＋'}</span></button>
+          onClick={event=>{
+            const trigger=event.currentTarget;
+            if (!open) requestAnimationFrame(()=>{
+              if (trigger.getBoundingClientRect().bottom > window.innerHeight*.55)
+                trigger.scrollIntoView({block:'start',behavior:'instant'});
+            });
+            setOpen(value=>!value);
+          }}>{open ? '수정 요청서 접기' : '수정 요청서 만들기'}<span aria-hidden="true">{open?'−':'＋'}</span></button>
         <button type="button" className="msb-btn" onClick={copyExample}>이 사례 링크 복사</button>
       </div>
       <div role="status" className="msb-status">
@@ -71,7 +79,7 @@ export default function SampleExperience() {
           <label>주소를 직접 복사해 주세요.<input readOnly value={shared} onFocus={e=>e.target.select()}/></label>}
       </div>
       <div id="sample-brief" className="msb-panel" hidden={!open}>
-        {open && <BriefEditor key={sample.id} items={rows} selected={row.id} onSelect={id=>choose(sample.id,Math.max(0,rows.findIndex(r=>r.id===id)))}/>}
+        {open && <BriefEditor drafts={drafts} setDrafts={setDrafts} key={sample.id} items={rows} selected={row.id} onSelect={id=>choose(sample.id,Math.max(0,rows.findIndex(r=>r.id===id)))}/>}
       </div>
     </section>
   </div>;

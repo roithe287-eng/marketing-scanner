@@ -14,6 +14,7 @@
 :is(.mss-main,.msb-tools) :is(button,a,summary,select) {touch-action:manipulation}
 :is(.mss-main,.msb-tools) :is(button,select,summary) {cursor:pointer}
 :is(.mss-main,.msb-tools) :is(button:disabled,select:disabled) {opacity:.52;cursor:default}
+.mss-sheet button[aria-controls="sample-brief"] {scroll-margin-top:14px}
 .mss-main {max-width:1040px;margin:0 auto;padding:clamp(24px,3.1vw,44px) 24px 0}
 .mss-intro,.mss-question,.mss-cta,.mss-footer {text-align:center;text-wrap:balance}
 .mss-eyebrow,.mss-question p {font-size:15px;color:var(--ms-accent);font-weight:750}

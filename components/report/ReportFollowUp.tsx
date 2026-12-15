@@ -5,7 +5,7 @@ import type {MarketingReport} from '@/lib/reportSchema';
 import type {ExecutionPlan, buildPageEdits} from '@/lib/reportExecution';
 import {pageActions} from '@/lib/pageActions';
 import {reportBriefs} from '@/lib/scannerBrief';
-import BriefEditor from './BriefEditor';
+import BriefEditor, {type BriefDrafts} from './BriefEditor';
 import ReportChanges from './ReportChanges';
 
 type Panel = 'brief'|'changes';
@@ -18,6 +18,7 @@ type Props = {
 
 const ReportFollowUp=forwardRef<FollowUpHandle, Props>(function ReportFollowUp({report,access,plan,edits,pending},ref) {
   const [panel,setPanel]=useState<Panel>();
+  const [drafts,setDrafts]=useState<BriefDrafts>({});
   const [selected,setSelected]=useState('');
   const [saved,setSaved]=useState<number>();
   const panelId=useId();
@@ -39,7 +40,14 @@ const ReportFollowUp=forwardRef<FollowUpHandle, Props>(function ReportFollowUp({
     window.addEventListener('pageshow',expire);document.addEventListener('visibilitychange',expire);
     return ()=>{clearTimeout(timer);window.removeEventListener('pageshow',expire);document.removeEventListener('visibilitychange',expire);};
   },[saved]);
-  function toggle(value:Panel) { setPanel(open=>open===value ? undefined : value); }
+  function toggle(value:Panel) {
+    if (value!==panel) requestAnimationFrame(()=>{
+      const button=head.current;
+      if (button && (button.getBoundingClientRect().bottom>window.innerHeight*.55 || button.getBoundingClientRect().top<140))
+        button.scrollIntoView({block:'start',behavior:'instant'});
+    });
+    setPanel(open=>open===value ? undefined : value);
+  }
   return <section className="msb-tools" aria-label="수정 요청과 재진단 비교" data-hide-on-export>
     <div className="msb-toolbar">
       <div><h3>진단 후 할 일</h3><p>수정할 내용을 전달하고, 다시 진단한 뒤 변화를 확인하세요.</p></div>
@@ -53,7 +61,7 @@ const ReportFollowUp=forwardRef<FollowUpHandle, Props>(function ReportFollowUp({
       </div>
     </div>
     <div className="msb-panel" id={panelId} hidden={!panel}>
-      {panel==='brief' && <BriefEditor items={items} selected={selected} onSelect={setSelected}/>}
+      {panel==='brief' && <BriefEditor drafts={drafts} setDrafts={setDrafts} items={items} selected={selected} onSelect={setSelected}/>}
       {panel==='changes' && <ReportChanges report={report} network={access==='internal'} pending={pending} saved={saved} onSave={setSaved}/>}
     </div>
   </section>;

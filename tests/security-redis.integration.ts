@@ -402,8 +402,11 @@ test("HTTP handlers support external owner login, inquiry approval, customer act
   assert.equal(
     (await share.GET(request("/api/share?id=" + id, undefined, customerCookie)))
       .status,
-    200,
+    410,
   );
+  const owned=await access.GET(request("/api/access?reports=1", undefined, customerCookie));
+  assert.equal(owned.status,200);
+  assert.ok((await owned.json()).reports.some((row:{id:string})=>row.id===id));
   assert.equal((await share.GET(request("/api/share?id=" + id))).status, 401);
   assert.equal(
     (

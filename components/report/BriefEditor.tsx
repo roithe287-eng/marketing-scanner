@@ -6,6 +6,7 @@ import { renderScannerCard } from '@/lib/scannerCard';
 
 type Card = { item: ScannerBrief; url: string; file: File; shareable: boolean; shortened: boolean };
 type Draft = { action?: string; role?: BriefRole };
+export type BriefDrafts = Record<string,Draft>;
 
 function CardPreview({item}: {item: ScannerBrief}) {
   const [ready, setReady] = useState<Card>();
@@ -73,10 +74,10 @@ function short(value:string, limit = 48) {
   return chars.length > limit ? chars.slice(0,limit-1).join('') + '…' : value;
 }
 
-export default function BriefEditor({items, selected, onSelect}: {
+export default function BriefEditor({items, selected, onSelect, drafts, setDrafts}: {
   items: ScannerBrief[]; selected: string; onSelect: (id: string) => void;
+  drafts: BriefDrafts; setDrafts: React.Dispatch<React.SetStateAction<BriefDrafts>>;
 }) {
-  const [drafts, setDrafts] = useState<Record<string,Draft>>({});
   const base = items.find(i => i.id === selected) || items[0];
   const draft = drafts[base?.id];
   const action = draft?.action ?? base?.action ?? '';
@@ -111,7 +112,7 @@ export default function BriefEditor({items, selected, onSelect}: {
         <textarea value={action} rows={3} onChange={e=>edit({action:e.target.value})} placeholder="담당자에게 전달할 내용을 입력하세요."/>
       </label>
       <div className="msb-edit-note">
-        <span>편집한 내용은 원본에 저장되지 않습니다.</span>
+        <span>편집 내용은 이 화면에서만 유지됩니다.</span>
         <button type="button" disabled={!draft} onClick={() => setDrafts(values => {
           const next = {...values}; delete next[base.id]; return next;
         })}>원래대로</button>

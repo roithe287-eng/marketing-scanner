@@ -102,3 +102,29 @@ test('comparison is transient and checks strict time, expiry, query and redirect
   assert.equal(compareSnapshot({...current,pageEvidence:{...current.pageEvidence,metadataTruncated:{title:true,description:false}}},snapshot,10000)?.fields[1].state,'확인 필요');
   assert.ok(!JSON.stringify(snapshot).includes('bodyText'));
 });
+
+test('column path alone is insufficient and a mixed purpose requires distinct first-party actions',async t=>{
+  const {isEditorialPage}=await import('../lib/pageRole');
+  const {extractWebsite}=await import('../lib/extractWebsite');
+  const {websiteHttp}=await import('../lib/security/safeFetch');
+  const {noncommerceCases,noncommerceResponse}=await import('./fixtures/noncommerce');
+  const {analyzeWebsitePurpose}=await import('../lib/websitePurpose');
+  const column={url:'https://journal.example.org/column',title:'서비스 문의',h1:['서비스 소개']};
+  assert.equal(isEditorialPage(column),false);
+  assert.equal(isEditorialPage({...column,h1:['광고 운영 칼럼']}),true);
+  t.mock.method(websiteHttp,'fetch',async (url:string|URL)=>noncommerceResponse(url));
+  const input=await extractWebsite(noncommerceCases.find(row=>row.id==='mixed')!.url);
+  const held={...input,industryDecision:{status:'review' as const,reason:'insufficient' as const,sourceUrl:input.url,evidence:[]}};
+  assert.equal(analyzeWebsitePurpose(held).kind,'mixed');
+  const editing=input.siteEditing!;
+  const controls=editing.elements.filter(row=>row.kind==='cta');
+  const buy=controls.find(c=>c.text.includes('구매하기'))!,contact=controls.find(c=>c.text.includes('상담 문의'))!;
+  assert.ok(buy && contact);
+  for(const href of [undefined,'#',buy.href,'https://other.example.org/contact']){
+    const siteEditing={...editing,elements:editing.elements.map(row=>row===contact?{...row,href}:row)};
+    assert.equal(analyzeWebsitePurpose({...held,siteEditing}).kind,'unknown');
+  }
+  for(const reason of ['restricted','redirected','conflicting','multiple_offers'] as const){
+    assert.equal(analyzeWebsitePurpose({...held,industryDecision:{...held.industryDecision,reason}}).kind,'unknown');
+  }
+});
