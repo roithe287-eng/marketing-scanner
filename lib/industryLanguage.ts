@@ -59,7 +59,9 @@ export function withoutThirdPartyRoles(text:string):string{
 }
 
 export function industryLanguage(text:string):string{
-  let value=withoutThirdPartyRoles(text.normalize('NFKC'));
+  let value=withoutThirdPartyRoles(text.normalize('NFKC')).replace(/철강의(?=\s|$)/gu,'철강 ')
+    // Founding dates and founders in a company history are not start-up services.
+    .replace(/(?:19|20)\d{2}\s*년(?:\s*\d{1,2}\s*월)?\s*창업(?!\s*(?:지원|컨설팅|모집|자금|교육|상담|신청|프로그램|설명회|가이드|박람회))|창업(?=\s*(?:회장|정신|연도|이래|당시|주(?:의|가|는|로)|자\s*(?:소개|인사말|약력)))/gu,'설립');
   for(const pattern of homonyms)value=value.replace(pattern,' ');
   return value.replace(/[ \t]+/gu,' ').trim();
 }

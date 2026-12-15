@@ -36,7 +36,8 @@ test('conflicting services stay unclassified in the report and in a candidate UR
   assert.equal(buildCompetitionScope(held).kind,'unknown');
   const report=MarketingReportSchema.parse({...fixture,url,sitePurpose,industryDecision});
   const view=renderToStaticMarkup(createElement(ReportIndustryEvidence,{report}));
-  assert.match(view,/업종 확인 필요.*공통 페이지 점검/);
+  assert.match(view,/업종 직접 선택.*공통 페이지 점검/);
+  assert.match(view,/제목과 본문에서 서로 다른 사업/);
   assert.match(view,/수집한 페이지 문구 보기/);
   assert.doesNotMatch(view,/업종 판단 근거 보기/);
   const candidate=captureCompetitorPage('<title>온 법률사무소</title><main><h1>외래 진료를 제공합니다.</h1></main>',url);

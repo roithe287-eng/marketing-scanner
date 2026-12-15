@@ -1,3 +1,5 @@
+import {companyDecision} from './companyEvidence';
+import {companyFor} from './companyFields';
 import {serviceDecision} from './serviceEvidence';
 import {serviceFor} from './serviceProfiles';
 import {buildNonCommerceStrategy} from './nonCommerceStrategy';
@@ -75,8 +77,8 @@ export function reconcileStoredIndustry(report:MarketingReport):MarketingReport{
       canonicalPage(p.businessDocument.url)===canonicalPage(p.url)?[p.businessDocument]:[]);
     const original={...page,url:report.url,ogDescription:'',isJsHeavy:false,businessDocuments,
       productContext:report.productContext??undefined};
-    const industryDecision=serviceDecision(original);
-    const profile=serviceFor(industryDecision);
+    const industryDecision=serviceDecision(original)??(prior.status==='review'&&!page.metadataTruncated?.description&&!page.searchSignals?.googleDirectives.includes('noindex')?companyDecision(original):undefined);
+    const profile=serviceFor(industryDecision)||companyFor(industryDecision);
     if(profile&&industryDecision?.status==='matched'&&(prior.status==='review'||prior.category===profile.category)){
       const data={...original,industryDecision};
       const sitePurpose={...analyzeWebsitePurpose(data),capturedAt:page.capturedAt};

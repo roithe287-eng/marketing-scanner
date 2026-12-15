@@ -1,3 +1,4 @@
+import {companyFields} from './companyFields';
 import {services} from './serviceProfiles';
 import {positionEditorial} from './positionEditorial';
 import {apparelFields} from './customApparel';
@@ -8,6 +9,7 @@ import type {StrategySource} from './nonCommerceBriefing';
 
 /** Editorial comparison axes. These are required writing tasks, never observed provider claims. */
 export const INDUSTRY_AXES:Record<string,[string,string,string,string]>={
+ ...Object.fromEntries(companyFields.map(c=>[c.id,c.fields])),
  ...Object.fromEntries(services.map(s=>[s.id,s.fields])),
  legal:['취급 사건·진행 단계','담당 변호사·업무 분담','상담료·수임료의 포함/별도 범위','상담 준비 서류·비밀보호 경로'],
  rehabilitation:['회생·파산 절차의 적용 대상','담당 전문가·검토 과정','비용 항목·납부 시점','상담 전 준비자료·진행 확인'],

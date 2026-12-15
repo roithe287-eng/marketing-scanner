@@ -1,7 +1,7 @@
 import type {BusinessDocument} from './businessContext';
 import {sameSite} from './siteIdentity';
 
-const locale=/^(?:ko(?:-kr)?|en(?:-us)?|ja(?:-jp)?|zh(?:-(?:cn|tw))?)$/iu;
+const locale=/^(?:ko(?:-kr)?|kor|kr|eng|en(?:-us)?|ja(?:-jp)?|zh(?:-(?:cn|tw))?)$/iu;
 const home=/^(?:home|main|index)(?:\.(?:html?|do|asp[x]?|php))?$/iu;
 const tracking=/^(?:utm_[a-z0-9_]+|gclid|fbclid|msclkid|n_media|n_query)$/iu;
 

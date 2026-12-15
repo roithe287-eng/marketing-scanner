@@ -1,3 +1,4 @@
+import {companyFor} from './companyFields';
 import {serviceFor} from './serviceProfiles';
 import {pageSignal} from './pageSignals';
 import {directIndustries} from './providerClaims';
@@ -46,6 +47,7 @@ const patterns={
 const actionPatterns={start:fortuneStart,purchase:/장바구니|구매하기|바로\s*구매|결제하기|add to cart|buy now|checkout/i,booking:/예약|진료\s*접수|book (?:a|an)|appointment/i,application:/신청|수강|접수|지원하기|apply|enroll|register/i,download:/다운로드|자료\s*받기|안내서\s*받기|download/i,subscribe:/구독|뉴스레터\s*신청|subscribe/i,contact:/문의|상담|견적|contact|consult|demo/i} as const;
 const actionLabels={start:'풀이 시작',purchase:'구매·결제',contact:'상담·문의',booking:'예약·접수',application:'신청·등록',download:'자료 다운로드',subscribe:'구독',read:'본문·자료 읽기',unknown:'다음 행동 확인'};
 const sectorPlaces:Partial<Record<NonNullable<WebsitePurpose['sector']>['id'],string[]>>={medical:['medical'],legal:['legal'],rehabilitation:['legal'],insurance:['finance'],property_sales:['real_estate']};
+const unrelatedAction=/(?:채용|입사|인재상|인사팀|공시|주주|투자자?|협력사|뉴스레터|제휴|신고|로그인|개인정보|문의내역|이용약관|공지사항|취소|IR문의|recruit|career|investor|shareholder|\bIR\b|\/ir[./_-])/i;
 const short=(s:string,max=600)=>s.replace(/\s+/g,' ').trim().slice(0,max);
 export const isNonCommerce=(p:WebsitePurpose|undefined)=>!!p&&!['commerce','mixed','unknown'].includes(p.kind);
 export const showProductCollection=(p:WebsitePurpose|undefined)=>!p||!isNonCommerce(p);
@@ -66,12 +68,31 @@ export function analyzeWebsitePurpose(data:PurposeInput):WebsitePurpose{
     const c=data.communityContext,checks=communityChecks(c),goal=checks.find(check=>check.id==='goal')!;
     return WebsitePurposeSchema.parse({version:1,kind:'content',label:c.pageType==='discussion'?'커뮤니티·게시글형':'커뮤니티·정보 포털형',sourceUrl:data.finalUrl||data.url,capturedAt:data.seoEvidence?.capturedAt,evidence:c.evidence,community:c,goal:{key:'read',label:'게시글 탐색·회원 참여',observed:goal.status==='observed',evidence:goal.evidence},pricingObserved:false,checks,note:c.note});
   }
+  const company=companyFor(industry);
+  if(company&&industry?.status==='matched'){
+    const evidence=industry.evidence.map(e=>({text:e.text,locator:e.url}));
+    const candidates=(data.siteEditing?.elements||[]).filter(e=>e.kind==='cta'&&
+      !isSecondarySection(e.heading,e.text,e.href)&&!unrelatedAction.test([e.heading,e.text,e.href].join(' ')))
+      .map(e=>({text:short(e.text),locator:e.selector}));
+    if(!data.siteEditing)candidates.push(...(data.ctaButtons||[]).map(text=>({text:short(text),locator:'입력 페이지의 버튼·링크'})));
+    const eligible=candidates.filter((e,i,all)=>e.text.length<=55&&!unrelatedAction.test(e.text)&&all.findIndex(x=>x.text===e.text)===i);
+    const contact=eligible.filter(e=>/제품\s*문의|구매\s*문의|사업\s*문의|도입\s*문의|기술\s*문의|영업\s*문의|견적\s*(?:요청|문의)|문의하기|contact sales|request a quote/i.test(e.text));
+    const more=eligible.filter(e=>/제품\s*(?:정보|보기|검색|소개|안내|자세히)|사업\s*(?:분야|영역|소개)|주요\s*(?:제품|사업)|사업부문|서비스\s*소개|products?|our business|solutions/i.test(e.text));
+    const links=(contact.length?contact:more).slice(0,4);
+    const goal={key:contact.length?'contact':'read',observed:!!links.length,label:contact.length?'제품·사업 문의':links.length?'제품·사업 정보 보기':'사업 안내 경로 점검',evidence:links};
+    return WebsitePurposeSchema.parse({version:1,kind:'organization',label:company.label,sourceUrl:industry.sourceUrl,
+      capturedAt:data.seoEvidence?.capturedAt,evidence,goal,pricingObserved:/단가|견적|가격표/.test(data.bodyText),
+      checks:[{id:'scope',label:company.item,status:'observed',evidence:evidence.slice(0,3),guide:company.firstStep},
+        {id:'proof',label:company.proof,status:'review',evidence:[],guide:'제품이나 사업 설명 옆에 출처와 갱신일이 확인되는 자료를 연결하세요.'},
+        {id:'goal',label:goal.label,status:links.length?'observed':'review',evidence:links.slice(0,3),guide:'사업별 상세 화면에서 해당 분야 자료와 담당 창구로 이동하게 하세요.'}],
+      note:'기업 소개와 제품 안내를 기준으로 분류했습니다. 사업별 문의와 채용·투자 문의를 구분해 확인하세요.'});
+  }
   const service=serviceFor(industry);
   if(service&&industry?.status==='matched'){
     const evidence=industry.evidence.map(e=>({text:e.text,locator:e.url}));
-    const links=(data.siteEditing?.elements||[]).filter(e=>e.kind==='cta'&&!isSecondarySection(e.heading,e.text,e.href));
+    const links=(data.siteEditing?.elements||[]).filter(e=>e.kind==='cta'&&!isSecondarySection(e.heading,e.text,e.href)&&!unrelatedAction.test([e.text,e.heading,e.href].join(' ')));
     const contact=links.map(e=>({text:short(e.text),locator:e.selector})).concat((data.ctaButtons||[]).map(text=>({text,locator:'입력 페이지의 버튼·링크'})))
-      .filter(e=>e.text.length<=65&&!/제휴|가맹|기업상담|채용|복사|이용약관|문의내역|조회|준비\s*중|불가|개인정보|취소|고객센터/.test(e.text)&&
+      .filter(e=>!unrelatedAction.test(e.text)&&e.text.length<=65&&!/제휴|가맹|기업상담|채용|복사|이용약관|문의내역|조회|준비\s*중|불가|개인정보|취소|고객센터/.test(e.text)&&
          /예약|문의|견적|상담\s*(?:신청|하기|받기|요청)|전화하기|contact/i.test(e.text))
       .filter((e,i,list)=>list.findIndex(a=>a.text===e.text)===i).slice(0,4);
     const booking=contact.some(e=>/예약/.test(e.text));
@@ -119,6 +140,12 @@ export function analyzeWebsitePurpose(data:PurposeInput):WebsitePurpose{
   }
   if(actionSector)for(const e of data.siteEditing?.elements||[]){
     if(e.kind==='cta'&&['nav','header','footer'].includes(e.region||'')&&sectorActionPattern(actionSector.id).test(e.text)&&!actions.some(a=>a.text===short(e.text)))actions.push({text:short(e.text),locator:e.selector});
+  }
+  if(!actionSector&&!business&&!data.communityContext&&/회사\s*소개|기업\s*소개|사업\s*영역|주주\s*정보|투자\s*정보|our business|corporate/i.test(data.bodyText)){
+    for(let i=actions.length-1;i>=0;i--){
+      const a=actions[i];
+      if(unrelatedAction.test(a.text)&&/지원하기|채용|공시|주주|입사|투자자?\s*문의|IR\s*문의|recruit|career|investor|shareholder|contact\s*ir/i.test(a.text))actions.splice(i,1);
+    }
   }
   const identityUnits=units.filter(u=>!isSecondarySection(u.locator,u.text)&&!(u.locator==='meta[name="description"]'&&(keywordList(u.text)||bareIndustryTag(u.text)))).map(u=>({...u,text:classificationText(u.text)})).filter(u=>u.text);
   const originals=new Map(units.map(unit=>[unit.locator+'\n'+classificationText(unit.text),unit]));

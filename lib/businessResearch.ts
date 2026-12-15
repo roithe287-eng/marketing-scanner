@@ -58,7 +58,7 @@ export function captureBusinessLinks(html:string,url:string):string[]{
       /만세력|manseoryeok/i.test(text)?1:
       fortuneTopic.test(label)&&!/(?:blog|articles?|posts?)\//i.test(target.pathname)?3:null
     );
-    const group=typeof fortuneGroup==='number'?fortuneGroup:/절차|과정|준비|입원|입퇴원|이용방법|대여방법|process|guide|procedure|hospitalization|admission/i.test(text)?1:/비용|요금|견적|비급여|진료비|메뉴|이용\s*조건|faq|price|pricing|nonbenefit|menu/i.test(text)?2:/^(?:소개|회사\s*소개|센터\s*소개|센터\s*안내|사업\s*영역|주요\s*업무|전문\s*분야|업체\s*소개|about\s*us)$/i.test(label)?0:/서비스|업무\s*분야|진료\s*(?:과목|분야)|교육\s*과정|커리큘럼|사업\s*분야|service|curriculum|capabilit/i.test(text)?0:/담당|의료진|변호사|전문가|강사|구성원|사례|portfolio|case|team|about|doctor/i.test(text)?3:/이용\s*안내|문의\s*안내|상담\s*안내|진료\s*안내|운영\s*시간|영업\s*시간|오시는\s*길|주차|contact|location|hours|map/i.test(text)?4:null;
+    const group=typeof fortuneGroup==='number'?fortuneGroup:/절차|과정|준비|입원|입퇴원|이용방법|대여방법|process|guide|procedure|hospitalization|admission/i.test(text)?1:/비용|요금|견적|비급여|진료비|메뉴|이용\s*조건|faq|price|pricing|nonbenefit|menu/i.test(text)?2:/^(?:소개|회사\s*소개|센터\s*소개|센터\s*안내|사업\s*(?:영역|소개|부문|개요)|기업\s*(?:개요|소개)|주요\s*(?:사업|제품)|제품\s*(?:정보|소개|안내)|(?:our\s+)?(?:business|products|solutions)|company\s*(?:overview|profile)|주요\s*업무|전문\s*분야|업체\s*소개|about\s*us)$/i.test(label)?0:/서비스|업무\s*분야|진료\s*(?:과목|분야)|교육\s*과정|커리큘럼|사업\s*분야|service|curriculum|capabilit/i.test(text)?0:/담당|의료진|변호사|전문가|강사|구성원|사례|portfolio|case|team|about|doctor/i.test(text)?3:/이용\s*안내|문의\s*안내|상담\s*안내|진료\s*안내|운영\s*시간|영업\s*시간|오시는\s*길|주차|contact|location|hours|map/i.test(text)?4:null;
     if(group!==null&&label.length<=70)groups.set(group,[...new Set([...groups.get(group)||[],target.href])]);
   });
   const ordered=[0,1,2].flatMap(i=>[0,1,2,3,4].flatMap(key=>(groups.get(key)||[]).slice(i,i+1)));
