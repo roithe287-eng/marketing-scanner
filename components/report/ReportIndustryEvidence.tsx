@@ -1,3 +1,4 @@
+import {industryOptions} from '@/lib/industryOptions';
 import {visitorFor} from '@/lib/visitorProfiles';
 import {companyFor} from '@/lib/companyFields';
 import {interfaceActions} from '@/lib/interfaceActions';
@@ -40,7 +41,9 @@ export default function ReportIndustryEvidence({report,linkToPurpose=false,focus
         <div><dt>{confirmed?'고객의 다음 행동':'적용 범위'}</dt><dd>{pageType?'콘텐츠·검색 점검':confirmed?(purpose?.goal.label||'업종별 점검'):'공통 페이지 점검'}</dd></div>
       </dl>
       {service&&<p className="industry-review-note"><strong>먼저 할 일</strong>　{service.firstStep}</p>}
-      {choose&&<IndustryChoice key={review.sourceUrl} conflict={held&&review.reason==='conflicting'}/>}
+      {(choose||multiple)&&<IndustryChoice key={review.sourceUrl} suggestions={industryOptions(report)} multiple={multiple} conflict={held&&review.reason==='conflicting'}/>}
+      {confirmed&&companyFor(review)?.key==='contractCare'&&<p className="industry-review-note"><strong>사업별 안내</strong>　화장품과 생활화학 제품의 제형·생산 조건·견적 창구를 나눠 표시하세요.</p>}
+      {confirmed&&companyFor(review)?.key==='group'&&<IndustryChoice key={review.sourceUrl} suggestions={industryOptions(report).filter(v=>v.id!=='corp_group')} multiple/>}
       {insufficient&&linkToPurpose&&(focus==='shop'||focus==='giving')&&<ReportJumpLink id="report-view-overview-main">{focus==='shop'?'상품·가격 문구 보기':'기부·참여 문구 보기'}</ReportJumpLink>}
       {held&&!choose&&<div className="industry-review-note">{industryReviewMessage[review.reason]}</div>}
       {!!offerPages.length&&<ul className="industry-offer-pages" aria-label="확인한 사업별 상세 주소">

@@ -318,3 +318,22 @@
 }
 #report-area .msc-pair mark {background:#fff0df;color:#83410d;text-decoration:underline;text-underline-offset:3px;text-decoration-color:#dba46c}
 #report-area .msc-pair>div:last-child mark {background:#e2eeff;color:#153f9d;text-decoration-color:#7c9ddf}
+
+/* The surrounding report can be narrower than the viewport when its map is open. */
+#report-area .ad-review{container:ad-review / inline-size;margin:1.2rem auto .4rem;border-top:1px solid #d9e4f1;padding-top:1.25rem;max-width:100%;text-align:center;color:#15324a}
+#report-area .ad-review h4{font-size:1.15rem;font-weight:800;line-height:1.45;margin:0 0 .4rem;text-align:center}
+#report-area :is(.ad-review,.screen-change) p{font-size:.94rem;line-height:1.65;margin:0;color:#475d75;word-break:keep-all;overflow-wrap:anywhere}
+#report-area .ad-review>ol{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:0;margin:1rem 0 0;list-style:none;align-items:stretch}
+#report-area .ad-review>ol>li{display:flex;flex-direction:column;align-items:center;gap:.55rem;min-width:0;padding:1rem;border:1px solid #d6e1f0;background:#f8faff;border-radius:16px;word-break:keep-all;overflow-wrap:anywhere;text-align:center}
+#report-area .ad-review .ad-stage{font-weight:750;color:#234990;font-size:.95rem}
+#report-area .ad-review .ad-status{border-radius:30px;padding:.26rem .8rem;color:#006d56;background:#dff6ee;font-size:.86rem;font-weight:700}
+#report-area .ad-review .ad-status[data-review="check"]{color:#873e0a;background:#ffebd5}
+#report-area .ad-review .ad-status[data-review="manual"]{color:#254885;background:#e3ebff}
+#report-area .ad-review>ol>li>strong{font-size:1.06rem;line-height:1.45;color:#152e50}
+#report-area .ad-review details{width:100%;margin:0;padding:0;box-shadow:none;border:0;background:none}
+#report-area .ad-review details p{text-align:left;padding:.25rem .15rem .5rem}
+#report-area .ad-review summary{min-height:44px;cursor:pointer;color:#2b518c;font-weight:650;font-size:.94rem;line-height:1.5;padding:.65rem 0;text-align:center}
+#report-area .ad-review button{margin-top:auto;width:100%;min-height:46px;padding:.65rem;border:1px solid #1a458d;border-radius:11px;background:#183b76;color:white;font-size:.95rem;font-weight:700;white-space:normal;cursor:pointer}
+#report-area .ad-review :is(summary,button):focus-visible{outline:3px solid #008877;outline-offset:3px}
+#report-area .screen-change{margin-block:1rem;min-width:0}
+@container ad-review (max-width:690px){#report-area .ad-review>ol{grid-template-columns:1fr}}

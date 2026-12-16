@@ -23,7 +23,7 @@ function Counts({totals}:{totals:SampleTotals}) {
   </div>;
 }
 
-type Props={info:SampleProfile;analysis:PublicAnalysis;mask:number;setMask:(n:number)=>void;onEdit:()=>void;onPlans:()=>void};
+type Props={info:SampleProfile;analysis:PublicAnalysis;mask:number;setMask:(n:number)=>void;onEdit:(step?:number)=>void;onPlans:()=>void};
 export default function SampleChecks({analysis,info,mask,setMask,onEdit,onPlans}:Props) {
   const [filter,setFilter]=useState<SampleCheckState|'all'|'changed'>('all');
   const [expanded,setExpanded]=useState(false);
@@ -64,11 +64,23 @@ export default function SampleChecks({analysis,info,mask,setMask,onEdit,onPlans}
         <p>{version.description||'검색 설명이 비어 있습니다. 첫 화면 제목 수정안을 적용해 보세요.'}</p>
       </div>
     </div>
+    <div className="mss-launch">
+      <h3>광고 집행 전 점검</h3>
+      <p>전체 {total}개 중 광고와 관련된 {version.stages.reduce((n,s)=>n+s.total,0)}개를 세 단계로 나눴습니다. 단계를 누르면 관련 수정안으로 이동합니다.</p>
+      <div className="mss-stages">
+        {version.stages.map((stage,j)=><button type="button" key={stage.title} onClick={()=>onEdit(j)}>
+          <span><b>0{j+1}</b> {stage.title}<ScannerIcon name="arrow" size={16}/></span>
+          <span className="mss-segments" aria-hidden="true">{Array.from({length:stage.total},(_,n)=>
+            <i key={n} data-kind={n<stage.count?'check':n<stage.count+stage.manual?'manual':'seen'}/>)}</span>
+          <span><strong>보완 후보 {mask&&baseline.stages[j].count!==stage.count?baseline.stages[j].count+' → ':''}{stage.count}개</strong>직접 확인 {stage.manual}개</span>
+        </button>)}
+      </div>
+    </div>
     <div className="mss-compare-actions">
       <button type="button" className="msb-btn is-primary" onClick={()=>{setMask(mask===7?0:7);setFilter(mask===7?'all':'changed');setExpanded(false);}}>
         <ScannerIcon name={mask===7?'reset':'check'}/>{mask===7?'전체 원본으로 복원':'수정안 3개 모두 적용'}
       </button>
-      <button type="button" className="msb-btn" onClick={onEdit}>수정 위치로 이동</button>
+      <button type="button" className="msb-btn" onClick={()=>onEdit()}>수정 위치로 이동</button>
     </div>
     <div className="mss-check-head">
       <h3 id="mss-proof-heading" tabIndex={-1}>점검 근거 <span>{total}개 중 {rows.length}개 공개</span></h3>

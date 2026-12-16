@@ -26,6 +26,13 @@ export function pageSignal(p:Page){
     &&/정보\s*공개|경영\s*공시/.test(body)&&/연구\s*보고서|사업\s*공고|공공\s*데이터/.test(body);
   const institution=/\.(?:go|or|re)\.kr$/i.test(address.hostname)||
     portal&&/\.kr$/i.test(address.hostname)&&/경영\s*공시/.test(body)&&/정보\s*공개/.test(body)&&h1.some(v=>v.includes(title)&&organization.test(v));
+  if(entryPage&&!store&&/\.kr$/i.test(address.hostname)){
+    const policyPortal=address.hostname.endsWith('.go.kr')&&/종합정보시스템|정책정보포털/.test(title)&&
+      /정책/.test(body)&&/연구자료|사업편람|정책자료/.test(body.replace(/\s/g,''));
+    const disclosure=/정보\s*공개/.test(body)&&/사업\s*실명제|공공\s*데이터|적극\s*행정|경영\s*공시/.test(body);
+    if(policyPortal||disclosure&&(organization.test(title)||/거래소$/.test(title)&&/운영규칙/.test(body)))
+      return {kind:'public_service' as const,field:'title' as const,text:title,url};
+  }
   if((entryPage||portal)&&!store&&institution&&organization.test(name)){
     const gov=address.hostname.endsWith('.go.kr');
     const heading=h1.find(v=>organization.test(v));

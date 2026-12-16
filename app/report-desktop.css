@@ -529,3 +529,12 @@
     #report-area .scanner-actions .scanner-paging button{padding-inline:.7rem}
   }
 }
+
+#report-area .industry-picks{max-width:100%;width:min(100%,44rem);margin:0 auto .4rem}
+#report-area .industry-picks>div{display:grid;gap:.55rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));margin-top:.55rem}
+#report-area .industry-picks button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.18rem;background:#fff;border:1px solid #a9bfdc;border-radius:12px;min-width:0;min-height:62px;color:#18365a;padding:.65rem;line-height:1.5;white-space:normal;text-align:center;overflow-wrap:anywhere;word-break:keep-all;cursor:pointer}
+#report-area .industry-picks button span{font-weight:500;font-size:.88rem;color:#465f80}
+#report-area .industry-picks button strong{color:inherit;font-weight:750;font-size:.96rem}
+#report-area .industry-picks button[aria-pressed=true]{background:#173c69;color:#fff}
+#report-area .industry-picks button[aria-pressed=true] span{color:#e0ecfc}
+#report-area .industry-picks button:focus-visible{outline:3px solid #0f8377;outline-offset:2px}

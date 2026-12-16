@@ -3,9 +3,10 @@
 import React, {forwardRef, useEffect, useId, useImperativeHandle, useMemo, useRef, useState} from 'react';
 import type {MarketingReport} from '@/lib/reportSchema';
 import type {ExecutionPlan, buildPageEdits} from '@/lib/reportExecution';
-import ScannerIcon from './ScannerIcon';
-import {interfaceActions} from '@/lib/interfaceActions';
 import {pageActions} from '@/lib/pageActions';
+import {interfaceActions} from '@/lib/interfaceActions';
+import ScannerIcon from './ScannerIcon';
+import {launchReview} from '@/lib/launchReview';
 import {reportBriefs} from '@/lib/scannerBrief';
 import BriefEditor, {type BriefDrafts} from './BriefEditor';
 import ReportChanges from './ReportChanges';
@@ -25,16 +26,20 @@ const ReportFollowUp=forwardRef<FollowUpHandle, Props>(function ReportFollowUp({
   const [saved,setSaved]=useState<number>();
   const panelId=useId();
   const head=useRef<HTMLButtonElement>(null);
-  const items=useMemo(()=>panel==='brief' ? reportBriefs(plan,edits,pageActions(report),interfaceActions(report)) : [],[panel,plan,edits,report]);
-  useImperativeHandle(ref,()=>({
-    openTask(id:string) {
-      setSelected(id);setPanel('brief');
-      requestAnimationFrame(()=>{
-        head.current?.focus({preventScroll:true});
-        head.current?.scrollIntoView({block:'start',behavior:'instant'});
-      });
-    },
-  }),[]);
+  const checks=useMemo(()=>[...pageActions(report),...interfaceActions(report)],[report]);
+  const stages=useMemo(()=>launchReview(checks),[checks]);
+  const items=useMemo(()=>panel==='brief' ? reportBriefs(plan,edits,checks) : [],[panel,plan,edits,checks]);
+  const editor=useRef<HTMLDivElement>(null);
+  function openEditor(id:string){
+    setSelected(id);
+    setPanel('brief');
+    requestAnimationFrame(()=>{
+      const field=editor.current?.querySelector('select');
+      field?.focus({preventScroll:true});
+      field?.scrollIntoView({block:'center',behavior:'instant'});
+    });
+  }
+  useImperativeHandle(ref,()=>({openTask:openEditor}),[]);
   useEffect(()=>{
     if (!saved) return;
     const expire=()=>{if(Date.now()>=saved)setSaved(undefined);};
@@ -62,10 +67,22 @@ const ReportFollowUp=forwardRef<FollowUpHandle, Props>(function ReportFollowUp({
         </button>
       </div>
     </div>
-    <div className="msb-panel" id={panelId} hidden={!panel}>
+    <div ref={editor} className="msb-panel" id={panelId} hidden={!panel}>
       {panel==='brief' && <BriefEditor drafts={drafts} setDrafts={setDrafts} items={items} selected={selected} onSelect={setSelected}/>}
       {panel==='changes' && <ReportChanges report={report} network={access==='internal'} pending={pending} saved={saved} onSave={setSaved}/>}
     </div>
+    {stages.length>0&&<section className="ad-review" aria-label="광고 집행 전 점검">
+      <h4>광고를 켜기 전에 확인할 세 가지</h4>
+      <p>수집한 페이지에서 단계별로 먼저 볼 항목을 골랐습니다. 실제 클릭과 접수 결과는 직접 확인해 주세요.</p>
+      <ol>{stages.map((s,i)=><li key={s.title}>
+        <span className="ad-stage">0{i+1}　{s.title}</span>
+        <span className="ad-status" data-review={s.item?.state||'seen'}>{s.count?'보완 후보 '+s.count+'건':s.manual?'직접 확인 '+s.manual+'건':'표본 확인'}</span>
+        {s.item?<><strong>{s.item.title}</strong><p>{s.item.fact}</p>
+          <details><summary>수정 방법과 기대효과</summary><p>{s.item.action}</p><p>{s.effect}</p></details>
+          <button type="button" aria-controls={panelId} onClick={()=>openEditor('page-'+s.item!.id)}>{s.owner} 요청서 작성</button></>
+          :<p>점검한 {s.total}개 항목에서 보완 후보가 발견되지 않았습니다.</p>}
+      </li>)}</ol>
+    </section>}
   </section>;
 });
 export default ReportFollowUp;

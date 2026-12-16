@@ -132,7 +132,7 @@ export default function SampleExperience({reports}:{reports:SampleReports}) {
       </div>
     </section>
     <SampleChecks key={sample.id} analysis={analysis} mask={mask} info={info} setMask={v=>choose({...state,mask:v})}
-      onEdit={()=>reveal('mss-workshop')} onPlans={()=>reveal('mss-plans')}/>
+      onEdit={i=>{if(i!==undefined)selectStep(i);reveal('mss-workshop');}} onPlans={()=>reveal('mss-plans')}/>
     <nav className="mss-cycle" aria-label="다른 업종 체험">
       <button type="button" onClick={()=>changeCase(previous,true)} aria-label={'이전 사례 · '+previous.sector}>
         <ScannerIcon name="arrow" size={17}/>{previous.sector}

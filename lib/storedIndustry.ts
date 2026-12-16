@@ -1,3 +1,5 @@
+import {catalogIdentity} from './catalogIdentity';
+import {offeringFromSources} from './offerEvidence';
 import {visitorFor} from './visitorProfiles';
 import {visitorDecision} from './visitorEvidence';
 import {companyDecision} from './companyEvidence';
@@ -72,17 +74,24 @@ export function reconcileStoredIndustry(report:MarketingReport):MarketingReport{
   const visitor=prior?.status==='review'&&prior.reason==='insufficient'&&!report.sitePurpose?.community&&
     !page.metadataTruncated?.title&&!page.metadataTruncated?.description&&!page.searchSignals?.googleDirectives.includes('noindex')&&
     canonicalPage(prior.sourceUrl)===canonicalPage(page.finalUrl)?visitorDecision({...page,url:report.url,productContext:report.productContext??undefined}):undefined;
-  const signal=!visitor&&allowed&&!report.sitePurpose?.community&&!page.metadataTruncated?.title
+  const eligible=prior&&allowed&&!report.sitePurpose?.community&&!page.metadataTruncated?.title&&!page.metadataTruncated?.description&&
+    !page.searchSignals?.googleDirectives.includes('noindex')&&canonicalPage(prior.sourceUrl)===canonicalPage(page.finalUrl);
+  const precise=eligible&&!visitor&&prior.status==='matched'&&['냉난방·공조 설비','기계 부품·구동 장치','화장품·뷰티 제품'].includes(prior.label)
+    ?catalogIdentity({...page,url:report.url,productContext:report.productContext??undefined}):undefined;
+  const upgrade=precise?.status==='matched'&&prior?.status==='matched'&&precise.category===prior.category&&
+    ['powerPlant','processBoiler','handTools','contractCare'].includes(companyFor(precise)?.key||'')?precise:undefined;
+  const signal=!visitor&&!upgrade&&allowed&&!report.sitePurpose?.community&&!page.metadataTruncated?.title
     ?pageSignal({...page,url:report.url,productContext:report.productContext}):undefined;
   const correction=signal&&(signal.kind==='public_service'||signal.kind!==report.sitePurpose?.kind)?signal:undefined;
   if(!correction&&prior&&allowed&&!report.sitePurpose?.community&&!page.metadataTruncated?.title&&
      canonicalPage(prior.sourceUrl)===canonicalPage(page.finalUrl)&&
-     (prior.status==='review'||prior.status==='matched'&&prior.category==='rental'&&!serviceFor(prior))){
+     (upgrade||prior.status==='review'||prior.status==='matched'&&prior.category==='rental'&&!serviceFor(prior))){
     const businessDocuments=(diagnostics?.pages||[]).flatMap(p=>!p.noindex&&p.businessDocument&&
       canonicalPage(p.businessDocument.url)===canonicalPage(p.url)?[p.businessDocument]:[]);
     const original={...page,url:report.url,ogDescription:'',isJsHeavy:false,businessDocuments,
       productContext:report.productContext??undefined};
-    const industryDecision=visitor??serviceDecision(original)??(prior.status==='review'&&!page.metadataTruncated?.description&&!page.searchSignals?.googleDirectives.includes('noindex')?companyDecision(original):undefined);
+    const industryDecision=upgrade??visitor??serviceDecision(original)??(prior.status==='review'&&!page.metadataTruncated?.description&&!page.searchSignals?.googleDirectives.includes('noindex')?catalogIdentity(original)??companyDecision(original)??(!report.productContext?.commerce?offeringFromSources({...original,
+          businessDocuments:[...businessDocuments,...(page.supplementalDocuments||[])]}):undefined):undefined);
     const profile=visitorFor(industryDecision)||serviceFor(industryDecision)||companyFor(industryDecision);
     if(profile&&industryDecision?.status==='matched'&&(prior.status==='review'||prior.category===profile.category)){
       const data={...original,industryDecision};

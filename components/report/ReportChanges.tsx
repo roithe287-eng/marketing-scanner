@@ -81,6 +81,17 @@ function ChangeSummary({report,snapshot}: {report:MarketingReport; snapshot:Prev
         <div><b>현재</b><ObservedCopy value={field.after} other={field.before} highlight={field.state==='문구 변경'}/></div>
       </div>)}
     </div>
+    {diff.screen.length>0&&<section aria-label="화면과 기능의 변화" className="screen-change">
+      <h4>화면·기능 보완 내역</h4>
+      <p>양쪽 원문에서 비교할 수 있는 항목만 표시합니다. 실제 기기에서의 동작까지 확인한 결과는 아닙니다.</p>
+      <div className="msc-groups">{([['resolved','보완 해소'],['kept','보완 유지'],['new','새로 발견']] as const).map(([id,label])=>{
+        const rows=diff.screen.filter(v=>v.group===id);
+        return rows.length>0?<details key={id} data-group={id}>
+          <summary><span>{label}</span><strong>{rows.length}건</strong></summary>
+          <ul>{rows.map(v=><li key={v.id}><strong>{v.title}</strong><p>{v.action}</p></li>)}</ul>
+        </details>:<div key={id}><span>{label}</span><strong>0건</strong></div>;
+      })}</div>
+    </section>}
     <h4>점검 항목의 변화</h4>
     {!diff.methodMatched && <p className="msb-hint">진단 기준이 다르거나 기록이 없어 기본 체크리스트와 핵심 이슈의 판정을 보류했습니다.</p>}
     <div className="msc-groups">

@@ -400,3 +400,26 @@
   .mss-cycle {gap:4px;margin:12px auto}
   .mss-cycle button {font-size:14px;padding:6px 2px;gap:4px}
 }
+
+.mss-launch {margin:26px 0 0;text-align:center}
+.mss-launch h3 {font-size:21px;line-height:1.42;letter-spacing:-.035em;font-weight:745}
+.mss-launch p {color:#526681;font-size:15px;line-height:1.6;margin:6px auto 16px;text-wrap:balance}
+.mss-stages {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.mss-stages button {display:grid;gap:12px;padding:18px;color:#18355e;background:#f5f8fd;border-radius:14px;border:1px solid #dbe6f4;text-align:left;font-size:16px;letter-spacing:-.025em}
+.mss-stages button:hover {border-color:#85a6ec;background:#eff4ff}
+.mss-stages span {display:flex;gap:8px;align-items:center;line-height:1.55}
+.mss-stages span:first-child {font-weight:715}
+.mss-stages span:first-child b {font-size:14px;color:#1a4abc}
+.mss-stages svg {margin-left:auto}
+.mss-stages .mss-segments {gap:4px}
+.mss-segments i {flex:1;height:8px;background:#2455d8;border-radius:4px}
+.mss-segments i[data-kind=check] {background:#db731e}
+.mss-segments i[data-kind=manual] {background:#a3b4cb}
+.mss-stages span:last-child {justify-content:space-between;flex-wrap:wrap;gap:5px;font-size:14px;color:#4e6482;font-weight:540}
+.mss-stages span strong {color:#18355e;font-weight:680}
+@media(max-width:830px){
+  .mss-stages {grid-template-columns:minmax(0,1fr);gap:8px}
+  .mss-stages button {gap:8px;padding:14px}
+  .mss-launch p {font-size:14px}
+  .mss-launch h3 {font-size:19px}
+}

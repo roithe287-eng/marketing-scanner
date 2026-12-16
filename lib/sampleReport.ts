@@ -2,6 +2,7 @@ import {load} from 'cheerio';
 import {captureSiteEditing} from './captureSiteEditing';
 import {reviewIndustry} from './industryClassifier';
 import {analyzeWebsitePurpose} from './websitePurpose';
+import {launchReview} from './launchReview';
 import {pageActions, type PageAction} from './pageActions';
 import {interfaceActions, type InterfaceAction} from './interfaceActions';
 import type {PageEvidence} from './reportSchema';
@@ -71,7 +72,7 @@ export function inspectSample(sample:Sample,mask:number) {
 export type SampleCheckState=PageAction['state'];
 export type SampleObservation={group:string;id:string;title:string;fact:string;state:SampleCheckState;action:string};
 export type SampleTotals=Record<SampleCheckState,number>;
-export type SampleSlice={totals:SampleTotals;visible:number[];title:string;description:string};
+export type SampleSlice={stages:{title:string;total:number;count:number;manual:number}[];totals:SampleTotals;visible:number[];title:string;description:string};
 export type PublicAnalysis={sector:string;observations:SampleObservation[];versions:SampleSlice[];steps:[string,string,string]};
 export type SampleReports=Record<Sample['id'],PublicAnalysis>;
 
@@ -95,7 +96,8 @@ export function analyzeSample(sample:Sample):PublicAnalysis{
       if(!memo.has(k))memo.set(k,observations.push(row)-1);
       return [memo.get(k)!];
     });
-    return {totals,visible,title:pageEvidence.title,description:pageEvidence.description};
+    const stages=launchReview(results).map(({title,total,count,manual})=>({title,total,count,manual}));
+    return {stages,totals,visible,title:pageEvidence.title,description:pageEvidence.description};
   });
   return {sector,observations,versions,steps:[
     s.missing==='title'?'검색·공유 제목에 브랜드와 상품 또는 서비스 이름을 넣습니다.':

@@ -10,6 +10,7 @@ import {briefAIInstruction,briefRoles,reportBriefs,shareText,type BriefRole} fro
 import {buildExecutionPlan,buildPageEdits} from '../lib/reportExecution';
 import {serviceReviewReport} from './fixtures/service-review-report';
 import {compareSnapshot,previousSnapshot} from '../lib/reportChanges';
+import {launchReview} from '../lib/launchReview';
 import {interfaceActions} from '../lib/interfaceActions';
 import SampleJourney from '../app/sample/SampleJourney';
 
@@ -36,6 +37,9 @@ test('six sample reports use 40 real checks and only project 12 details in each 
       assert.equal(v.title,p.title);
       assert.equal(v.description,p.description);
       assert.equal(results.length,40);
+      assert.equal(v.stages.length,3);
+      assert.deepEqual(v.stages,launchReview(results).map(({title,total,count,manual})=>({title,total,count,manual})));
+      assert.equal(v.stages.reduce((n,s)=>n+s.total,0),30);
       for(const state of ['seen','check','manual'] as const)
         assert.equal(results.filter(x=>x.state===state).length,v.totals[state]);
       assert.deepEqual(v.visible.map(i=>report.observations[i]),headings.map(id=>results.find(row=>row.id===id)));
@@ -105,12 +109,15 @@ test('interface handoff excludes passed rows, remains tentative and does not dup
   const sample=inspectSample(scannerSamples[0],0);
   const screens=interfaceActions({url:sample.pageEvidence.finalUrl,industryDecision:sample.industryDecision,pageEvidence:sample.pageEvidence});
   assert.equal(screens.length,20);
-  const tasks=reportBriefs(buildExecutionPlan(report),buildPageEdits(report),[],screens);
+  const tasks=reportBriefs(buildExecutionPlan(report),buildPageEdits(report),screens);
   assert.equal(new Set(tasks.map(t=>t.id)).size,tasks.length);
   for(const row of screens){
-    const match=tasks.find(t=>t.id==='screen-'+row.id);
+    const match=tasks.find(t=>t.id==='page-'+row.id);
     if(row.state==='seen')assert.equal(match,undefined);
-    else assert.ok(match?.verify&&match.completion&&match.evidence&&match.action);
+    else {
+      assert.equal(match?.verify,row.state==='manual');
+      assert.ok(match?.group==='화면·기능 점검'&&match.completion&&match.evidence&&match.action);
+    }
   }
 });
 

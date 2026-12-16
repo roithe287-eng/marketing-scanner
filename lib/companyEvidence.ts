@@ -16,7 +16,7 @@ const catalog=/^PRODUCTS?$|^SOLUTION$|^제품$|^사업$|운행\s*정보|제품\s
 const own=/develops?|supplies|manufactures?|사업부|전문가용|열관리|혁신|제약|프로그램|산업|브랜드|파이프라인|전문|개발|제작|제조|생산|공급|연구|제공|납품|기업|회사|사업|선도|기술|판매|만듭|유통|솔루션|제품|제지|제약|약품|건설|텔레콤|designs?|manufacturer|provider|supplier|we (?:offer|develop)|speciali[zs]|products?|corporation|production|company|business/i;
 const clean=(v:string)=>v.toLowerCase().replace(/[\s.,·&/()–-]/g,'');
 const blockedPath=/\/(?:blog|news|reviews?|portfolio|cases?|jobs?|recruit|press|articles?|clients?|insights|board|notice|magazine|investors?|stock|search|cart|careers?|customer-stories|partners?)(?:[/?._-]|$)/i;
-const skip=/법무법인|치과의원|의료법인|(?:요양|대학교|종합|전문)병원|세무사|학원|대학교|광고\s*대행사|협회|연합회|산업전시회|박람회|전문몰|공식몰|쇼핑몰|온라인\s*(?:스토어|몰)|중개\s*플랫폼|종합\s*포털|신문사|매거진|컨설팅\s*(?:전문|회사)|상장\s*기업\s*분석|(?:의원|병원)(?:$|\s|[·|])/i;
+const skip=/법무법인|치과의원|의료법인|(?:요양|대학교|종합|전문)병원|세무사|학원|대학교|광고\s*대행사|협회|연합회|산업전시회|박람회|전문몰|공식몰|쇼핑몰|온라인\s*(?:스토어|몰)|IT\s*프로젝트\s*플랫폼|프리랜서\s*(?:매칭|중개)|중개\s*플랫폼|종합\s*포털|신문사|매거진|컨설팅\s*(?:전문|회사)|상장\s*기업\s*분석|(?:의원|병원)(?:$|\s|[·|])/i;
 type Row=IndustryEvidence & {normalized:string;primary:boolean};
 const quote=({url,field,text}:Row):IndustryEvidence=>({url,field,text});
 
@@ -35,6 +35,7 @@ export function companyDecision(d:Input):IndustryDecision|undefined{
  const rows:Row[]=[],seen=new Set<string>();
  function add(field:IndustryEvidence['field'],input:string,source=url){
   const text=input.trim().replace(/\s+/g,' ');
+  if(/합류하였|합류했|회사에서 근무|직원 인터뷰|입사하게|직무 인터뷰|홈페이지.{0,12}(?:구축|리뉴얼)/.test(text))return;
   if(!text||text.length>240||secondary.test(text)||excluded.test(text)||isExcludedOffering(text)||
     isSecondarySection('',text,source)||keywordList(text)&&!own.test(text))return;
   const normalized=classificationText(text),key=clean(normalized);
@@ -102,6 +103,8 @@ export function companyDecision(d:Input):IndustryDecision|undefined{
   if(spec.key==='entertainment'&&/게임개발|게임서비스|게임사업|게임소개|게임\s*전문|게임을|모바일\s*게임/i.test(context))continue;
   if(spec.key==='flight'&&/항공산업용|항공용|항공우주용|우주항공용/i.test(unique.map(r=>r.text).join(' '))&&/PCB|회로기판/i.test(context))continue;
   if(spec.key==='pharma'&&/의료\s*(?:장비|기기).{0,16}(?:제조|생산)/.test(d.description)&&!/의약품.{0,12}제조/.test(d.description))continue;
+  if(!primary&&spec.key==='devices'&&unique.some(r=>/금속\s*표면처리\s*전문/.test(r.text)))continue;
+  if(!primary&&spec.key==='software'&&unique.some(r=>/종합\s*인쇄|학술\s*출판/.test(r.text)))continue;
   const specific=primary&&(
    spec.key==='materials'&&/케미칼\s*소재|공정\s*소재|화학\s*소재|반도체\s*소재/.test(primary.text)||
    spec.key==='electronic'&&/PCB|인쇄회로기판/i.test(primary.text)||
