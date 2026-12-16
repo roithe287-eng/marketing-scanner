@@ -167,8 +167,11 @@ export default function PublicSignal({data,paused,toggle,go,onExample}:Props){
         <li><ScannerIcon name="compare"/><b>등록 후보 {example.count}곳</b><span>{name}</span><span>{example.location} {candidate}{mode==='twins'?' · 2층, 3층':''}</span></li>
         <li data-ok={ok}><ScannerIcon name={ok?'check':'focus'}/><b>{ok?'동일 업체 확인':'반영 보류'}</b><span>{ok?'일치하는 후보 1곳':mode==='moved'?'도로명 건물 번호 불일치':'같은 이름과 주소의 후보 2곳'}</span><span>{ok?'확인 항목 '+facts.length+'개 표시':'등록 정보 미표시'}</span></li>
       </ol>
-      {ok?<dl className="mp-facts">{facts.map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>:
-        <p className="mp-hold">{mode==='moved'?'이전한 곳인지 홈페이지 하단 주소와 등록 자료의 기준일을 대조해 보세요.':'지점명과 층, 등록 홈페이지를 먼저 확인하세요. 한 곳으로 좁혀지기 전에는 임의로 연결하지 않습니다.'}</p>}
+      {ok?<dl className="mp-facts">{facts.map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>:null}
+      <div className="mp-request" data-ok={ok}>
+        <div><strong>{ok?'운영 담당자에게 요청할 내용':'정보 연결 전 확인할 내용'}</strong><p>{action}</p></div>
+        <PublicCopy key={kind+mode} hash={kind+'-'+mode} message={request} label="확인 요청서 복사"/>
+      </div>
       <p className="mp-info">업체와 응답 내용은 가상입니다. 실제 진단의 업체 대조 기준을 적용했습니다.</p>
       <Credit kind={kind}/>
       <div className="msb-buttons">

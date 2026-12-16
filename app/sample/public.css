@@ -22,7 +22,7 @@
   display:flex;align-items:center;justify-content:center;gap:7px
 }
 .mp-crown span {color:var(--mint);font-size:14px;font-weight:760}
-.mp-crown button {font-size:13px;color:#d9eaff;justify-self:end}
+.mp-crown button {min-width:48px;font-size:13px;color:#d9eaff;justify-self:end}
 .mp-crown button:hover,.mp-crown button:focus-visible {color:var(--mint)}
 .mp-crown .mp-skip {justify-self:start}
 .mp-hero h1 {font-size:clamp(28px,3.45vw,40px);letter-spacing:-.048em;font-weight:810;line-height:1.32;margin:4px 0 8px;color:white}

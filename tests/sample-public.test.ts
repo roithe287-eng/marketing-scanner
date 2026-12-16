@@ -56,6 +56,8 @@ test('public page distinguishes demonstration responses from the official snapsh
   assert.equal(html('.mp-cartogram button').length,17);
   assert.ok(html('.mp-attribution a[href*="15051059"]').length);
   assert.ok(html('.mp-attribution a[href*="kogl.or.kr"]').length);
+  assert.equal(html('.mp-request .mp-copy button').length,1);
+  assert.equal(html('.mp-regions .mp-copy button').length,1);
   assert.equal(html('.mp-cells').length,2);
   assert.equal(html('.mp-cells i').length,80);
   assert.equal(html('.mp-facts').find('dd').length,4);
