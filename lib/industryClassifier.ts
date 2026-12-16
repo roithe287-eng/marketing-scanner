@@ -165,7 +165,7 @@ export function reviewIndustry(input:IndustryInput):IndustryDecision{
   if(parent&&organization)return organization;
   const domestic=domesticBusiness(data);
   // Prefer a specific product and its corroborating technical detail to a broad sector.
-  const specialist=domestic&&['산업용 밸브·배관 부품','산업용·특수 가스','식품 원료·소금 제조','방송·음향 설비','스포츠 바닥재·인조잔디'].includes(domestic.label);
+  const specialist=domestic&&['반도체 설계·소자','측정공구·수공구 제조','산업용 밸브·배관 부품','산업용·특수 가스','식품 원료·소금 제조','방송·음향 설비','스포츠 바닥재·인조잔디'].includes(domestic.label);
   const supplier=domestic&&(specialist||domestic.category!=='manufacturing'||domestic.label.endsWith(' 제조·유통')&&/자체공장|직영몰|직접생산|자사몰/.test((data.title+' '+data.description).replace(/\s/g,'')))
     ?domestic:industrialProducts(data)??domestic;
   // A list of affiliates does not establish that the operator is a holding
