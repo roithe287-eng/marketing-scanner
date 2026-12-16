@@ -45,7 +45,7 @@ test('overview counts all account pages, and separates owner, customers and logi
   assert.ok(!data.customers.some((c:{id:string})=>c.id===owner.id||c.id===NETWORK_ACTIVITY_ID));
 });
 test('admin read modes allow the owner outside and still deny customers, guests and cross-site requests',async()=>{
-  for(const path of ['/api/admin','/api/admin?view=overview','/api/admin?view=sample-clicks','/api/admin?id='+NETWORK_ACTIVITY_ID,'/api/admin?id='+customers[3].id]){
+  for(const path of ['/api/admin','/api/admin?view=overview','/api/admin?view=sample-clicks','/api/admin?view=sample-actions','/api/admin?id='+NETWORK_ACTIVITY_ID,'/api/admin?id='+customers[3].id]){
     const allowed=await admin.GET(req(path,undefined,ownerToken,outside));
     assert.equal(allowed.status,200,path);assert.match(allowed.headers.get('cache-control')!,/no-store/);
     for(const [session,ip,headers] of [[customerToken,office,{}],['',office,{}],[ownerToken,outside,{'sec-fetch-site':'cross-site'}],[ownerToken,outside,{origin:'https://attacker.example'}],['','',{'x-forwarded-for':office,'x-middleware-subrequest':'middleware:middleware'}]] as const){

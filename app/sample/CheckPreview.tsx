@@ -47,7 +47,7 @@ export default function CheckPreview({row,site,initiallyOpen}:{
         </dl>}
       </div>
       <div className="mss-join"><ScannerIcon name="arrow" size={18}/></div>
-      <div className="mss-action">
+      <div className="mss-action" data-action-code={sampleClickCode(site,row)}>
         <div className="mss-action-label"><b>TO-BE</b>실행안<small>{owner}</small></div>
         <strong>{topic}</strong>
         <div className="mss-redacted">
