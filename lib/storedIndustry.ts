@@ -1,3 +1,4 @@
+import {industrialProducts} from './industrialProducts';
 import {organizationEvidence} from './organizationEvidence';
 import {shopOverview,retailHeadline} from './shopOverview';
 import {overviewEvidence} from './overviewEvidence';
@@ -114,7 +115,7 @@ export function reconcileStoredIndustry(report:MarketingReport):MarketingReport{
       canonicalPage(p.businessDocument.url)===canonicalPage(p.url)?[p.businessDocument]:[]);
     const original={...page,url:report.url,ogDescription:'',isJsHeavy:false,businessDocuments,
       productContext:report.productContext??undefined};
-    const industryDecision=upgrade??visitor??serviceDecision(original)??(prior.status==='review'&&!page.metadataTruncated?.description&&!page.searchSignals?.googleDirectives.includes('noindex')?catalogIdentity(original)??overviewEvidence(original)??companyDecision(original)??(!report.productContext?.commerce?offeringFromSources({...original,
+    const industryDecision=upgrade??visitor??serviceDecision(original)??(prior.status==='review'&&!page.metadataTruncated?.description&&!page.searchSignals?.googleDirectives.includes('noindex')?industrialProducts(original)??catalogIdentity(original)??overviewEvidence(original)??companyDecision(original)??(!report.productContext?.commerce?offeringFromSources({...original,
           businessDocuments:[...businessDocuments,...(page.supplementalDocuments||[])]}):undefined):undefined);
     const profile=visitorFor(industryDecision)||serviceFor(industryDecision)||companyFor(industryDecision);
     if(profile&&industryDecision?.status==='matched'&&(publicMatch||prior.status==='review'||prior.status==='matched'&&prior.category===profile.category)){

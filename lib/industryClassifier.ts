@@ -1,3 +1,4 @@
+import {industrialProducts} from './industrialProducts';
 import {organizationEvidence} from './organizationEvidence';
 import {shopOverview,retailHeadline} from './shopOverview';
 import {overviewEvidence} from './overviewEvidence';
@@ -153,7 +154,22 @@ export function reviewIndustry(input:IndustryInput):IndustryDecision{
   const data={...input,businessDocuments:industryDocuments(sourceUrl,input.businessDocuments)};
   if(!sameSite(sourceUrl,data.url)&&!sameSite(data.url,sourceUrl))return {status:'review',reason:'redirected',sourceUrl,evidence:[]};
   if(data.collectionNotice)return {status:'review',reason:'restricted',sourceUrl,evidence:[]};
-  const visitor=organizationEvidence(data)??visitorDecision(data)??catalogIdentity(data)??overviewEvidence(data);
+  const organization=organizationEvidence(data);
+  // A labelled investor site can also be an operating company. An affiliate
+  // footer is weaker evidence than its own products and production process.
+  if(organization&&!(organization.status==='matched'&&organization.label==='기업집단·복수 사업'))return organization;
+  const holding=/그룹은|그룹의공식|그룹을|지주사|그룹$|그룹홈|홀딩스|지주회사|그룹공식|공식그룹|금융지주|금융그룹|그룹홈페이지|holdings|기업들에투자|그룹입니다|그룹사소개|groupofficial|holdingcompany/i.test((data.title+data.description).replace(/\s/g,''));
+  const koreanContent=/\.kr$/i.test(new URL(sourceUrl).hostname)||/[가-힣]/.test(data.title+data.description+data.bodyText.slice(0,3000));
+  const parent=organization&&(holding||!koreanContent||/그룹(?:$|\s*공식|\s*[-|])|group/i.test(data.title)||/그룹의\s*지주회사/.test(data.bodyText));
+  if(parent&&organization)return organization;
+  const supplier=industrialProducts(data);
+  // A list of affiliates does not establish that the operator is a holding
+  // company when two separate product lines name the same production field.
+  if(organization&&/계열사.{0,3}관계사/.test(data.bodyText)){
+    const productLines=supplier?.evidence.filter(x=>x.field==='body'&&/(?:재료|소재|부품|장비)\s*사업$/.test(x.text));
+    if(!productLines||productLines.length<2)return organization;
+  }
+  const visitor=supplier??organization??visitorDecision(data)??catalogIdentity(data)??overviewEvidence(data);
   if(visitor)return visitor;
   const catalog=shopOverview(data);
   // Require explicit retail intent before overriding an ambiguous service or material term.

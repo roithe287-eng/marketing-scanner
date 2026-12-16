@@ -17,7 +17,7 @@ const expected={
   travel_article:['page_type','editorial','content','editorial'],
   legal_article:['page_type','editorial','content','editorial'],
   dental_article:['page_type','editorial','content','editorial'],
-  medical_maker:['matched','manufacturing','organization','manufacturing'],
+  medical_maker:['matched','manufacturing','organization','corp_dentalGear'],
   medical_retail:['matched','ecommerce','commerce','commerce'],
   medical_software:['matched','it_service','service','software'],
   medical_consulting:['matched','consulting','service','medical_consulting'],
@@ -57,6 +57,7 @@ for(const row of rows){
     const classified={...page,industryDecision};
     const sitePurpose=analyzeWebsitePurpose(classified);
     assert.deepEqual([industryDecision.status,industryDecision.status==='matched'?industryDecision.category:industryDecision.status==='page_type'?industryDecision.kind:industryDecision.reason,sitePurpose.kind,buildCompetitionScope(classified).profile],expected[id as keyof typeof expected]);
+    if(id==='medical_maker')assert.equal(buildCompetitionScope(classified).label,'치과용 기기·재료');
     if(id==='dental_article'){
       assert.equal(sitePurpose.sector,undefined);
       const report=MarketingReportSchema.parse({...fixture,url,industryDecision,sitePurpose});
