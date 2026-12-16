@@ -344,3 +344,7 @@
 @container screen-outcomes (min-width:660px) {
   #report-area .screen-change .msc-groups {grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+@media(min-width:701px) {
+  #report-area .msb-tools .msc-groups>details {min-height:56px}
+  #report-area .msb-tools .msc-groups>details>summary {min-height:54px}
+}
