@@ -1,6 +1,7 @@
 'use client';
 
-import React,{useState} from 'react';
+import {watchPricing} from '@/lib/sampleFunnelClient';
+import React,{useState,useEffect} from 'react';
 import {formatWon,planInquiryHref,scannerPlans} from '@/lib/pricing';
 import {maxPublishedCount,monthlyPlans,planName,suggestedPlan,unitCost} from '@/lib/planGuide';
 import ScannerIcon from '@/components/report/ScannerIcon';
@@ -18,6 +19,7 @@ function Capacity({count,limit}:{count:number;limit:number|null}){
 }
 
 export default function PlanFinder(){
+  useEffect(watchPricing,[]);
   const [raw,setRaw]=useState('1');
   const [pdf,setPDF]=useState(false);
   const valid=/^[1-9]\d{0,5}$/.test(raw);

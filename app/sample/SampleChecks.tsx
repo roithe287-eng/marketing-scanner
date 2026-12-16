@@ -1,6 +1,7 @@
 'use client';
 
-import React,{useState} from 'react';
+import {watchSampleActions} from '@/lib/sampleFunnelClient';
+import React,{useState,useEffect,useRef} from 'react';
 import {profiles,type SampleId} from '@/lib/sampleProfiles';
 import type {PublicAnalysis,SampleCheckState,SampleTotals} from '@/lib/sampleReport';
 import CheckPreview from './CheckPreview';
@@ -61,6 +62,10 @@ export default function SampleChecks({analysis,site,mask,setMask,onEdit,onPlans}
   const active=filter==='changed'&&!mask?'all':filter;
   const filtered=rows.filter(r=>active==='all'||(active==='changed'?r.changed:r.state===active));
   const list=expanded?filtered:filtered.slice(0,4);
+  const observations=useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    if(observations.current)return watchSampleActions(site,observations.current);
+  },[site,active,mask,expanded]);
   const total=version.totals.seen+version.totals.check+version.totals.manual;
   return <section className="mss-sheet mss-checks" id="mss-checks" tabIndex={-1} aria-labelledby="mss-check-heading">
     <div className="mss-kicker"><ScannerIcon name="compare"/>원본과 수정본 비교</div>
@@ -110,7 +115,7 @@ export default function SampleChecks({analysis,site,mask,setMask,onEdit,onPlans}
           disabled={t.id==='changed'&&!mask} onClick={()=>{setFilter(t.id);setExpanded(false);}}>{t.label} <b>{t.size}</b></button>)}
       </div>
     </div>
-    <div className="mss-observations" key={active+mask} role="group" aria-label="항목별 점검 근거와 실행안">
+    <div ref={observations} className="mss-observations" key={active+mask} role="group" aria-label="항목별 점검 근거와 실행안">
       {list.map((row,index)=><CheckPreview key={row.id} row={row} site={site} initiallyOpen={index===0}/>)}
       {!list.length&&<p role="status">공개한 {rows.length}개 항목 중 이 조건에 맞는 결과가 없습니다.</p>}
     </div>
