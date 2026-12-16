@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState, useRef } from 'react';
 import ScannerIcon from './ScannerIcon';
-import { briefAIInstruction, briefMessage, briefRoles, shareText, type BriefRole, type ScannerBrief } from '@/lib/scannerBrief';
+import { briefAIInstruction, briefMessage, briefRoles, shareText, type BriefRole, type ScannerBrief } from '@/lib/briefText';
 import { renderScannerCard } from '@/lib/scannerCard';
 
 type Card = { item: ScannerBrief; url: string; file: File; shareable: boolean; shortened: boolean };

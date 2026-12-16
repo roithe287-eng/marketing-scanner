@@ -1,4 +1,4 @@
-import type { BriefRole, ScannerBrief } from './scannerBrief';
+import type { BriefRole, ScannerBrief } from './briefText';
 
 type SampleEdit = [location: string, before: string, after: string, why: string, check: string];
 export type Sample = { id: import('./sampleProfiles').SampleId; sector: string; question: string; goal: string; edits: SampleEdit[] };

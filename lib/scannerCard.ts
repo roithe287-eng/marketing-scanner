@@ -1,4 +1,4 @@
-import { briefHeading, briefSections, type ScannerBrief } from './scannerBrief';
+import { briefHeading, briefSections, type ScannerBrief } from './briefText';
 
 // Static QR points to https://www.mktscanner.com/sample only. No report identifiers.
 const publicSample = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAKQAAACkAQAAAAAxzrjsAAABWklEQVR4nO2XMXIDMQwDl5n04A/8/2fdD8AXIMUlbhJ75hymiyoJxQ6HIiiqwvc1bz+I8K++pFZVd/f01FBVvcElUaIYSffD77nvQIlpDNWmdJHwmAuARm36OuEpt3XccONe5IYWOqhME3qDW6FA9/OAvOC3dzid3Li+9jv1O1U1dTCEnt7JA4mNITEiWCv1SxJJOCGRIrLEJdgkICewFS9CiSWDg7d8nIGRJm01vkp4fG8yinCQ5bX8JhhZyEHSFlcKQjqD1lqfNBPKZQrafZHwpH4DIMWnN5byYGQpp+u8V78+o7ZxMFm7tyixTVDkvfcNesRoMpUZb73+fRzhEFS76BcIP6xEQY6xcwpr9RtKGNo3d+OdeAEpMtHncLIQ7xsogQbaxqPeyi8SdhQEe/0XQKqAQX27SHg+R5XmaI7GO/PZ5wiJLWIR1vovIENIhOMVbv3/W/5U/QBKDxH9SMc6yQAAAABJRU5ErkJggg==';
