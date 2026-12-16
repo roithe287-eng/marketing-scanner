@@ -68,7 +68,7 @@ const publicRules:Rule[]=[
    [/special exhibitions?|current exhibitions?|exhibitions? (?:&|and|on)|^exhibitions?$|^on view|exhibits|exhibitions and events|what.s on|전시안내|기획전|상설전시|특별전시/i,/plan (?:a|your) visit|opening hours|admission|book tickets|tickets and visitor|visit us|buy tickets|get tickets|pricing & hours|ticket prices|hours and admission|hours & admission|hours and directions|plan your day|opening times|관람시간|관람안내|관람예약/i,/permanent collection|our collection|collection highlights|artworks|galleries|our exhibitions|explore the collection|museum collection|^collections?$|collection online|search the collection|소장품|소장자료/i]],
 ];
 // A ministry domain or a disclosure menu alone cannot determine an institution’s work.
-const institutions:Rule[]=visitorProfiles.filter(v=>v.id.startsWith('visit_institution_'))
+const institutions:Rule[]=visitorProfiles.filter(v=>v.id.startsWith('visit_institution_')&&!v.id.startsWith('visit_institution_kr_'))
  .map(v=>[v.id,v.identity,v.details,v.id==='visit_institution_policydata'?3:2]);
 const municipality:Rule=['visit_civic',/[가-힣]{2,14}(?:특별자치도|특별자치시|시청|군청|구청|광역시|시|군|구)(?:청|청장|청홈페이지|[\s:|>ㆍ·,｜]|$)/,
  [/민원\s*(?:처리|편람|서식|발급|신청|상담|접수|실안내|사무)|무인민원|전자민원/,

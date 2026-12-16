@@ -1,3 +1,4 @@
+import {organizationEvidence} from './organizationEvidence';
 import {shopOverview,retailHeadline} from './shopOverview';
 import {overviewEvidence} from './overviewEvidence';
 import {catalogIdentity} from './catalogIdentity';
@@ -78,9 +79,10 @@ export function reconcileStoredIndustry(report:MarketingReport):MarketingReport{
     !page.searchSignals?.googleDirectives.includes('noindex')&&canonicalPage(prior.sourceUrl)===canonicalPage(page.finalUrl);
   const snapshot={...page,url:report.url,productContext:report.productContext??undefined};
   // A saved page type may be refined using the original capture only.
-  const inferred=usable&&(publicPage||incomplete)?overviewEvidence(snapshot):undefined;
+  const groupOrAgency=usable&&(publicPage||incomplete)?organizationEvidence(snapshot):undefined;
+  const inferred=usable&&(publicPage||incomplete)?groupOrAgency??overviewEvidence(snapshot):undefined;
   const publicMatch=visitorFor(inferred)?.kind==='public_service'?inferred:undefined;
-  const visitor=publicMatch??(usable&&incomplete?visitorDecision(snapshot):undefined);
+  const visitor=publicMatch??(usable&&incomplete?groupOrAgency??visitorDecision(snapshot):undefined);
   const allowed=prior&&(prior.status==='matched'||incomplete||!!publicMatch);
   const eligible=allowed&&usable;
   const precise=eligible&&!visitor&&prior.status==='matched'&&['냉난방·공조 설비','기계 부품·구동 장치','화장품·뷰티 제품'].includes(prior.label)
