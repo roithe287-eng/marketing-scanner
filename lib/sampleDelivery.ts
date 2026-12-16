@@ -1,4 +1,4 @@
-import {briefAIInstruction, shareText, type BriefRole, type ScannerBrief} from './scannerBrief';
+import {briefAIInstruction, shareText, type BriefRole, type ScannerBrief} from './briefText';
 import type {Sample} from './scannerSamples';
 import type {MarkupChange} from './sampleMarkup';
 import {profiles} from './sampleProfiles';
