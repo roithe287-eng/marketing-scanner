@@ -1,3 +1,4 @@
+import {interfaceActions} from './interfaceActions';
 import { buildDiagnosisComparison, createDiagnosisBaseline } from './diagnosisComparison';
 import { canonicalPage } from './geoComparison';
 import { growthPageEvidence } from './growthPlan';
@@ -39,6 +40,7 @@ export function previousSnapshot(previous: MarketingReport) {
   const p = previous.pageEvidence!;
   const partial = metadataCoverage(p.title,p.description,p.metadataTruncated);
   return {
+    interfaceChecks:interfaceActions(previous).map(({id,state})=>({id,state})),
     expiresAt: retention.expiresAt, fields: observedFields(previous), partial,
     baseline: {...baseline, checks:baseline.checks.map(c => ({...c, evidence:''}))},
   };
@@ -63,5 +65,14 @@ export function compareSnapshot(current: MarketingReport, previous: PreviousSnap
     const changed = before && after && !incomplete ? before.replace(/\s+/g,' ') !== after.replace(/\s+/g,' ') : undefined;
     return {label, before, after, state:changed === undefined ? '확인 필요' : changed ? '문구 변경' : '동일'};
   });
-  return {fields, items:result.items, methodMatched:result.methodMatched};
+  // Keep only IDs and states from the previous page. A missing observation cannot
+  // resolve a finding, nor can two different diagnostic methods be compared.
+  const prior=new Map((previous.interfaceChecks??[]).map(v=>[v.id,v.state]));
+  const screen=result.methodMatched?interfaceActions(current).flatMap(row=>{
+    const before=prior.get(row.id);
+    if(!before||before==='manual'||row.state==='manual'||(before==='seen'&&row.state==='seen'))return [];
+    const group=row.state==='seen'?'resolved':before==='seen'?'new':'kept';
+    return [{id:row.id,title:row.title,group,action:row.action}];
+  }):[];
+  return {fields, items:result.items, methodMatched:result.methodMatched,screen};
 }

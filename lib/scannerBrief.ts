@@ -1,4 +1,6 @@
 import type { ExecutionPlan, buildPageEdits } from './reportExecution';
+import {checkOwner} from './launchReview';
+import type {InterfaceAction} from './interfaceActions';
 import type { PageAction } from './pageActions';
 
 export const briefRoles = {
@@ -40,7 +42,7 @@ function cleaned(row: ScannerBrief): ScannerBrief {
   };
 }
 
-export function reportBriefs(plan: ExecutionPlan, edits: ReturnType<typeof buildPageEdits>, checks: PageAction[] = []): ScannerBrief[] {
+export function reportBriefs(plan: ExecutionPlan, edits: ReturnType<typeof buildPageEdits>, checks: (PageAction|InterfaceAction)[] = []): ScannerBrief[] {
   const priority = new Set(plan.first.map(t => t.anchor));
   const work = (task: ExecutionPlan['tasks'][number], group: string) => {
     const verify = task.owner === 'verify' || task.status === 'review' || task.guideScope === 'account';
@@ -61,9 +63,12 @@ export function reportBriefs(plan: ExecutionPlan, edits: ReturnType<typeof build
     ...checks.filter(c => c.state !== 'seen').map(c => cleaned({
       id: 'page-' + c.id, group: '페이지 개선 체크리스트', title: c.title,
       location: c.group, evidence: c.fact, action: c.action, verify: c.state === 'manual',
-      role: ['canonical','index','structured','fields','completion'].includes(c.id) ? '개발자' :
-        c.id === 'reading' ? '디자이너' : '마케터',
+      role: checkOwner(c.id),
       completion: ({
+        '모바일 화면':'작은 화면에서 새로 열고 확대했을 때 이미지와 다음 버튼의 위치를 확인하세요.',
+        '본문과 제목':'제목 순서와 본문 시작점을 화면과 문서 구조 양쪽에서 확인하세요.',
+        '링크와 버튼':'버튼 이름과 이동한 페이지를 대조하고 키보드로도 같은 곳에 도착하는지 확인하세요.',
+        '입력과 공유':'입력 중인 항목의 이름과 공유 미리보기에 표시되는 문구를 각각 대조하세요.',
         '검색 결과':'관리 화면의 설정과 공개 페이지의 HTML을 대조하세요.',
         '첫 화면과 문구':'모바일과 PC에서 첫 화면과 본문을 읽고 안내가 일치하는지 확인하세요.',
         '업종별 비교':'안내한 범위와 조건이 실제 운영 내용과 일치하는지 확인하세요.',

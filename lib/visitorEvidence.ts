@@ -71,5 +71,10 @@ export function visitorDecision(d:Input):IndustryDecision|undefined{
    if(rule.id==='visit_coffee'&&/치킨|버거|패스트푸드|피자|스테이크|샌드위치/.test(normalize(d.description+heading)))continue;
    matches.push({status:'matched',label:rule.label,category:rule.category,sourceUrl:url,evidence});
  }
+ // Prefer an existing more specific course profile over its general alternative.
+ if(matches.length===2&&matches.some(v=>v.status==='matched'&&v.label==='교육·온라인 학습')){
+    const course=matches.find(v=>v.status==='matched'&&v.label==='온라인 강의·직무교육');
+    if(course)return course;
+ }
  if(matches.length===1)return matches[0];
 }

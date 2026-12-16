@@ -7,6 +7,19 @@ type Category=Exclude<IndustryCategory,'etc'>;
 type Field=[string,Category,string,RegExp,string,string];
 const m='manufacturing',it='it_service',b='business_services',a='media';
 const fields:Field[]=[
+ ['specialFood',m,'건강기능식품 제조',/건강기능식품제조|기능성원료개발|건기식생산/,'기능성 원료와 생산 형태','제조 범위와 품질 관리 기준'],
+ ['videoTech',m,'영상 보안·기록 장비',/영상보안장비|보안카메라제조|차량용블랙박스/,'설치 환경과 촬영 방식','모델별 저장 방식과 호환 규격'],
+ ['freight','logistics','택배·화물 운송',/택배서비스|택배예약|국제특송/,'출발지와 배송 지역','크기별 운임과 수거 기준'],
+ ['elevator',m,'승강기·이동 설비',/엘리베이터|에스컬레이터|승강기제조|movingwalk|escalators?/i,'건물 용도와 탑승 인원','설치 치수와 유지관리 범위'],
+
+ ['tyre',m,'타이어 제조·공급',/타이어제조|승용타이어|타이어생산|tiremanufactur/i,'차종과 타이어 규격','차종별 호환표와 교체 안내'],
+ ['group',b,'기업집단·복수 사업',/지주회사|지주사업|그룹사소개|그룹홈페이지/,'사업부별 제공 제품과 서비스','계열사별 상세 페이지와 문의처'],
+
+ ['powerPlant',m,'발전·플랜트 기자재',/배열회수보일러|발전용보일러|발전플랜트기자재|발전소기자재|발전설비제작|heat recovery steam generator/i,'발전 방식과 공급 설비','설비 용량·적용 현장과 납품 실적'],
+ ['processBoiler',m,'산업용 보일러·열원 설비',/관류보일러|산업용보일러|진공온수보일러|무압온수보일러/,'열원과 증기 사용량','용량별 사양과 설치·유지 조건'],
+ ['handTools',m,'측정공구·수공구 제조',/측정공구|줄자제조|수공구제조|수평기제조|줄자생산/,'측정 범위와 작업 용도','제품별 눈금·정밀도와 구입처'],
+ ['contractCare',m,'화장품·생활화학 위탁생산',/화장품.{0,8}(?:세제|생활화학).{0,20}(?:OEM|ODM|위탁생산)/i,'의뢰 품목과 희망 생산 수량','품목별 제형·시험 절차와 시제품 납기'],
+
  ['landscape','interior','조경·녹지 조성',/조경수|조경시공|조경공사|조경사업|녹지조성|생태복원|녹화사업|수목생산|조경설계|landscape architecture|landscaping/i,'대상 공간과 조성 범위','현장별 시공 사례와 관리 조건'],
  ['appliance',m,'주방·생활 가전',/주방가전|생활가전|빌트인가전|렌지후드|레인지후드|공기질관리|전기레인지|가스레인지|주방후드|조리기기|조리기구|kitchen appliances|range hood|home appliances/i,'가전 종류와 설치 공간','모델 규격과 설치 지원'],
  ['enterprise',b,'건축·산업 설비 공사',/전문건설|기계설비공사|설비공사|기계설비사업|건축설비|플랜트공사|반도체공장|산업플랜트|클린룸시공|건축마감|수장공사|배관공사|특수공법|건축공사|토목공사|공사실적|설비시공/i,'공종과 적용 현장','공사 실적과 실제 시공 범위'],
@@ -17,7 +30,10 @@ const fields:Field[]=[
  ['credit',b,'기업 평가·신용 정보',/기업평가|신용평가|신용정보|신용등급|평가방법론|신용조회|신용조사|기업정보조회|credit rating|credit research/i,'평가 대상과 자료 범위','평가 기준과 기준일'],
  ['sensor',m,'센서·측정 장비',/적외선센서|이미지센서|센서제품|측정기기|분석기기|측정장비|계측장비|광학측정|계측기|검사시스템|현미경|레이저장비|레이저가공|라이다|laser system|inspection system|imaging system|optical imaging|3D imaging|microscopy|holotomography|laser equipment|infrared sensor|lidar/i,'측정 대상과 사용 분야','장비별 측정 범위와 제품 자료'],
  ['mobility','automotive','차량 공유·이동 서비스',/모빌리티플랫폼|모빌리티혁신|모빌리티서비스|모빌리티를|이동서비스|카셰어링|카쉐어링|차량공유|차량대여|car sharing|carsharing|mobility platform/i,'이용 지역과 차량 유형','예약·반납 방식과 요금 기준'],
- ['bike','sports','자전거·레저용품',/자전거|전기자전거|로드바이크|산악자전거|하이브리드자전거|전기스쿠터|골프공|골프볼|골프용품|골프클럽|스포츠용품|자전거용품|bicycles?|e-bike|golf ball|golf gear/i,'종목별 장비와 사용 환경','모델별 규격·관리 안내'],
+ ['golfGear','sports','골프공·골프용품',/골프공|골프볼|골프용품|골프클럽|golf ball|golf gear/i,'사용 목적과 제품 종류','모델별 특징과 판매처'],
+ ['printing',m,'출판·인쇄 및 지식 콘텐츠',/종합인쇄|지식콘텐츠|학술출판|학술정보서비스|printing solution/i,'출판·제작 방식과 제공 콘텐츠','발간 절차와 이용 방법'],
+ ['surface',m,'금속 표면처리·정밀가공',/금속표면처리|아노다이징|전착도장|알루미늄가공/,'가공 소재와 마감 방식','가공 범위와 적용 사례'],
+ ['bike','sports','자전거·레저용품',/자전거|전기자전거|로드바이크|산악자전거|하이브리드자전거|전기스쿠터|스포츠용품|자전거용품|bicycles?|e-bike/i,'종목별 장비와 사용 환경','모델별 규격·관리 안내'],
  ['auction',b,'미술품 경매',/미술품경매|경매일정|경매결과|위탁신청|출품작|작품검색|온라인경매|auction house|auction|consignment|artwork|bidding/i,'출품 작품과 응찰 조건','작품별 출처와 경매 일정'],
  ['hvac',m,'냉난방·공조 설비',/가스보일러|보일러|온수기|환기시스템|온수매트|냉난방|공조설비|공기조화|클린룸|제습기|시스템에어컨|air conditioning|water heater|boiler|dehumidifier|clean room|hvac/i,'설치 환경과 적용 면적','모델 사양과 설치·관리 조건'],
  ['entertainment',a,'엔터테인먼트·아티스트 관리',/아티스트소개|엔터테인먼트|소속아티스트|소속배우|매니지먼트|오디션|소속모델|entertainment|audition|artist management|artists|artist profile|actors/i,'소속 분야와 활동 유형','공식 프로필과 섭외 창구'],
