@@ -1,6 +1,8 @@
 'use client';
 
 import React, {useEffect,useRef,useState} from 'react';
+import type {PublicSample} from '@/lib/samplePublicData';
+import PublicSignal from './PublicSignal';
 import SampleDelivery from './SampleDelivery';
 import {defaultChoice,parseDelivery,deliveryLink} from '@/lib/sampleDelivery';
 import type {MarkupExamples} from '@/lib/sampleMarkup';
@@ -19,12 +21,32 @@ function reveal(id:string) {
     const el=document.getElementById(id);
     if(!el)return;
     el.focus({preventScroll:true});
-    el.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+    el.scrollIntoView({block:'start',behavior:document.querySelector('.mss-experience[data-motion="off"]')||matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
   });
 }
 
-export default function SampleExperience({reports,examples}:{reports:SampleReports;examples:MarkupExamples}) {
-  const [state,setState]=useState(()=>sampleState(scannerSamples[0]));
+const clinic=scannerSamples.find(s=>s.id==='clinic')!;
+const steps=[
+  ['진단 요약','mss-options'],['페이지 수정','mss-workshop'],['담당자 요청','sample-brief'],['전후 비교','mss-checks'],
+] as const;
+
+export default function SampleExperience({reports,examples,publicData}:{reports:SampleReports;examples:MarkupExamples;publicData:PublicSample}) {
+  const [state,setState]=useState(()=>sampleState(clinic));
+  const [motion,setMotion]=useState<'system'|'on'|'off'>('system');
+  const [reduced,setReduced]=useState(false);
+  const paused=motion==='off'||(motion==='system'&&reduced);
+  const canvas=useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    const query=matchMedia('(prefers-reduced-motion: reduce)');
+    const sync=()=>{setReduced(query.matches);setMotion('system');};
+    sync();query.addEventListener('change',sync);
+    if(!('IntersectionObserver' in window))return ()=>query.removeEventListener('change',sync);
+    const observer=new IntersectionObserver(entries=>{
+      for(const entry of entries)entry.target.toggleAttribute('data-in-view',entry.isIntersecting);
+    });
+    canvas.current?.querySelectorAll('.mp-hero,.mp-national,.mp-regions,.mss-summary,.mss-edit,.msd-sheet,.mss-checks').forEach(el=>observer.observe(el));
+    return ()=>{query.removeEventListener('change',sync);observer.disconnect();};
+  },[]);
   const {sample,axis,step,mask}=state;
   const [choice,setChoice]=useState(defaultChoice);
   const [shared,setShared]=useState('');
@@ -43,13 +65,13 @@ export default function SampleExperience({reports,examples}:{reports:SampleRepor
   const total=counts.seen+counts.check+counts.manual;
   useEffect(()=>{
     function read(){
-      if (['#scanner-start','#mss-plans'].includes(location.hash))return;
-      const parsed=parseSampleHash(location.hash);
+      if (['#scanner-start','#mss-plans'].includes(location.hash)||location.hash.startsWith('#public-'))return;
+      const parsed=location.hash?parseSampleHash(location.hash):sampleState(clinic);
       memory.current.set(parsed.sample.id,parsed);
       setState(parsed);setShared('');copyId.current++;
       const preset=parseDelivery(location.hash);
       setChoice(preset??defaultChoice);
-      jumpTo.current=preset?parsed:null;
+      jumpTo.current=preset||location.hash.match(/^#(clinic|education|b2b|property|food|beauty)(?:$|-)/)?parsed:null;
     }
     read();
     window.addEventListener('hashchange',read);
@@ -66,7 +88,7 @@ export default function SampleExperience({reports,examples}:{reports:SampleRepor
       requestAnimationFrame(()=>{
         if(cancelled||jumpTo.current!==state)return;
         jumpTo.current=null;
-        const el=document.getElementById('sample-brief');
+        const el=document.getElementById(parseDelivery(location.hash)?'sample-brief':'mss-options');
         el?.focus({preventScroll:true});
         el?.scrollIntoView({block:'start',behavior:'instant'});
       });
@@ -94,6 +116,7 @@ export default function SampleExperience({reports,examples}:{reports:SampleRepor
       choose(memory.current.get(s.id)??sampleState(s));
       setChoice(defaultChoice);
     }
+    else if(location.hash.startsWith('#public-'))choose(state);
     if(goToStart)reveal('mss-options');
   }
   function selectStep(index:number) {
@@ -106,7 +129,18 @@ export default function SampleExperience({reports,examples}:{reports:SampleRepor
     try {await navigator.clipboard.writeText(link);if(id===copyId.current)setShared('copied');}
     catch {if(id===copyId.current)setShared(link);}
   }
-  return <div className="mss-experience" data-site={sample.id}>
+  return <div ref={canvas} className="mss-experience" data-site={sample.id} data-motion={paused?'off':motion}>
+    <PublicSignal data={publicData} go={reveal} paused={paused} toggle={()=>setMotion(paused?'on':'off')}
+      onExample={id=>changeCase(scannerSamples.find(s=>s.id===id)!,true)}/>
+    <section className="mp-tour" aria-labelledby="mp-tour-title">
+      <h2 id="mp-tour-title">업종별 진단 리포트</h2>
+      <p>가상 페이지를 직접 고쳐 보고, 담당자에게 보낼 작업 요청서까지 만들어 보세요.</p>
+      <nav aria-label="진단 체험 바로가기">
+        {steps.map(([label,id],i)=><button key={id} type="button" onClick={()=>reveal(id)}>
+          <b>0{i+1}</b>{label}
+        </button>)}
+      </nav>
+    </section>
     <nav className="mss-options" id="mss-options" tabIndex={-1} aria-label="체험 업종">
       {scannerSamples.map(s=><button type="button" key={s.id} aria-pressed={sample.id===s.id}
         onClick={()=>changeCase(s)}>

@@ -23,6 +23,25 @@ function Counts({totals}:{totals:SampleTotals}) {
   </div>;
 }
 
+function Shift({before,after,preview}:{before:SampleTotals;after:SampleTotals;preview:boolean}){
+  const diff=before.check-after.check;
+  return <div className="mp-shift">
+    <h3>{preview?'수정안 3개 적용 미리보기':'선택한 수정안 적용 결과'}
+      <b>{diff?'보완 후보 '+Math.abs(diff)+'개 '+(diff>0?'감소':'증가'):'변화 없음'}</b>
+    </h3>
+    {[before,after].map((row,index)=>{
+      const cells=states.flatMap((key,i)=>Array<string>(row[key]).fill(tones[i]));
+      return <div key={index} aria-label={states.map(k=>labels[k]+' '+row[k]+'개').join(', ')} role="group">
+        <span>{!index?'원본':preview?'전체 적용 시':'적용 후'}</span>
+        <span className="mp-cells" aria-hidden="true">{cells.map((color,i)=>
+          <i key={i} style={{background:color,animationDelay:8*i+'ms'}}/>)}</span>
+        <strong>보완 후보 {row.check}개</strong>
+      </div>;
+    })}
+    <p>{states.map((k,i)=><span key={k}><i style={{background:tones[i]}}/>{labels[k]}</span>)}</p>
+  </div>;
+}
+
 type Props={info:SampleProfile;analysis:PublicAnalysis;mask:number;setMask:(n:number)=>void;onEdit:(step?:number)=>void;onPlans:()=>void};
 export default function SampleChecks({analysis,info,mask,setMask,onEdit,onPlans}:Props) {
   const [filter,setFilter]=useState<SampleCheckState|'all'|'changed'>('all');
@@ -64,6 +83,7 @@ export default function SampleChecks({analysis,info,mask,setMask,onEdit,onPlans}
         <p>{version.description||'검색 설명이 비어 있습니다. 첫 화면 제목 수정안을 적용해 보세요.'}</p>
       </div>
     </div>
+    <Shift before={baseline.totals} after={mask?version.totals:analysis.versions[7].totals} preview={!mask} key={mask}/>
     <div className="mss-launch">
       <h3>광고 집행 전 점검</h3>
       <p>전체 {total}개 중 광고와 관련된 {version.stages.reduce((n,s)=>n+s.total,0)}개를 세 단계로 나눴습니다. 단계를 누르면 관련 수정안으로 이동합니다.</p>

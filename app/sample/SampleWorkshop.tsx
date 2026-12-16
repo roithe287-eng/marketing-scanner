@@ -25,7 +25,7 @@ export default function SampleWorkshop({sample,analysis,step,mask,onStep,setMask
     if(step===2&&!applied)requestAnimationFrame(()=>{
       const demo=document.getElementById('mss-journey');
       demo?.focus({preventScroll:true});
-      demo?.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+      demo?.scrollIntoView({block:'nearest',behavior:document.querySelector('.mss-experience[data-motion="off"]')||matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
     });
   }
   const mark=(i:number)=><span className="mss-pin" aria-hidden="true">{mask&(1<<i)?<ScannerIcon name="check" size={15}/>:i+1}</span>;
