@@ -1,3 +1,4 @@
+import {verifyOwnerRun} from '@/lib/verificationAccess';
 import {attributeReferral} from '@/lib/saas/lab';
 import {captureReading} from '@/lib/saas/labHistory';
 import {publicCompetitorSearchAvailable} from '@/lib/publicCompetitorSearch';
@@ -71,6 +72,7 @@ export async function POST(req: NextRequest) {
   let collectionUrl:string|undefined;
   try {
     const principal=await requirePrincipal(req,true);
+    verifyOwnerRun(req.headers,principal);
     const single=principal.kind==='account'&&accountPlan(principal.account)!=='monthly';
     const body = await readJson(req);
     const rawUrl = body?.url;

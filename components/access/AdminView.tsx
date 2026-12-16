@@ -279,7 +279,7 @@ export default function AdminView() {
       <AdminActivityDashboard revision={revision} pending={pending} onSelect={showActivity} onPending={reviewPending}/>
       {owner&&overviewSelected&&<section ref={overviewDetailRef} tabIndex={-1} className="admin-overview-detail sf-panel"><div className="admin-section-head"><h2>{overviewSelected===NETWORK_ACTIVITY_ID?'허용 네트워크 이용 상세':'고객별 이용 상세'}</h2><button className="access-secondary" onClick={()=>{setOverviewSelected('');lastRow.current?.focus();}}>닫기</button></div><UserActivityView id={overviewSelected} revision={revision}/></section>}
       </div>
-      {tab==='admin-lab'&&<LabAdmin revision={revision}/>}
+      {tab==='admin-lab'&&<><p className="access-muted"><a className="sf-btn" href="/manage/verification">운영 진단·AI 위치 검증 →</a></p><LabAdmin revision={revision}/></>}
       <SampleClickDashboard active={tab==='admin-sample-clicks'} revision={revision}/>
       <section id="admin-create" tabIndex={-1} hidden={tab!=='admin-create'}>
         <h2>계정 직접 생성</h2>
