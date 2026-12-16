@@ -39,6 +39,8 @@ export function previousSnapshot(previous: MarketingReport) {
   const p = previous.pageEvidence!;
   const partial = metadataCoverage(p.title,p.description,p.metadataTruncated);
   return {
+    // A single eligibility flag is enough. Never send the old evidence review.
+    assessed: (previous.evidenceReview?.assessed??0)>0,
     expiresAt: retention.expiresAt, fields: observedFields(previous), partial,
     baseline: {...baseline, checks:baseline.checks.map(c => ({...c, evidence:''}))},
   };
@@ -63,5 +65,7 @@ export function compareSnapshot(current: MarketingReport, previous: PreviousSnap
     const changed = before && after && !incomplete ? before.replace(/\s+/g,' ') !== after.replace(/\s+/g,' ') : undefined;
     return {label, before, after, state:changed === undefined ? '확인 필요' : changed ? '문구 변경' : '동일'};
   });
-  return {fields, items:result.items, methodMatched:result.methodMatched};
+  const showScores=result.methodMatched && previous.assessed && (current.evidenceReview?.assessed??0)>0;
+  const axes=showScores ? result.axes : [];
+  return {fields, axes, items:result.items, methodMatched:result.methodMatched};
 }

@@ -1,6 +1,8 @@
 'use client';
 
-import React, {useEffect, useMemo, useRef, useState} from 'react';
+import ScoreExplorer from './ScoreExplorer';
+import ScannerIcon from './ScannerIcon';
+import React, {useId, useEffect, useMemo, useRef, useState} from 'react';
 import { comparisonGroups } from '@/lib/diagnosisComparison';
 import { requestJson } from '@/lib/client/request';
 import type { MarketingReport } from '@/lib/reportSchema';
@@ -21,16 +23,51 @@ const status = {pass:'통과', warning:'보완', fail:'미통과', review:'확�
 
 function ChangeSummary({report,snapshot}: {report:MarketingReport; snapshot:PreviousSnapshot}) {
   const diff = useMemo(() => compareSnapshot(report,snapshot), [report,snapshot]);
+  const [filter,setFilter]=useState('전체');
+  const [axis,setAxis]=useState<number>();
+  const id=useId();
+  const ref=useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    const node=ref.current;
+    if (!node) return;
+    node.focus({preventScroll:true});
+    if (node.getBoundingClientRect().top>window.innerHeight*.5)
+      node.scrollIntoView({block:'start',behavior:'instant'});
+  },[]);
   if (!diff) return <p role="alert">두 결과의 주소나 수집 시각을 확인할 수 없습니다. 이전 진단을 다시 선택해 주세요.</p>;
-  return <div className="msc-diff">
+  const index=axis??diff.axes.reduce((best,v,i,axes)=>Math.abs(v.delta)>Math.abs(axes[best].delta)?i:best,0);
+  const current=diff.axes[index];
+  const evidence=report.evidenceReview?.axes.find(item=>item.key===current?.key);
+  const fields=diff.fields.filter(row=>filter==='전체'||row.state===filter);
+  return <div className="msc-diff" tabIndex={-1} ref={ref} role="region" aria-label="이전 진단과 비교 결과">
     <div className="msc-dates">
       <span>이전 <b>{time(snapshot.baseline.capturedAt!)}</b></span>
       <span>현재 <b>{time(report.pageEvidence!.capturedAt)}</b></span>
     </div>
+    {current?<div className="msc-assessment">
+      <h4>8개 영역의 AI 참고 평가</h4>
+      <p className="msb-hint">같은 기준으로 분석한 두 결과입니다. 점수 변화는 실제 방문이나 전환 성과와 다를 수 있습니다.</p>
+      <ScoreExplorer values={diff.axes.map(a=>a.after)} previous={diff.axes.map(a=>a.before)} active={index}
+        onSelect={setAxis} detailId={id}/>
+      <div className="msc-reading" id={id} aria-live="polite" aria-atomic="true">
+        <div><strong>{current.label}</strong>
+          <span>{current.before}점 <ScannerIcon name="arrow" size={16}/> {current.after}점</span>
+          <b data-delta={Math.sign(current.delta)}>{current.delta?Math.abs(current.delta)+'점 '+(current.delta>0?'상승':'하락'):'변동 없음'}</b>
+        </div>
+        <p>{evidence?.status==='unmeasured'?'직접 확인이 필요합니다. ':''}{evidence?.nextStep||current.action}</p>
+      </div>
+    </div>:<p className="msb-hint msc-hold">두 결과의 진단 기준이나 HTML 판정 기록이 일치하지 않아 점수 비교를 보류했습니다.</p>}
     <h4>페이지에서 수집한 문구</h4>
     <p className="msb-hint">수집하지 못한 문구는 실제 화면에서 확인하세요. 검색 순위와 전환 성과는 별도로 점검해야 합니다.</p>
+    <div className="msc-filters" role="group" aria-label="문구 비교 필터">
+      {['전체','문구 변경','확인 필요','동일'].map(label=>{
+        const count=diff.fields.filter(f=>label==='전체'||f.state===label).length;
+        return <button key={label} type="button" className="msb-btn" aria-pressed={filter===label} disabled={count===0}
+          onClick={()=>setFilter(label)}>{label} <b>{count}</b></button>;
+      })}
+    </div>
     <div className="msc-fields">
-      {diff.fields.map(field=><div key={field.label} className="msc-pair">
+      {fields.map(field=><div key={field.label} className="msc-pair">
         <div><strong>{field.label}</strong><span data-state={field.state}>{field.state}</span></div>
         <div><b>이전</b><p>{field.before || '수집되지 않음'}</p></div>
         <div><b>현재</b><p>{field.after || '수집되지 않음'}</p></div>
@@ -124,12 +161,12 @@ export default function ReportChanges({report, network, pending, saved, onSave}:
   return <div className="msc-panel">
     <div className="msc-save">
       <div>
-        <strong>{expiry ? '보관 중인 결과입니다' : '수정 전이라면 이 결과를 보관하세요'}</strong>
+        <strong className="msc-save-label"><ScannerIcon name="storage"/>{expiry ? '보관 중인 결과입니다' : '수정 전이라면 이 결과를 보관하세요'}</strong>
         <p>{expiry ? '열람 종료 · ' + retentionTime(expiry) : '외부 공유 링크를 만들지 않고 최대 7일간 보관합니다.'}</p>
         {saved && <p role="status">비교용 보관을 완료했습니다. 공유 링크는 별도로 발급해야 합니다.</p>}
         {network && <p>현재 등록된 네트워크의 보관함을 함께 사용합니다.</p>}
       </div>
-      {expiry ? <a className="msb-btn" href="/account">보관함 열기</a> :
+      {expiry ? <a className="msb-btn" href="/account">보관함 열기 <ScannerIcon name="arrow" size={16}/></a> :
         <button className="msb-btn" type="button" disabled={!!busy || pending || loading} onClick={()=>submit('save')}>
           {pending ? '분석 마무리 중' : busy==='save' ? '보관 중…' : '비교용으로 보관'}
         </button>}
@@ -142,7 +179,7 @@ export default function ReportChanges({report, network, pending, saved, onSave}:
             {choices.map(row=><option value={row.id} key={row.id}>{time(row.capturedAt)}</option>)}
           </select>
         </label>
-        <button type="button" className="msb-btn is-primary" disabled={!choice || !!busy} onClick={()=>submit('compare')}>
+        <button type="button" className="msb-btn is-primary" disabled={!choice || !!busy} onClick={()=>submit('compare')}><ScannerIcon name="compare" size={17}/>
           {busy==='compare'?'비교 중…':'변경 내용 보기'}
         </button>
       </> : <div role="status">
@@ -151,7 +188,7 @@ export default function ReportChanges({report, network, pending, saved, onSave}:
           <p>수정 후 보관 기간 안에 같은 주소로 다시 진단하면 여기에서 비교할 수 있습니다.</p>
         </>}
       </div>}
-      {!loading && <button type="button" className="msb-btn" disabled={!!busy} onClick={()=>setRevision(v=>v+1)}>목록 새로고침</button>}
+      {!loading && <button type="button" className="msb-btn" disabled={!!busy} onClick={()=>setRevision(v=>v+1)}><ScannerIcon name="reset" size={16}/>목록 새로고침</button>}
     </div>
     {error && <p role="alert" className="msc-error">{error}</p>}
     <p className="msb-hint">최근 보관 결과 50개 중 입력 주소와 최종 주소가 같고 먼저 수집된 결과만 표시합니다. 보관과 비교는 진단 횟수를 사용하지 않습니다. 새 진단은 기존 이용 조건이 적용됩니다.</p>

@@ -1,34 +1,43 @@
 import React from 'react';
 import type {Metadata} from 'next';
 import BrandHeader from '@/components/BrandHeader';
+import ScannerIcon from '@/components/report/ScannerIcon';
 import {getSiteUrl} from '@/lib/siteConfig';
+import {publicSampleReports} from '@/lib/sampleReport';
 import SampleExperience from './SampleExperience';
 
 const title = '업종별 진단 체험 | 마케팅스캐너';
-const description = '식품몰부터 기업 서비스까지, 업종별 첫 화면과 행동 버튼을 비교하고 담당자에게 전달할 수정 요청서를 직접 만들어 보세요.';
+const description = '6개 업종의 가상 사이트에서 8개 영역의 진단 근거를 살펴보고, 원문과 화면 설정을 바꿔 40개 점검 결과를 비교해 보세요.';
 export const metadata:Metadata = {
   title, description, alternates:{canonical:getSiteUrl() + '/sample'},
   openGraph:{title, description, url:getSiteUrl() + '/sample', locale:'ko_KR', type:'website'},
 };
 
 export default function SamplePage() {
-  return <div className="scanner-home-page">
+  return <div className="scanner-home-page mss-page">
     <BrandHeader landing accountMenu={<a href="/login">로그인</a>}/>
     <main className="mss-main" id="scanner-start" tabIndex={-1}>
-      <div className="mss-intro">
-        <p className="mss-eyebrow">업종별 진단 체험</p>
-        <h1>광고를 켜기 전,<br/><em>어떤 문장</em>부터 바꿀까요?</h1>
-        <p>업종을 고르고 수정 전후를 비교해 보세요. <br/>로그인과 진단 횟수 차감이 없는 가상 사례입니다.</p>
-      </div>
-      <SampleExperience/>
-      <div className="mss-cta">
-        <h2>우리 홈페이지에서 확인해 보세요</h2>
-        <p>이용 승인을 받은 계정으로 홈페이지 주소를 입력하면 실제 진단을 시작할 수 있습니다.</p>
-        <div className="msb-buttons">
-          <a className="msb-btn is-primary" href="/inquiry">진단 이용 문의</a>
-          <a className="msb-btn" href="/#scanner-start">진단 화면으로</a>
+      <header className="mss-intro">
+        <h1>업종별 진단 체험</h1>
+        <p>가상 사례에서 진단 근거를 확인하고, 수정 전후를 비교해 보세요.</p>
+      </header>
+      <SampleExperience reports={publicSampleReports()}/>
+      <section className="mss-paid" aria-labelledby="mss-plan-title">
+        <div className="mss-paid-inner">
+          <div className="mss-paid-icon"><ScannerIcon name="lock" size={23}/> 유료 플랜</div>
+          <h2 id="mss-plan-title">우리 사이트는 어디를 고쳐야 할까요?</h2>
+          <p>내 URL을 진단하면 수집된 원문을 바탕으로 우선 할 일과 항목별 수정 방법을 확인할 수 있습니다.</p>
+          <div className="msb-buttons">
+            <a className="msb-btn is-primary" href="/pricing">이용요금 보기 <ScannerIcon name="arrow"/></a>
+            <a className="msb-btn" href="/inquiry">진단 이용 문의</a>
+          </div>
+          <a className="mss-access" href="/#scanner-start">이용 중이라면 내 사이트 진단하기 <ScannerIcon name="arrow" size={16}/></a>
         </div>
-      </div>
+        <div aria-hidden="true" className="mss-locked-art">
+          <div className="mss-paper">{[.82,.38,.64,.95,.51].map(f=><div key={f}><i/><b style={{width:f*66+'%'}}/><span/></div>)}</div>
+          <span><ScannerIcon name="lock" size={30}/></span>
+        </div>
+      </section>
     </main>
     <footer className="mss-footer">진짜마케팅 · 마케팅스캐너</footer>
   </div>;

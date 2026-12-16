@@ -3,6 +3,8 @@
 import React, {forwardRef, useEffect, useId, useImperativeHandle, useMemo, useRef, useState} from 'react';
 import type {MarketingReport} from '@/lib/reportSchema';
 import type {ExecutionPlan, buildPageEdits} from '@/lib/reportExecution';
+import ScannerIcon from './ScannerIcon';
+import {interfaceActions} from '@/lib/interfaceActions';
 import {pageActions} from '@/lib/pageActions';
 import {reportBriefs} from '@/lib/scannerBrief';
 import BriefEditor, {type BriefDrafts} from './BriefEditor';
@@ -23,7 +25,7 @@ const ReportFollowUp=forwardRef<FollowUpHandle, Props>(function ReportFollowUp({
   const [saved,setSaved]=useState<number>();
   const panelId=useId();
   const head=useRef<HTMLButtonElement>(null);
-  const items=useMemo(()=>panel==='brief' ? reportBriefs(plan,edits,pageActions(report)) : [],[panel,plan,edits,report]);
+  const items=useMemo(()=>panel==='brief' ? reportBriefs(plan,edits,pageActions(report),interfaceActions(report)) : [],[panel,plan,edits,report]);
   useImperativeHandle(ref,()=>({
     openTask(id:string) {
       setSelected(id);setPanel('brief');
@@ -50,13 +52,13 @@ const ReportFollowUp=forwardRef<FollowUpHandle, Props>(function ReportFollowUp({
   }
   return <section className="msb-tools" aria-label="수정 요청과 재진단 비교" data-hide-on-export>
     <div className="msb-toolbar">
-      <div><h3>진단 후 할 일</h3><p>수정할 내용을 전달하고, 다시 진단한 뒤 변화를 확인하세요.</p></div>
+      <div><h3>진단 후 할 일</h3><p>담당자에게 수정안을 전달한 뒤 같은 페이지의 변화를 비교하세요.</p></div>
       <div className="msb-buttons">
         <button className="msb-btn" ref={head} type="button" aria-expanded={panel==='brief'} aria-controls={panelId} onClick={()=>toggle('brief')}>
-          수정 요청서 만들기 <span aria-hidden="true">{panel==='brief'?'−':'＋'}</span>
+          <ScannerIcon name="edit"/>{Object.keys(drafts).length?'요청서 이어 쓰기':'수정 요청서 만들기'} <span aria-hidden="true">{panel==='brief'?'−':'＋'}</span>
         </button>
         <button className="msb-btn" type="button" aria-expanded={panel==='changes'} aria-controls={panelId} onClick={()=>toggle('changes')}>
-          보관·재진단 비교 <span aria-hidden="true">{panel==='changes'?'−':'＋'}</span>
+          <ScannerIcon name="compare"/>보관·재진단 비교 <span aria-hidden="true">{panel==='changes'?'−':'＋'}</span>
         </button>
       </div>
     </div>

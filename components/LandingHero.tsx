@@ -46,7 +46,7 @@ export default function LandingHero({ onSubmit, loading, allowed = false, checki
                 <a href="/inquiry" className="jm-button scanner-submit">진단 이용 문의<span aria-hidden="true">→</span></a>
               </div>
               {feedback}
-              <div className="scanner-entry-help"><span>이용 승인을 받으면 URL을 입력해 진단할 수 있습니다.</span>{showOverview && !loading && <a className="mss-start" href="/sample">로그인 없이 업종별 체험 <span aria-hidden="true">→</span></a>}<a href="/login">기존 계정 로그인 <span aria-hidden="true">→</span></a></div>
+              <div className="scanner-entry-help"><span>이용 승인을 받으면 URL을 입력해 진단할 수 있습니다.</span>{showOverview && !loading && <a className="mss-start" href="/sample">로그인 없이 6개 업종 진단 체험 <span aria-hidden="true">→</span></a>}<a href="/login">기존 계정 로그인 <span aria-hidden="true">→</span></a></div>
             </div>}
 
           </div>

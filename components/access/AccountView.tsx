@@ -1,7 +1,7 @@
 "use client";
 import { useAccess } from "./useAccess";
 import AccessBar from "./AccessBar";
-import { retentionTime } from '@/lib/reportRetention';
+import ReportArchive from './ReportArchive';
 import { accountPlan } from '@/lib/saas/types';
 export default function AccountView() {
   const { access } = useAccess(true);
@@ -90,27 +90,7 @@ export default function AccountView() {
         <p>
           {single?'완료된 결과는 내 계정에서 최대 7일간 보관합니다. 이용 기간 중에는 보관함에서 PDF를 다시 받을 수 있습니다.':'비교용 보관 결과와 공유 보고서를 최대 7일간 열람할 수 있습니다. 비교용 보관은 외부 공유 링크를 만들지 않습니다.'}
         </p>
-        {access.reports?.length ? (
-          <ul>
-            {access.reports.map((report) => (
-              <li key={report.id}>
-                <div>
-                  <div className="msb-archive">
-                    {report.isPrivate!==undefined && <span data-private={report.isPrivate}>{report.isPrivate ? single?'계정 보관':'비교용 보관' : '공유 링크'}</span>}
-                    {report.createdAt && <time dateTime={new Date(report.createdAt).toISOString()}>보관 · {retentionTime(report.createdAt)}</time>}
-                  </div>
-                  <h3>{report.title}</h3>
-                  <p>{report.url}</p>
-                </div>
-                <a href={"/r/" + report.id}>결과 열기 →</a>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <div className="access-empty">
-            아직 보관한 보고서가 없습니다. 진단 결과 화면에서 보고서를 보관하세요.
-          </div>
-        )}
+        <ReportArchive reports={access.reports??[]} single={single}/>
       </section>}
     </>
   );
