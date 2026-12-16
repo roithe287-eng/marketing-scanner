@@ -337,3 +337,10 @@
 #report-area .ad-review :is(summary,button):focus-visible{outline:3px solid #008877;outline-offset:3px}
 #report-area .screen-change{margin-block:1rem;min-width:0}
 @container ad-review (max-width:690px){#report-area .ad-review>ol{grid-template-columns:1fr}}
+
+/* Three interface outcomes should not leave one card on a row by itself. */
+#report-area .screen-change {container:screen-outcomes / inline-size}
+#report-area .screen-change .msc-groups {grid-template-columns:minmax(0,1fr)}
+@container screen-outcomes (min-width:660px) {
+  #report-area .screen-change .msc-groups {grid-template-columns:repeat(3,minmax(0,1fr))}
+}

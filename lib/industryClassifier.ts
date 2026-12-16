@@ -1,3 +1,4 @@
+import {retailEvidence} from './retailEvidence';
 import {offeringFromSources} from './offerEvidence';
 import {catalogIdentity,catalogFallback} from "./catalogIdentity";
 import {visitorDecision} from './visitorEvidence';
@@ -152,7 +153,10 @@ export function reviewIndustry(input:IndustryInput):IndustryDecision{
   const visitor=visitorDecision(data)??catalogIdentity(data);
   if(visitor)return visitor;
   const signal=!data.communityContext&&!isEditorialPage(data)&&pageSignal(data);
-  if(signal)return signalDecision(signal);
+  if(signal){
+    const decision=signalDecision(signal);
+    return decision.status==='matched'?retailEvidence(data,decision):decision;
+  }
   const purpose=analyzeWebsitePurpose(data);
   const place=data.localPlaceEvidence||data.diagnosticSeed?.page.localPlaceEvidence;
   const rows:IndustryEvidence[]=[];
@@ -278,7 +282,7 @@ export function reviewIndustry(input:IndustryInput):IndustryDecision{
   }
   const retail=families[0]==='종합 쇼핑'?'종합 쇼핑몰':families.length===1?`${families[0]} 판매`:undefined;
   const label=(local&&place?.repair?.services[0])||purpose.business?.label||purpose.sector?.label||(purpose.community?'커뮤니티':retail||local||INDUSTRY_LABELS[candidate]);
-  return {status:'matched',category:candidate,sourceUrl,label,evidence,...(items.length?{retailItems:items}:{}),...(families.length>1?{retailSpecialties:families.slice(0,8)}:{})};
+  return retailEvidence(data,{status:'matched',category:candidate,sourceUrl,label,evidence,...(items.length?{retailItems:items}:{}),...(families.length>1?{retailSpecialties:families.slice(0,8)}:{})});
 }
 
 /** A model suggestion must cite literal eligible page text, never invent a basis. */
