@@ -1,86 +1,146 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, {useEffect,useMemo,useRef,useState} from 'react';
 import BriefEditor, {type BriefDrafts} from '@/components/report/BriefEditor';
-import {scannerSamples, sampleBriefs} from '@/lib/scannerSamples';
+import ScannerIcon from '@/components/report/ScannerIcon';
+import ScoreExplorer from '@/components/report/ScoreExplorer';
+import {diagnosisAxes} from '@/lib/diagnosisVisuals';
+import {scannerSamples,sampleBriefs} from '@/lib/scannerSamples';
+import {profiles} from '@/lib/sampleProfiles';
+import {axisFor,parseSampleHash,sampleHash,sampleState} from '@/lib/sampleLocation';
+import type {SampleReports} from '@/lib/sampleReport';
+import SampleWorkshop from './SampleWorkshop';
+import SampleChecks from './SampleChecks';
 
-export default function SampleExperience() {
-  const [sector,setSector] = useState(scannerSamples[0].id);
-  const [index,setIndex] = useState(0);
+function reveal(id:string) {
+  requestAnimationFrame(()=>{
+    const el=document.getElementById(id);
+    if(!el)return;
+    el.focus({preventScroll:true});
+    el.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+  });
+}
+
+export default function SampleExperience({reports}:{reports:SampleReports}) {
+  const [state,setState]=useState(()=>sampleState(scannerSamples[0]));
+  const {sample,axis,step,mask}=state;
   const [drafts,setDrafts]=useState<BriefDrafts>({});
-  const [open,setOpen] = useState(false);
-  const [shared,setShared] = useState('');
-  const sample = scannerSamples.find(s => s.id === sector) || scannerSamples[0];
-  const rows = useMemo(() => sampleBriefs(sample), [sample]);
-  const row = rows[index] || rows[0];
-  const why = sample.edits[index][3];
-  useEffect(() => {
-    function applyLink() {
-      const hash = location.hash.slice(1);
-      const found = scannerSamples.find(s => s.id === hash || sampleBriefs(s).some(item => item.id === hash));
-      const active = found || scannerSamples[0];
-      setSector(active.id);
-      setIndex(Math.max(0, sampleBriefs(active).findIndex(r=>r.id === hash)));
-      setShared(''); setOpen(false);
+  const [open,setOpen]=useState(false);
+  const [shared,setShared]=useState('');
+  const copyId=useRef(0);
+  const memory=useRef(new Map<string,typeof state>());
+  const analysis=reports[sample.id];
+  const info=profiles[sample.id];
+  const position=scannerSamples.indexOf(sample);
+  const previous=scannerSamples[(position+scannerSamples.length-1)%scannerSamples.length];
+  const next=scannerSamples[(position+1)%scannerSamples.length];
+  const rows=useMemo(()=>sampleBriefs(sample),[sample]);
+  const scores=diagnosisAxes.map(a=>info.ratings[a.key][0]);
+  const active=diagnosisAxes[axis];
+  const assessment=info.ratings[active.key];
+  const counts=analysis.versions[0].totals;
+  const total=counts.seen+counts.check+counts.manual;
+  useEffect(()=>{
+    function read(){
+      if (['#scanner-start','#mss-plans'].includes(location.hash))return;
+      const parsed=parseSampleHash(location.hash);
+      memory.current.set(parsed.sample.id,parsed);
+      setState(parsed);setShared('');setOpen(false);copyId.current++;
     }
-    applyLink();
-    window.addEventListener('hashchange',applyLink);
-    return () => window.removeEventListener('hashchange',applyLink);
+    read();
+    window.addEventListener('hashchange',read);
+    return ()=>{window.removeEventListener('hashchange',read);copyId.current++;};
   },[]);
-  function choose(id:string, i:number) {
-    setSector(id); setIndex(i); setShared('');
-    history.replaceState(history.state, '', '#' + id + '-' + i);
+  function choose(next:typeof state){
+    memory.current.set(next.sample.id,next);
+    copyId.current++;
+    setShared('');setState(next);
+    history.replaceState(history.state,'',sampleHash(next));
   }
-  const shareUrl = () => location.origin + '/sample#' + row.id;
-  async function copyExample() {
-    const url = shareUrl();
-    try { await navigator.clipboard.writeText(url); setShared('copied'); }
-    catch { setShared(url); }
+  function changeCase(s:typeof sample,goToStart=false) {
+    if(s.id!==sample.id){
+      choose(memory.current.get(s.id)??sampleState(s));
+      setOpen(false);
+    }
+    if(goToStart)reveal('mss-options');
   }
-  return <div className="mss-experience">
-    <nav className="mss-options" aria-label="체험 업종">
-      {scannerSamples.map(s => <button type="button" key={s.id} aria-pressed={sample.id===s.id}
-        onClick={()=>{if (sample.id!==s.id) { choose(s.id,0); setOpen(false); }}}>{s.sector}</button>)}
+  function selectStep(index:number) {
+    choose(sampleState(sample,index===step?axis:axisFor(sample,index),mask));
+  }
+  async function copyExample(){
+    const link=location.origin+'/sample'+sampleHash(state);
+    const id=++copyId.current;
+    try {await navigator.clipboard.writeText(link);if(id===copyId.current)setShared('copied');}
+    catch {if(id===copyId.current)setShared(link);}
+  }
+  return <div className="mss-experience" data-site={sample.id}>
+    <nav className="mss-options" id="mss-options" tabIndex={-1} aria-label="체험 업종">
+      {scannerSamples.map(s=><button type="button" key={s.id} aria-pressed={sample.id===s.id}
+        onClick={()=>changeCase(s)}>
+        <ScannerIcon name={s.id} size={21}/>{s.sector}
+      </button>)}
     </nav>
-    <section className="mss-sheet" aria-label="문구 개선 사례">
-      <div className="mss-question" aria-live="polite" aria-atomic="true">
-        <p>{sample.sector} <span>·</span> {sample.goal}</p>
-        <h2>{sample.question}</h2>
-      </div>
-      <div className="mss-steps" role="group" aria-label="점검할 위치">
-        {rows.map((r,i) => <button type="button" key={r.id} aria-pressed={i===index}
-          onClick={()=>choose(sample.id,i)}><span>0{i+1}</span>{r.location}</button>)}
-      </div>
-      <div className="mss-reading" aria-live="polite">
-        <div className="mss-pair">
-          <div><span>현재 문구</span><strong>{row.evidence}</strong></div>
-          <svg aria-hidden="true" width="36" height="36" viewBox="0 0 36 36"><circle cx="18" cy="18" r="18" fill="#fff"/><path d="M10 18H26M20 12L26 18 20 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"/></svg>
-          <div><span>수정 제안</span><strong>{row.action}</strong></div>
+    <section className="mss-summary mss-sheet" aria-labelledby="mss-company">
+      <div className="mss-identity">
+        <div className="mss-site">
+          <span className="mss-photo" aria-hidden="true"/>
+          <div><div className="mss-company-row"><h2 id="mss-company">{info.name}</h2><span>가상 사례</span></div>
+            <p><strong>판별 업종</strong> {analysis.sector} <span>·</span> {info.goal}</p></div>
         </div>
-        <dl className="mss-reasons">
-          <div><dt>수정 이유</dt><dd>{why}</dd></div>
-          <div><dt>완료 기준</dt><dd>{row.completion}</dd></div>
-        </dl>
+        <button className="mss-copy" onClick={copyExample} type="button">
+          <ScannerIcon name={shared==='copied'?'check':'link'} size={18}/>{shared==='copied'?'링크 복사 완료':'이 사례 링크 복사'}
+        </button>
       </div>
-      <div className="msb-buttons">
-        <button type="button" className="msb-btn is-primary" aria-expanded={open} aria-controls="sample-brief"
-          onClick={event=>{
-            const trigger=event.currentTarget;
-            if (!open) requestAnimationFrame(()=>{
-              if (trigger.getBoundingClientRect().bottom > window.innerHeight*.55)
-                trigger.scrollIntoView({block:'start',behavior:'instant'});
-            });
-            setOpen(value=>!value);
-          }}>{open ? '수정 요청서 접기' : '수정 요청서 만들기'}<span aria-hidden="true">{open?'−':'＋'}</span></button>
-        <button type="button" className="msb-btn" onClick={copyExample}>이 사례 링크 복사</button>
+      <div role="status" className="mss-feedback">
+        {shared==='copied'?'선택한 항목과 적용 상태를 담았습니다. 작성한 요청서는 제외됩니다.':shared&&
+          <label>사례 주소를 직접 복사하세요.<input readOnly value={shared} onFocus={e=>e.target.select()}/></label>}
       </div>
-      <div role="status" className="msb-status">
-        {shared === 'copied' ? '원본 사례 링크를 복사했습니다.' : shared &&
-          <label>주소를 직접 복사해 주세요.<input readOnly value={shared} onFocus={e=>e.target.select()}/></label>}
+      <div className="mss-overview">
+        <div className="mss-overview-top">
+          <h3>원본 진단 <span>8개 영역</span></h3>
+          <button className="mss-jump" type="button" onClick={()=>reveal('mss-checks')}>
+            <i aria-hidden="true"/> {total}개 점검 중 보완 후보 {counts.check}개 <ScannerIcon name="down" size={16}/>
+          </button>
+        </div>
+        <ScoreExplorer values={scores} active={axis} detailId="mss-finding"
+          onSelect={i=>choose(sampleState(sample,i,mask))}/>
+        <p className="mss-caption">원본의 예시 점수입니다. 영역을 누르면 아래에서 진단 근거를 볼 수 있습니다.</p>
       </div>
-      <div id="sample-brief" className="msb-panel" hidden={!open}>
-        {open && <BriefEditor drafts={drafts} setDrafts={setDrafts} key={sample.id} items={rows} selected={row.id} onSelect={id=>choose(sample.id,Math.max(0,rows.findIndex(r=>r.id===id)))}/>}
+      <div className="mss-finding" id="mss-finding">
+        <div className="mss-selected" aria-live="polite" aria-atomic="true">
+          <div className="mss-highlight"><span>{active.label}</span><strong>{assessment[0]}<small>점</small></strong></div>
+          <div><b>{axis===axisFor(sample)?'우선 점검':'진단 근거'} · {rows[step].location}</b>
+            <p>{assessment[2]}</p></div>
+        </div>
+        <button type="button" onClick={()=>reveal('mss-workshop')}>수정 위치 보기 <ScannerIcon name="down" size={17}/></button>
       </div>
     </section>
+    <section className="mss-sheet mss-edit" id="mss-workshop" tabIndex={-1} aria-labelledby="mss-edit-heading">
+      <SampleWorkshop sample={sample} analysis={analysis} mask={mask} step={step}
+        setMask={v=>choose({...state,mask:v})} onStep={selectStep}/>
+      <div className="mss-follow">
+        <button type="button" className="msb-btn" aria-expanded={open} aria-controls="sample-brief"
+          onClick={()=>{
+            if(!open)reveal('sample-brief');
+            setOpen(v=>!v);
+          }}><ScannerIcon name="edit"/>{open?'수정 요청서 접기':'수정 요청서 만들기'}</button>
+        <button type="button" className="msb-btn" onClick={()=>reveal('mss-checks')}>점검 결과 비교 <ScannerIcon name="down" size={17}/></button>
+      </div>
+      <div id="sample-brief" className="msb-panel" hidden={!open} tabIndex={-1}>
+        {open&&<BriefEditor drafts={drafts} setDrafts={setDrafts} key={sample.id} items={rows}
+          selected={rows[step].id} onSelect={id=>selectStep(Math.max(0,rows.findIndex(r=>r.id===id)))}/>}
+      </div>
+    </section>
+    <SampleChecks key={sample.id} analysis={analysis} mask={mask} info={info} setMask={v=>choose({...state,mask:v})}
+      onEdit={i=>{if(i!==undefined)selectStep(i);reveal('mss-workshop');}} onPlans={()=>reveal('mss-plans')}/>
+    <nav className="mss-cycle" aria-label="다른 업종 체험">
+      <button type="button" onClick={()=>changeCase(previous,true)} aria-label={'이전 사례 · '+previous.sector}>
+        <ScannerIcon name="arrow" size={17}/>{previous.sector}
+      </button>
+      <button type="button" onClick={()=>reveal('mss-options')}>업종 목록</button>
+      <button type="button" onClick={()=>changeCase(next,true)} aria-label={'다음 사례 · '+next.sector}>
+        {next.sector}<ScannerIcon name="arrow" size={17}/>
+      </button>
+    </nav>
   </div>;
 }

@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
-import { briefMessage, briefRoles, shareText, type BriefRole, type ScannerBrief } from '@/lib/scannerBrief';
+import React, { useEffect, useMemo, useState, useRef } from 'react';
+import ScannerIcon from './ScannerIcon';
+import { briefAIInstruction, briefMessage, briefRoles, shareText, type BriefRole, type ScannerBrief } from '@/lib/scannerBrief';
 import { renderScannerCard } from '@/lib/scannerCard';
 
 type Card = { item: ScannerBrief; url: string; file: File; shareable: boolean; shortened: boolean };
@@ -9,6 +10,19 @@ type Draft = { action?: string; role?: BriefRole };
 export type BriefDrafts = Record<string,Draft>;
 
 function CardPreview({item}: {item: ScannerBrief}) {
+  const [ai,setAI]=useState(false);
+  const prompt=useMemo(()=>briefAIInstruction(item),[item]);
+  const promptField=useRef<HTMLTextAreaElement>(null);
+  const [copied,setCopied]=useState<{item:ScannerBrief;manual:boolean}>();
+  async function copyPrompt(){
+    try{
+      await navigator.clipboard.writeText(prompt);
+      setCopied({item,manual:false});
+    }catch{
+      setCopied({item,manual:true});
+      promptField.current?.select();
+    }
+  }
   const [ready, setReady] = useState<Card>();
   const [failed, setFailed] = useState<ScannerBrief>();
   const [retry, setRetry] = useState(0);
@@ -49,6 +63,19 @@ function CardPreview({item}: {item: ScannerBrief}) {
     }
   }
   return <div className="msb-preview">
+    <div className="msb-mode" role="group" aria-label="전달 형식">
+      <button type="button" aria-pressed={!ai} onClick={()=>setAI(false)}><ScannerIcon name="send" size={17}/>전달 카드</button>
+      <button type="button" aria-pressed={ai} onClick={()=>setAI(true)}><ScannerIcon name="spark" size={17}/>AI 지시문</button>
+    </div>
+    {ai?<div className="msb-prompt">
+      <label>AI에 요청할 내용
+        <textarea ref={promptField} readOnly rows={12} value={invalid?'':prompt} placeholder="수정 제안을 먼저 입력해 주세요." onFocus={e=>e.target.select()}/>
+      </label>
+      <div className="msb-buttons"><button type="button" className="msb-btn is-primary" disabled={invalid} onClick={copyPrompt}>
+        <ScannerIcon name="copy"/>AI 지시문 복사</button></div>
+      <div role="status" className="msb-status">{copied?.item===item&&(copied.manual?'선택된 지시문을 직접 복사하세요.':'지시문을 복사했습니다.')}</div>
+      <p className="msb-hint">선택한 작업과 담당자에 맞춰 작성했습니다. 자동 전송되지 않습니다. 외부 AI에 붙여넣기 전에 민감한 내용을 지워 주세요.</p>
+    </div>:<>
     <div className="msb-image">
       {card ? <img src={card.url} width="1080" height="1350" alt={item.title + ' 카드. 아래에서 전체 문구를 확인할 수 있습니다.'}/> :
         invalid ? <span>제안 문구를 입력해 주세요.</span> :
@@ -58,14 +85,15 @@ function CardPreview({item}: {item: ScannerBrief}) {
     </div>
     {card?.shortened && <p className="msb-hint">긴 문장은 카드에서 줄였습니다. 문구 복사 시 전체 내용이 포함됩니다.</p>}
     <div className="msb-buttons">
-      <button type="button" className="msb-btn is-primary" disabled={invalid} onClick={copy}>문구 복사</button>
-      {card ? <a className="msb-btn" download={card.file.name} href={card.url}>카드 저장</a> :
+      <button type="button" className="msb-btn is-primary" disabled={invalid} onClick={copy}><ScannerIcon name="copy" size={17}/>문구 복사</button>
+      {card ? <a className="msb-btn" download={card.file.name} href={card.url}><ScannerIcon name="save" size={17}/>카드 저장</a> :
         <button type="button" className="msb-btn" disabled>카드 저장</button>}
       {card?.shareable && <button type="button" className="msb-btn" onClick={share}>카드 공유</button>}
     </div>
     <div role="status" className="msb-status">{note?.text}</div>
     {note?.manual ? <textarea readOnly rows={7} aria-label="직접 복사할 요청 문구" onFocus={e=>e.target.select()} value={briefMessage(item)}/> :
       <details className="msb-details"><summary>전달 문구 전체 확인</summary><p className="msb-full">{briefMessage(item)}</p></details>}
+    </>}
   </div>;
 }
 
@@ -78,6 +106,11 @@ export default function BriefEditor({items, selected, onSelect, drafts, setDraft
   items: ScannerBrief[]; selected: string; onSelect: (id: string) => void;
   drafts: BriefDrafts; setDrafts: React.Dispatch<React.SetStateAction<BriefDrafts>>;
 }) {
+  const [query,setQuery]=useState('');
+  const search=useRef<HTMLInputElement>(null);
+  const select=useRef<HTMLSelectElement>(null);
+  const needle=query.trim().toLocaleLowerCase();
+  const matches=useMemo(()=>needle?items.filter(it=>[it.title,it.location,it.group,it.role].join(' ').toLocaleLowerCase().includes(needle)):[],[items,needle]);
   const base = items.find(i => i.id === selected) || items[0];
   const draft = drafts[base?.id];
   const action = draft?.action ?? base?.action ?? '';
@@ -89,9 +122,25 @@ export default function BriefEditor({items, selected, onSelect, drafts, setDraft
   }
   return <div className="msb-editor">
     <div className="msb-fields">
+      {items.length>6&&<div className="msb-finder">
+        <label>
+          작업 찾기 <span>전체 {items.length}개</span>
+          <input ref={search} type="search" value={query} autoComplete="off" placeholder="제목, 위치, 담당자로 검색" onChange={e=>setQuery(e.target.value)}
+            onKeyDown={e=>{if(e.key==='Escape')setQuery('');}}/>
+        </label>
+        {needle&&<>
+          <div className="msb-search-status"><span role="status">{matches.length?'검색 결과 '+matches.length+'개':'일치하는 작업이 없습니다.'}</span>
+            <button type="button" onClick={()=>{setQuery('');search.current?.focus();}}>검색 지우기</button></div>
+          {matches.length>0&&<div className="msb-matches">
+            {matches.map(row=><button type="button" key={row.id} onClick={()=>{onSelect(row.id);setQuery('');select.current?.focus();}}>
+              <span>{row.group}</span><strong>{short(row.title,72)}</strong>
+            </button>)}
+          </div>}
+        </>}
+      </div>}
       <div className="msb-field-row">
         <label>전달할 작업
-          <select value={base.id} onChange={e=>onSelect(e.target.value)}>
+          <select ref={select} value={base.id} onChange={e=>onSelect(e.target.value)}>
             {Array.from(new Set(items.map(row => row.group))).map(group =>
               <optgroup key={group} label={group}>{items.filter(i=>i.group === group).map((row,i) =>
                 <option key={row.id} value={row.id}>{i+1}. {short(row.title)}</option>)}</optgroup>)}
@@ -112,12 +161,12 @@ export default function BriefEditor({items, selected, onSelect, drafts, setDraft
         <textarea value={action} rows={3} onChange={e=>edit({action:e.target.value})} placeholder="담당자에게 전달할 내용을 입력하세요."/>
       </label>
       <div className="msb-edit-note">
-        <span>편집 내용은 이 화면에서만 유지됩니다.</span>
+        <span>{draft?'편집 중 · 이 화면에서만 유지됩니다.':'선택한 작업별로 편집할 수 있습니다.'}</span>
         <button type="button" disabled={!draft} onClick={() => setDrafts(values => {
           const next = {...values}; delete next[base.id]; return next;
         })}>원래대로</button>
       </div>
-      <div className="msb-check"><strong>완료 기준</strong><p>{base.completion}</p></div>
+      <div className="msb-check"><strong><ScannerIcon name="check" size={17}/> 완료 기준</strong><p>{base.completion}</p></div>
       {base.verify && <p className="msb-hint">실제 화면이나 운영 설정을 먼저 확인한 후 수정 여부를 정하세요.</p>}
       <p className="msb-hint">전달 전 업체명과 민감한 내용을 확인하세요. 카드의 QR은 공개 체험으로 연결됩니다.</p>
     </div>

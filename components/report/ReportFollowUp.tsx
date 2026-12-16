@@ -5,6 +5,7 @@ import type {MarketingReport} from '@/lib/reportSchema';
 import type {ExecutionPlan, buildPageEdits} from '@/lib/reportExecution';
 import {pageActions} from '@/lib/pageActions';
 import {interfaceActions} from '@/lib/interfaceActions';
+import ScannerIcon from './ScannerIcon';
 import {launchReview} from '@/lib/launchReview';
 import {reportBriefs} from '@/lib/scannerBrief';
 import BriefEditor, {type BriefDrafts} from './BriefEditor';
@@ -29,8 +30,8 @@ const ReportFollowUp=forwardRef<FollowUpHandle, Props>(function ReportFollowUp({
   const stages=useMemo(()=>launchReview(checks),[checks]);
   const items=useMemo(()=>panel==='brief' ? reportBriefs(plan,edits,checks) : [],[panel,plan,edits,checks]);
   const editor=useRef<HTMLDivElement>(null);
-  function sendToEditor(id:string){
-    setSelected('page-'+id);
+  function openEditor(id:string){
+    setSelected(id);
     setPanel('brief');
     requestAnimationFrame(()=>{
       const field=editor.current?.querySelector('select');
@@ -38,15 +39,7 @@ const ReportFollowUp=forwardRef<FollowUpHandle, Props>(function ReportFollowUp({
       field?.scrollIntoView({block:'center',behavior:'instant'});
     });
   }
-  useImperativeHandle(ref,()=>({
-    openTask(id:string) {
-      setSelected(id);setPanel('brief');
-      requestAnimationFrame(()=>{
-        head.current?.focus({preventScroll:true});
-        head.current?.scrollIntoView({block:'start',behavior:'instant'});
-      });
-    },
-  }),[]);
+  useImperativeHandle(ref,()=>({openTask:openEditor}),[]);
   useEffect(()=>{
     if (!saved) return;
     const expire=()=>{if(Date.now()>=saved)setSaved(undefined);};
@@ -64,15 +57,19 @@ const ReportFollowUp=forwardRef<FollowUpHandle, Props>(function ReportFollowUp({
   }
   return <section className="msb-tools" aria-label="수정 요청과 재진단 비교" data-hide-on-export>
     <div className="msb-toolbar">
-      <div><h3>진단 후 할 일</h3><p>수정할 내용을 전달하고, 다시 진단한 뒤 변화를 확인하세요.</p></div>
+      <div><h3>진단 후 할 일</h3><p>담당자에게 수정안을 전달한 뒤 같은 페이지의 변화를 비교하세요.</p></div>
       <div className="msb-buttons">
         <button className="msb-btn" ref={head} type="button" aria-expanded={panel==='brief'} aria-controls={panelId} onClick={()=>toggle('brief')}>
-          수정 요청서 만들기 <span aria-hidden="true">{panel==='brief'?'−':'＋'}</span>
+          <ScannerIcon name="edit"/>{Object.keys(drafts).length?'요청서 이어 쓰기':'수정 요청서 만들기'} <span aria-hidden="true">{panel==='brief'?'−':'＋'}</span>
         </button>
         <button className="msb-btn" type="button" aria-expanded={panel==='changes'} aria-controls={panelId} onClick={()=>toggle('changes')}>
-          보관·재진단 비교 <span aria-hidden="true">{panel==='changes'?'−':'＋'}</span>
+          <ScannerIcon name="compare"/>보관·재진단 비교 <span aria-hidden="true">{panel==='changes'?'−':'＋'}</span>
         </button>
       </div>
+    </div>
+    <div ref={editor} className="msb-panel" id={panelId} hidden={!panel}>
+      {panel==='brief' && <BriefEditor drafts={drafts} setDrafts={setDrafts} items={items} selected={selected} onSelect={setSelected}/>}
+      {panel==='changes' && <ReportChanges report={report} network={access==='internal'} pending={pending} saved={saved} onSave={setSaved}/>}
     </div>
     {stages.length>0&&<section className="ad-review" aria-label="광고 집행 전 점검">
       <h4>광고를 켜기 전에 확인할 세 가지</h4>
@@ -82,14 +79,10 @@ const ReportFollowUp=forwardRef<FollowUpHandle, Props>(function ReportFollowUp({
         <span className="ad-status" data-review={s.item?.state||'seen'}>{s.count?'보완 후보 '+s.count+'건':s.manual?'직접 확인 '+s.manual+'건':'표본 확인'}</span>
         {s.item?<><strong>{s.item.title}</strong><p>{s.item.fact}</p>
           <details><summary>수정 방법과 기대효과</summary><p>{s.item.action}</p><p>{s.effect}</p></details>
-          <button type="button" aria-controls={panelId} onClick={()=>sendToEditor(s.item!.id)}>{s.owner} 요청서 작성</button></>
+          <button type="button" aria-controls={panelId} onClick={()=>openEditor('page-'+s.item!.id)}>{s.owner} 요청서 작성</button></>
           :<p>점검한 {s.total}개 항목에서 보완 후보가 발견되지 않았습니다.</p>}
       </li>)}</ol>
     </section>}
-    <div ref={editor} className="msb-panel" id={panelId} hidden={!panel}>
-      {panel==='brief' && <BriefEditor drafts={drafts} setDrafts={setDrafts} items={items} selected={selected} onSelect={setSelected}/>}
-      {panel==='changes' && <ReportChanges report={report} network={access==='internal'} pending={pending} saved={saved} onSave={setSaved}/>}
-    </div>
   </section>;
 });
 export default ReportFollowUp;

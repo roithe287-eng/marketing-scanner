@@ -92,7 +92,7 @@ export default function AnswerContentPanel({plan,opportunityFirst=false,placeRev
           <div className="briefing-topics"><strong>질문 주제</strong><span>{keyword.term}</span>{plan.secondaryKeywords.map(k=><span key={k.term}>{k.term}</span>)}</div>
           {plan.topicScope==='mixed'&&<p className="briefing-unavailable">여러 주제를 다루는 페이지입니다. 실제 제공하는 상품이나 서비스를 대표 주제로 선택하세요.</p>}
           {plan.questions.length?<ReportItemPanels briefing id="answer-questions" label="고객 질문 선택" items={plan.questions.map((q,i)=>({
-            id:q.id,label:q.question,status:{code:q.status,label:ANSWER_STATUS[q.status]},children:<BriefingQuestion key={q.id} q={q} targetUrl={plan.targetUrl}/>,followup:<BriefingFollowup key={q.id} q={q} index={i}/>
+            id:q.id,label:q.question,status:{code:q.status,label:ANSWER_STATUS[q.status]},children:<BriefingQuestion key={q.id} q={q} targetUrl={plan.targetUrl}/>,followup:<BriefingFollowup key={'followup-'+q.id} q={q} index={i}/>
           }))}/>:<p className="briefing-unavailable">이 페이지에서 확인할 고객 질문이 아직 없습니다.</p>}
         </>:<p className="briefing-unavailable">수집한 내용이 부족해 페이지의 대표 주제를 정하기 어렵습니다. {opportunityFirst?'누구에게 무엇을 제공하는지 설명한 페이지의 주소를 확인하세요.':'개별 상품이나 서비스를 소개하는 페이지로 다시 진단하세요.'}</p>}
         <div className="report-pair-grid briefing-pair">

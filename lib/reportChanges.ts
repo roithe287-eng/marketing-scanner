@@ -40,6 +40,7 @@ export function previousSnapshot(previous: MarketingReport) {
   const p = previous.pageEvidence!;
   const partial = metadataCoverage(p.title,p.description,p.metadataTruncated);
   return {
+    assessed:(previous.evidenceReview?.assessed??0)>0,
     interfaceChecks:interfaceActions(previous).map(({id,state})=>({id,state})),
     expiresAt: retention.expiresAt, fields: observedFields(previous), partial,
     baseline: {...baseline, checks:baseline.checks.map(c => ({...c, evidence:''}))},
@@ -74,5 +75,7 @@ export function compareSnapshot(current: MarketingReport, previous: PreviousSnap
     const group=row.state==='seen'?'resolved':before==='seen'?'new':'kept';
     return [{id:row.id,title:row.title,group,action:row.action}];
   }):[];
-  return {fields, items:result.items, methodMatched:result.methodMatched,screen};
+  const showScores=result.methodMatched && previous.assessed && (current.evidenceReview?.assessed??0)>0;
+  const axes=showScores ? result.axes : [];
+  return {fields, axes, items:result.items, methodMatched:result.methodMatched,screen};
 }
