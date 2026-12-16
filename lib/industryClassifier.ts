@@ -1,3 +1,4 @@
+import {offeringFromSources} from './offerEvidence';
 import {catalogIdentity,catalogFallback} from "./catalogIdentity";
 import {visitorDecision} from './visitorEvidence';
 import {companyDecision} from './companyEvidence';
@@ -260,7 +261,7 @@ export function reviewIndustry(input:IndustryInput):IndustryDecision{
   const explicitProvider=direct.some(row=>row.field!=='description'&&directIndustries(row.text).length>0);
   const placeSupported=!!(place?.sector&&place.sector!=='local'&&place.address&&matched.length);
   const supported=collection||specialistSupported||shop||verifiedProducts||explicitProvider||corroboratingFields.size>=2||placeSupported;
-  if(!candidate||candidate==='etc'||!supported)return catalogFallback(data)??{status:'review',reason:'insufficient',sourceUrl,evidence:primary.slice(0,2)};
+  if(!candidate||candidate==='etc'||!supported)return catalogFallback(data)??(!publication&&!shop&&!collection&&!purpose.community&&!data.productContext?.commerce?offeringFromSources(data):undefined)??{status:'review',reason:'insufficient',sourceUrl,evidence:primary.slice(0,2)};
   const actions=rows.filter(row=>row.field==='action');
   const evidence=[...new Set([...specialistEvidence,...direct,...actions,...(verifiedProducts?products:[]),...matched])].slice(0,4);
   const marketplace=purpose.kind==='commerce'&&/온라인\s*쇼핑|오픈\s*마켓|종합\s*쇼핑/.test(data.description)&&

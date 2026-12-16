@@ -1,3 +1,4 @@
+import {keywordWindow as excerpt} from './textWindow';
 import {buildSiteGuide,guideInstruction,type SiteGuide} from './siteGuidebook';
 import type {MarketingReport} from './reportSchema';
 import {buildKeywordRewrites,type KeywordRewrite} from './keywordRewrite';
@@ -37,11 +38,6 @@ export function fillRewriteTemplate(template:string,values:RewriteValues):string
       particle==='와'||particle==='과'?(final?'과':'와'):(final?'은':'는');
     return value+ending;
   });
-}
-function excerpt(text:string,word:string,max=300) {
-  if(text.length<=max)return text;
-  const at=text.toLowerCase().indexOf(word.toLowerCase()),start=Math.max(0,at-85),end=Math.min(text.length,start+max);
-  return `${start?'…':''}${text.slice(start,end)}${end<text.length?'…':''}`;
 }
 function evidenceFor(report:MarketingReport,plan:KeywordRewrite):{evidence:Evidence[];coverage:string;url:string|null} {
   const page=report.pageEvidence,target=canonicalPage(report.url);

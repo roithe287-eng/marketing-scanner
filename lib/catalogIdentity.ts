@@ -13,14 +13,14 @@ const rules:[string,RegExp,RegExp][]=[
  ['industryIT',/languageai|artificialintelligence|인공지능.{0,8}(?:개발|데이터|플랫폼)|데이터가공|학습용데이터/i,/aidata|aisolution|데이터구축|데이터가공|데이터분석|학습데이터/i],
  ['pharma',/동물용의약품|동물백신|동물용백신|animalvaccine/i,/동물용|백신|의약품|vaccines?/i],
  ['sensor',/골프.{0,12}(?:연구|시뮬레이터)|스포츠측정기/,/론치모니터|스윙분석기|스윙센서|launchmonitor/i],
- ['industrial',/산업용고무|산업용부품|정밀공구|절삭공구|공구제조|줄자제조/,/공구|줄자|연마재|고무부품|금속가공/],
+ ['industrial',/산업용고무|산업용부품|정밀부품|구동장치/,/기계부품|연마재|고무부품|금속가공/],
  ['display',/마이크로디스플레이|microdisplay/i,/microdisplay|lcos|microled|디스플레이/i],
  ['cosmetics',/화장품.{0,18}(?:전문제조|oem|odm|생산전문)/i,/화장품|cosmetics?|화장품생산|뷰티사업/i],
  ['hvac',/보일러|산업용냉동기|산업용냉각기/,/보일러|열교환기|냉각기|열매체/],
  ['machines',/건설기계|건설장비|산업기계/,/중장비|굴착기|지게차|발전기|건설기계|건설장비/],
 ];
 const compact=(s:string)=>s.replace(/[\s·,.-]/gu,'');
-const secondary=/고객사|도입사례|인근|사용후기|고객후기|체험단|기자|채용공고|취급하지|제공하지|생산하지|개발하지|취급종료|사업종료|협력업체|마케팅대행|재고없음|포트폴리오|기사제보|제작사례|언론보도|납품처|비교추천|기업분석|개인정보/;
+const secondary=/고객사|도입사례|인근|사용후기|고객후기|체험단|기자(?!재)|채용공고|취급하지|제공하지|생산하지|개발하지|취급종료|사업종료|협력업체|마케팅대행|재고없음|포트폴리오|기사제보|제작사례|언론보도|납품처|비교추천|기업분석|개인정보/;
 /** On corporate catalogues, distinguish the maker from a clinic or sports facility
  * using an independent product line, supplier context and a first-party anchor. */
 export function catalogIdentity(data:Input):IndustryDecision|undefined{
@@ -50,11 +50,56 @@ export function catalogIdentity(data:Input):IndustryDecision|undefined{
    if(proof.length<2)return undefined;
    return {status:'matched' as const,category:spec.category,label:spec.label,sourceUrl:url,evidence:proof};
  };
+ // Group menus can contain an entire subsidiary's product catalogue.
+ // Require an explicit group identity and distinct organisational evidence.
+ const self=(pattern:RegExp)=>evidence.find(r=>r.field!=='body'&&pattern.test(compact(r.text)));
+ const group=self(/그룹(?:$|공식|소개|은|의|홈페이지|[|｜])|홀딩스|계열사정보|group(?:official|corporate|$|[|｜])|holdings|affiliates/i);
+ if(group&&/^\/(?:[a-z]{2}\/?)?$/i.test(new URL(url).pathname)){
+   const affiliates=find(/^(?:주요)?(?:계열사(?:소개|현황)?|그룹소개|그룹사|그룹사소개|affiliates|affiliatedcompanies|companies|ourcompanies|groupcompanies)$/i);
+   const business=find(/^(?:사업(?:영역|분야|소개|부문)|(?:our)?business(?:areas|highlights)?|corporategovernance|회사소개|companyprofile|[a-z]+motorcompany)$/i)
+     ||find(/그룹은.{0,35}[·,]|그룹공식|그룹연혁|그룹의역사/);
+   if(affiliates&&business&&business!==affiliates)return decide('group',[group,affiliates,business]);
+ }
+ const org=self(/기업|서비스|기술|corporat/i),family=find(/^주요계열사$/);
+ const divisions=rows.filter(v=>/^(?:커머스|광고|클라우드|핀테크|로보틱스|물류|식품|화학|건설|금융)$/.test(compact(v.text)));
+ if(org&&family&&company&&divisions.length>=3&&find(/전체서비스|주요서비스|사업영역/))
+   return decide('group',[org,family,...divisions.slice(0,2)]);
+ const campaign=self(/전략&?브랜딩|마케팅대행|브랜드마케팅|브랜딩전략/);
+ const agency=find(/마케팅네트워크|마케팅전문기업|광고대행사/),creative=find(/캠페인|광고제작|브랜드전략/);
+ if(campaign&&agency&&creative&&creative!==agency)return decide('ad',[campaign,agency,creative]);
+ const tyre=self(/타이어|tires?|tyres?/i),selection=find(/타이어찾기|타이어검색|사이즈별찾아보기|tirefinder/i);
+ const vehicles=find(/승용차|차종별|차량별|passengercar/i);
+ if(tyre&&selection&&vehicles&&selection!==vehicles&&!/정비소|렌탈|예약|장착점|중고|가격비교/.test(compact(header)))
+   return decide('rubber',[tyre,selection,vehicles]);
+ const lift=self(/엘리베이터|승강기제조|elevators?/i);
+ const moving=find(/무빙워크|에스컬레이터|escalators?/i),floors=find(/저층용|고층용|대용량엘리베이터|승강기유지관리/);
+ if(lift&&moving&&floors&&moving!==floors&&/제조|설치|생산/.test(header))return decide('elevator',[lift,moving,floors]);
+ // Resolve product lines before broad terms such as "boiler" and "parts".
+ // An isolated keyword, a client example or an unrelated menu cannot win.
+ if(company||catalog){
+   const source=company||catalog!;
+   const pairs:[string,RegExp,RegExp,RegExp][]=[
+     ['powerPlant',/발전설비|발전용보일러|발전플랜트|배열회수보일러|HRSG/i,
+       /^(?:HRSG|배열회수보일러|발전용보일러)$/i,/플랜트기자재|발전플랜트|발전설비|제철설비|원자력설비/],
+     ['processBoiler',/보일러|산업용열원/,/관류보일러|산업용보일러/,/진공온수보일러|무압온수보일러|증기보일러/],
+     ['handTools',/(?:줄자|수공구|수평기|측정공구)(?:생산|제조|개발)/,/^(?:줄자|수평기|거리측정기)$/, /^(?:측정공구|수공구|정밀공구)$/],
+     ['contractCare',/(?=.*(?:oem|odm|위탁생산))(?=.*(?:화장품|코스메틱))(?=.*(?:생활화학|세제))/i,
+       /^(?:코스메틱|화장품|화장품사업|cosmetics)$/i,/^(?:생활화학|생활화학제품|생활세제|세제사업)$/],
+   ];
+   for(const [id,identity,left,right] of pairs){
+     const title=evidence.find(v=>v.field!=='body'&&identity.test(compact(v.text)));
+     const line=find(left),extra=rows.find(v=>v!==line&&right.test(compact(v.text)));
+     if(title&&line&&extra)return decide(id,[title,line,extra,source]);
+   }
+ }
  if(company&&catalog){
    const tech=find(/융합IT컴퍼니|IT서비스전문기업|IT솔루션기업/i),auth=find(/로그인인증서비스|본인인증서비스|모바일인증서비스/);
    if(tech&&auth)return decide('software',[tech,auth,company]);
  }
  if(!catalog&&!company)return;
+ const copper=find(/^신동(?:사업|제품)$/);
+ const alloys=find(/동합금|비철금속|특수금속|압연제품/);
+ if(copper&&alloys&&company&&catalog)return decide('metal',[copper,alloys,company,catalog]);
  const respiratory=find(/^respiratorycare$/i),monitor=find(/^patientmonitors?$/i),device=find(/^device[s]?$/i);
  if(respiratory&&monitor&&device&&catalog)return decide('devices',[catalog,device,respiratory,monitor]);
  const hits=rules.flatMap(([key,anchor,pattern])=>{
