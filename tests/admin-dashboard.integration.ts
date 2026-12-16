@@ -10,6 +10,7 @@ import { DEFAULT_FEATURES,type Account } from '../lib/saas/types';
 import { NETWORK_ACTIVITY_ID } from '../lib/saas/activityTypes';
 import { activityDay,activityDetail,activityTotals,recordActivity } from '../lib/saas/activity';
 import * as admin from '../app/api/admin/route';
+import * as sampleClicks from '../app/api/sample-click/route';
 import * as telemetry from '../app/api/activity/route';
 const office='203.0.113.10',outside='203.0.113.20';
 let bridge:Awaited<ReturnType<typeof startRedisBridge>>,owner:Account,ownerToken:string,customerToken:string;
@@ -44,7 +45,7 @@ test('overview counts all account pages, and separates owner, customers and logi
   assert.ok(!data.customers.some((c:{id:string})=>c.id===owner.id||c.id===NETWORK_ACTIVITY_ID));
 });
 test('admin read modes allow the owner outside and still deny customers, guests and cross-site requests',async()=>{
-  for(const path of ['/api/admin','/api/admin?view=overview','/api/admin?id='+NETWORK_ACTIVITY_ID,'/api/admin?id='+customers[3].id]){
+  for(const path of ['/api/admin','/api/admin?view=overview','/api/admin?view=sample-clicks','/api/admin?id='+NETWORK_ACTIVITY_ID,'/api/admin?id='+customers[3].id]){
     const allowed=await admin.GET(req(path,undefined,ownerToken,outside));
     assert.equal(allowed.status,200,path);assert.match(allowed.headers.get('cache-control')!,/no-store/);
     for(const [session,ip,headers] of [[customerToken,office,{}],['',office,{}],[ownerToken,outside,{'sec-fetch-site':'cross-site'}],[ownerToken,outside,{origin:'https://attacker.example'}],['','',{'x-forwarded-for':office,'x-middleware-subrequest':'middleware:middleware'}]] as const){
@@ -108,4 +109,33 @@ test('individual customer periods and IDs preserve earlier records after profile
   assert.equal(row.periods.all.analyze_success,1);assert.equal(row.periods['30'].analyze_success,1);
   assert.equal(row.periods['7'].analyze_success||0,0);assert.equal(row.periods['1'].analyze_success||0,0);
   const detail=await (await admin.GET(req('/api/admin?id='+row.id))).json();assert.equal(detail.account.id,row.id);assert.equal(detail.totals.analyze_success,1);
+});
+
+test('sample clicks accept only known public actions, deduplicate delivery and return anonymous totals',async()=>{
+  const code='clinic:source:check',eventId='1'.repeat(32);
+  const post=(body:unknown,headers:Record<string,string>={})=>sampleClicks.POST(req('/api/sample-click',body,'',outside,headers));
+  const read=async()=>admin.GET(req('/api/admin?view=sample-clicks'));
+  const initial=await (await read()).json();
+  assert.equal(initial.firstDay,null);assert.deepEqual(initial.totals,{});
+  assert.equal((await post({code,eventId},{origin:'https://other.example'})).status,403);
+  assert.equal((await post({code:'food:source:check',eventId})).status,400);
+  assert.equal((await post({code,eventId,account:'abc'})).status,400);
+  assert.equal((await post({code,eventId:'invalid'})).status,400);
+  assert.equal((await post({code,eventId,extra:'z'.repeat(300)})).status,413);
+  const results=await Promise.all(Array.from({length:5},()=>post({code,eventId})));
+  for(const r of results)assert.equal(r.status,200);
+  assert.equal((await post({code,eventId:'2'.repeat(32)})).status,200);
+  const response=await read();
+  assert.equal(response.status,200);
+  const text=await response.text(),data=JSON.parse(text);
+  assert.ok(!text.includes(outside)&&!text.includes(eventId)&&!text.includes(digest(eventId))&&!text.includes(owner.id));
+  assert.equal(data.days.length,30);
+  assert.equal(data.firstDay,activityDay());
+  assert.deepEqual(data.totals,{[code]:2});
+  assert.deepEqual(data.days.at(-1).counts,data.totals);
+  const prefix='sample-plan-clicks:v1:';
+  assert.ok(await db().ttl(key(prefix+data.firstDay))>0);
+  assert.equal(await db().ttl(key(prefix+'total')),-1);
+  const ttl=await db().ttl(key(prefix+'receipt:'+digest(eventId)));
+  assert.ok(ttl>0&&ttl<=300);
 });

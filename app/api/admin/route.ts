@@ -28,6 +28,7 @@ import {
 import { safeAccount } from "@/lib/saas/types";
 import { inquiryEmailSettings, notifyInquiry } from '@/lib/saas/inquiryNotification';
 import { activityDetail, activityTotals, captureActivity } from '@/lib/saas/activity';
+import { sampleClickSnapshot } from '@/lib/saas/sampleClicks';
 import { adminOverview } from '@/lib/saas/adminOverview';
 import { NETWORK_ACTIVITY_ID } from '@/lib/saas/activityTypes';
 import { listReportsForOwner } from '@/lib/shareStore';
@@ -37,6 +38,7 @@ export async function GET(req: NextRequest) {
     const admin=await requireAdmin(req);
     await limitRequest(req.headers,'admin-read',60,60);
     if(req.nextUrl.searchParams.get('view')==='overview')return privateJson(await adminOverview(admin.id));
+    if(req.nextUrl.searchParams.get('view')==='sample-clicks')return privateJson(await sampleClickSnapshot());
     const id=req.nextUrl.searchParams.get('id');
     if(id===NETWORK_ACTIVITY_ID){
       const [activity,totals]=await Promise.all([activityDetail(id),activityTotals([id])]);
