@@ -1,0 +1,65 @@
+.sf-page.scanner-home-page {
+  --navy:#102e5c;--bright:#1745d1;--mint:#78f0db;--muted:#506782;--line:#d9e3f0;
+  font-family:var(--font-sans);font-size:16px;color:#142c4b;background:#f4f7fc;
+  overflow-wrap:anywhere;word-break:keep-all;line-height:1.58;letter-spacing:-.022em;
+  min-height:100vh;font-variant-numeric:tabular-nums
+}
+.sf-page .scanner-home-header {border-bottom:1px solid #e2e8f2}
+.sf-page .scanner-home-header-bar {max-width:1168px;min-height:74px}
+.sf-page .scanner-home-wordmark {font-size:24px}
+.sf-page .sf-main {max-width:1144px;margin:0 auto;padding:22px 24px 42px}
+.sf-main * {min-inline-size:0}
+.sf-main [hidden] {display:none!important}
+.sf-main :is(button,select,textarea,input) {font-family:inherit;letter-spacing:inherit;max-width:100%}
+.sf-page :is(button,select,input,summary,a) {touch-action:manipulation}
+.sf-page :is(button,summary,select) {cursor:pointer}
+.sf-page :is(button:disabled,select:disabled) {opacity:.5;cursor:default}
+.sf-page :is(button,a,select,summary,input,textarea,[tabindex]):focus-visible {outline:3px solid #5883ff;outline-offset:3px}
+.sf-main [tabindex="-1"]:focus,.sf-page .sf-main:focus {outline:none}
+.sf-main :is([id],details) {scroll-margin-top:18px}
+.sf-page .access-footer {gap:4px 24px;padding:22px;flex-wrap:wrap}
+.sf-page .access-footer a,.sf-page .scanner-home-wordmark {display:flex;align-items:center;min-height:44px}
+.sf-page .scanner-home-wordmark {align-content:center;align-items:baseline}
+.sf-night {position:relative;isolation:isolate;background:radial-gradient(ellipse at 50% 48%,#15458a,#102e5c 48%,#0a1c39 94%);border-radius:26px;color:white;box-shadow:0 10px 26px #12366d12}
+.sf-night::before {content:"";position:absolute;pointer-events:none;inset:0;z-index:-1;background:linear-gradient(90deg,#cdf8ff0c 1px,transparent 1px),linear-gradient(#cdf8ff0c 1px,transparent 1px);background-size:34px 34px;background-position:center;mask-image:radial-gradient(ellipse,#000 25%,transparent 90%);border-radius:inherit}
+.sf-page .sf-night :is(button,input,a):focus-visible {outline-color:white}
+.sf-night .sf-caption {color:var(--mint)}
+.sf-caption {display:flex;align-items:center;justify-content:center;gap:7px;font-size:14px;font-weight:740;color:var(--bright)}
+.sf-panel {border:1px solid var(--line);background:white;border-radius:22px;box-shadow:0 6px 25px #192e4f05}
+.sf-night h1 {font-size:clamp(28px,3.4vw,40px);font-weight:810;letter-spacing:-.05em;line-height:1.34;color:white;text-align:center}
+.sf-night h1 em {font-style:normal;color:var(--mint)}
+.sf-main .sf-heading {text-align:center;margin:38px auto 20px;text-wrap:balance}
+.sf-main .sf-heading h2 {font-size:clamp(23px,2.5vw,31px);font-weight:790;line-height:1.35;letter-spacing:-.044em}
+.sf-main .sf-heading p {color:var(--muted);font-size:15px;margin-top:7px}
+.sf-main .sf-btn {min-height:46px;display:inline-flex;align-items:center;justify-content:center;gap:9px;font-size:15px;font-weight:710;line-height:1.45;border-radius:12px;padding:10px 17px;color:#254771;background:white;border:1px solid #cddbef}
+.sf-main .sf-btn:hover {color:var(--bright);background:#edf4ff;border-color:#9ab2e1}
+.sf-main .sf-btn.sf-primary {background:var(--bright);border-color:var(--bright);color:white}
+.sf-main .sf-btn.sf-primary:hover {background:#133eb1}
+.sf-main .ms-icon {flex-shrink:0}
+@keyframes sf-rise {from {transform:scaleY(.05)}}
+@keyframes sf-in {from {opacity:.65;transform:translateY(4px)}}
+@media (max-width:830px) {
+ .sf-page .sf-main {padding:16px 16px 36px}
+ .sf-page .scanner-home-header-bar {gap:10px;min-height:70px}
+ .sf-page .scanner-home-wordmark {font-size:22px;column-gap:7px}
+}
+@media (max-width:680px) {
+ .sf-page .sf-main {padding:12px 12px 30px}
+ .sf-page .scanner-home-header-bar {padding:10px 14px;gap:7px}
+ .sf-page .scanner-home-wordmark {font-size:20px}
+ .sf-page .scanner-home-header-actions {gap:13px}
+ .sf-page .scanner-home-header-actions a {font-size:13px}
+ .sf-page .access-footer {padding:14px;gap:3px 18px;justify-content:center}
+ .sf-night {border-radius:21px}
+ .sf-panel {border-radius:17px}
+ .sf-main .sf-heading {margin:27px auto 16px}
+ .sf-main .sf-heading p {font-size:14px}
+}
+@media (max-width:379px){
+ .sf-page .scanner-home-wordmark {font-size:18px;flex-direction:column;gap:0}
+ .sf-page .scanner-home-wordmark small {font-size:10px}
+ .sf-page .sf-main {padding-inline:9px}
+}
+@media (prefers-reduced-motion:reduce) {
+ .sf-page *,.sf-page *::before,.sf-page *::after {animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
