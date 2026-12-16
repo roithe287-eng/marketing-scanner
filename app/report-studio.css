@@ -591,3 +591,15 @@
     padding-inline: 8px;
   }
 }
+
+/* Keep the number readable near edges, but anchor the actual point to the image. */
+#report-area .studio-canvas .studio-exact-point {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  background: #1745d1;
+  border: 2px solid white;
+}

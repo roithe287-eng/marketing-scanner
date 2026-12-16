@@ -66,9 +66,9 @@ export function direction(report: MarketingReport) {
   };
 }
 export function locate(id: string): Surface | undefined {
-  if (['edit-hero', 'page-heading', 'page-subheads', 'page-repeat', 'page-sequence'].includes(id)) return 'hero';
+  if (['edit-hero', 'page-heading'].includes(id)) return 'hero';
   if (['edit-cta', 'page-labels', 'page-goal', 'page-button-name'].includes(id)) return 'cta';
-  if (['page-fields', 'page-placeholder', 'page-submit'].includes(id)) return 'form';
+  if (['page-fields', 'page-placeholder'].includes(id)) return 'form';
   if (['page-images', 'page-space', 'page-image-name', 'page-source'].includes(id)) return 'media';
 }
 export function pinTargets(items: ScannerBrief[]) {
@@ -82,7 +82,8 @@ export function mergeMarks(
   current: Marks,
   points: Partial<Record<Surface, { x: number; y: number }>>
 ) {
-  const out = { ...current };
+  // A new scan replaces the earlier estimates. Manual edits always take priority.
+  const out: Marks = Object.fromEntries(Object.entries(current).filter(([, p]) => p.origin === 'manual'));
   for (const { target, id } of pinTargets(items)) {
     const p = points[target];
     if (!p || out[id]?.origin === 'manual' || ![p.x, p.y].every((n) => Number.isFinite(n) && n >= 0 && n <= 100))

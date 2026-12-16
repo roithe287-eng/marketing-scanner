@@ -1,0 +1,427 @@
+'use client';
+
+import React, { useRef, useState, useEffect } from 'react';
+import {
+  readPack,
+  readPoints,
+  reportResult,
+  scorePins,
+  stats,
+  outcomeName,
+  targetName,
+  type VerificationPack,
+} from '@/lib/scanVerification';
+import { RequestError, requestJson } from '@/lib/client/request';
+import { surfaces } from '@/lib/studio';
+
+type Mode = 'page' | 'pin';
+type Row = {
+  revision: string;
+  key: string;
+  mode: Mode;
+  index: number;
+  started: string;
+  ms?: number;
+  code?: number;
+  status: 'unconfirmed' | 'complete' | 'limited' | 'measured' | 'error';
+  scores?: ReturnType<typeof scorePins>;
+  score?: number;
+  method?: string;
+  draft?: boolean;
+  warnings?: number;
+  industry?: string;
+};
+const empty: VerificationPack = { urls: [], images: [] };
+const names = {
+  unconfirmed: '결과 미확인',
+  complete: '진단 완료',
+  limited: '수집 제한',
+  measured: '위치 측정',
+  error: '실패',
+};
+const ratio = (n: number | null) => (n === null ? '—' : (100 * n).toFixed(1) + '%');
+const errorText = (e: unknown) => (e instanceof Error ? e.message : '처리하지 못했습니다.');
+const noCache = { cache: 'no-store', credentials: 'same-origin' } as const;
+const memoryId = (hash: string) => 'scanner:verification:v1:' + hash;
+function readRows(id: string): Row[] {
+  return JSON.parse(sessionStorage.getItem(memoryId(id)) || '[]');
+}
+async function fingerprint(content: string) {
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(content));
+  return Array.from(new Uint8Array(hash), (x) => x.toString(16).padStart(2, '0')).join('');
+}
+
+export default function LiveVerification({ revision }: { revision: string }) {
+  const [pack, setPack] = useState(empty),
+    [rows, setRows] = useState<Row[]>([]),
+    [id, setId] = useState('');
+  const [busy, setBusy] = useState(false),
+    [notice, setNotice] = useState(''),
+    [checked, setChecked] = useState(false),
+    [rights, setRights] = useState(false);
+  const running = useRef(false),
+    stop = useRef(false);
+  useEffect(() => {
+    const leave = (e: BeforeUnloadEvent) => {
+      if (running.current) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    };
+    window.addEventListener('beforeunload', leave);
+    return () => {
+      stop.current = true;
+      window.removeEventListener('beforeunload', leave);
+    };
+  }, []);
+  const list = (mode: Mode) => (mode === 'page' ? pack.urls : pack.images.map((x) => x.name));
+  function pending(mode: Mode, existing: Row[]) {
+    return list(mode)
+      .map((_, index) => ({ index, key: mode + '-' + index }))
+      .filter((a) => !existing.some((r) => r.key === a.key));
+  }
+  async function load(f: File) {
+    if (running.current) return;
+    setBusy(true);
+    setChecked(false);
+    setRights(false);
+    setPack(empty);
+    setRows([]);
+    setId('');
+    try {
+      if (f.size > 48_000_000) throw Error('파일은 48MB 이하로 준비하세요.');
+      const input = readPack(await f.text());
+      const hash = await fingerprint(JSON.stringify(input));
+      const prev = readRows(hash);
+      setPack(input);
+      setId(hash);
+      setRows(prev);
+      setNotice(
+        prev.length
+          ? '이 탭의 이전 시도는 다시 보내지 않습니다.'
+          : '입력 목록과 기준 화면을 확인하세요. 아직 분석을 시작하지 않았습니다.',
+      );
+    } catch (e) {
+      setNotice(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function run(mode: Mode) {
+    if (!id || busy || running.current || !(mode === 'page' ? checked : rights)) return;
+    running.current = true;
+    stop.current = false;
+    setBusy(true);
+    const worker = async () => {
+      const latest = readRows(id);
+      if (latest.some((r) => r.revision !== revision))
+        throw Error('이전 버전에서 시작된 기록입니다. 결과를 먼저 내려받고 다른 탭에서 새로 검증하세요.');
+      const queue = pending(mode, latest);
+      // Limit each batch of images to the default owner allowance. The API enforces remaining limits.
+      const batch = mode === 'page' ? queue : queue.slice(0, 3);
+      if (!batch.length) return;
+      const access = await requestJson<{ admin?: boolean; kind: string }>('/api/access', noCache);
+      if (access.kind !== 'account' || !access.admin)
+        throw Error('관리자 로그인을 확인하세요. 요청을 중단했습니다.');
+      const save = () => {
+        sessionStorage.setItem(memoryId(id), JSON.stringify(latest));
+        setRows(latest.map((x) => ({ ...x })));
+      };
+      let successiveFailures = 0;
+      for (const { key, index } of batch) {
+        if (stop.current) break;
+        const name = list(mode)[index];
+        setNotice(index + 1 + ' / ' + list(mode).length + ' · ' + name + ' 확인 중');
+        const started = Date.now();
+        const row: Row = {
+          revision,
+          key,
+          mode,
+          index,
+          started: new Date(started).toISOString(),
+          status: 'unconfirmed',
+        };
+        latest.push(row);
+        save();
+        try {
+          const body = mode === 'page' ? { url: name } : { consent: true, image: pack.images[index].image };
+          const result = await requestJson<any>(
+            mode === 'page' ? '/api/analyze' : '/api/report-pins',
+            {
+              ...noCache,
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'x-scanner-verification': revision },
+              body: JSON.stringify(body),
+            },
+            mode === 'page' ? 125000 : 32000,
+          );
+          if (mode === 'page') Object.assign(row, reportResult(result, name));
+          else {
+            row.scores = scorePins(pack.images[index].boxes, readPoints(result.points));
+            row.status = 'measured';
+          }
+          successiveFailures = 0;
+        } catch (e) {
+          const code = e instanceof RequestError ? e.status : 0;
+          if ([401, 403, 409, 429].includes(code)) {
+            latest.pop();
+            save();
+            setNotice(errorText(e) + ' · 해당 항목은 다음 실행에 남겼습니다.');
+            return;
+          }
+          row.status = !code || code === 504 ? 'unconfirmed' : 'error';
+          row.code = code;
+          successiveFailures++;
+        } finally {
+          row.ms = Date.now() - started;
+          save();
+        }
+        if (successiveFailures >= 3) {
+          setNotice('연속 3건의 결과를 확인할 수 없어 중단했습니다.');
+          return;
+        }
+        if (!stop.current && key !== batch[batch.length - 1].key)
+          await new Promise((r) =>
+            setTimeout(r, Math.max(0, (mode === 'page' ? 2000 : 10500) - (Date.now() - started))),
+          );
+      }
+      setNotice(
+        stop.current
+          ? '다음 요청부터 중지했습니다.'
+          : '이번 실행을 마쳤습니다. 아래 결과에서 제한·실패 건을 확인하세요.',
+      );
+    };
+    try {
+      if (!navigator.locks) throw Error('여러 탭의 중복 실행을 방지하려면 최신 브라우저를 사용하세요.');
+      await navigator.locks.request('scanner:verification', { ifAvailable: true }, async (lock) => {
+        if (!lock) throw Error('다른 탭에서 운영 검증이 진행 중입니다.');
+        await worker();
+      });
+    } catch (e) {
+      setNotice(errorText(e));
+    } finally {
+      running.current = false;
+      setBusy(false);
+      if (mode === 'pin') setRights(false);
+      else setChecked(false);
+    }
+  }
+  function download() {
+    const data = {
+      packHash: id,
+      revision: rows[0]?.revision ?? revision,
+      exportedAt: new Date().toISOString(),
+      siteCount: pack.urls.length,
+      imageCount: pack.images.length,
+      rows: rows.map((r) => ({ ...r, name: list(r.mode)[r.index] })),
+    };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'scanner-verification-' + id.slice(0, 10) + '.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  const screens = rows.filter((r) => r.status === 'measured'),
+    sites = rows.filter((r) => r.status === 'complete');
+  const scores = screens.flatMap((r) => r.scores || []),
+    overall = stats(scores);
+  const count = (mode: Mode) => pending(mode, rows).length;
+  return (
+    <main className="qa-live">
+      <a href="/manage#admin-lab">← 관리자 진단 도구</a>
+      <header>
+        <span>마케팅스캐너 · 관리자 전용</span>
+        <h1>운영 진단과 AI 위치 검증</h1>
+        <p>버전 {revision.slice(0, 10)} · 실제 분석 API를 사용합니다. 외부 API 비용이 발생할 수 있습니다.</p>
+      </header>
+      <section>
+        <h2>검증 파일 선택</h2>
+        <p>
+          공개 홈페이지 주소와 정답 영역을 담은 JSON 파일을 선택하세요. 파일 선택만으로는 외부로 전송되지
+          않습니다.
+        </p>
+        <input
+          type="file"
+          aria-label="검증 JSON 파일"
+          accept=".json,application/json"
+          disabled={busy}
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            e.target.value = '';
+            if (f) void load(f);
+          }}
+        />
+        {id && (
+          <>
+            <p>
+              표본 {id.slice(0, 12)} · 이 탭에서 같은 파일을 다시 선택하면 시도한 항목은 건너뜁니다. 다른
+              탭이나 기기에서는 기록이 이어지지 않습니다.
+            </p>
+            <div className="qa-columns">
+              <article>
+                <h3>홈페이지 {pack.urls.length}곳</h3>
+                <details>
+                  <summary>대상 URL 확인</summary>
+                  <ol>
+                    {pack.urls.map((url) => (
+                      <li key={url}>{url}</li>
+                    ))}
+                  </ol>
+                </details>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    disabled={busy}
+                    onChange={(e) => setChecked(e.target.checked)}
+                  />
+                  공개 주소와 실행 건수를 확인했습니다. 기존 진단과 같은 방식으로 분석합니다.
+                </label>
+                <button disabled={busy || !checked || !count('page')} onClick={() => void run('page')}>
+                  남은 {count('page')}곳 순차 진단
+                </button>
+              </article>
+              <article>
+                <h3>기준 화면 {pack.images.length}장</h3>
+                <details>
+                  <summary>화면과 정답 영역 검토</summary>
+                  {pack.images.map((x) => (
+                    <figure key={x.name}>
+                      <figcaption>{x.name}</figcaption>
+                      <div>
+                        <img src={x.image} alt={x.name} />
+                        {surfaces.map((t) => {
+                          const b = x.boxes[t];
+                          return b ? (
+                            <i
+                              key={t}
+                              title={targetName[t]}
+                              style={{
+                                left: b[0] + '%',
+                                top: b[1] + '%',
+                                width: b[2] - b[0] + '%',
+                                height: b[3] - b[1] + '%',
+                              }}
+                            />
+                          ) : null;
+                        })}
+                      </div>
+                    </figure>
+                  ))}
+                </details>
+                <label>
+                  <input
+                    type="checkbox"
+                    disabled={busy}
+                    checked={rights}
+                    onChange={(e) => setRights(e.target.checked)}
+                  />
+                  사용 권한이 있고 개인정보가 없는 화면입니다. 위치 추정을 위해 이미지 전송에 동의합니다. 정답
+                  좌표는 OpenAI에 보내지 않습니다.
+                </label>
+                <button disabled={busy || !rights || !count('pin')} onClick={() => void run('pin')}>
+                  다음 {Math.min(3, count('pin'))}장 위치 측정
+                </button>
+                <p>관리자 기본 한도는 24시간에 3장입니다. 한도에 도달하면 중단합니다.</p>
+              </article>
+            </div>
+          </>
+        )}
+        <p role="status">{notice}</p>
+        {busy && (
+          <button
+            onClick={() => {
+              stop.current = true;
+              setNotice('진행 중인 요청 후 중단합니다.');
+            }}
+          >
+            다음 요청부터 중지
+          </button>
+        )}
+      </section>
+      <section>
+        <h2>검증 결과</h2>
+        <div className="qa-metrics">
+          {[
+            ['종합 진단 완료', sites.length + ' / ' + pack.urls.length],
+            ['시안 생성', sites.filter((x) => x.draft).length + ' / ' + sites.length],
+            ['AI 응답 확인', screens.length + ' / ' + pack.images.length],
+            ['위치 적중', overall.hit + ' / ' + overall.visible],
+          ].map(([k, v]) => (
+            <p key={k}>
+              {k}
+              <strong>{v}</strong>
+            </p>
+          ))}
+        </div>
+        <p>
+          영역 안에 표시한 건을 실제 요소 수로 나누면 재현율, AI가 표시한 건수로 나누면 정밀도입니다. 영역 밖
+          표시는 두 지표 모두에서 오답입니다. 통신 오류는 위치 채점에서 제외합니다.
+        </p>
+        <div className="qa-table">
+          <table>
+            <thead>
+              <tr>
+                {['대상', '정밀도', '재현율', '적중', '미검출', '영역 밖', '오탐', '없음 일치', '제외'].map(
+                  (h) => (
+                    <th key={h}>{h}</th>
+                  ),
+                )}
+              </tr>
+            </thead>
+            <tbody>
+              {[...surfaces, 'all' as const].map((t) => {
+                const s = t === 'all' ? overall : stats(scores.filter((x) => x.target === t));
+                return (
+                  <tr key={t}>
+                    <th>{t === 'all' ? '전체' : targetName[t]}</th>
+                    {[
+                      ratio(s.precision),
+                      ratio(s.recall),
+                      s.hit,
+                      s.miss,
+                      s.outside,
+                      s.extra,
+                      s.absent,
+                      s.ignored,
+                    ].map((v, i) => (
+                      <td key={i}>{v}</td>
+                    ))}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <p>
+          수집 제한 {rows.filter((x) => x.status === 'limited').length}건 · 실패{' '}
+          {rows.filter((x) => x.status === 'error').length}건 · 진행 또는 미확인{' '}
+          {rows.filter((x) => x.status === 'unconfirmed').length}건
+        </p>
+        <button disabled={!rows.length} onClick={download}>
+          검증 기록 저장
+        </button>
+        <p>
+          내려받는 파일에는 대상 주소와 판정이 들어갑니다. 원본 보고서와 이미지, 로그인 정보는 포함하지
+          않습니다.
+        </p>
+        <ol>
+          {rows.map((r) => (
+            <li key={r.key}>
+              {list(r.mode)[r.index]} · {names[r.status]} {r.code || ''}{' '}
+              {r.ms !== undefined && ' · ' + (r.ms / 1000).toFixed(1) + '초'}{' '}
+              {r.score !== undefined && ' · ' + r.score + '점 · 경고 ' + r.warnings + '건'}
+              {r.scores?.map((s) => (
+                <span key={s.target}>
+                  {' '}
+                  · {targetName[s.target]} {outcomeName[s.result]}
+                </span>
+              ))}
+            </li>
+          ))}
+        </ol>
+      </section>
+    </main>
+  );
+}

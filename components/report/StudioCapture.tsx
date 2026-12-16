@@ -1,7 +1,7 @@
 'use client';
 import React, { useEffect, useRef, useState } from 'react';
 import { compressImage } from '@/lib/labClient';
-import { requestJson } from '@/lib/client/request';
+import { requestJson, RequestError } from '@/lib/client/request';
 import type { ScannerBrief } from '@/lib/briefText';
 import { mergeMarks, pinTargets, type Marks, type Surface } from '@/lib/studio';
 import ScannerIcon from './ScannerIcon';
@@ -76,7 +76,7 @@ export default function StudioCapture({
   useEffect(() => () => pending.current?.abort(), []);
   const pins = Object.entries(shot.marks).filter(([id]) => items.some((row) => row.id === id));
   const pin = active && shot.marks[active.id];
-  const targets = pinTargets(items);
+  const targets = pinTargets(items).filter(t => shot.marks[t.id]?.origin !== 'manual');
   function clear() {
     pending.current?.abort();
     pending.current = null;
@@ -112,7 +112,7 @@ export default function StudioCapture({
     }
   }
   async function find() {
-    if (!consent || !rights || !shot.src || pending.current) return;
+    if (!consent || !rights || !shot.src || !targets.length || pending.current) return;
     const job = new AbortController();
     pending.current = job;
     setBusy(true);
@@ -243,6 +243,10 @@ export default function StudioCapture({
               }}
             >
               <img src={shot.src} alt="선택한 홈페이지 화면" draggable={false} />
+              {pins.map(([id, p]) => (
+                <i aria-hidden="true" key={'dot-' + id} className="studio-exact-point"
+                  style={{left: p.x + '%', top: p.y + '%'}} />
+              ))}
               {pins.map(([id, p], i) => (
                 <span
                   key={id}
@@ -309,7 +313,7 @@ export default function StudioCapture({
                 <ScannerIcon name="spark" />
                 AI로 위치 찾기
               </button>
-              <p>제목·버튼·입력란·이미지 중 관련 작업이 있는 요소만 찾습니다. 실제 문제 여부는 직접 확인하세요.</p>
+              <p>제목·버튼·입력란·이미지 중 관련 작업이 있는 요소만 찾습니다. 다시 찾으면 AI 표시만 교체됩니다. 실제 문제 여부는 직접 확인하세요.</p>
             </div>
           )}
         </>
