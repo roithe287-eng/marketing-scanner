@@ -72,12 +72,17 @@ export function reconcileStoredIndustry(report:MarketingReport):MarketingReport{
   if(!page||canonicalPage(page.requestedUrl)!==canonicalPage(report.url)||!sameSite(page.finalUrl,report.url))return report;
   // Reuse only the captured page, never subsequent search results or other domains.
   const prior=report.industryDecision;
-  const allowed=prior&&(prior.status==='matched'||prior.status==='review'&&prior.reason==='insufficient');
-  const visitor=prior?.status==='review'&&prior.reason==='insufficient'&&!report.sitePurpose?.community&&
-    !page.metadataTruncated?.title&&!page.metadataTruncated?.description&&!page.searchSignals?.googleDirectives.includes('noindex')&&
-    canonicalPage(prior.sourceUrl)===canonicalPage(page.finalUrl)?visitorDecision({...page,url:report.url,productContext:report.productContext??undefined}):undefined;
-  const eligible=prior&&allowed&&!report.sitePurpose?.community&&!page.metadataTruncated?.title&&!page.metadataTruncated?.description&&
+  const publicPage=prior?.status==='page_type'&&prior.kind==='public_service';
+  const incomplete=prior?.status==='review'&&prior.reason==='insufficient';
+  const usable=prior&&!report.sitePurpose?.community&&!page.metadataTruncated?.title&&!page.metadataTruncated?.description&&
     !page.searchSignals?.googleDirectives.includes('noindex')&&canonicalPage(prior.sourceUrl)===canonicalPage(page.finalUrl);
+  const snapshot={...page,url:report.url,productContext:report.productContext??undefined};
+  // A saved page type may be refined using the original capture only.
+  const inferred=usable&&(publicPage||incomplete)?overviewEvidence(snapshot):undefined;
+  const publicMatch=visitorFor(inferred)?.kind==='public_service'?inferred:undefined;
+  const visitor=publicMatch??(usable&&incomplete?visitorDecision(snapshot):undefined);
+  const allowed=prior&&(prior.status==='matched'||incomplete||!!publicMatch);
+  const eligible=allowed&&usable;
   const precise=eligible&&!visitor&&prior.status==='matched'&&['냉난방·공조 설비','기계 부품·구동 장치','화장품·뷰티 제품'].includes(prior.label)
     ?catalogIdentity({...page,url:report.url,productContext:report.productContext??undefined}):undefined;
   const upgrade=precise?.status==='matched'&&prior?.status==='matched'&&precise.category===prior.category&&
@@ -96,12 +101,13 @@ export function reconcileStoredIndustry(report:MarketingReport):MarketingReport{
         answerContentPlan:{...buildAnswerContentPlan(data),observedAt:report.answerContentPlan?.observedAt||page.capturedAt}};
     }
   }
-  const signal=!visitor&&!upgrade&&allowed&&!report.sitePurpose?.community&&!page.metadataTruncated?.title
+  const retainedPublic=visitorFor(prior)?.kind==='public_service';
+  const signal=!retainedPublic&&!visitor&&!upgrade&&allowed&&!report.sitePurpose?.community&&!page.metadataTruncated?.title
     ?pageSignal({...page,url:report.url,productContext:report.productContext}):undefined;
   const correction=signal&&(signal.kind==='public_service'||signal.kind!==report.sitePurpose?.kind)?signal:undefined;
   if(!correction&&prior&&allowed&&!report.sitePurpose?.community&&!page.metadataTruncated?.title&&
      canonicalPage(prior.sourceUrl)===canonicalPage(page.finalUrl)&&
-     (upgrade||prior.status==='review'||prior.status==='matched'&&prior.category==='rental'&&!serviceFor(prior))){
+     (publicMatch||upgrade||prior.status==='review'||prior.status==='matched'&&prior.category==='rental'&&!serviceFor(prior))){
     const businessDocuments=(diagnostics?.pages||[]).flatMap(p=>!p.noindex&&p.businessDocument&&
       canonicalPage(p.businessDocument.url)===canonicalPage(p.url)?[p.businessDocument]:[]);
     const original={...page,url:report.url,ogDescription:'',isJsHeavy:false,businessDocuments,
@@ -109,7 +115,7 @@ export function reconcileStoredIndustry(report:MarketingReport):MarketingReport{
     const industryDecision=upgrade??visitor??serviceDecision(original)??(prior.status==='review'&&!page.metadataTruncated?.description&&!page.searchSignals?.googleDirectives.includes('noindex')?catalogIdentity(original)??overviewEvidence(original)??companyDecision(original)??(!report.productContext?.commerce?offeringFromSources({...original,
           businessDocuments:[...businessDocuments,...(page.supplementalDocuments||[])]}):undefined):undefined);
     const profile=visitorFor(industryDecision)||serviceFor(industryDecision)||companyFor(industryDecision);
-    if(profile&&industryDecision?.status==='matched'&&(prior.status==='review'||prior.category===profile.category)){
+    if(profile&&industryDecision?.status==='matched'&&(publicMatch||prior.status==='review'||prior.status==='matched'&&prior.category===profile.category)){
       const data={...original,industryDecision};
       const sitePurpose={...analyzeWebsitePurpose(data),capturedAt:page.capturedAt};
       const strategy=buildNonCommerceStrategy(data);

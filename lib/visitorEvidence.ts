@@ -2,6 +2,7 @@ import {visitorProfiles} from './visitorProfiles';
 import type {IndustryDecision,IndustryEvidence} from './industryDecisionSchema';
 import {isEditorialPage} from './pageRole';
 import {sameSite} from './siteIdentity';
+import {overviewEvidence} from './overviewEvidence';
 import type {ExtractedWebsiteData} from './extractWebsite';
 
 type Input=Pick<ExtractedWebsiteData,'url'|'title'|'description'|'h1'|'bodyText'> &
@@ -39,11 +40,11 @@ export function visitorDecision(d:Input):IndustryDecision|undefined{
  const office=main.find(r=>r.field!=='description'&&/[가-힣]{2,12}(?:시청|구청|군청|광역시|특별자치도|특별시|특별자치시|도청|시 누리집|구 홈페이지)/.test(r.text));
  const civic=rows.filter(r=>/민원|전자정부누리집|주민센터|구정소식|구청장|시정소식|군정소식|정보공개|고시공고|행정복지센터/.test(normalize(r.text)));
  if(office&&civic.length>=2&&/\.go\.kr$/i.test(new URL(url).hostname)&&!d.productContext?.commerce&&!d.productDiscovery?.commerce)
-   return {status:'page_type',kind:'public_service',label:'지방자치단체·민원 안내',sourceUrl:url,evidence:[office,...civic.slice(0,3)]};
+   return overviewEvidence(d)??{status:'page_type',kind:'public_service',label:'지방자치단체·민원 안내',sourceUrl:url,evidence:[office,...civic.slice(0,3)]};
  const matches:IndustryDecision[]=[];
  for(const rule of visitorProfiles){
    // Administrative services must pass the institution and service checks in overviewEvidence.
-   if(rule.id==='visit_civic'||rule.id==='visit_policy')continue;
+   if(rule.id.startsWith('visit_institution_')||rule.id==='visit_civic'||rule.id==='visit_policy')continue;
    if((d.productContext?.commerce||d.productDiscovery?.commerce)&&!['visit_perform','visit_job','visit_exhibit','visit_rail','visit_university'].includes(rule.id))continue;
    if(['visit_stay','visit_park'].includes(rule.id)&&/여행사|투어|패키지여행|항공권|여행예약|호텔비교|여행상품|골프여행|여행을/.test(normalize(heading+' '+d.description)))continue;
    if(rule.id==='visit_university'&&/대학(?:교)?굿즈|기념품|학과잠바|대학서점|장바구니|학위복대여/.test(name))continue;
