@@ -4,12 +4,14 @@ import React from 'react';
 import type {Sample} from '@/lib/scannerSamples';
 import type {PublicAnalysis} from '@/lib/sampleReport';
 import {profiles} from '@/lib/sampleProfiles';
+import {playbook} from '@/lib/samplePlaybook';
 import SampleJourney from './SampleJourney';
 import ScannerIcon from '@/components/report/ScannerIcon';
 
 type Props={sample:Sample;analysis:PublicAnalysis;step:number;mask:number;setMask:(n:number)=>void;onStep:(n:number)=>void};
 export default function SampleWorkshop({sample,analysis,step,mask,onStep,setMask}:Props) {
   const info=profiles[sample.id];
+  const plan=playbook[sample.id][step];
   const [where,before,after,reason,check]=sample.edits[step];
   const applied=Boolean(mask&(1<<step));
   const selected=sample.edits.map((edit,i)=>edit[mask&(1<<i)?2:1]);
@@ -54,6 +56,9 @@ export default function SampleWorkshop({sample,analysis,step,mask,onStep,setMask
             {hotspot(2)}
           </div>
         </div>
+        <div className="msd-customer">
+          <b><ScannerIcon name="focus" size={17}/>방문자 상황</b><p>{plan.situation}</p>
+        </div>
         <details className="mss-proof">
           <summary>상세 영역의 원문 확인 <ScannerIcon name="chevron" size={17}/></summary>
           <div><strong>{info.detail}</strong><p>{info.subtitle}</p><p>{info.proof}</p><p>{info.terms}</p></div>
@@ -63,8 +68,8 @@ export default function SampleWorkshop({sample,analysis,step,mask,onStep,setMask
         <div className="mss-reading" aria-live="polite" aria-atomic="true">
           <div className="mss-reading-head"><b>{where}</b><span data-done={applied}>{applied?'적용 중':'수정 전'}</span></div>
           <div className="mss-pair">
-            <div><span>원본</span><strong>{before}</strong></div>
-            <div><span><ScannerIcon name="spark" size={16}/>수정 제안</span><strong>{after}</strong></div>
+            <div><span>AS-IS · 현재 문구</span><strong>{before}</strong><p><ScannerIcon name="arrow" size={16}/>{plan.before}</p></div>
+            <div><span>TO-BE · 수정 제안</span><strong>{after}</strong><p><ScannerIcon name="arrow" size={16}/>{plan.after}</p></div>
           </div>
           <dl className="mss-reasons">
             <div><dt>수정 이유</dt><dd>{reason}</dd></div>

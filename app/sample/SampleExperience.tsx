@@ -1,7 +1,9 @@
 'use client';
 
 import React, {useEffect,useMemo,useRef,useState} from 'react';
-import BriefEditor, {type BriefDrafts} from '@/components/report/BriefEditor';
+import SampleDelivery from './SampleDelivery';
+import {defaultChoice,parseDelivery,deliveryLink} from '@/lib/sampleDelivery';
+import type {MarkupExamples} from '@/lib/sampleMarkup';
 import ScannerIcon from '@/components/report/ScannerIcon';
 import ScoreExplorer from '@/components/report/ScoreExplorer';
 import {diagnosisAxes} from '@/lib/diagnosisVisuals';
@@ -21,11 +23,10 @@ function reveal(id:string) {
   });
 }
 
-export default function SampleExperience({reports}:{reports:SampleReports}) {
+export default function SampleExperience({reports,examples}:{reports:SampleReports;examples:MarkupExamples}) {
   const [state,setState]=useState(()=>sampleState(scannerSamples[0]));
   const {sample,axis,step,mask}=state;
-  const [drafts,setDrafts]=useState<BriefDrafts>({});
-  const [open,setOpen]=useState(false);
+  const [choice,setChoice]=useState(defaultChoice);
   const [shared,setShared]=useState('');
   const copyId=useRef(0);
   const memory=useRef(new Map<string,typeof state>());
@@ -45,7 +46,10 @@ export default function SampleExperience({reports}:{reports:SampleReports}) {
       if (['#scanner-start','#mss-plans'].includes(location.hash))return;
       const parsed=parseSampleHash(location.hash);
       memory.current.set(parsed.sample.id,parsed);
-      setState(parsed);setShared('');setOpen(false);copyId.current++;
+      setState(parsed);setShared('');copyId.current++;
+      const preset=parseDelivery(location.hash);
+      setChoice(preset??defaultChoice);
+      if(preset)reveal('sample-brief');
     }
     read();
     window.addEventListener('hashchange',read);
@@ -55,12 +59,13 @@ export default function SampleExperience({reports}:{reports:SampleReports}) {
     memory.current.set(next.sample.id,next);
     copyId.current++;
     setShared('');setState(next);
-    history.replaceState(history.state,'',sampleHash(next));
+    const keep=next.sample.id===sample.id&&parseDelivery(location.hash);
+    history.replaceState(history.state,'',keep?deliveryLink(sampleHash(next),choice):sampleHash(next));
   }
   function changeCase(s:typeof sample,goToStart=false) {
     if(s.id!==sample.id){
       choose(memory.current.get(s.id)??sampleState(s));
-      setOpen(false);
+      setChoice(defaultChoice);
     }
     if(goToStart)reveal('mss-options');
   }
@@ -68,7 +73,8 @@ export default function SampleExperience({reports}:{reports:SampleReports}) {
     choose(sampleState(sample,index===step?axis:axisFor(sample,index),mask));
   }
   async function copyExample(){
-    const link=location.origin+'/sample'+sampleHash(state);
+    const hash=sampleHash(state);
+    const link=location.origin+'/sample'+(parseDelivery(location.hash)?deliveryLink(hash,choice):hash);
     const id=++copyId.current;
     try {await navigator.clipboard.writeText(link);if(id===copyId.current)setShared('copied');}
     catch {if(id===copyId.current)setShared(link);}
@@ -112,25 +118,25 @@ export default function SampleExperience({reports}:{reports:SampleReports}) {
           <div><b>{axis===axisFor(sample)?'우선 점검':'진단 근거'} · {rows[step].location}</b>
             <p>{assessment[2]}</p></div>
         </div>
-        <button type="button" onClick={()=>reveal('mss-workshop')}>수정 위치 보기 <ScannerIcon name="down" size={17}/></button>
+        <div className="msd-shortcuts">
+          <button type="button" onClick={()=>reveal('mss-workshop')}>수정 위치 보기 <ScannerIcon name="down" size={17}/></button>
+          <button type="button" onClick={()=>reveal('sample-brief')}>담당자별 요청서 <ScannerIcon name="send" size={16}/></button>
+        </div>
       </div>
     </section>
     <section className="mss-sheet mss-edit" id="mss-workshop" tabIndex={-1} aria-labelledby="mss-edit-heading">
       <SampleWorkshop sample={sample} analysis={analysis} mask={mask} step={step}
         setMask={v=>choose({...state,mask:v})} onStep={selectStep}/>
       <div className="mss-follow">
-        <button type="button" className="msb-btn" aria-expanded={open} aria-controls="sample-brief"
-          onClick={()=>{
-            if(!open)reveal('sample-brief');
-            setOpen(v=>!v);
-          }}><ScannerIcon name="edit"/>{open?'수정 요청서 접기':'수정 요청서 만들기'}</button>
+        <button type="button" className="msb-btn" onClick={()=>reveal('sample-brief')}><ScannerIcon name="send"/>담당자별 요청서 보기</button>
         <button type="button" className="msb-btn" onClick={()=>reveal('mss-checks')}>점검 결과 비교 <ScannerIcon name="down" size={17}/></button>
       </div>
-      <div id="sample-brief" className="msb-panel" hidden={!open} tabIndex={-1}>
-        {open&&<BriefEditor drafts={drafts} setDrafts={setDrafts} key={sample.id} items={rows}
-          selected={rows[step].id} onSelect={id=>selectStep(Math.max(0,rows.findIndex(r=>r.id===id)))}/>}
-      </div>
     </section>
+    <SampleDelivery sample={sample} step={step} code={examples[sample.id][step]} hash={sampleHash(state)}
+      choice={choice} onStep={selectStep} onChoice={next=>{
+        setShared('');copyId.current++;setChoice(next);
+        history.replaceState(history.state,'',deliveryLink(sampleHash(state),next));
+      }}/>
     <SampleChecks key={sample.id} analysis={analysis} mask={mask} info={info} setMask={v=>choose({...state,mask:v})}
       onEdit={i=>{if(i!==undefined)selectStep(i);reveal('mss-workshop');}} onPlans={()=>reveal('mss-plans')}/>
     <nav className="mss-cycle" aria-label="다른 업종 체험">

@@ -4,6 +4,7 @@ import BrandHeader from '@/components/BrandHeader';
 import ScannerIcon from '@/components/report/ScannerIcon';
 import {getSiteUrl} from '@/lib/siteConfig';
 import {publicSampleReports} from '@/lib/sampleReport';
+import {publicMarkupExamples} from '@/lib/sampleMarkup';
 import SampleExperience from './SampleExperience';
 
 const title = '업종별 진단 체험 | 마케팅스캐너';
@@ -19,9 +20,9 @@ export default function SamplePage() {
     <main className="mss-main" id="scanner-start" tabIndex={-1}>
       <header className="mss-intro">
         <h1>업종별 진단 체험</h1>
-        <p>가상 사례에서 진단 근거를 확인하고, 수정 전후를 비교해 보세요.</p>
+        <p>가상 페이지를 직접 고쳐 보고, 담당자에게 보낼 작업 요청서까지 만들어 보세요.</p>
       </header>
-      <SampleExperience reports={publicSampleReports()}/>
+      <SampleExperience reports={publicSampleReports()} examples={publicMarkupExamples()}/>
       <section className="mss-paid" id="mss-plans" tabIndex={-1} aria-labelledby="mss-plan-title">
         <div className="mss-paid-inner">
           <div className="mss-paid-icon"><ScannerIcon name="lock" size={23}/> 유료 플랜</div>
