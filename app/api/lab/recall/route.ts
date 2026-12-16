@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server';
 import { z } from 'zod';
 import { AccessError, digest, failure, readJson, requireSameOrigin, privateJson } from '@/lib/security/request';
 import { limitRequest, rateLimit, key, db, token } from '@/lib/saas/store';
-import { countLab, settings } from '@/lib/saas/lab';
+import { countLab, settings, attributeReferral, referralTicket } from '@/lib/saas/lab';
 import { safeJpeg } from '@/lib/saas/labImage';
 import { activityDay } from '@/lib/saas/activity';
 import type { TestStats } from '@/lib/lab';
@@ -67,6 +67,7 @@ export async function POST(req: NextRequest) {
         [image, digest(owner), JSON.stringify(body.keys), expires]
       );
       await countLab('recall:run');
+      await attributeReferral(req.headers, 'newTest');
       return privateJson({ id, owner, expires });
     }
     const k = testKey(body.id);
@@ -138,7 +139,7 @@ export async function POST(req: NextRequest) {
     if (saved === -3) throw new AccessError(409, '화면을 5초 동안 본 뒤 30분 안에 응답해 주세요.');
     if (saved !== 1) throw expired();
     await countLab('recall:answer', 'recall:group:' + body.cohort);
-    return privateJson({ ok: true });
+    return privateJson({ ok: true, ticket: await referralTicket() });
   } catch (e) {
     return failure(e);
   }

@@ -4,14 +4,16 @@ import { randomUUID } from 'node:crypto';
 import { NextRequest } from 'next/server';
 import sharp from 'sharp';
 import { startRedisBridge } from './helpers/redisBridge';
+import { websiteHttp } from '../lib/security/safeFetch';
 import { defaults } from '../lib/lab';
 import { GET, POST } from '../app/api/lab/route';
 import { POST as recall } from '../app/api/lab/recall/route';
-import { key, db, token, createSession, deleteAccount } from '../lib/saas/store';
+import { key, db, token, createSession, deleteAccount, usage } from '../lib/saas/store';
 import { DEFAULT_FEATURES, type Account } from '../lib/saas/types';
 import { SESSION_COOKIE } from '../lib/saas/auth';
 import { digest } from '../lib/security/request';
-import { labLead, labApproval } from '../lib/saas/lab';
+import { getOpenAI } from '../lib/openaiClient';
+import { labLead, labApproval, referralTicket, attributeReferral } from '../lib/saas/lab';
 import { captureReading } from '../lib/saas/labHistory';
 import { history } from '../app/lab/examples';
 
@@ -58,6 +60,70 @@ before(async () => {
   limited = await createSession(one);
 });
 after(async () => bridge?.close());
+test('compare full HTML on three sites, issue tasks, refund incomplete extractions and check ad conditions', async (t) => {
+  const urls = ['https://one.example/', 'https://two.example/', 'https://three.example/'];
+  t.mock.method(websiteHttp, 'fetch', async (input: string | URL) => {
+    const u = new URL(input);
+    const html =
+      '<html lang="ko"><head><title>온결 수분 크림</title><meta name="description" content="온결 공식 스토어"></head><body><main><h1>수분 크림</h1><p>처음 구매하는 분을 위한 온결 브랜드 쇼핑몰입니다.</p><p>5만 원 이상 무료배송</p><p>첫 구매 회원에게 적립금을 지급합니다.</p>' +
+      (u.hostname === 'one.example' ? '' : '<h2>주문 방법</h2><a href="/cart">구매하기</a>') +
+      '</main></body></html>';
+    const robots = u.pathname === '/robots.txt';
+    const res = new Response(
+      robots ? 'User-agent: *\nAllow: /' : u.hostname === 'empty.example' ? '<title>empty</title>' : html,
+      { headers: { 'content-type': robots ? 'text/plain' : 'text/html; charset=utf-8' } }
+    );
+    Object.defineProperty(res, 'url', { value: u.href });
+    return res;
+  });
+  const call = await POST(req({ action: 'compare', urls }, customer));
+  assert.equal(call.status, 200);
+  const data = await call.json();
+  assert.equal(data.sites.length, 3);
+  assert.ok(data.tasks.length);
+  assert.ok(data.sites[0].total < data.sites[1].total);
+  assert.equal(Number((await usage(account.id, account)).competitor), 1);
+  const bad = await POST(req({ action: 'compare', urls: [urls[0], 'https://empty.example'] }, customer));
+  assert.equal(bad.status, 422);
+  assert.equal(Number((await usage(account.id, account)).competitor), 1);
+  const ad = await POST(
+    req({ action: 'match', url: urls[0], claims: ['무료배송', '수분 크림', '당일 발송'] }, customer)
+  );
+  assert.equal(ad.status, 200);
+  const m = await ad.json();
+  assert.deepEqual(
+    m.rows.map((r: { status: string }) => r.status),
+    ['review', 'found', 'missing']
+  );
+  assert.equal(m.score, 33);
+  assert.ok(m.proposals.length >= 3);
+});
+test('image transcription requires consent and uses a metered, isolated provider response', async (t) => {
+  const oldKey = process.env.OPENAI_API_KEY;
+  process.env.OPENAI_API_KEY = 'local-lab-test';
+  try {
+    const bytes = await sharp({ create: { width: 400, height: 210, channels: 3, background: '#ffffff' } })
+      .jpeg()
+      .toBuffer();
+    const body = { action: 'read', image: 'data:image/jpeg;base64,' + bytes.toString('base64'), consent: true };
+    const provider = t.mock.method(getOpenAI().chat.completions, 'create', async () => ({
+      choices: [{ message: { content: '첫 구매 30% 할인\n회원 전용' } }],
+      usage: { prompt_tokens: 100, completion_tokens: 7 },
+    }));
+    assert.equal((await POST(req({ ...body, consent: false }, customer))).status, 400);
+    assert.equal(provider.mock.callCount(), 0);
+    const result = await POST(req(body, customer));
+    assert.equal(result.status, 200);
+    assert.deepEqual((await result.json()).lines, ['첫 구매 30% 할인', '회원 전용']);
+    assert.equal(provider.mock.callCount(), 1);
+    const stats = await (await GET(req(undefined, owner))).json();
+    assert.equal(stats.days[0].counts['ocr:in'], 100);
+    assert.equal(stats.days[0].counts['ocr:out'], 7);
+  } finally {
+    if (oldKey === undefined) delete process.env.OPENAI_API_KEY;
+    else process.env.OPENAI_API_KEY = oldKey;
+  }
+});
 test('real tools require the correct grant, admin is closed, daily cap changes have a version guard', async () => {
   const query = { action: 'history', tool: 'bench' };
   assert.equal((await POST(req(query))).status, 401);
@@ -141,5 +207,18 @@ test('paid approvals deduplicate and admin shows aggregate counts only', async (
   const data = await (await GET(req(undefined, owner))).json();
   assert.equal(data.days[0].counts['match:lead'], 1);
   assert.equal(data.days[0].counts['match:paid'], 1);
+  assert.equal(data.days[0].counts['match:leadPaid'], 1);
   assert.ok(!JSON.stringify(data).includes(id));
+});
+
+test('shared test referrals need a server ticket and count only once per event', async () => {
+  const value = await referralTicket();
+  assert.ok(value);
+  const h = new Headers({ 'x-recall-path': value });
+  await attributeReferral(new Headers({ 'x-recall-path': token() }), 'scan');
+  await Promise.all([attributeReferral(h, 'scan'), attributeReferral(h, 'newTest'), attributeReferral(h, 'scan')]);
+  const stats = await (await GET(req(undefined, owner))).json();
+  assert.equal(stats.days[0].counts['recall:scan'], 1);
+  assert.equal(stats.days[0].counts['recall:newTest'], 1);
+  assert.ok(!JSON.stringify(stats).includes(value));
 });

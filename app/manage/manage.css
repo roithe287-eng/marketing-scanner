@@ -575,3 +575,8 @@
 }
 @media(max-width:400px){.sf-admin .admin-jump-nav svg{display:none}.mla-row small{font-size:11px}}
 @media(prefers-reduced-motion:reduce){.mla-chart i{animation:none}}
+.mla-cost summary {font-size:17px;font-weight:740;color:#193d70}
+.mla-cost .mla-caps {grid-template-columns:1fr 1fr 1fr;align-items:end}
+.mla-cost b {display:block;line-height:44px;font-size:20px;color:#1745d1}
+@media(max-width:650px){.mla-cost .mla-caps{grid-template-columns:1fr}}
+.mla-row em {display:block;font-size:12px;font-style:normal;color:#0b7064;overflow-wrap:anywhere}

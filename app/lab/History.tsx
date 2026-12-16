@@ -122,8 +122,20 @@ function Health({ group, demo }: { group: Reading[]; demo: boolean }) {
       ) : (
         <>
           <FollowUp row={current} keys={axis ? [axis.key] : actions.slice(0, 3).map((a) => a.key)} />
-          <a className="sf-btn" href="/#scanner-start">
-            메인에서 같은 주소로 다시 진단하기 · 진단 1회 사용
+          <a
+            className="sf-btn"
+            href="/#scanner-start"
+            onClick={() => {
+              try {
+                if (current.rescan)
+                  sessionStorage.setItem(
+                    'ms:lab:rescan',
+                    JSON.stringify({ url: current.rescan, until: Date.now() + 60000 })
+                  );
+              } catch {}
+            }}
+          >
+            {current.rescan ? '같은 주소로 다시 진단하기' : '메인에서 주소 입력하기'} · 진단 시작 시 1회 사용
           </a>
         </>
       )}

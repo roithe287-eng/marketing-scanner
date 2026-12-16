@@ -1,3 +1,11 @@
+import type { MarketingReport } from '../reportSchema';
+import { getComparisonSource, recentComparisonSources } from '../shareStore';
+import { canShareReports, type Principal } from './types';
+import { db, key, decode } from './store';
+import { activityDay } from './activity';
+import { recordReturn } from './lab';
+import { withBudget } from '../runtime/budget';
+
 import { digest } from '../security/request';
 import { canonicalPage } from '../geoComparison';
 import type { Reading, Task } from '../lab';
@@ -29,14 +37,6 @@ export function nextChecks() {
     diagnosisAxes.map((a) => [a.key, { owner: owners[a.key], edit: a.action, check: acceptance[a.key] }])
   ) as Record<string, Task>;
 }
-import type { MarketingReport } from '../reportSchema';
-import { getComparisonSource, recentComparisonSources } from '../shareStore';
-import { canShareReports, type Principal } from './types';
-import { db, key, decode } from './store';
-import { activityDay } from './activity';
-import { recordReturn } from './lab';
-import { withBudget } from '../runtime/budget';
-
 const day = 86400000;
 type Summary = Pick<
   MarketingReport,
@@ -58,6 +58,7 @@ export function reading(r: Summary): Reading | null {
     bench.metrics?.length === 8;
   return {
     group: digest(JSON.stringify([url, final, r.diagnosisMethod])).slice(0, 24),
+    ...(!u.search ? { rescan: u.href } : {}),
     label: u.hostname + u.pathname.slice(0, 88) + (u.search ? ' · 조건 ' + digest(u.search).slice(0, 5) : ''),
     at,
     total: r.overallScore,

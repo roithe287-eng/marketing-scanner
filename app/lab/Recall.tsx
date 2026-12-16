@@ -85,7 +85,7 @@ export function Recall({ demo }: { demo: boolean }) {
   const [stats, set] = useState<TestStats | null>(null),
     [temp, warn] = useState(false);
   useEffect(() => {
-    if (!demo) setList(readTests());
+    if (!demo) save(readTests());
   }, [demo]);
   function save(next: TestKey[]) {
     setList(next);
@@ -383,10 +383,17 @@ export function Participant() {
             run(true);
             fail('');
             try {
-              await postLab(
+              const result = await postLab<{ ticket?: string }>(
                 { action: 'answer', ...entry, answers: data.getAll('answer'), cohort: Number(data.get('cohort')) },
                 true
               );
+              try {
+                if (result.ticket)
+                  sessionStorage.setItem(
+                    'ms:lab:share',
+                    JSON.stringify({ ticket: result.ticket, until: Date.now() + 1800000 })
+                  );
+              } catch {}
               go('done');
             } catch (e) {
               fail(message(e));

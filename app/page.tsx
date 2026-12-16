@@ -1,5 +1,6 @@
 "use client";
 
+import {shareHeaders} from '@/lib/labClient';
 import LabLinks from '@/components/LabLinks';
 import { useEffect, useRef, useState } from "react";
 import {useAccess} from '@/components/access/useAccess';
@@ -113,7 +114,7 @@ export default function HomePage() {
     }
     try{
       const data=await requestJson<Record<string,unknown>>('/api/analyze',{
-        method:'POST',headers:{'Content-Type':'application/json'},
+        method:'POST',headers:{'Content-Type':'application/json',...shareHeaders()},
         body:JSON.stringify({url,geoQuestions}),signal:controller.signal,
       },125_000);
       if(data.kind==='smartstore'){

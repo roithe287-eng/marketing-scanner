@@ -2,7 +2,15 @@ import { NextRequest } from 'next/server';
 import { z } from 'zod';
 import { labIds } from '@/lib/lab';
 import { compareClaims, compareSites, distinct } from '@/lib/labReview';
-import { allowLab, countLab, labAttribution, labSnapshot, settings, updateSettings } from '@/lib/saas/lab';
+import {
+  allowLab,
+  countLab,
+  countRecognition,
+  attributeReferral,
+  labSnapshot,
+  settings,
+  updateSettings,
+} from '@/lib/saas/lab';
 import { nextChecks, readHistory } from '@/lib/saas/labHistory';
 import { requirePrincipal, requireAdmin } from '@/lib/saas/auth';
 import { accountPlan, canShareReports, planFeatures } from '@/lib/saas/types';
@@ -60,7 +68,8 @@ export async function POST(req: NextRequest) {
     await limitRequest(req.headers, 'lab', 70, 60);
     const body = actions.parse(await readJson(req, 470000));
     if (body.action === 'view') {
-      await labAttribution(body.tool, body.fromShare);
+      await countLab(body.tool + ':view');
+      if (body.fromShare) await attributeReferral(req.headers, 'referred');
       return privateJson({ ok: true });
     }
     if (body.action === 'settings') {
@@ -89,7 +98,7 @@ export async function POST(req: NextRequest) {
     if (body.action === 'read') {
       if (principal.kind === 'account' && !planFeatures(principal.account).deepdive)
         throw new AccessError(403, '상세 분석 권한이 필요합니다.');
-      if (!(await settings()).match) throw new AccessError(403, '광고 일치도 점검 중입니다.');
+      await allowLab('match', req.headers, principal);
       if (!process.env.OPENAI_API_KEY) throw new AccessError(503, '문구를 직접 입력해 주세요.');
       const image = await safeJpeg(body.image, 1280);
       finish = await reserve(principal, 'deepdive');
@@ -112,6 +121,7 @@ export async function POST(req: NextRequest) {
           }),
         req.signal
       );
+      if (response.usage) await countRecognition(response.usage.prompt_tokens, response.usage.completion_tokens);
       const lines =
         response.choices[0]?.message.content
           ?.split('\n')

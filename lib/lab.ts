@@ -67,6 +67,7 @@ export type Match = {
   proposals?: string[];
 };
 export type Reading = {
+  rescan?: string;
   guides?: Record<string, Task>;
   group: string;
   label: string;

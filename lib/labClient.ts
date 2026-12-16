@@ -1,10 +1,23 @@
 import { requestJson } from './client/request';
 import { isTool, type Tool } from './lab';
 
+export function shareHeaders(): Record<string, string> {
+  try {
+    const v = JSON.parse(sessionStorage.getItem('ms:lab:share') || 'null');
+    if (v?.until > Date.now() && /^[a-zA-Z0-9_-]{43}$/.test(v.ticket)) return { 'x-recall-path': v.ticket };
+    sessionStorage.removeItem('ms:lab:share');
+  } catch {}
+  return {};
+}
+
 export function postLab<T>(data: object, recall = false) {
   return requestJson<T>(
     '/api/lab' + (recall ? '/recall' : ''),
-    { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) },
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...shareHeaders() },
+      body: JSON.stringify(data),
+    },
     45000
   );
 }

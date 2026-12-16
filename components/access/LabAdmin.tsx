@@ -35,6 +35,8 @@ export default function LabAdmin({ revision }: { revision: number }) {
       live = false;
     };
   }, [revision, rev]);
+  const [inputCost, changeInput] = useState(''),
+    [outputCost, changeOutput] = useState('');
   const rows = data?.days.slice(0, days) || [];
   const total = (key: string) => rows.reduce((n, d) => n + Number(d.counts[key] || 0), 0);
   const sum = (suffix: string) => labIds.reduce((n, id) => n + total(id + ':' + suffix), 0);
@@ -101,6 +103,9 @@ export default function LabAdmin({ revision }: { revision: number }) {
                   <span key={s}>
                     <small>{['열람', '실행', '문의', '승인', '유료 승인'][i]}</small>
                     {num(total(id + ':' + s))}
+                    {s === 'lead' && total(id + ':lead') > 0 && (
+                      <em>유료 {ratio(total(id + ':leadPaid'), total(id + ':lead'))}</em>
+                    )}
                   </span>
                 ))}
               </div>
@@ -108,7 +113,8 @@ export default function LabAdmin({ revision }: { revision: number }) {
             <p>
               한국 시간 기준입니다. 실행에는 테스트 생성과 기록이 있는 조회가 포함됩니다. 문의는 30분 내 마지막으로
               열어 본 도구에 연결합니다. 승인일 기준으로 집계하며 유료 승인은 승인 당시의 유료 표시입니다. 실제
-              입금 내역과 다를 수 있습니다.
+              입금 내역과 다를 수 있습니다. 문의 아래의 유료 비율은 선택한 기간에 접수된 문의 중 30일 안에 유료로
+              승인된 비율입니다.
             </p>
             <h3>일별 실행 추이</h3>
             {sum('run') ? (
@@ -139,7 +145,9 @@ export default function LabAdmin({ revision }: { revision: number }) {
               {[
                 ['참여 시작', total('recall:start')],
                 ['응답 완료', total('recall:answer')],
-                ['공유 후 도구 열람', sum('referred')],
+                ['응답 후 도구 열람', total('recall:referred')],
+                ['응답 후 테스트 생성', total('recall:newTest')],
+                ['응답 후 종합 진단 완료', total('recall:scan')],
                 ...cohorts.slice(1).map((s, i) => [s + ' 응답', total('recall:group:' + (i + 1))]),
               ].map(([s, v]) => (
                 <div className="mla-head" key={s}>
@@ -147,6 +155,9 @@ export default function LabAdmin({ revision }: { revision: number }) {
                   <b>{num(Number(v))}건</b>
                 </div>
               ))}
+              <p>
+                응답 후 30분 안에 같은 탭에서 실행한 항목을 응답당 한 번씩 집계합니다. 최초 가입자 수와는 다릅니다.
+              </p>
             </section>
             <section className="sf-panel">
               <h3>재진단과 비교</h3>
@@ -185,6 +196,53 @@ export default function LabAdmin({ revision }: { revision: number }) {
               </details>
             </section>
           </div>
+          <details className="sf-panel mla-cost">
+            <summary>광고 이미지 인식 · API 사용량과 예상 원가</summary>
+            <p>
+              토큰 사용량이 확인된 응답 {num(total('ocr:calls'))}건입니다. 문구를 읽지 못한 응답도 포함합니다. 계약
+              단가를 입력하면 이 기간의 예상 원가를 계산합니다.
+            </p>
+            <div className="mla-caps">
+              <label>
+                입력 · {num(total('ocr:in'))} 토큰
+                <input
+                  type="number"
+                  min="0"
+                  step="any"
+                  placeholder="100만 토큰당 원"
+                  value={inputCost}
+                  onChange={(e) => changeInput(e.target.value)}
+                />
+              </label>
+              <label>
+                출력 · {num(total('ocr:out'))} 토큰
+                <input
+                  type="number"
+                  min="0"
+                  step="any"
+                  placeholder="100만 토큰당 원"
+                  value={outputCost}
+                  onChange={(e) => changeOutput(e.target.value)}
+                />
+              </label>
+              <div>
+                예상 원가
+                <b>
+                  {inputCost && outputCost && Number(inputCost) >= 0 && Number(outputCost) >= 0
+                    ? num(
+                        Math.round(
+                          (Number(inputCost) * total('ocr:in') + Number(outputCost) * total('ocr:out')) / 1000000
+                        )
+                      ) + '원'
+                    : '단가 입력 전'}
+                </b>
+              </div>
+            </div>
+            <small>
+              광고 이미지 인식에 한정한 추정치입니다. 캐시 할인과 서버·저장 비용은 포함하지 않습니다. 입력한 단가는
+              저장하지 않습니다.
+            </small>
+          </details>
           <form
             className="sf-panel"
             onSubmit={async (e) => {
@@ -207,8 +265,8 @@ export default function LabAdmin({ revision }: { revision: number }) {
             <h3>도구별 일일 한도</h3>
             <p>
               0을 저장하면 해당 도구를 중지합니다. 5초 테스트는 전체 생성 한도이며 중지해도 기존 결과 열람과 삭제는
-              가능합니다. 다른 항목은 계정 또는 허용 네트워크 IP별 요청 한도입니다. 기존 이용권 한도도 함께
-              적용합니다.
+              가능합니다. 다른 항목은 계정 또는 허용 네트워크 IP별 요청 한도입니다. 이미지 인식과 문구 대조는 각각
+              1건입니다. 기존 이용권 한도도 함께 적용합니다.
             </p>
             <div className="mla-caps">
               {labIds.map((id) => (

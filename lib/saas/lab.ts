@@ -1,6 +1,6 @@
 import { clientIp, digest, AccessError } from '../security/request';
-import { defaults, isTool, labIds, type LabSettings, type Tool, type LabStats } from '../lab';
-import { db, key, decode, rateLimit } from './store';
+import { defaults, isTool, type LabSettings, type Tool, type LabStats } from '../lab';
+import { db, key, decode, rateLimit, token, tokenValid } from './store';
 import { activityDay, activityExpiry } from './activity';
 import type { Principal } from './types';
 
@@ -51,18 +51,47 @@ export async function labLead(id: string, headers: Headers) {
   const tool = headers.get('x-scanner-tool');
   if (!isTool(tool)) return;
   try {
-    await db().set(root('lead:' + digest(id)), tool, { ex: 30 * 86400 });
+    await db().set(root('lead:' + digest(id)), { tool, at: Date.now() }, { ex: 30 * 86400 });
     await countLab(tool + ':lead');
   } catch {}
 }
 export async function labApproval(id: string, paid: boolean) {
   try {
-    const tool = await db().getdel<string>(root('lead:' + digest(id)));
-    if (isTool(tool)) await countLab(tool + ':approved', ...(paid ? [tool + ':paid'] : []));
+    const record = await db().getdel<{ tool: string; at: number }>(root('lead:' + digest(id)));
+    if (!record || !isTool(record.tool)) return;
+    const { tool, at } = record;
+    await countLab(tool + ':approved', ...(paid ? [tool + ':paid'] : []));
+    if (paid)
+      await db().eval(
+        "if redis.call('EXISTS',KEYS[1])==1 then return redis.call('HINCRBY',KEYS[1],ARGV[1],1) end;return 0",
+        [daily(at)],
+        [tool + ':leadPaid']
+      );
   } catch {}
 }
-export async function labAttribution(id: Tool, fromShare: boolean) {
-  if (labIds.includes(id)) await countLab(id + ':view', ...(fromShare ? [id + ':referred'] : []));
+// Anonymous proof that a 5-second response was saved. No test, browser or account id is attached.
+export async function referralTicket() {
+  try {
+    const value = token();
+    await db().set(root('share:' + digest(value)), String(Date.now()), { ex: 1800 });
+    return value;
+  } catch {
+    return undefined;
+  }
+}
+export async function attributeReferral(headers: Headers, event: 'referred' | 'newTest' | 'scan') {
+  const value = headers.get('x-recall-path');
+  if (!tokenValid(value)) return;
+  try {
+    const k = root('share:' + digest(value));
+    const stamp = Number(await db().get(k));
+    if (!stamp || Date.now() - stamp > 1800000) return;
+    await db().eval(
+      "if redis.call('EXISTS',KEYS[1])==0 or redis.call('EXISTS',KEYS[2])==0 then return 0 end;local ttl=redis.call('PTTL',KEYS[1]);if ttl<=0 or not redis.call('SET',KEYS[3],1,'PX',ttl,'NX') then return 0 end;return redis.call('HINCRBY',KEYS[2],ARGV[1],1)",
+      [k, daily(stamp), k + ':' + event],
+      ['recall:' + event]
+    );
+  } catch {}
 }
 export async function recordReturn(principal: Principal) {
   if (principal.kind !== 'account' || principal.account.role !== 'customer') return;
@@ -78,4 +107,16 @@ export async function recordReturn(principal: Principal) {
     'diagnosis',
     ...(last > 0 && t >= last ? ['repeat30', ...(t - last <= 7 * 86400000 ? ['repeat7'] : [])] : [])
   );
+}
+
+// Provider-reported token counts only. No image bytes or extracted copy are retained.
+export async function countRecognition(input: number, output: number) {
+  const now = Date.now();
+  try {
+    await db().eval(
+      "redis.call('HINCRBY',KEYS[1],'ocr:in',ARGV[1]);redis.call('HINCRBY',KEYS[1],'ocr:out',ARGV[2]);redis.call('HINCRBY',KEYS[1],'ocr:calls',1);redis.call('EXPIREAT',KEYS[1],ARGV[3]);return 1",
+      [daily(now)],
+      [input, output, activityExpiry(now)]
+    );
+  } catch {}
 }
