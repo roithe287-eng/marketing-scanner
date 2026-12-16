@@ -28,6 +28,7 @@ import {
 import { safeAccount } from "@/lib/saas/types";
 import { inquiryEmailSettings, notifyInquiry } from '@/lib/saas/inquiryNotification';
 import { activityDetail, activityTotals, captureActivity } from '@/lib/saas/activity';
+import { sampleActionSnapshot } from '@/lib/saas/sampleActions';
 import { funnelSnapshot } from '@/lib/saas/sampleFunnel';
 import { sampleClickSnapshot } from '@/lib/saas/sampleClicks';
 import { adminOverview } from '@/lib/saas/adminOverview';
@@ -39,6 +40,7 @@ export async function GET(req: NextRequest) {
     const admin=await requireAdmin(req);
     await limitRequest(req.headers,'admin-read',60,60);
     if(req.nextUrl.searchParams.get('view')==='overview')return privateJson(await adminOverview(admin.id));
+    if(req.nextUrl.searchParams.get('view')==='sample-actions')return privateJson(await sampleActionSnapshot());
     if(req.nextUrl.searchParams.get('view')==='sample-clicks'){
       const now=Date.now();
       const [clicks,funnel]=await Promise.all([sampleClickSnapshot(now),funnelSnapshot(now).catch(()=>null)]);

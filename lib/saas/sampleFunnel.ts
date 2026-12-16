@@ -1,4 +1,6 @@
 import {db,key} from './store';
+import {actionProgressLua,actionsKey} from './sampleActions';
+import {isClickCode} from './sampleClicks';
 import {digest} from '../security/request';
 import {activityDay,activityExpiry,ACTIVITY_DAYS} from './activity';
 import {clickSectors} from '../sampleClickStats';
@@ -9,7 +11,7 @@ export const validToken=(v:string)=>/^[a-f0-9]{32}$/.test(v);
 export const validSite=(v:string):v is SampleId=>clickSectors.some(s=>s.id===v);
 const funnelKey=(s:string)=>key('sample-funnel:v1:'+s);
 
-type Step={kind:'visit'|'view'}|{kind:'click'|'pricing'|'lead';ticket:string};
+type Step={kind:'visit'}|{kind:'view';code?:string}|{kind:'click';ticket:string;code?:string}|{kind:'pricing'|'lead';ticket:string};
 
 // Deliveries can race a navigation. Count only a contiguous path. A click is
 // direct evidence of viewing the action. Pricing and lead must match its ticket.
@@ -26,10 +28,16 @@ if not day then
 end
 local daily=day==ARGV[4] and KEYS[2] or KEYS[3]
 local expires=day==ARGV[4] and ARGV[5] or ARGV[7]
+local action=ARGV[8]
 local step=kind=='visit' and 1 or 2
 if kind=='visit' then redis.call('HSET',state,site..':visit',1) end
 if ticket~='' then
   local path=site..':'..ticket
+  -- A pricing/lead request can only refer to the action on this click.
+  if kind=='click' and action~='' then
+    redis.call('HSETNX',state,'origin:'..path,action)
+  end
+  action=redis.call('HGET',state,'origin:'..path) or ''
   local flags=tonumber(redis.call('HGET',state,path) or 0)
   if kind=='lead' then
     if flags~=3 then return 0 end
@@ -40,6 +48,7 @@ if ticket~='' then
     step=flags==3 and 4 or (kind=='click' and 3 or 0)
   end
 end
+${actionProgressLua}
 local best=math.max(step,tonumber(redis.call('HGET',state,site..':best') or 0))
 redis.call('HSET',state,site..':best',best)
 if redis.call('HEXISTS',state,site..':visit')==0 then return 0 end
@@ -61,10 +70,14 @@ return best`;
 export async function recordFunnel(journey:string,site:string,step:Step,now=Date.now()){
   const ticket='ticket' in step?step.ticket:'';
   if(!validToken(journey)||!validSite(site)||('ticket' in step&&!validToken(ticket)))return;
+  const code='code' in step?step.code:undefined;
+  if(code!==undefined&&(!isClickCode(code)||!code.startsWith(site+':')))return;
+  const action=code?code.slice(site.length+1):'';
   const day=activityDay(now),yesterday=now-86400000;
   await db().eval(progressLua,
-    [funnelKey('session:'+digest(journey)),funnelKey(day),funnelKey(activityDay(yesterday)),funnelKey('total')],
-    [site,step.kind,ticket?digest(ticket):'',day,activityExpiry(now),windowSeconds,activityExpiry(yesterday)]);
+    [funnelKey('session:'+digest(journey)),funnelKey(day),funnelKey(activityDay(yesterday)),funnelKey('total'),
+      actionsKey(day),actionsKey(activityDay(yesterday)),actionsKey('total')],
+    [site,step.kind,ticket?digest(ticket):'',day,activityExpiry(now),windowSeconds,activityExpiry(yesterday),action]);
 }
 
 // Only the successful lead handler can record a completion. Never put the

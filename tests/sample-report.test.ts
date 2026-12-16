@@ -86,6 +86,7 @@ test('each sample check pairs evidence with a role and a locked, text-free actio
       assert.equal($('.mss-action b').text(),'TO-BE');
       assert.ok($('.mss-action small').text().length>0);
       assert.equal($('.mss-action>strong').text(),action?.topic);
+      assert.equal($('.mss-action').attr('data-action-code'),sampleClickCode(sample.id,row));
       assert.equal($('.mss-fog[aria-hidden=true]').length,1);
       assert.equal($('.mss-fog').text(),'');
       assert.equal($('.mss-redacted a[href="/pricing#pricing-plans"]').text(),'유료 플랜에서 확인 가능');

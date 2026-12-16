@@ -14,7 +14,7 @@ export async function POST(req:Request){
     await limitRequest(req.headers,'sample-plan-click',60,60);
     const accepted=await recordSampleClick(code,eventId);
     if(accepted&&journey){
-      await recordFunnel(journey,code.split(':')[0],{kind:'click',ticket:eventId}).catch(()=>{});
+      await recordFunnel(journey,code.split(':')[0],{kind:'click',ticket:eventId,code}).catch(()=>{});
     }
     return privateJson({ok:true});
   }catch(error){return failure(error);}

@@ -82,3 +82,54 @@ test('midnight does not split steps, direct and mismatched tickets cannot skip t
   assert.deepEqual(result.days.at(-2)?.counts.beauty,[1,1,1,1,1]);
   assert.equal(result.days.at(-1)?.counts.beauty,undefined);
 });
+
+test('attribute only the first saved inquiry to the matching CTA, deduplicate views across sectors and states',async()=>{
+  const journey=random(),site='education',a='education:description:check',b='education:description:seen';
+  const view=(code:string,sector=site)=>track(req({kind:'view',journey,site:sector,code}));
+  const perform=async(code:string,ticket:string)=>{
+    const response=await click(req({journey,code,eventId:ticket}));
+    assert.equal(response.status,200);
+    assert.equal((await track(req({journey,site,kind:'pricing',ticket}))).status,200);
+  };
+  const {sampleActionSnapshot,actionsKey}=await import('../lib/saas/sampleActions');
+  const before=await sampleActionSnapshot();
+  const first=random(),second=random();
+  assert.equal((await view('clinic:source:check')).status,400);
+  assert.equal((await view('education:nonexistent:seen')).status,400);
+  await Promise.all([view(a),view(a)]);
+  await track(req({kind:'visit',journey,site}));
+  await track(req({kind:'visit',journey,site:'food'}));
+  await view('food:description:check','food');
+  await perform(a,first);
+  await perform(a,random());
+  await perform(b,second);
+  const save=(ticket:string)=>lead(req({name:'가상',email:'mock@example.com',contact:'01000000000',planId:'single',consent:true},
+    {'x-vercel-forwarded-for':'203.0.113.24','x-sample-path':[journey,site,ticket].join('.')}));
+  assert.equal((await save(second)).status,200);
+  assert.equal((await save(first)).status,200);
+  const result=await sampleActionSnapshot();
+  assert.deepEqual(result.totals[a],[1,1,1,0]);
+  assert.deepEqual(result.totals[b],[1,1,1,1]);
+  assert.deepEqual(result.totals['food:description:check'],[1,0,0,0]);
+  assert.equal(result.totals['all:description:check'][0]-(before.totals['all:description:check']?.[0]??0),1);
+  assert.deepEqual(result.totals['all:description:seen'],[1,1,1,1]);
+  assert.deepEqual(result.days.at(-1)?.counts[b],[1,1,1,1]);
+  assert.ok(await db().ttl(actionsKey(activityDay()))>0);
+  assert.equal(await db().ttl(actionsKey('total')),-1);
+  for(const value of [journey,digest(journey),first,second,'mock@example.com']){
+    assert.ok(!JSON.stringify(result).includes(value));
+  }
+});
+
+test('out-of-order pricing and a KST date boundary preserve the click origin and do not fabricate leads',async()=>{
+  const now=Date.now(),at=Date.parse(activityDay(now)+'T00:00:00+09:00');
+  const journey=random(),ticket=random(),site='property',code='property:title:check';
+  const {sampleActionSnapshot}=await import('../lib/saas/sampleActions');
+  await recordFunnel(journey,site,{kind:'visit'},at-100);
+  await recordFunnel(journey,site,{kind:'pricing',ticket},at);
+  await recordFunnel(journey,site,{kind:'click',ticket,code},at+100);
+  await recordFunnel(journey,site,{kind:'lead',ticket:random()},at+200);
+  const row=await sampleActionSnapshot(now);
+  assert.deepEqual(row.days.at(-2)?.counts[code],[1,1,1,0]);
+  assert.equal(row.days.at(-1)?.counts[code],undefined);
+});

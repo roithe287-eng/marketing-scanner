@@ -5,7 +5,7 @@ import {windowSeconds} from './sampleFunnel';
 // visitor identifier, account ID or inquiry field enters the funnel.
 const storageKey='ms:sample-funnel:v1';
 type Path={site:SampleId;ticket:string;clickedAt:number;priced?:boolean;plan?:string};
-type Journey={id:string;until:number;sites:Partial<Record<SampleId,1|2>>;path?:Path};
+type Journey={id:string;until:number;sites:Partial<Record<SampleId,1|2>>;path?:Path;views?:string[]};
 function read():Journey|undefined{
   try{
     const raw=sessionStorage.getItem(storageKey);
@@ -19,11 +19,11 @@ function write(j:Journey){
   try{sessionStorage.setItem(storageKey,JSON.stringify(j));return true;}
   catch{return false;}
 }
-function send(j:Journey,site:SampleId,kind:'visit'|'view'|'pricing',ticket?:string){
+function send(j:Journey,site:SampleId,kind:'visit'|'view'|'pricing',ticket?:string,code?:string){
   try{
     void fetch('/api/sample-funnel',{
       method:'POST',credentials:'omit',mode:'same-origin',keepalive:true,referrerPolicy:'origin',
-      headers:{'Content-Type':'application/json'},body:JSON.stringify({journey:j.id,kind,site,ticket}),
+      headers:{'Content-Type':'application/json'},body:JSON.stringify({journey:j.id,kind,site,ticket,code}),
     }).catch(()=>{});
   }catch{/* Measurement must not interrupt the sample. */}
 }
@@ -44,7 +44,7 @@ function ensureVisit(site:SampleId){
 
 // Wait for a visible tab and continuous exposure. An open <details> can
 // still be off screen. Closing the row or switching tabs cancels the timer.
-function observeExposure(nodes:Element[],onView:()=>void){
+function observeExposure(nodes:Element[],onView:(node:Element)=>void){
   if(!('IntersectionObserver' in window))return ()=>{};
   const visible=new Set<Element>();
   const timers=new Map<Element,number>();
@@ -60,7 +60,7 @@ function observeExposure(nodes:Element[],onView:()=>void){
         if(document.hidden||!node.isConnected||!visible.has(node)||node.closest('details:not([open])'))return;
         const rect=node.getBoundingClientRect();
         const height=Math.min(rect.bottom,innerHeight)-Math.max(rect.top,0);
-        if(rect.height>0&&height>=rect.height/2)onView();
+        if(rect.height>0&&height>=rect.height/2)onView(node);
       },800));
     }
   }
@@ -96,12 +96,15 @@ export function watchSample(site:SampleId){
 }
 
 export function watchSampleActions(site:SampleId,container:HTMLElement){
-  return observeExposure(Array.from(container.querySelectorAll('.mss-action')),()=>{
+  return observeExposure(Array.from(container.querySelectorAll('.mss-action')),node=>{
     try{
+      const code=node.getAttribute('data-action-code');
+      if(!code)return;
       const j=ensureVisit(site);
-      if(!j||j.sites[site]===2)return;
+      if(!j||j.views?.includes(code))return;
+      j.views=[...(j.views??[]),code];
       j.sites[site]=2;
-      if(write(j))send(j,site,'view');
+      if(write(j))send(j,site,'view',undefined,code);
     }catch{/* Optional browser storage. */}
   });
 }
