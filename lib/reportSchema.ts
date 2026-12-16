@@ -447,6 +447,10 @@ export const MarketingReportSchema = z.object({
     thisMonth: z.array(z.string()),
   }),
 
+  landingDraft: z.object({
+    layout:z.enum(['intro','action','guide']), accent:z.enum(['blue','mint','navy']),
+    sections:z.array(z.object({title:z.string().max(40),detail:z.string().max(110)})).max(3),
+  }).optional(),
   exampleCopy: z.object({
     heroHeadline: z.string(),
     subHeadline: z.string(),

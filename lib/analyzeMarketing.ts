@@ -122,7 +122,8 @@ viewport 존재만으로 모바일 동작·성능을 확인했다고 하지 않�
 Google·네이버·AI의 실제 노출을 정적 신호로 단정하지 않는다. SEO·GEO·AEO 제안은 현재 근거→수정 위치→실행 순서→사용자가 체감할 변화→확인 KPI로 연결하되 예상 상승률·매출·성과 달성 기간을 만들지 않는다.
 2026-10-13 공식 기준: Google FAQ 리치 결과는 2026-05-07 종료됐다. 유용한 FAQ 본문은 권할 수 있지만 FAQPage·llms.txt·특수 AI 마크업을 노출 필수조건으로 제안하지 않는다. H1 개수나 특정 글자 수만으로 패널티를 단정하지 않는다. 실제 고객 질문에 직접 답변·조건·예외·검증 가능한 근거를 함께 제시하고 상세 설명을 보존한다.
 
-{"url":"${data.url}","overallScore":<0-100>,"oneLineSummary":"<직설 한줄>","diagnosis":{"firstView":<0-100>,"cta":<0-100>,"copywriting":<0-100>,"trust":<0-100>,"conversionFlow":<0-100>,"adLanding":<0-100>,"mobileUx":<0-100>,"seo":<0-100>},"criticalIssues":[{"title":"...","problem":"...","reason":"...","recommendation":"...","priority":"high|medium|low","badExample":"<실제 예>","goodExample":"<개선 예>","exampleNote":"<한줄>"}],"quickWinsDetailed":[{"title":"...","steps":["Step 1...","Step 2..."],"beforeExample":"...","afterExample":"..."}],"priorityRoadmap":{"immediately":["..."],"thisWeek":["..."],"thisMonth":["..."]},"exampleCopy":{"currentHeroHeadline":"<실제 h1/title>","currentCtaText":"<감지 CTA 또는 '(없음)'>","heroHeadline":"<개선>","subHeadline":"<서브>","ctaText":"<6~12자>"},"finalCta":{"title":"<상담을 권하는 짧고 강력한 헤드라인. '유도' '권유' 단어 금지>","description":"<2-3문장. 사이트 구체 이슈 언급>","buttonText":"진짜마케팅 무료 상담 신청"}}`;
+landingDraft는 이 사이트를 위한 새로운 랜딩 시안이다. exampleCopy의 개선 제목·설명·버튼에 맞춰 첫 화면에 설명이 필요한 경우 intro, 즉시 행동이 중요한 경우 action, 조건 비교가 중요한 경우 guide를 택하고 강조색을 정한다. 원문에서 확인한 서비스·사용 조건·진행 순서 중 서로 다른 2~3개를 짧은 고객용 소제목과 한 문장으로 직접 써라. 근거가 부족하면 해당 부분을 생략한다. 가격·인증·후기·효과·수치·의료 효능을 지어내거나 기존 홍보 문구를 그대로 옮기지 않는다. 개인정보·연락처·URL·HTML·이미지는 넣지 않는다.
+{"url":"${data.url}","overallScore":<0-100>,"oneLineSummary":"<직설 한줄>","diagnosis":{"firstView":<0-100>,"cta":<0-100>,"copywriting":<0-100>,"trust":<0-100>,"conversionFlow":<0-100>,"adLanding":<0-100>,"mobileUx":<0-100>,"seo":<0-100>},"criticalIssues":[{"title":"...","problem":"...","reason":"...","recommendation":"...","priority":"high|medium|low","badExample":"<실제 예>","goodExample":"<개선 예>","exampleNote":"<한줄>"}],"quickWinsDetailed":[{"title":"...","steps":["Step 1...","Step 2..."],"beforeExample":"...","afterExample":"..."}],"priorityRoadmap":{"immediately":["..."],"thisWeek":["..."],"thisMonth":["..."]},"exampleCopy":{"currentHeroHeadline":"<실제 h1/title>","currentCtaText":"<감지 CTA 또는 '(없음)'>","heroHeadline":"<개선>","subHeadline":"<서브>","ctaText":"<6~12자>"},"landingDraft":{"layout":"intro|action|guide","accent":"blue|mint|navy","sections":[{"title":"<18자 이내>","detail":"<55자 이내>"}]},"finalCta":{"title":"<상담을 권하는 짧고 강력한 헤드라인. '유도' '권유' 단어 금지>","description":"<2-3문장. 사이트 구체 이슈 언급>","buttonText":"진짜마케팅 무료 상담 신청"}}`;
 };
 
 async function callOpenAI(
@@ -166,7 +167,7 @@ export async function analyzeMarketing(data: ExtractedWebsiteData): Promise<Mark
     const timeout = Math.min(first ? 62_000 : RETRY_MS, available);
     if (timeout < MIN_ATTEMPT_MS) continue;
 
-    const maxTokens = first && detailed ? 6200 : 4500;
+    const maxTokens = first && detailed ? 6600 : 4900;
     const prompt = buildPrompt(data, mode);
     const started = Date.now();
     try {
@@ -190,7 +191,12 @@ export async function analyzeMarketing(data: ExtractedWebsiteData): Promise<Mark
 /** Invalid model output must never enter rendering, storage or export. */
 export function parseMarketingResponse(text:string):MarketingReport {
   try{
-    const result=MarketingReportSchema.safeParse(robustJsonParse(text));
+    const raw=robustJsonParse(text);
+    // A malformed optional design must never make an otherwise valid diagnosis unusable.
+    if(raw&&typeof raw==='object'&&'landingDraft' in raw&&!MarketingReportSchema.shape.landingDraft.safeParse(raw.landingDraft).success){
+      delete (raw as {landingDraft?:unknown}).landingDraft;
+    }
+    const result=MarketingReportSchema.safeParse(raw);
     if(result.success)return result.data;
     console.warn('[AI] invalid output fields: '+result.error.issues.slice(0,8).map(issue=>`${issue.path.join('.')}:${issue.code}`).join(', '));
   }catch{ /* Invalid JSON and missing fields use the same controlled response. */ }

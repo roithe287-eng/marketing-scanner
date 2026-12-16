@@ -119,3 +119,62 @@ test('ignore later, duplicated or expired scans and changes in path, parameters 
   assert.equal((await submit({action:'compare',page,id})).status,410);
   assert.equal((await submit({action:'compare',page,id:'/?'})).status,400);
 });
+
+test('private status history is owner-only, bounded by the original expiry and excluded from public data',async()=>{
+  const saved=await (await submit({action:'save',report:old,receipt:true})).json();
+  const id=saved.id;
+  assert.ok(id);
+  const req={action:'journal',id};
+  assert.deepEqual(await (await submit(req)).json(),{events:[]});
+  for(const entry of [{gate:6,state:3},{gate:0,state:4},{gate:0,state:0,note:'never stored'}]){
+    assert.equal((await submit({...req,entry})).status,400);
+  }
+  for(const state of [1,2,3,0]){
+    const result=await submit({...req,entry:{gate:0,state}});
+    assert.equal(result.status,200);
+    const data=await result.json();
+    assert.equal(data.events[0].state,state);
+    assert.deepEqual(Object.keys(data.events[0]).sort(),['at','gate','state']);
+  }
+  const events=(await (await submit({action:'compare',page,id})).json()).events;
+  assert.deepEqual(events.map((e:{state:number})=>e.state),[0,3,2,1]);
+  assert.equal(await getPublicSharedReport(id),null);
+  assert.ok(!JSON.stringify(await getSharedReport(id,principal)).includes('"events"'));
+  const until=await db().pttl(key('journal:'+id));
+  assert.ok(until>0&&until<=saved.expiresAt-Date.now()+300);
+  await signIn({...owner,id:'00000000-0000-4000-8000-000000000002'});
+  assert.equal((await submit(req)).status,410);
+  await signIn(owner);
+  await db().del(reportKey(id));
+  assert.equal((await submit({...req,entry:{gate:2,state:2}})).status,410);
+});
+
+test('pin suggestions require login, explicit consent and a valid image, and never return a screenshot',async t=>{
+ const pins=(await import('../app/api/report-pins/route')).POST;
+ const {getOpenAI}=await import('../lib/openaiClient');
+ const sharp=(await import('sharp')).default;
+ const data=await sharp({create:{width:220,height:230,channels:3,background:'#eaf1fa'}}).jpeg().toBuffer();
+ const image='data:image/jpeg;base64,'+data.toString('base64');
+ const call=(body:object,token=session,from=origin)=>pins(new NextRequest(origin+'/api/report-pins',{method:'POST',
+  headers:{origin:from,cookie:SESSION_COOKIE+'='+token,'content-type':'application/json'},body:JSON.stringify(body)}));
+ const good={image,consent:true};
+ assert.equal((await call(good,'')).status,401);
+ assert.equal((await call(good,session,'https://other.example')).status,403);
+ assert.equal((await call({image,consent:false})).status,400);
+ assert.equal((await call({...good,image:'data:image/jpeg;base64,AAAA'})).status,400);
+ const key=process.env.OPENAI_API_KEY;
+ process.env.OPENAI_API_KEY='test-pins';
+ t.after(()=>{if(key===undefined)delete process.env.OPENAI_API_KEY;else process.env.OPENAI_API_KEY=key;});
+ const model=t.mock.method(getOpenAI().chat.completions,'create',async(params:any)=>{
+   assert.equal(params.store,false);
+   assert.equal(params.response_format.json_schema.strict,true);
+   return {choices:[{finish_reason:'stop',message:{content:JSON.stringify({points:[
+    {target:'hero',x:40,y:23,certain:true},{target:'media',x:-3,y:20,certain:true},{target:'cta',x:33,y:50,certain:false}
+   ]})}}]};
+ });
+ const response=await call(good);
+ assert.equal(response.status,200);
+ assert.deepEqual(await response.json(),{points:{hero:{x:40,y:23}}});
+ assert.match(response.headers.get('cache-control')!,/no-store/);
+ assert.equal(model.mock.callCount(),1);
+});
