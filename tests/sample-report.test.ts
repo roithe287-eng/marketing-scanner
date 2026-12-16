@@ -12,6 +12,8 @@ import {serviceReviewReport} from './fixtures/service-review-report';
 import {compareSnapshot,previousSnapshot} from '../lib/reportChanges';
 import {launchReview} from '../lib/launchReview';
 import {interfaceActions} from '../lib/interfaceActions';
+import {profiles} from '../lib/sampleProfiles';
+import CheckPreview from '../app/sample/CheckPreview';
 import SampleJourney from '../app/sample/SampleJourney';
 
 test('six sample reports use 40 real checks and only project 12 details in each of the eight combinations',()=>{
@@ -42,7 +44,13 @@ test('six sample reports use 40 real checks and only project 12 details in each 
       assert.equal(v.stages.reduce((n,s)=>n+s.total,0),30);
       for(const state of ['seen','check','manual'] as const)
         assert.equal(results.filter(x=>x.state===state).length,v.totals[state]);
-      assert.deepEqual(v.visible.map(i=>report.observations[i]),headings.map(id=>results.find(row=>row.id===id)));
+      for (const [j,index] of v.visible.entries()){
+        const row=report.observations[index];
+        const {id,group,title,fact,state,action}=results.find(item=>item.id===headings[j])!;
+        assert.deepEqual(row,{id,group,title,fact,state});
+        assert.ok(action.length>0);
+        assert.ok(!JSON.stringify(report).includes(action),'No paid guidance in the public report payload');
+      }
       assert.ok(v.totals.manual>0);
       for(const bit of [1,2,4]){
         if(mask&bit) continue;
@@ -51,6 +59,34 @@ test('six sample reports use 40 real checks and only project 12 details in each 
         assert.ok(after.visible.some((i,j)=>report.observations[i].state!==report.observations[v.visible[j]].state));
       }
     });
+  }
+});
+
+test('each sample check pairs evidence with a role and a locked, text-free action preview',()=>{
+  const reports=publicSampleReports();
+  for(const sample of scannerSamples){
+    const {observations,versions}=reports[sample.id];
+    const baseline=versions[0].visible.map(i=>observations[i]);
+    for(const row of observations){
+      const prior=baseline.find(b=>b.id===row.id)!;
+      const changed=prior.state!==row.state;
+      const html=renderToStaticMarkup(React.createElement(CheckPreview,{
+        site:profiles[sample.id],initiallyOpen:true,
+        row:{...row,changed,before:prior.state,priorFact:prior.fact}
+      }));
+      const $=load(html);
+      assert.equal($('details[open] summary .mss-fact').text(),row.fact);
+      assert.equal($('.mss-current b').text(),'AS-IS');
+      assert.ok($('.mss-current p').text().length>10);
+      assert.equal($('.mss-action b').text(),'TO-BE');
+      assert.ok($('.mss-action small').text().length>0);
+      assert.ok($('.mss-action>strong').text().length>5);
+      assert.equal($('.mss-fog[aria-hidden=true]').length,1);
+      assert.equal($('.mss-fog').text(),'');
+      assert.equal($('.mss-redacted a[href="/pricing#pricing-plans"]').text(),'유료 플랜에서 확인 가능');
+      assert.equal($('.mss-delta dd').length,changed?2:0);
+      if(changed)assert.deepEqual($('.mss-delta dd').map((_,el)=>$(el).text()).get(),[prior.fact,row.fact]);
+    }
   }
 });
 

@@ -65,7 +65,7 @@ export default function SampleExperience({reports,examples,publicData}:{reports:
   const total=counts.seen+counts.check+counts.manual;
   useEffect(()=>{
     function read(){
-      if (['#scanner-start','#mss-plans'].includes(location.hash)||location.hash.startsWith('#public-'))return;
+      if (['#scanner-start','#mss-plans','#mss-proof-heading','#mss-checks'].includes(location.hash)||location.hash.startsWith('#public-'))return;
       const parsed=location.hash?parseSampleHash(location.hash):sampleState(clinic);
       memory.current.set(parsed.sample.id,parsed);
       setState(parsed);setShared('');copyId.current++;

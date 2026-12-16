@@ -3,6 +3,7 @@
 import React,{useState} from 'react';
 import type {SampleProfile} from '@/lib/sampleProfiles';
 import type {PublicAnalysis,SampleCheckState,SampleTotals} from '@/lib/sampleReport';
+import CheckPreview from './CheckPreview';
 import ScannerIcon from '@/components/report/ScannerIcon';
 
 const labels={seen:'단서 확인',check:'보완 후보',manual:'직접 확인'};
@@ -103,29 +104,14 @@ export default function SampleChecks({analysis,info,mask,setMask,onEdit,onPlans}
       <button type="button" className="msb-btn" onClick={()=>onEdit()}>수정 위치로 이동</button>
     </div>
     <div className="mss-check-head">
-      <h3 id="mss-proof-heading" tabIndex={-1}>점검 근거 <span>{total}개 중 {rows.length}개 공개</span></h3>
+      <h3 id="mss-proof-heading" tabIndex={-1}>점검 근거와 실행안 <span>{total}개 중 {rows.length}개 공개</span></h3>
       <div className="mss-filter" role="group" aria-label="공개 항목 필터">
         {tabs.map(t=><button key={t.id} type="button" aria-pressed={t.id===active}
           disabled={t.id==='changed'&&!mask} onClick={()=>{setFilter(t.id);setExpanded(false);}}>{t.label} <b>{t.size}</b></button>)}
       </div>
     </div>
-    <div className="mss-observations" aria-label="점검 항목별 근거">
-      {list.map(row=><details key={row.id} data-state={row.state}>
-        <summary>
-          <span className="mss-tag">{labels[row.state]}</span>
-          <strong>{row.title}</strong>
-          <span className="mss-fact">{row.fact}</span>
-          <ScannerIcon name="chevron" size={18}/>
-        </summary>
-        <div>
-          <span>{row.group}{row.changed&&' · '+labels[row.before]+' → '+labels[row.state]}</span>
-          {row.changed&&row.priorFact!==row.fact&&<dl className="mss-delta">
-            <div><dt>원본</dt><dd>{row.priorFact}</dd></div>
-            <div><dt>적용 후</dt><dd>{row.fact}</dd></div>
-          </dl>}
-          <p>{row.action}</p>
-        </div>
-      </details>)}
+    <div className="mss-observations" key={active+mask} role="group" aria-label="항목별 점검 근거와 실행안">
+      {list.map((row,index)=><CheckPreview key={row.id} row={row} site={info} initiallyOpen={index===0}/>)}
       {!list.length&&<p role="status">공개한 {rows.length}개 항목 중 이 조건에 맞는 결과가 없습니다.</p>}
     </div>
     {filtered.length>4&&<button className="mss-more" type="button" aria-expanded={expanded}
@@ -135,7 +121,7 @@ export default function SampleChecks({analysis,info,mask,setMask,onEdit,onPlans}
     <div className="mss-limit">
       <ScannerIcon name="lock" size={21}/>
       <div><strong>체험에서는 {total-rows.length}개 항목을 집계에만 포함합니다.</strong>
-        <p>내 URL의 세부 근거와 수정 제안은 유료 진단에서 확인하세요.</p></div>
+        <p>유료 플랜으로 내 URL을 진단하면 항목별 수정 방법과 확인 기준을 볼 수 있습니다.</p></div>
       <button type="button" onClick={onPlans}>이용 안내 <ScannerIcon name="down" size={16}/></button>
     </div>
   </section>;
