@@ -154,6 +154,12 @@ export function reviewIndustry(input:IndustryInput):IndustryDecision{
   const sourceUrl=input.finalUrl||input.url;
   const data={...input,businessDocuments:industryDocuments(sourceUrl,input.businessDocuments)};
   if(!sameSite(sourceUrl,data.url)&&!sameSite(data.url,sourceUrl))return {status:'review',reason:'redirected',sourceUrl,evidence:[]};
+  // Domain reports can mirror a merchant's entire title and meta description.
+  // Treat their own audit fields as stronger page-role evidence.
+  const intro=data.bodyText.slice(0,2400);
+  if(/(?:meta data analysis|website analysis|website overview|website report)/i.test(intro)&&
+    /domain name\s*:/i.test(intro)&&/registrar url\s*:/i.test(intro)&&/domain extension\s*:|seo issue/i.test(intro))
+    return {status:'review',reason:'insufficient',sourceUrl,evidence:[]};
   if(data.collectionNotice)return {status:'review',reason:'restricted',sourceUrl,evidence:[]};
   const organization=organizationEvidence(data);
   // A labelled investor site can also be an operating company. An affiliate
@@ -165,14 +171,20 @@ export function reviewIndustry(input:IndustryInput):IndustryDecision{
   if(parent&&organization)return organization;
   const domestic=domesticBusiness(data);
   // Prefer a specific product and its corroborating technical detail to a broad sector.
-  const specialist=domestic&&['반도체 설계·소자','측정공구·수공구 제조','산업용 밸브·배관 부품','산업용·특수 가스','식품 원료·소금 제조','방송·음향 설비','스포츠 바닥재·인조잔디'].includes(domestic.label);
-  const supplier=domestic&&(specialist||domestic.category!=='manufacturing'||domestic.label.endsWith(' 제조·유통')&&/자체공장|직영몰|직접생산|자사몰/.test((data.title+' '+data.description).replace(/\s/g,'')))
+  const specialist=domestic&&['산업용 펌프·유체 설비','항온항습기·환경 시험 장비','수산물·해조류 가공식품','산업용 가공·자동화 설비','에어커튼·공조 기기','교육·실습 장비','포장기계·충진 설비','금속 표면처리·정밀가공','실험실 장비·시험 기기','태양광·신재생에너지 설비','이차전지 생산 장비','반도체 설계·소자','측정공구·수공구 제조','산업용 밸브·배관 부품','산업용·특수 가스','식품 원료·소금 제조','방송·음향 설비','스포츠 바닥재·인조잔디'].includes(domestic.label);
+  const instrument=domestic?.label==='센서·측정 장비'&&/산업용\s*계측기/.test(data.description);
+  const processClaim=domestic&&(
+    domestic.label==='철강·금속 가공'&&/단조|정밀냉연/.test(data.title)||
+    domestic.label==='식품·음료 제품'&&domestic.evidence.some(e=>/beverage\s*manufacturer|식음료\s*제조기업/i.test(e.text))||
+    domestic.label==='가구·공간 제품'&&/가구/.test(data.title)&&/원목가구|조달가구/.test(data.description)||
+    domestic.label==='디스플레이·조명'&&/모니터/.test(data.title));
+  const supplier=domestic&&(specialist||instrument||processClaim||domestic.category!=='manufacturing'||domestic.label.endsWith(' 제조·유통')&&/자체공장|직영몰|직접생산|자사몰|공장직영|제조(?:와|및)?유통|원두납품|커피원두제조/.test((data.title+' '+data.description).replace(/\s/g,'')))
     ?domestic:industrialProducts(data)??domestic;
   // A list of affiliates does not establish that the operator is a holding
   // company when two separate product lines name the same production field.
   if(organization&&(/계열사.{0,3}관계사/.test(data.bodyText)||new Set(data.bodyText.match(/[가-힣]{2,8}사업(?=\s|$)/gm)).size>=3)){
     const productLines=supplier?.evidence.filter(x=>x.field==='body'&&/(?:재료|소재|부품|장비)\s*사업$/.test(x.text));
-    if(!productLines||productLines.length<2)return organization;
+    if((!productLines||productLines.length<2)&&!(supplier?.status==='matched'&&supplier.label==='전기·소방·통신 설비 공사'&&supplier.evidence.some(e=>e.field==='title'||e.field==='description')))return organization;
   }
   const visitor=supplier??organization??visitorDecision(data)??catalogIdentity(data)??overviewEvidence(data);
   if(visitor)return visitor;
