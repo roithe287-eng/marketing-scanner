@@ -172,7 +172,7 @@ export function sectorTopicPatterns(id:NonCommerceSector['id']):RegExp[]{
 }
 
 /** Page title/H1/description lead; a footer or URL keyword alone cannot classify a page. */
-export function analyzeNonCommerceSector(units:SectorEvidence[],actions:SectorEvidence[],supplemental:SectorEvidence[]=[]):NonCommerceSector|undefined{
+export function analyzeNonCommerceSector(units:SectorEvidence[],actions:SectorEvidence[],supplemental:SectorEvidence[]=[],verified?:{id:'franchise'|'legal';evidence:SectorEvidence[]}):NonCommerceSector|undefined{
   const primary=(u:SectorEvidence)=>u.locator==='head > title'?16:u.locator==='h1'?12:u.locator==='meta[name="description"]'?10:0;
   const candidates=SECTOR_PROFILES.map((p,index)=>{
     const evidence=units.filter(u=>p.match.test(classificationText(u.text))).filter(u=>{
@@ -187,10 +187,12 @@ export function analyzeNonCommerceSector(units:SectorEvidence[],actions:SectorEv
     const score=evidence.reduce((n,u)=>n+primary(u),0)+Math.min(6,evidence.filter(u=>!primary(u)).length*2);
     return {p,index,evidence,score,anchored:evidence.some(u=>primary(u)>0)};
   }).filter(c=>c.anchored||c.evidence.length>=2).sort((a,b)=>b.score-a.score||a.index-b.index);
-  let selected=candidates[0];if(!selected)return;
+  let selected=candidates[0];
+  if(verified?.evidence.length)selected={p:sectorProfile(verified.id),evidence:verified.evidence,index:-1,score:0,anchored:true};
+  if(!selected)return;
   // A dedicated debt/franchise page specializes law/startup, but a sidebar cannot.
   const specialty=candidates.find(c=>c.anchored&&((selected.p.id==='legal'&&c.p.id==='rehabilitation')||(selected.p.id==='startup'&&c.p.id==='franchise')||(selected.p.id==='medical'&&c.p.id==='medical_consulting'&&c.evidence.some(u=>u.locator==='head > title'&&!/칼럼|블로그|사례|소식|뉴스|가이드/.test(u.text)))));
-  if(specialty)selected=specialty;
+  if(specialty&&!verified)selected=specialty;
   const p=selected.p;
   return NonCommerceSectorSchema.parse({version:1,id:p.id,label:p.label,evidence:selected.evidence.slice(0,4).map(u=>{
     const start=Math.max(0,u.text.search(p.match)-90);

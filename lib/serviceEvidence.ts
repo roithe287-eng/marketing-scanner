@@ -5,7 +5,7 @@ import {keywordList} from './industryLanguage';
 import {industryDocuments} from './industrySourceScope';
 import {sameSite} from './siteIdentity';
 import {isEditorialPage} from './pageRole';
-import {services} from './serviceProfiles';
+import {standardServices as services} from './serviceProfiles';
 
 type Input=Pick<ExtractedWebsiteData,'url'|'title'|'h1'|'h2'|'bodyText'|'description'> &
   Partial<Pick<ExtractedWebsiteData,'finalUrl'|'businessDocuments'|'siteEditing'|'productContext'|'productDiscovery'|'collectionNotice'|'communityContext'|'diagnosticSeed'|'schemaTypes'|'jsonLdSchemas'|'ogDescription'>>;

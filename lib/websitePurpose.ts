@@ -137,7 +137,7 @@ export function analyzeWebsitePurpose(data:PurposeInput):WebsitePurpose{
     const links=(data.siteEditing?.elements||[]).filter(e=>e.kind==='cta'&&!isSecondarySection(e.heading,e.text,e.href)&&!unrelatedAction.test([e.text,e.heading,e.href].join(' ')));
     const contact=links.map(e=>({text:short(e.text),locator:e.selector})).concat((data.ctaButtons||[]).map(text=>({text,locator:'입력 페이지의 버튼·링크'})))
       .filter(e=>!unrelatedAction.test(e.text)&&e.text.length<=65&&!/제휴|가맹|기업상담|채용|복사|이용약관|문의내역|조회|준비\s*중|불가|개인정보|취소|고객센터/.test(e.text)&&
-         /예약|문의|견적|상담\s*(?:신청|하기|받기|요청)|전화하기|contact/i.test(e.text))
+         /예약|문의|견적|상담\s*(?:신청|하기|받기|요청|$)|전화하기|contact/i.test(e.text))
       .filter((e,i,list)=>list.findIndex(a=>a.text===e.text)===i).slice(0,4);
     const booking=contact.some(e=>/예약/.test(e.text));
     const goal=booking?service.cta.replace(/문의$/,'예약'):service.cta;
@@ -155,13 +155,22 @@ export function analyzeWebsitePurpose(data:PurposeInput):WebsitePurpose{
       pricingObserved:/비용|요금|견적|단가/.test(data.bodyText),
       note:'제공 업무를 확인한 원문과 점검할 조건을 구분했습니다. 문의 문구만으로 접수 완료나 계약 실적을 판단하지 않습니다.'});
   }
-  const editorial=isEditorialPage(data);
+  // Use the same confirmed role for the label, checks and next step. No
+  // purchase or franchise inquiry is marked observed without an actual control.
+  const identified=industry?.status==='matched'?industry:undefined;
+  const franchise=identified?.label==='프랜차이즈·가맹 모집'&&identified.category==='consulting';
+  const directTrade=identified&&/ 제조·유통$/.test(identified.label)&&['manufacturing','ecommerce'].includes(identified.category);
+  const directShop=directTrade&&identified?.category==='ecommerce';
+  const trade=directTrade&&identified?.category==='manufacturing';
+  const professional=identified?.category==='legal'&&identified.label==='법무법인·법률 서비스';
+  const verifiedPurpose=franchise||directTrade||professional;
+  const editorial=!verifiedPurpose&&isEditorialPage(data);
   // An identified shop can also offer appointments and PDF downloads.
   // Use catalog evidence to select the goal, and only real buttons to mark it observed.
   const shop=!editorial&&industry?.status==='matched'&&industry.category==='ecommerce'?shopOverview(data):undefined;
   const retail=shop&&industry?.status==='matched'&&shop.label===industry.label?shop.evidence[0]:undefined;
-  const signal=editorial?undefined:retail?{...retail,kind:'commerce' as const}:pageSignal(data);
-  const business=editorial||signal?undefined:analyzeBusinessContext(data);
+  const signal=verifiedPurpose||editorial?undefined:retail?{...retail,kind:'commerce' as const}:pageSignal(data);
+  const business=verifiedPurpose||editorial||signal?undefined:analyzeBusinessContext(data);
   const elements=(data.siteEditing?.elements||[]).filter(e=>!['nav','header','footer'].includes(e.region||'')&&!isSecondarySection(e.section?.label||e.heading,e.text,e.href));
   const units:{text:string;locator:string}[]=[];
   const add=(text:string,locator:string)=>{const value=short(text);if(value&&!units.some(u=>u.text===value))units.push({text:value,locator});};
@@ -182,7 +191,9 @@ export function analyzeWebsitePurpose(data:PurposeInput):WebsitePurpose{
   if(business?.id==='custom_apparel')for(const text of data.ctaButtons||[]){
     if(text.length<=80&&actionPatterns.contact.test(text)&&!actions.some(a=>a.text===text))actions.push({text,locator:'입력 페이지 견적·문의 링크'});
   }
-  const actionSector=analyzeNonCommerceSector(units,[]);
+  const confirmedSector=franchise?'franchise':professional?'legal':undefined;
+  const verifiedRows=identified?.evidence.map(e=>({text:e.text,locator:e.url.slice(0,1000)}))||[];
+  const actionSector=confirmedSector?{id:confirmedSector as 'franchise'|'legal'}:analyzeNonCommerceSector(units,[]);
   if(business?.id==='international_logistics'||business?.id==='custom_apparel')for(const e of data.siteEditing?.elements||[]){
     if(e.kind==='cta'&&e.text.length<=80&&actionPatterns.contact.test(e.text)&&!actions.some(a=>a.text===short(e.text)))actions.push({text:short(e.text),locator:e.selector});
   }
@@ -223,7 +234,7 @@ export function analyzeWebsitePurpose(data:PurposeInput):WebsitePurpose{
   const supplemental=(data.businessDocuments||[]).filter(d=>d.source!=='search_excerpt'&&sameSite(d.url,data.finalUrl||data.url)&&!isOtherBranch(d.title,data.localPlaceEvidence?.branch||data.diagnosticSeed?.page.localPlaceEvidence?.branch)).flatMap(d=>d.sections.filter(s=>!isSecondarySection(s.heading,s.text,d.url)).map(s=>({text:short(s.text),locator:d.url}))).filter(u=>u.text.length>=4);
   const checkUnits=[...supplemental,...units.filter(u=>!isSecondarySection(u.locator,u.text))].filter((u,i,a)=>a.findIndex(v=>v.text===u.text)===i);
   const place=data.localPlaceEvidence||data.diagnosticSeed?.page.localPlaceEvidence;
-  const rawSector=analyzeNonCommerceSector(identityUnits,actions,supplemental);
+  const rawSector=analyzeNonCommerceSector(identityUnits,actions,supplemental,confirmedSector?{id:confirmedSector,evidence:verifiedRows}:undefined);
   // Insurance and referral information describe conditions, not a new business.
   // A specific first-party place identity must agree with the specialist sector.
   const incompatibleSector=!!place&&place.sector!=='local'&&!!rawSector&&!!sectorPlaces[rawSector.id]&&!sectorPlaces[rawSector.id]!.includes(place.sector);
@@ -233,7 +244,7 @@ export function analyzeWebsitePurpose(data:PurposeInput):WebsitePurpose{
   const sectorPrimary=sectorCandidate?.evidence.reduce((n,u)=>n+primaryWeight(u),0)||0;
   const informative=genericCandidate&&['content','education','public_service'].includes(genericCandidate)&&purposeScore(genericCandidate)>=sectorPrimary;
   const competingPrimary=!sectorPrimary&&genericCandidate&&matched[genericCandidate].some(u=>primaryWeight(u)>0);
-  const sector=signal||structuredKind||competingPrimary||(informative&&!(genericCandidate==='public_service'&&sectorCandidate?.id==='startup'))?undefined:sectorCandidate;
+  const sector=confirmedSector?rawSector:directTrade?undefined:signal||structuredKind||competingPrimary||(informative&&!(genericCandidate==='public_service'&&sectorCandidate?.id==='startup'))?undefined:sectorCandidate;
   const purchase=actions.filter(a=>actionPatterns.purchase.test(a.text));
   const localPayment=!!place&&['restaurant','cafe','lodging','fitness','education','culture','rental','medical','veterinary','pet_care'].includes(place.sector)&&purchase.length>0&&purchase.every(a=>/결제하기|checkout/i.test(a.text))&&!data.productDiscovery?.sources.length&&!data.productDiscovery?.productLinks.length&&!data.productContext?.sources.length&&role!=='retail';
   // Select one provider claim from the submitted page. Conflicting categories need more evidence.
@@ -243,21 +254,23 @@ export function analyzeWebsitePurpose(data:PurposeInput):WebsitePurpose{
   const declaredKind=providerClaim&&({manufacturing:'organization',education:'education',media:'content',ecommerce:'commerce'} as Partial<Record<string,PurposeKind>>)[providerClaim.category];
   const candidate=sector?(genericCandidate==='public_service'?'public_service':'service'):genericCandidate||(place&&(!purchase.length||localPayment)&&!data.productContext?.commerce&&!data.productDiscovery?.commerce?'service':undefined);
   const explicitStore=role==='retail'&&/쇼핑몰|공식몰|전문몰|온라인\s*(?:몰|스토어|판매)/.test(providerIdentity(data));
-  const collection=signal?.kind==='commerce'||!editorial&&!structuredKind&&verifiedRetailCollection(data);
-  const commerce=collection||!signal&&(explicitStore||purchase.length>0&&!localPayment||(!candidate&&(data.productContext?.commerce===true||data.productDiscovery?.commerce===true||
+  const collection=verifiedPurpose?!!directShop:signal?.kind==='commerce'||!editorial&&!structuredKind&&verifiedRetailCollection(data);
+  const commerce=verifiedPurpose?!!directShop:collection||!signal&&(explicitStore||purchase.length>0&&!localPayment||(!candidate&&(data.productContext?.commerce===true||data.productDiscovery?.commerce===true||
     data.productContext?.discovery==='public_catalog'&&data.productContext.sources.some(product=>sameSite(product.url,data.finalUrl||data.url)))));
   const fortuneDescription=data.description||data.ogDescription||'';
   const serviceAction=actions.some(a=>actionPatterns.booking.test(a.text)||actionPatterns.contact.test(a.text)||actionPatterns.application.test(a.text));
   const topicOnly=!candidate||candidate==='service'&&!sector&&!serviceAction;
   const fortuneOverview=!business&&topicOnly&&!providerClaim&&!role&&!commerce&&hasFortuneOverview(fortuneDescription);
   const declaredIndustry=editorial||signal?undefined:fortuneOverview?{category:'fortune' as const,evidence:{text:short(fortuneDescription),locator:data.description?'meta[name="description"]':'meta[property="og:description"]'}}:providerClaim;
-  const kind:PurposeKind=signal?signal.kind:editorial?'content':business?.kind||(collection?'commerce':fortuneOverview?'content':commerce?(candidate&&candidate!=='content'&&role!=='retail'?'mixed':'commerce'):candidate||declaredKind||(declaredIndustry?'service':'unknown'));
+  const kind:PurposeKind=confirmedSector?'service':trade?'organization':directShop?'commerce':signal?signal.kind:editorial?'content':business?.kind||(collection?'commerce':fortuneOverview?'content':commerce?(candidate&&candidate!=='content'&&role!=='retail'?'mixed':'commerce'):candidate||declaredKind||(declaredIndustry?'service':'unknown'));
   const subscriptionStore=kind==='commerce'&&retailFormats([providerIdentity(data),...(data.productDiscovery?.sources||[]).filter(p=>sameSite(p.url,data.finalUrl||data.url)).map(p=>p.name)].join('\n')).includes('정기구독');
   const preferred:Record<PurposeKind,(keyof typeof actionPatterns)[]>={commerce:subscriptionStore?['subscribe','purchase','contact']:['purchase','contact'],mixed:['purchase','contact','booking','application','download'],service:['booking','contact','application','download'],organization:['contact','download','application'],education:['application','booking','download','contact'],content:['subscribe','download'],public_service:['application','download','contact'],unknown:['contact','booking','application','download','subscribe']};
   const provider=sector?.id==='medical_consulting'&&!commerce;
   const fortuneTools=business?.id==='fortune_digital'?firstPartyFortuneTools(data.finalUrl||data.url,ctaElements):[];
   const goalPattern=business?.id==='fortune_consultation'?/예약|(?:상담|전화|카톡|카카오톡|채팅)\s*(?:문의|신청|하기)|^상담$/u:business? actionPatterns[business.goalKey]:undefined;
   const matchesGoal=(text:string,key?:keyof typeof actionPatterns)=>{
+    if(franchise)return key==='contact'&&!/내역|불가|마감|취소|완료|후기|예약조회/.test(text)&&/(?:창업|가맹(?:점)?|점포\s*개설)\s*(?:문의|신청|상담|접수)/.test(text);
+    if(trade)return key==='contact'&&!/채용|제휴|주주|불가|취소|내역/.test(text)&&/(?:제품|대량|납품|견적|거래|구매|상담|온라인|사업|생산|제조)?\s*(?:문의|상담\s*신청|견적\s*요청)/.test(text);
     if(kind==='public_service'&&/시스템\s*고객문의|광고\s*문의|제휴\s*문의|웹진\s*신청|뉴스레터\s*신청|채용\s*지원/.test(text))return false;
     if((kind==='commerce'||kind==='mixed')&&key==='subscribe')return retailSubscriptionAction(text);
     if((kind==='commerce'||kind==='mixed')&&(key==='purchase'||!key&&business?.goalKey==='purchase')&&/불가|구매\s*후기|구매\s*가이드|구매\s*내역|장바구니\s*(?:비우기|삭제)|sold out/iu.test(text))return false;
@@ -265,8 +278,8 @@ export function analyzeWebsitePurpose(data:PurposeInput):WebsitePurpose{
   };
   const action=retail?(actions.some(a=>matchesGoal(a.text,'purchase'))?'purchase':undefined):signal?.kind==='education'&&actions.some(a=>/상담\s*신청|상담\s*문의/.test(a.text))&&!actions.some(a=>/수강\s*신청/.test(a.text))?'contact':business?(actions.some(a=>matchesGoal(a.text))?business.goalKey:undefined):provider?(actions.some(a=>actionPatterns.contact.test(a.text))?'contact':undefined):preferred[kind].find(k=>actions.some(a=>matchesGoal(a.text,k)));
   const catalogGoal=kind==='commerce'&&(collection||data.industryDecision?.status==='matched'&&data.industryDecision.category==='ecommerce');
-  const goalKey=business?.goalKey||(provider?'contact':action)||(catalogGoal?'purchase':undefined)||(['content','organization','education','public_service'].includes(kind)?'read':'unknown');
-  const goalLabel=business?.goalLabel||(!action&&catalogGoal&&goalKey==='purchase'?'상품 상세·구매 경로 점검':undefined)||(fortuneOverview&&goalKey==='read'?'운세 안내 열람':actionLabels[goalKey]);
+  const goalKey=(franchise||trade?'contact':undefined)||business?.goalKey||(provider?'contact':action)||(catalogGoal?'purchase':undefined)||(['content','organization','education','public_service'].includes(kind)?'read':'unknown');
+  const goalLabel=franchise?(action?'가맹 상담 문의':'가맹 상담 경로 점검'):trade?(action?'납품·거래 문의':'납품·거래 문의 경로 점검'):business?.goalLabel||(!action&&catalogGoal&&goalKey==='purchase'?'상품 상세·구매 경로 점검':undefined)||(fortuneOverview&&goalKey==='read'?'운세 안내 열람':actionLabels[goalKey]);
   const evidence=(signal?[{text:short(signal.text),locator:signal.url}]:business?business.evidence:structuredKind&&(articleTypes.length||courseTypes.length)?[{text:'@type: '+[...articleTypes,...courseTypes].join(', '),locator:'script[type="application/ld+json"] · @type'},...units]:sector?sector.evidence:candidate?(matched[candidate].length?matched[candidate]:place?[{text:short(place.identity),locator:'입력 페이지 업체 정보'}]:units):units).slice(0,commerce?6:8).map(original);
   if(commerce&&evidence.length<8)evidence.push(...purchase.slice(0,8-evidence.length));
   // Classification can expand abbreviated wording. Bound the final restored sources as well.
@@ -308,9 +321,16 @@ export function analyzeWebsitePurpose(data:PurposeInput):WebsitePurpose{
   }
   else if(sector&&!commerce){checks.splice(0,checks.length,...sector.checks);}
   else check('price','가격·거래 조건 적용 범위',pricingPattern,pricingApplies&&pricingObserved?'관측한 비용 표현의 적용 대상·포함 범위·추가 협의 조건을 확인하세요.':'이 페이지에는 판매 가격을 필수로 요구하지 않습니다. 별도 유료 신청·거래가 있다면 해당 경로에서 조건을 확인하세요.',pricingApplies);
+  if(franchise){
+    check('store_menu','메뉴와 매장 안내',/매장\s*(?:찾기|검색|보기|안내)|메뉴\s*(?:보기|안내|소개)|주문하기|가까운\s*매장/,'메뉴와 매장을 찾는 고객이 가맹 상담을 거치지 않고 주문 또는 방문 안내로 이동할 수 있게 하세요.');
+  }
+  if(directTrade){
+    check('supply','생산 주체와 공급 범위',/자체\s*생산|직접\s*생산|제조\s*공장|생산\s*시설|생산\s*공정|생산\s*품목|제조\s*기업|공장\s*직영/,'제품별 제조 주체와 직접 생산 범위를 표시하고 완제품 판매와 주문 제작을 구분하세요.');
+    check('order_terms','소량 구매와 대량 발주 조건',/최소\s*수량|최소\s*주문|대량\s*(?:주문|구매)|납기|공급단가|사업자\s*회원/,'최소 주문 수량과 납기, 견적에 필요한 규격을 정리하고 일반 구매와 대량 주문 문의를 나누세요.');
+  }
   const goalEvidence=action?actions.filter(a=>matchesGoal(a.text,action)).slice(0,4):[];
   checks.push({id:'goal',label:`다음 행동 · ${goalLabel}`,status:action?'observed':'review',evidence:goalEvidence.slice(0,3),guide:goalKey==='read'?'본문·출처·관련 자료를 실제로 읽고 이동하는 경로를 확인하세요. 버튼 개수·문의 폼 유무를 성과로 평가하지 않습니다.':`${goalLabel} 경로를 실제로 실행해 연결 대상·준비사항·완료 기준을 확인하세요. 입력 폼이나 완료 화면은 정적 HTML만으로 검증하지 않습니다.`});
-  const explicitLabel=editorial?'정보·콘텐츠형':fortuneOverview?'사주·운세 정보 안내형':declaredIndustry&&!sector&&(!place||place.sector==='local')&&!structuredKind&&
+  const explicitLabel=verifiedPurpose&&identified?identified.label:editorial?'정보·콘텐츠형':fortuneOverview?'사주·운세 정보 안내형':declaredIndustry&&!sector&&(!place||place.sector==='local')&&!structuredKind&&
     (!commerce||declaredIndustry.category==='ecommerce')?`${INDUSTRY_LABELS[declaredIndustry.category]} · ${labels[kind]}`:labels[kind];
   const note=fortuneOverview?'검색 설명에서 사주·운세 주제를 확인했습니다. 풀이·상담의 시작 링크와 완료 화면은 확인되지 않았습니다. 도구 페이지나 예약 안내 주소를 입력하면 해당 동선을 따로 진단할 수 있습니다.':undefined;
   return WebsitePurposeSchema.parse({version:1,kind,label:business?.label||explicitLabel,declaredIndustry,sourceUrl:data.finalUrl||data.url,capturedAt:data.seoEvidence?.capturedAt,evidence:bounded,...(sector&&!commerce&&!business?{sector}:{}),...(business?{business}:{}),goal:{key:goalKey,label:goalLabel,observed:!!action,evidence:goalEvidence},pricingObserved,checks,note:business?.note||note||'입력 페이지의 제목·본문·행동 문구로 분류한 목적 후보입니다. 사업 전체의 유형이나 실제 전환 성과를 확정하지 않습니다. 문구 관측은 내용의 정확성·최신성·실제 동작 검증과 구분하며, 미확인은 부재나 감점 사유가 아닙니다.'});

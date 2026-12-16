@@ -1,3 +1,4 @@
+import {domesticBusiness} from './domesticBusiness';
 import {industrialProducts} from './industrialProducts';
 import {organizationEvidence} from './organizationEvidence';
 import {shopOverview,retailHeadline} from './shopOverview';
@@ -162,10 +163,14 @@ export function reviewIndustry(input:IndustryInput):IndustryDecision{
   const koreanContent=/\.kr$/i.test(new URL(sourceUrl).hostname)||/[가-힣]/.test(data.title+data.description+data.bodyText.slice(0,3000));
   const parent=organization&&(holding||!koreanContent||/그룹(?:$|\s*공식|\s*[-|])|group/i.test(data.title)||/그룹의\s*지주회사/.test(data.bodyText));
   if(parent&&organization)return organization;
-  const supplier=industrialProducts(data);
+  const domestic=domesticBusiness(data);
+  // Prefer a specific product and its corroborating technical detail to a broad sector.
+  const specialist=domestic&&['산업용 밸브·배관 부품','산업용·특수 가스','식품 원료·소금 제조','방송·음향 설비','스포츠 바닥재·인조잔디'].includes(domestic.label);
+  const supplier=domestic&&(specialist||domestic.category!=='manufacturing'||domestic.label.endsWith(' 제조·유통')&&/자체공장|직영몰|직접생산|자사몰/.test((data.title+' '+data.description).replace(/\s/g,'')))
+    ?domestic:industrialProducts(data)??domestic;
   // A list of affiliates does not establish that the operator is a holding
   // company when two separate product lines name the same production field.
-  if(organization&&/계열사.{0,3}관계사/.test(data.bodyText)){
+  if(organization&&(/계열사.{0,3}관계사/.test(data.bodyText)||new Set(data.bodyText.match(/[가-힣]{2,8}사업(?=\s|$)/gm)).size>=3)){
     const productLines=supplier?.evidence.filter(x=>x.field==='body'&&/(?:재료|소재|부품|장비)\s*사업$/.test(x.text));
     if(!productLines||productLines.length<2)return organization;
   }
