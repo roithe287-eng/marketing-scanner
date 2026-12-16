@@ -10,6 +10,18 @@ function profile(id:string, category:Exclude<IndustryCategory,'etc'>, kind:Websi
  return {id:'visit_'+id,category,kind,label,identity,details,audience,fields,firstStep,key,cta,action,fallback,read,outcome};
 }
 export const visitorProfiles=[
+ profile('civic','business_services','public_service','행정·민원 서비스',
+ /행정서비스|전자민원|city government|public services/i,
+ [/민원신청|birth certificate/i,/지방세|property tax/i,/주민등록|public benefits/i],
+ '민원 처리 방법을 찾는 주민',['민원 종류와 대상','준비 서류와 처리 기한','비용 및 감면 조건','신청과 진행 조회'],
+ '주요 민원마다 대상, 준비 서류, 신청 기한을 먼저 안내하고 담당 부서의 접수 화면으로 연결하세요.',
+ 'application','민원 신청',/민원\s*신청|신청하기|apply (?:now|online)|request a certificate/i,'행정 서비스 찾기',/민원|복지|서비스|services|benefits|licenses|permits/i,'신청 창구 확인'),
+ profile('policy','business_services','public_service','정부 정책·부처 안내',
+ /정부정책|정부부처|government directory/i,
+ [/정부조직|ministries and agencies/i,/정책자료|publications/i,/국무회의|cabinet office/i],
+ '정책 내용과 담당 기관을 찾는 방문자',['정책명과 적용 범위','시행일과 변경 사항','공고 원문과 관련 자료','담당 부처와 문의처'],
+ '정책의 적용 대상과 시행일 옆에 공식 발표문을 두고, 담당 부처의 후속 안내로 연결하세요.',
+ 'read','담당 부처 찾기',/정부조직|부처안내|government directory|ministries and agencies/i,'정책 원문 확인',/정책|자료|정책브리핑|publications|policies/i,'관련 기관과 원문 확인'),
  profile('outsourcing','business_services','service','IT 외주·전문가 매칭',/IT프로젝트플랫폼|IT아웃소싱플랫폼|프리랜서매칭/i,
  [/프로젝트등록|프로젝트의뢰/,/파트너스찾기|전문가찾기|프리랜서찾기/,/프로젝트찾기|프로젝트지원/],
  '개발을 의뢰할 기업',['개발 범위','일정과 예산','파트너 선정 기준','계약과 대금 지급 절차'],

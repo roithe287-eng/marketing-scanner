@@ -1,3 +1,4 @@
+import {shopOverview} from './shopOverview';
 import {visitorFor} from './visitorProfiles';
 import {companyFor} from './companyFields';
 import {serviceFor} from './serviceProfiles';
@@ -153,7 +154,11 @@ export function analyzeWebsitePurpose(data:PurposeInput):WebsitePurpose{
       note:'제공 업무를 확인한 원문과 점검할 조건을 구분했습니다. 문의 문구만으로 접수 완료나 계약 실적을 판단하지 않습니다.'});
   }
   const editorial=isEditorialPage(data);
-  const signal=editorial?undefined:pageSignal(data);
+  // An identified shop can also offer appointments and PDF downloads.
+  // Use catalog evidence to select the goal, and only real buttons to mark it observed.
+  const shop=!editorial&&industry?.status==='matched'&&industry.category==='ecommerce'?shopOverview(data):undefined;
+  const retail=shop&&industry?.status==='matched'&&shop.label===industry.label?shop.evidence[0]:undefined;
+  const signal=editorial?undefined:retail?{...retail,kind:'commerce' as const}:pageSignal(data);
   const business=editorial||signal?undefined:analyzeBusinessContext(data);
   const elements=(data.siteEditing?.elements||[]).filter(e=>!['nav','header','footer'].includes(e.region||'')&&!isSecondarySection(e.section?.label||e.heading,e.text,e.href));
   const units:{text:string;locator:string}[]=[];
@@ -256,7 +261,7 @@ export function analyzeWebsitePurpose(data:PurposeInput):WebsitePurpose{
     if((kind==='commerce'||kind==='mixed')&&(key==='purchase'||!key&&business?.goalKey==='purchase')&&/불가|구매\s*후기|구매\s*가이드|구매\s*내역|장바구니\s*(?:비우기|삭제)|sold out/iu.test(text))return false;
     return (goalPattern||key&&actionPatterns[key])?.test(text)||fortuneTools.some(tool=>short(tool.text)===text);
   };
-  const action=signal?.kind==='education'&&actions.some(a=>/상담\s*신청|상담\s*문의/.test(a.text))&&!actions.some(a=>/수강\s*신청/.test(a.text))?'contact':business?(actions.some(a=>matchesGoal(a.text))?business.goalKey:undefined):provider?(actions.some(a=>actionPatterns.contact.test(a.text))?'contact':undefined):preferred[kind].find(k=>actions.some(a=>matchesGoal(a.text,k)));
+  const action=retail?(actions.some(a=>matchesGoal(a.text,'purchase'))?'purchase':undefined):signal?.kind==='education'&&actions.some(a=>/상담\s*신청|상담\s*문의/.test(a.text))&&!actions.some(a=>/수강\s*신청/.test(a.text))?'contact':business?(actions.some(a=>matchesGoal(a.text))?business.goalKey:undefined):provider?(actions.some(a=>actionPatterns.contact.test(a.text))?'contact':undefined):preferred[kind].find(k=>actions.some(a=>matchesGoal(a.text,k)));
   const catalogGoal=kind==='commerce'&&(collection||data.industryDecision?.status==='matched'&&data.industryDecision.category==='ecommerce');
   const goalKey=business?.goalKey||(provider?'contact':action)||(catalogGoal?'purchase':undefined)||(['content','organization','education','public_service'].includes(kind)?'read':'unknown');
   const goalLabel=business?.goalLabel||(!action&&catalogGoal&&goalKey==='purchase'?'상품 상세·구매 경로 점검':undefined)||(fortuneOverview&&goalKey==='read'?'운세 안내 열람':actionLabels[goalKey]);

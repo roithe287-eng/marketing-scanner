@@ -87,8 +87,8 @@ export function companyDecision(d:Input):IndustryDecision|undefined{
   const pair=unique.find(r=>r!==unique[0]&&!(r.field==='document'&&unique[0].field==='document'&&r.url!==unique[0].url)&&
    !clean(r.text).includes(clean(unique[0].text))&&!clean(unique[0].text).includes(clean(r.text)));
   const assertion=unique.find(r=>own.test(r.text)&&r.text.length>=5);
-  const anchor=rows.find(r=>r.field!=='document'&&catalog.test(r.text)&&!unique.includes(r))||
-    (primary&&assertion?rows.find(r=>r.field!=='document'&&corporate.test(r.text)&&!unique.includes(r)):undefined);
+  const anchor=samples.find(r=>r.field!=='document'&&catalog.test(r.text)&&!unique.includes(r))||
+    (primary&&assertion?samples.find(r=>r.field!=='document'&&corporate.test(r.text)&&!unique.includes(r)):undefined);
   if(!pair&&!(matches.size>=2&&assertion&&anchor)&&!(primary&&assertion&&anchor&&primary.text.length>=6&&
     /(?:전문(?:기업|업체|회사)?|업체|사업|생산|개발|제조|솔루션|제공|유통|공급|서비스|제약|혁신|develops?|corporation|manufacturer|specialist|company)/i.test(primary.normalized)))continue;
   if(!primary&&!assertion&&!(matches.size>=2&&pair&&anchor&&unique.some(r=>r.text.length<46)))continue;
