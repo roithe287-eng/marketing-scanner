@@ -106,3 +106,12 @@ test('a product plus delivery needs explicit cosmetics categories and a separate
  assert.equal(shopOverview({...beauty,title:'Beauty'}),undefined);
  assert.equal(shopOverview({...beauty,bodyText:'Free Shipping\nKorean Sunscreen'}),undefined);
 });
+test('a first-party law firm must show distinct practice areas outside client copy',()=>{
+ const data={...input('International Law Firm','Expertise\nAntitrust\nLitigation & Dispute Resolution'),description:'Advice for our clients.'};
+ const decision=reviewIndustry(data);
+ assert.equal(decision.status,'matched');
+ assert.equal(decision.label,'법무법인·법률 서비스');
+ assert.ok(decision.evidence.length>=3&&decision.evidence.every(row=>row.field!=='description'));
+ assert.equal(overviewEvidence({...data,title:'Web design for a law firm'}),undefined);
+ assert.equal(overviewEvidence({...data,bodyText:'Our clients\nAntitrust\nLitigation'}),undefined);
+});

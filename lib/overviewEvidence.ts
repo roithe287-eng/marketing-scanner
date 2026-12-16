@@ -32,7 +32,7 @@ function match(id:string,sourceUrl:string,evidence:IndustryEvidence[]):Match|und
 // may satisfy at most one part of a rule, even if the header is repeated.
 const commercial:Rule[]=[
  ['legal',/\blaw firm\b|attorneys at law|solicitors|법무법인|법률사무소/i,
-   [/practice areas|our practices|our expertise|services and industries|업무분야/i,/our (?:lawyers|attorneys|people)|find (?:a |an )?(?:lawyer|attorney)|lawyer search|professional search|구성원 검색|변호사 소개/i,/litigation|arbitration|corporate law|mergers (?:&|and) acquisitions|dispute resolution|지식재산권|국제중재/i]],
+   [/practice areas|our practices|our expertise|services and industries|업무분야/i,/^(?:antitrust|intellectual property|competition law|banking law)$/i,/our (?:lawyers|attorneys|people)|find (?:a |an )?(?:lawyer|attorney)|lawyer search|professional search|구성원 검색|변호사 소개/i,/litigation|arbitration|corporate law|mergers (?:&|and) acquisitions|dispute resolution|지식재산권|국제중재/i]],
  ['visit_job',/채용.{0,12}플랫폼|기업\s*정보\s*플랫폼|구직\s*플랫폼|취업검색|job match|reviews, salaries|find (?:your next |a )?jobs?|job search|career platform/i,
    [/채용\s*공고|채용정보|공채\s*캘린더|search jobs|job alerts|job matches/i,/이력서|지원\s*현황|기업\s*회원|구인등록|resum[eé]|post a job/i,/연봉|기업\s*리뷰|면접\s*후기|salary|salaries|company reviews|research companies|기업리뷰/i]],
  ['visit_university',/school of (?:public|policy|management|business|economics)|graduate school|대학원/i,
@@ -86,7 +86,10 @@ export function overviewEvidence(d:Input):Match|undefined {
     /\/(?:press|news|blog|reviews?|showcase|portfolio|customers?|jobs?|careers?|case-studies|article|search|boards?|newsroom|partners?)(?:[/.\-_]|$)/i.test(u.pathname)||
     [...u.searchParams.keys()].some(k=>!/^(?:utm_\w+|lang|locale|hl|gclid|redirected_from|r)$/i.test(k)))return;
  const raw=[d.title,d.description,...d.h1.slice(0,4)].join(' ');
- if(blocked.test(raw+' '+d.bodyText.slice(0,240))||indirect.test(raw)||isExcludedOffering(raw)||
+ // A provider can address its own clients. Do not use that sentence as
+ // evidence, and require an explicit practice identity on the title itself.
+ const scope=/\blaw firm\b/i.test(d.title)?raw.replace(/\bour clients\b/gi,''):raw;
+ if(blocked.test(raw+' '+d.bodyText.slice(0,240))||indirect.test(scope)||isExcludedOffering(raw)||
    /news magazine|recruitment agency|consulting for|comparison of|price comparison|web design|website design|마케팅 대행|웹사이트 제작|대학병원|인근 호텔|홍보대행|납품 실적|기사제보/i.test(raw))return;
  const rows:IndustryEvidence[]=[],seen=new Set<string>();
  function add(field:IndustryEvidence['field'],s:string){
