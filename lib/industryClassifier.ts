@@ -1,3 +1,4 @@
+import {organizationEvidence} from './organizationEvidence';
 import {shopOverview,retailHeadline} from './shopOverview';
 import {overviewEvidence} from './overviewEvidence';
 import {retailEvidence} from './retailEvidence';
@@ -152,7 +153,7 @@ export function reviewIndustry(input:IndustryInput):IndustryDecision{
   const data={...input,businessDocuments:industryDocuments(sourceUrl,input.businessDocuments)};
   if(!sameSite(sourceUrl,data.url)&&!sameSite(data.url,sourceUrl))return {status:'review',reason:'redirected',sourceUrl,evidence:[]};
   if(data.collectionNotice)return {status:'review',reason:'restricted',sourceUrl,evidence:[]};
-  const visitor=visitorDecision(data)??catalogIdentity(data)??overviewEvidence(data);
+  const visitor=organizationEvidence(data)??visitorDecision(data)??catalogIdentity(data)??overviewEvidence(data);
   if(visitor)return visitor;
   const catalog=shopOverview(data);
   // Require explicit retail intent before overriding an ambiguous service or material term.
