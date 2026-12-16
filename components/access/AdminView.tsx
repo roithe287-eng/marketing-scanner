@@ -17,7 +17,7 @@ import {monthlyPlans} from '@/lib/planGuide';
 const menus=[
   ['admin-dashboard','이용 현황','chart'],['admin-inquiries','문의·승인','send'],
   ['admin-users','계정 관리','storage'],['admin-create','계정 생성','edit'],
-  ['admin-sample-clicks','체험판 클릭','focus']
+  ['admin-sample-clicks','체험판 분석','focus']
 ] as const;
 type Menu=typeof menus[number][0];
 type SafeAccount = Omit<Account, "passwordHash"> & {activity?:ActivityStats;activationRequired?:boolean};

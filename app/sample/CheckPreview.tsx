@@ -1,6 +1,7 @@
 import React from 'react';
 import ScannerIcon from '@/components/report/ScannerIcon';
 import {profiles,type SampleId} from '@/lib/sampleProfiles';
+import {startPlanPath} from '@/lib/sampleFunnelClient';
 import {preview,sampleClickCode} from '@/lib/sampleCheckPreview';
 import type {SampleObservation} from '@/lib/sampleReport';
 
@@ -20,9 +21,11 @@ export default function CheckPreview({row,site,initiallyOpen}:{
     if(!event.isTrusted||event.defaultPrevented||event.button!==(event.type==='auxclick'?1:0))return;
     try{
       const eventId=Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
+      const sameTab=!event.button&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey;
+      const journey=startPlanPath(site,eventId,sameTab);
       void fetch('/api/sample-click',{
         method:'POST',keepalive:true,credentials:'omit',mode:'same-origin',referrerPolicy:'origin',
-        headers:{'Content-Type':'application/json'},body:JSON.stringify({eventId,code:sampleClickCode(site,row)}),
+        headers:{'Content-Type':'application/json'},body:JSON.stringify({eventId,journey,code:sampleClickCode(site,row)}),
       }).catch(()=>{});
     }catch{/* Pricing navigation works independently of telemetry. */}
   }

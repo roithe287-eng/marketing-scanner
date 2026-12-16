@@ -1,4 +1,5 @@
 "use client";
+import { inquiryAttribution } from '@/lib/sampleFunnelClient';
 import { useState } from "react";
 import { inquiryServices, toggleInquiryService, type InquiryService } from '@/lib/inquiry';
 export default function InquiryForm({ selectedPlan, selectedPlanId }: { selectedPlan?: string; selectedPlanId?: string }) {
@@ -15,7 +16,7 @@ export default function InquiryForm({ selectedPlan, selectedPlanId }: { selected
     try {
       const r = await fetch("/api/lead", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...inquiryAttribution(selectedPlanId) },
         body: JSON.stringify({
           ...Object.fromEntries(form),
           services: form.getAll('services'),

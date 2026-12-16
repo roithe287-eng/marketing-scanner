@@ -14,6 +14,7 @@ import {profiles} from '@/lib/sampleProfiles';
 import {axisFor,parseSampleHash,sampleHash,sampleState} from '@/lib/sampleLocation';
 import type {SampleReports} from '@/lib/sampleReport';
 import SampleWorkshop from './SampleWorkshop';
+import {watchSample} from '@/lib/sampleFunnelClient';
 import SampleChecks from './SampleChecks';
 
 function reveal(id:string) {
@@ -48,6 +49,8 @@ export default function SampleExperience({reports,examples,publicData}:{reports:
     return ()=>{query.removeEventListener('change',sync);observer.disconnect();};
   },[]);
   const {sample,axis,step,mask}=state;
+  const [resolved,setResolved]=useState(false);
+  useEffect(()=>{if(resolved)return watchSample(sample.id);},[sample.id,resolved]);
   const [choice,setChoice]=useState(defaultChoice);
   const [shared,setShared]=useState('');
   const copyId=useRef(0);
@@ -74,6 +77,8 @@ export default function SampleExperience({reports,examples,publicData}:{reports:
       jumpTo.current=preset||location.hash.match(/^#(clinic|education|b2b|property|food|beauty)(?:$|-)/)?parsed:null;
     }
     read();
+    // Wait for the shared hash before attributing the initial sector.
+    setResolved(true);
     window.addEventListener('hashchange',read);
     return ()=>{window.removeEventListener('hashchange',read);copyId.current++;};
   },[]);

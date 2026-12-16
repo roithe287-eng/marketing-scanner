@@ -3,6 +3,8 @@ import React,{useEffect,useState} from 'react';
 import {clickSectors,clickSummary,type ClickPeriod,type ClickSnapshot,type GroupBy,type Sector} from '@/lib/sampleClickStats';
 import {numberText as n} from '@/lib/adminCharts';
 import {koreanTime} from './activityFormat';
+import type {FunnelSnapshot} from '@/lib/sampleFunnel';
+import SampleFunnelPanel from './SampleFunnelPanel';
 import {DailyBars} from './ActivityChart';
 import ScannerIcon from '@/components/report/ScannerIcon';
 
@@ -14,10 +16,11 @@ function share(count:number,total:number){
 }
 
 export default function SampleClickDashboard({active,revision}:{active:boolean;revision:number}){
+  const [showFunnel,setShowFunnel]=useState(true);
   const [period,setPeriod]=useState<ClickPeriod>('7');
   const [sector,setSector]=useState<Sector>('all');
   const [group,setGroup]=useState<GroupBy>('topic');
-  const [data,setData]=useState<ClickSnapshot|null>(null);
+  const [data,setData]=useState<(ClickSnapshot & {funnel:FunnelSnapshot|null})|null>(null);
   const [error,setError]=useState(false),[retry,setRetry]=useState(0);
 
   useEffect(()=>{
@@ -32,7 +35,7 @@ export default function SampleClickDashboard({active,revision}:{active:boolean;r
         if(controller.signal.aborted)return;
         if(r.status===401||r.status===403){setData(null);window.location.replace('/login');return;}
         if(!r.ok)throw new Error();
-        const snapshot:ClickSnapshot=await r.json();
+        const snapshot=await r.json();
         if(!controller.signal.aborted){setData(snapshot);setError(false);}
       }catch{if(!controller.signal.aborted)setError(true);}
       finally{pending=false;}
@@ -50,11 +53,15 @@ export default function SampleClickDashboard({active,revision}:{active:boolean;r
   const selected=clickSectors.find(s=>s.id===sector)?.sector||'전체 업종';
   return <section id="admin-sample-clicks" tabIndex={-1} hidden={!active} aria-busy={active&&!error&&!data}>
     <div className="admin-section-head">
-      <h2>체험판 유료 플랜 클릭</h2>
+      <h2>체험판 전환 분석</h2>
       <p className="access-muted">{data?koreanTime(data.updatedAt)+' 기준 · 1분마다 갱신':error?'집계 미확인':'집계 불러오는 중…'}</p>
     </div>
-    <p className="access-muted">체험판의 점검 근거에서 ‘유료 플랜에서 확인 가능’을 누른 횟수입니다. 한 사람이 여러 번 누르면 각각 집계합니다.</p>
-    {error&&<div role="alert" className="access-error">클릭 통계를 불러오지 못했습니다. {data&&'마지막으로 확인한 집계입니다.'}
+    <div className="af-switch" role="group" aria-label="체험판 통계 보기">
+      <button type="button" aria-pressed={showFunnel} onClick={()=>setShowFunnel(true)}><ScannerIcon name="chart" size={18}/>전환 퍼널</button>
+      <button type="button" aria-pressed={!showFunnel} onClick={()=>setShowFunnel(false)}><ScannerIcon name="focus" size={18}/>클릭 순위</button>
+    </div>
+    <p className="access-muted">{showFunnel?'체험판에서 실행안을 보고 이용 문의를 마치기까지, 같은 탭에서 30분 이내에 이어진 방문을 집계합니다.':'체험판의 점검 근거에서 ‘유료 플랜에서 확인 가능’을 누른 횟수입니다. 한 사람이 여러 번 누르면 각각 집계합니다.'}</p>
+    {error&&<div role="alert" className="access-error">체험판 통계를 불러오지 못했습니다. {data&&'마지막으로 확인한 집계입니다.'}
       <button type="button" className="access-secondary" onClick={()=>setRetry(v=>v+1)}>다시 시도</button></div>}
     {data&&view&&<>
       <div className="admin-dashboard-controls">
@@ -65,6 +72,10 @@ export default function SampleClickDashboard({active,revision}:{active:boolean;r
           {clickSectors.map(s=><option key={s.id} value={s.id}>{s.sector}</option>)}
         </select></label>
       </div>
+      {showFunnel?(data.funnel
+        ?<SampleFunnelPanel snapshot={data.funnel} period={period} sector={sector} selected={selected}/>
+        :<div className="access-error" role="alert">전환 통계를 불러오지 못했습니다. <button className="access-secondary" type="button" onClick={()=>setRetry(v=>v+1)}>다시 시도</button></div>
+      ):<>
       <div className="ad-chart sf-night ac-report">
         <div className="ad-chart-title"><h3>{selected} · 클릭 추이</h3>
           <span>{period==='all'?'그래프는 최근 30일 · ':''}한국시간 기준{view.days.length>1&&' · 날짜를 눌러 확인'}</span></div>
@@ -107,6 +118,7 @@ export default function SampleClickDashboard({active,revision}:{active:boolean;r
           :<p>체험판에서 실행안의 유료 플랜 버튼을 누르면 순위가 표시됩니다.</p>}
       </div>}
       <p className="access-muted ac-note">{data.firstDay&&'첫 집계일 '+data.firstDay.replaceAll('-','.')+' · '}비중은 선택한 조건의 전체 클릭 수를 기준으로 합니다. 표시 순서와 노출 횟수가 달라 클릭률이나 결제 전환율로 해석할 수 없습니다. 브라우저가 전송을 차단하면 일부 클릭이 빠질 수 있습니다.</p>
+      </>}
     </>}
   </section>;
 }
