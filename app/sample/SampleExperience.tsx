@@ -31,7 +31,7 @@ const steps=[
   ['진단 요약','mss-options'],['페이지 수정','mss-workshop'],['담당자 요청','sample-brief'],['전후 비교','mss-checks'],
 ] as const;
 
-export default function SampleExperience({reports,examples,publicData}:{reports:SampleReports;examples:MarkupExamples;publicData:PublicSample}) {
+export default function SampleExperience({reports,examples,publicData,visible=true}:{visible?:boolean;reports:SampleReports;examples:MarkupExamples;publicData:PublicSample}) {
   const [state,setState]=useState(()=>sampleState(clinic));
   const [motion,setMotion]=useState<'system'|'on'|'off'>('system');
   const [reduced,setReduced]=useState(false);
@@ -50,7 +50,7 @@ export default function SampleExperience({reports,examples,publicData}:{reports:
   },[]);
   const {sample,axis,step,mask}=state;
   const [resolved,setResolved]=useState(false);
-  useEffect(()=>{if(resolved)return watchSample(sample.id);},[sample.id,resolved]);
+  useEffect(()=>{if(visible&&resolved)return watchSample(sample.id);},[sample.id,resolved,visible]);
   const [choice,setChoice]=useState(defaultChoice);
   const [shared,setShared]=useState('');
   const copyId=useRef(0);
@@ -68,6 +68,7 @@ export default function SampleExperience({reports,examples,publicData}:{reports:
   const total=counts.seen+counts.check+counts.manual;
   useEffect(()=>{
     function read(){
+      if(location.hash==='#report'||location.hash.startsWith('#tool-'))return;
       if (['#scanner-start','#mss-plans','#mss-proof-heading','#mss-checks'].includes(location.hash)||location.hash.startsWith('#public-'))return;
       const parsed=location.hash?parseSampleHash(location.hash):sampleState(clinic);
       memory.current.set(parsed.sample.id,parsed);

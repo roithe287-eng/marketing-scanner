@@ -605,7 +605,7 @@ export async function deleteAccount(
   const ok = await db().eval<unknown[], number>(
     `local raw=redis.call('GET',KEYS[1]);if not raw then return 0 end;local u=cjson.decode(raw);if u.role~='customer' or u.version~=tonumber(ARGV[1]) then return 0 end;redis.call('DEL',KEYS[1],KEYS[2]);redis.call('ZREM',KEYS[3],ARGV[2]);for i=4,#KEYS do redis.call('DEL',KEYS[i]) end;return 1`,
     [key("account:" + id), emailKey(account.email), key("accounts"),...activityStorageKeys(id),...singleUsageKeys(id),
-      key('lab:v1:last:'+digest(id)),...Array.from({length:7},(_,i)=>key('lab:v1:score:'+id+':'+activityDay(Date.now()-i*86400000)))],
+      key('lab:v1:last:'+digest(id)),...Array.from({length:7},(_,i)=>key('lab:v1:badges:'+digest(id)+':'+activityDay(Date.now()-i*86400000))),...Array.from({length:7},(_,i)=>key('lab:v1:score:'+id+':'+activityDay(Date.now()-i*86400000)))],
     [version, id],
   );
   if (!ok)

@@ -1,5 +1,7 @@
 import { NextRequest } from 'next/server';
 import { z } from 'zod';
+import { issued, issueBadge, revokeBadge } from '@/lib/saas/labBadge';
+import { growthEvents } from '@/lib/labGrowth';
 import { labIds } from '@/lib/lab';
 import { compareClaims, compareSites, distinct } from '@/lib/labReview';
 import {
@@ -37,12 +39,26 @@ const url = z
 const cap = z.number().int().min(0).max(5000);
 const limits = z.object({ compare: cap, recall: cap, match: cap, health: cap, bench: cap }).strict();
 const actions = z.discriminatedUnion('action', [
+  z.object({ action: z.literal('growth'), event: z.enum(growthEvents) }).strict(),
+  z
+    .object({
+      action: z.literal('issue'),
+      at: z.number().int().positive().max(8640000000000000),
+      group: z.string().regex(/^[a-f0-9]{24}$/),
+      consent: z.literal(true),
+    })
+    .strict(),
+  z.object({ action: z.literal('revoke'), id: z.string().regex(/^[a-zA-Z0-9_-]{43}$/) }).strict(),
   z.object({ action: z.literal('settings'), settings: limits, before: limits }).strict(),
   z.object({ action: z.literal('view'), tool: z.enum(labIds), fromShare: z.boolean() }).strict(),
   z.object({ action: z.literal('compare'), urls: z.array(url).min(2).max(3) }).strict(),
   z.object({ action: z.literal('read'), image: z.string().max(460000), consent: z.literal(true) }).strict(),
   z
-    .object({ action: z.literal('match'), url, claims: z.array(z.string().trim().min(2).max(110)).min(1).max(10) })
+    .object({
+      action: z.literal('match'),
+      url,
+      claims: z.array(z.string().trim().min(2).max(110)).min(1).max(10),
+    })
     .strict(),
   z.object({ action: z.literal('history'), tool: z.enum(['health', 'bench']) }).strict(),
 ]);
@@ -67,6 +83,10 @@ export async function POST(req: NextRequest) {
     requireSameOrigin(req);
     await limitRequest(req.headers, 'lab', 70, 60);
     const body = actions.parse(await readJson(req, 470000));
+    if (body.action === 'growth') {
+      await countLab('growth:' + body.event);
+      return privateJson({ ok: true });
+    }
     if (body.action === 'view') {
       await countLab(body.tool + ':view');
       if (body.fromShare) await attributeReferral(req.headers, 'referred');
@@ -81,6 +101,20 @@ export async function POST(req: NextRequest) {
     const principal = await requirePrincipal(req, true);
     if (principal.kind === 'account' && accountPlan(principal.account) !== 'monthly')
       throw new AccessError(403, '월 이용권에 포함된 기능입니다.');
+    if (body.action === 'issue' || body.action === 'revoke') {
+      if (principal.kind !== 'account' || !canShareReports(principal))
+        throw new AccessError(403, '보고서를 보관할 수 있는 계정이 필요합니다.');
+      if (body.action === 'issue') {
+        if (!(await settings()).health) throw new AccessError(403, '건강검진을 점검하고 있습니다.');
+        await limitRequest(req.headers, 'issue-badge', 30, 3600);
+      }
+      return privateJson({
+        badges:
+          body.action === 'issue'
+            ? await issueBadge(principal.account, body.group, body.at)
+            : await revokeBadge(principal.account, body.id),
+      });
+    }
     if (body.action === 'history') {
       if (!canShareReports(principal)) throw new AccessError(403, '보고서 보관 권한이 필요합니다.');
       await allowLab(body.tool, req.headers, principal);
@@ -93,6 +127,9 @@ export async function POST(req: NextRequest) {
       return privateJson({
         rows: body.tool === 'health' ? rows.map(({ bench, ...r }) => r) : rows,
         guides: nextChecks(),
+        ...(body.tool === 'health' && principal.kind === 'account'
+          ? { badges: await issued(principal.account).catch(() => undefined) }
+          : {}),
       });
     }
     if (body.action === 'read') {
@@ -121,14 +158,16 @@ export async function POST(req: NextRequest) {
           }),
         req.signal
       );
-      if (response.usage) await countRecognition(response.usage.prompt_tokens, response.usage.completion_tokens);
+      if (response.usage)
+        await countRecognition(response.usage.prompt_tokens, response.usage.completion_tokens);
       const lines =
         response.choices[0]?.message.content
           ?.split('\n')
           .map((s) => s.trim())
           .filter((s) => s && s !== 'NONE')
           .slice(0, 10) || [];
-      if (!lines.length) throw new AccessError(422, '읽을 수 있는 광고 문구가 부족합니다. 직접 입력해 주세요.');
+      if (!lines.length)
+        throw new AccessError(422, '읽을 수 있는 광고 문구가 부족합니다. 직접 입력해 주세요.');
       await finish();
       await countLab('match:ocr');
       return privateJson({ lines });

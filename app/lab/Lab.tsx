@@ -24,7 +24,8 @@ export default function Lab() {
   const monthly = access.kind === 'account' && accountPlan(access.account) === 'monthly';
   const flags = access.account?.features;
   const permitted =
-    internal || (monthly && (active === 'compare' ? flags?.competitor : active === 'match' || flags?.reports));
+    internal ||
+    (monthly && (active === 'compare' ? flags?.competitor : active === 'match' || flags?.reports));
   useEffect(() => {
     function sync() {
       const [name, mode] = location.hash.slice(1).split('/');
@@ -126,8 +127,8 @@ export default function Lab() {
         )}
       </div>
       <div className="ml-actions">
-        <a className="sf-btn" href="/sample">
-          업종별 체험
+        <a className="sf-btn" href={'/sample#tool-' + active}>
+          전체 무료 체험
         </a>
         <a className="sf-btn" href="/#scanner-start">
           종합 진단

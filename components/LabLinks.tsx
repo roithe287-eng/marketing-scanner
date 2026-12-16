@@ -14,13 +14,19 @@ export default function LabLinks({
       <h2>{title}</h2>
       <div>
         {labIds.map((id) => (
-          <a key={id} href={'/lab#' + id + (run ? '/run' : '')}>
+          <a key={id} href={run ? '/lab#' + id + '/run' : '/sample#tool-' + id}>
             <ScannerIcon name={tools[id].icon} size={23} />
             <b>{tools[id].name}</b>
             <span>{tools[id].short}</span>
           </a>
         ))}
       </div>
+      <nav className="ml-more" aria-label="도구 바로가기">
+        <a href="/sample#tool-recall/run">무료 5초 테스트 만들기</a>
+        <a href="/lab/industry">
+          업종별 공개 리포트 <ScannerIcon name="arrow" size={15} />
+        </a>
+      </nav>
     </section>
   );
 }

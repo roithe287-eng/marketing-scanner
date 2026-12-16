@@ -14,7 +14,7 @@ export const tools = {
     name: '5초 테스트',
     icon: 'clock',
     prompt: '5초 뒤에도 기억에 남을까요?',
-    hint: '첫 화면을 보여주고, 사람들이 기억한 브랜드와 혜택을 확인하세요.',
+    hint: '첫 화면을 본 사람들이 브랜드와 혜택을 얼마나 기억하는지 비교하세요.',
     short: '무료 링크 만들기',
   },
   match: {
@@ -40,7 +40,14 @@ export const tools = {
   },
 } as const;
 export const isTool = (value: unknown): value is Tool => labIds.some((id) => id === value);
-export const dimensions = ['검색 기본', 'AI 문서 구조', '모바일 설정', '행동 유도', '신뢰 정보', '콘텐츠 구성'];
+export const dimensions = [
+  '검색 기본',
+  'AI 문서 구조',
+  '모바일 설정',
+  '행동 유도',
+  '신뢰 정보',
+  '콘텐츠 구성',
+];
 export type Task = { owner: string; edit: string; check: string };
 export type SiteScore = {
   name: string;
@@ -85,8 +92,14 @@ export const questions = [
 ];
 export const cohorts = ['전체', '지인', '잠재 고객', '기타'] as const;
 export type Count = { n: number; hits: number[] };
-export type TestStats = { started: number; groups: Count[]; expires: number; keys: string[] };
-export type TestKey = { id: string; owner: string; expires: number };
+export type TestStats = {
+  versions?: [Count[], Count[]];
+  started: number;
+  groups: Count[];
+  expires: number;
+  keys: string[];
+};
+export type TestKey = { paired?: boolean; id: string; owner: string; expires: number };
 export type LabSettings = Record<Tool, number>;
 export const defaults: LabSettings = { compare: 100, recall: 100, match: 100, health: 500, bench: 500 };
 export type LabStats = { settings: LabSettings; days: { day: string; counts: Record<string, number> }[] };

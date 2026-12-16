@@ -36,7 +36,7 @@ export function toolHeaders(): Record<string, string> {
   } catch {}
   return {};
 }
-export async function compressImage(file: File) {
+export async function compressImage(file: File, cut = false) {
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 8 * 1024 * 1024)
     throw Error('8MB 이하의 JPG, PNG 또는 WebP 이미지를 선택하세요.');
   const src = URL.createObjectURL(file);
@@ -48,13 +48,14 @@ export async function compressImage(file: File) {
       throw Error('이미지 크기를 확인하세요. 첫 화면만 잘라 올리면 더 잘 보입니다.');
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d')!;
+    const height = cut ? Math.min(img.height, Math.round((img.width * 16) / 9)) : img.height;
     for (const size of [1280, 1024, 880, 720]) {
-      const ratio = Math.min(1, size / Math.max(img.width, img.height));
+      const ratio = Math.min(1, size / Math.max(img.width, height));
       canvas.width = Math.round(img.width * ratio);
-      canvas.height = Math.round(img.height * ratio);
+      canvas.height = Math.round(height * ratio);
       ctx.fillStyle = '#fff';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, img.width, height, 0, 0, canvas.width, canvas.height);
       const data = canvas.toDataURL('image/jpeg', 0.85);
       if (data.length <= 450000 && Math.min(canvas.width, canvas.height) >= 100) return data;
     }

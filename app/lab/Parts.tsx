@@ -53,7 +53,7 @@ export function Copy({ text, label = '복사' }: { text: string; label?: string 
         }}
       >
         <ScannerIcon name="copy" size={16} />
-        {status || label}
+        <span aria-live="polite">{status || label}</span>
       </button>
       {status === '직접 복사' && (
         <textarea aria-label="직접 복사" readOnly onFocus={(e) => e.currentTarget.select()} value={text} />
@@ -85,7 +85,9 @@ export function Locked({ title }: { title: string }) {
 }
 export function Tasks({ items }: { items: (Task & { title: string })[] }) {
   if (!items.length)
-    return <div className="ml-tip">모든 항목에서 단서를 확인했습니다. 실제 기기에서도 동작을 확인하세요.</div>;
+    return (
+      <div className="ml-tip">모든 항목에서 단서를 확인했습니다. 실제 기기에서도 동작을 확인하세요.</div>
+    );
   const copy = items
     .map((r, i) => [i + 1 + '. ' + r.title + ' · ' + r.owner, r.edit, '검수 기준 · ' + r.check].join('\n'))
     .join('\n\n');
@@ -113,51 +115,129 @@ export function Picture({
   value,
   onImage,
   disabled = false,
+  name = '화면',
+  allowCrop = false,
 }: {
   value: string;
   onImage: (s: string) => void;
   disabled?: boolean;
+  name?: string;
+  allowCrop?: boolean;
 }) {
   const [error, setError] = useState('');
   const run = useRef(0);
+  const modal = useRef<HTMLDialogElement>(null);
+  const original = useRef<File | null>(null);
+  const [tall, setTall] = useState(false),
+    [cropped, crop] = useState(false);
+  const [loading, wait] = useState(false),
+    [over, hover] = useState(false);
+  async function take(f?: File, cut = false) {
+    if (!f || disabled) return;
+    const n = ++run.current;
+    setError('');
+    wait(true);
+    try {
+      const src = await compressImage(f, cut);
+      if (run.current === n) {
+        original.current = f;
+        crop(cut);
+        onImage(src);
+      }
+    } catch (err) {
+      if (run.current === n) setError(message(err));
+    } finally {
+      if (run.current === n) wait(false);
+    }
+  }
   return (
-    <div className="ml-image">
-      <label>
+    <div className="ml-image" data-over={over} aria-busy={loading}>
+      <label
+        onDragOver={(e) => {
+          e.preventDefault();
+          if (!disabled) hover(true);
+        }}
+        onDragLeave={() => hover(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          hover(false);
+          void take(e.dataTransfer.files[0]);
+        }}
+      >
         {value ? (
-          <img src={value} alt="업로드한 화면 미리보기" />
+          <img
+            src={value}
+            alt={name + ' 미리보기'}
+            onLoad={(e) => setTall(e.currentTarget.naturalHeight / e.currentTarget.naturalWidth > 2.4)}
+          />
         ) : (
           <span>
             <ScannerIcon name="scan" size={31} />
-            JPG · PNG · WebP
-            <br />
-            최대 8MB
+            <span>JPG · PNG · WebP</span>
+            <small>최대 8MB</small>
           </span>
         )}
-        <b>{value ? '다른 이미지 선택' : '이미지 선택'}</b>
+        <b aria-live="polite">
+          {loading ? '이미지 준비 중…' : over ? '여기에 놓으세요' : value ? '이미지 바꾸기' : '이미지 선택'}
+        </b>
         <input
           type="file"
+          aria-label={name + ' 이미지 선택'}
           accept="image/jpeg,image/png,image/webp"
           disabled={disabled}
           onChange={async (e) => {
             const f = e.target.files?.[0];
             e.target.value = '';
-            if (!f) return;
-            const n = ++run.current;
-            setError('');
-            onImage('');
-            try {
-              const src = await compressImage(f);
-              if (run.current === n) onImage(src);
-            } catch (err) {
-              if (run.current === n) setError(message(err));
-            }
+            await take(f);
           }}
         />
       </label>
       {value && (
-        <button disabled={disabled} type="button" className="ml-link" onClick={() => onImage('')}>
-          이미지 지우기
-        </button>
+        <div className="ml-preview-controls">
+          <button
+            type="button"
+            className="ml-link"
+            aria-label={name + ' 크게 보기'}
+            onClick={() => modal.current?.showModal()}
+          >
+            크게 보기
+          </button>
+          <button
+            disabled={disabled}
+            type="button"
+            className="ml-link"
+            aria-label={name + ' 이미지 지우기'}
+            onClick={() => {
+              run.current++;
+              original.current = null;
+              crop(false);
+              onImage('');
+              wait(false);
+              setError('');
+            }}
+          >
+            지우기
+          </button>
+          {allowCrop && (tall || cropped) && original.current && (
+            <button
+              type="button"
+              className="ml-link"
+              disabled={loading || disabled}
+              onClick={() => void take(original.current!, !cropped)}
+            >
+              {cropped ? '원본으로 복원' : '상단 9:16만 사용'}
+            </button>
+          )}
+          <dialog ref={modal} className="ml-preview" aria-label={name + ' 크게 보기'}>
+            <div className="ml-between">
+              <h4>{name} 미리보기</h4>
+              <button type="button" className="sf-btn" onClick={() => modal.current?.close()}>
+                닫기
+              </button>
+            </div>
+            <img src={value} alt={name + ' 확대 이미지'} />
+          </dialog>
+        </div>
       )}
       {error && <p role="alert">{error}</p>}
     </div>

@@ -105,7 +105,11 @@ test('image transcription requires consent and uses a metered, isolated provider
     const bytes = await sharp({ create: { width: 400, height: 210, channels: 3, background: '#ffffff' } })
       .jpeg()
       .toBuffer();
-    const body = { action: 'read', image: 'data:image/jpeg;base64,' + bytes.toString('base64'), consent: true };
+    const body = {
+      action: 'read',
+      image: 'data:image/jpeg;base64,' + bytes.toString('base64'),
+      consent: true,
+    };
     const provider = t.mock.method(getOpenAI().chat.completions, 'create', async () => ({
       choices: [{ message: { content: '첫 구매 30% 할인\n회원 전용' } }],
       usage: { prompt_tokens: 100, completion_tokens: 7 },
@@ -135,8 +139,14 @@ test('real tools require the correct grant, admin is closed, daily cap changes h
   assert.equal((await POST(req(change, customer))).status, 403);
   assert.equal((await POST(req(change, owner))).status, 200);
   assert.equal((await POST(req(change, owner))).status, 409);
-  assert.equal((await POST(req({ action: 'compare', urls: ['acme.com', 'other.com'] }, customer))).status, 403);
-  assert.equal((await POST(req({ action: 'compare', urls: ['acme.com', 'www.acme.com'] }, customer))).status, 400);
+  assert.equal(
+    (await POST(req({ action: 'compare', urls: ['acme.com', 'other.com'] }, customer))).status,
+    403
+  );
+  assert.equal(
+    (await POST(req({ action: 'compare', urls: ['acme.com', 'www.acme.com'] }, customer))).status,
+    400
+  );
 });
 test('5 second test starts, prevents duplicate votes, counts cohorts, hides answers, expires and supports removal', async () => {
   const jpeg = await sharp({ create: { width: 420, height: 610, channels: 3, background: '#1745d1' } })
@@ -178,6 +188,58 @@ test('5 second test starts, prevents duplicate votes, counts cohorts, hides answ
   assert.equal((await recall(req({ ...result, action: 'delete' }))).status, 200);
   assert.equal((await recall(req(result))).status, 410);
 });
+test('two creatives are assigned once per visitor, scored in separate groups, and deleted together', async () => {
+  const image = async (background: string) =>
+    'data:image/jpeg;base64,' +
+    (
+      await sharp({ create: { width: 320, height: 460, channels: 3, background } })
+        .jpeg()
+        .toBuffer()
+    ).toString('base64');
+  const first = await image('#032553'),
+    second = await image('#22ac89');
+  const create = {
+    action: 'create',
+    keys: ['온결', '크림', '할인', '구매'],
+    image: first,
+    after: second,
+    consent: true,
+  };
+  assert.equal((await recall(req({ ...create, after: first }))).status, 400);
+  const created = await recall(req(create));
+  assert.equal(created.status, 200);
+  const { id, owner: manage, paired } = await created.json();
+  assert.equal(paired, true);
+  const storage = key('recall:v1:' + digest(id)),
+    seen = [];
+  for (const who of ['c', 'd']) {
+    const visitor = who.repeat(32),
+      entry = { action: 'start', visitor, id };
+    const start = await (await recall(req(entry))).json();
+    seen.push(start.image);
+    assert.deepEqual(Object.keys(start), ['image']);
+    assert.deepEqual(await (await recall(req(entry))).json(), start);
+    await db().hset(storage, { ['v:' + digest(id + visitor)]: String(Date.now() - 5300) });
+    const body = {
+      ...entry,
+      action: 'answer',
+      cohort: 2,
+      answers: [who === 'c' ? '온결' : '테스트', '크림', '', '구매'],
+    };
+    assert.equal((await recall(req(body))).status, 200);
+    assert.equal((await recall(req(body))).status, 409);
+  }
+  assert.notEqual(seen[0], seen[1]);
+  const stats = await (await recall(req({ action: 'results', id, owner: manage }))).json();
+  assert.equal(stats.started, 2);
+  assert.equal(stats.groups[2].n, 2);
+  assert.equal(stats.versions[0][2].n, 1);
+  assert.equal(stats.versions[1][2].n, 1);
+  assert.equal(stats.versions[0][2].hits[0] + stats.versions[1][2].hits[0], 1);
+  assert.ok(!JSON.stringify(stats).includes('image/jpeg'));
+  assert.equal((await recall(req({ action: 'delete', id, owner: manage }))).status, 200);
+  assert.equal(await db().exists(storage), 0);
+});
 test('customer scores stay isolated and disappear on account deletion', async () => {
   const url = 'https://example.com/';
   const report = {
@@ -195,7 +257,28 @@ test('customer scores stay isolated and disappear on account deletion', async ()
   assert.equal((await rows(customer)).length, 1);
   assert.ok(!(await rows(customer))[0].bench);
   assert.equal((await rows(customer, 'bench'))[0].bench.sampleSize, 124);
+  const { badgeById } = await import('../lib/saas/labBadge');
+  const { GET: svg } = await import('../app/api/lab/badge/[id]/route');
+  const [r] = await rows(customer);
+  const make = { action: 'issue', group: r.group, at: r.at, consent: true };
+  assert.equal((await POST(req(make, owner))).status, 410);
+  assert.equal((await POST(req({ ...make, consent: false }, customer))).status, 400);
+  assert.equal((await POST(req({ ...make, host: 'forged.example' }, customer))).status, 400);
+  const first = await POST(req(make, customer));
+  assert.equal(first.status, 200);
+  const b = (await first.json()).badges[0];
+  assert.equal(b.host, 'example.com');
+  assert.equal((await badgeById(b.id))?.at, r.at);
+  const context = { params: Promise.resolve({ id: b.id }) };
+  assert.match(await (await svg(req(), context)).text(), /image|진단 기록/);
+  assert.equal((await (await POST(req(make, customer))).json()).badges.length, 1);
+  assert.equal((await POST(req({ action: 'revoke', id: b.id }, owner))).status, 404);
+  assert.equal((await POST(req({ action: 'revoke', id: b.id }, customer))).status, 200);
+  assert.equal(await badgeById(b.id), null);
+  assert.match(await (await svg(req(), context)).text(), /공개 종료/);
+  const next = (await (await POST(req(make, customer))).json()).badges[0];
   await deleteAccount(account.id, 1, 'test');
+  assert.equal(await badgeById(next.id), null);
   assert.equal((await POST(req({ action: 'history', tool: 'health' }, customer))).status, 401);
   assert.equal(await db().exists(key('lab:v1:last:' + digest(account.id))), 0);
 });
@@ -216,7 +299,11 @@ test('shared test referrals need a server ticket and count only once per event',
   assert.ok(value);
   const h = new Headers({ 'x-recall-path': value });
   await attributeReferral(new Headers({ 'x-recall-path': token() }), 'scan');
-  await Promise.all([attributeReferral(h, 'scan'), attributeReferral(h, 'newTest'), attributeReferral(h, 'scan')]);
+  await Promise.all([
+    attributeReferral(h, 'scan'),
+    attributeReferral(h, 'newTest'),
+    attributeReferral(h, 'scan'),
+  ]);
   const stats = await (await GET(req(undefined, owner))).json();
   assert.equal(stats.days[0].counts['recall:scan'], 1);
   assert.equal(stats.days[0].counts['recall:newTest'], 1);

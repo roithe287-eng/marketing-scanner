@@ -2,6 +2,8 @@
 import React, { useRef, useState } from 'react';
 import type { Match as MatchData } from '@/lib/lab';
 import { message, postLab } from '@/lib/labClient';
+import { CreativePair } from './SampleScenes';
+import { ShareCard } from './Share';
 import { match } from './examples';
 import { Copy, Locked, Picture, Tasks } from './Parts';
 import ScannerIcon from '@/components/report/ScannerIcon';
@@ -9,6 +11,7 @@ import ScannerIcon from '@/components/report/ScannerIcon';
 const labels = { found: '표현 일치', review: '조건 검토', missing: '미확인' };
 function Results({ data, demo }: { data: MatchData; demo: boolean }) {
   const [filter, set] = useState(false);
+  const [status, statusSet] = useState('');
   const count = (s: string) => data.rows.filter((r) => r.status === s).length;
   return (
     <div className="ml-stack">
@@ -26,34 +29,64 @@ function Results({ data, demo }: { data: MatchData; demo: boolean }) {
           <p>
             {data.headline || '대표 제목 미확인'} · {data.cta || '버튼 미확인'}
           </p>
-          <div className="ml-split">
+          <div className="ml-split" role="group" aria-label="판정별 필터">
             {Object.entries(labels).map(([key, label]) => (
-              <span key={key}>
+              <button
+                type="button"
+                key={key}
+                aria-pressed={status === key}
+                onClick={() => {
+                  set(false);
+                  statusSet(status === key ? '' : key);
+                }}
+              >
                 {label} <b>{count(key)}</b>
-              </span>
+              </button>
             ))}
           </div>
         </div>
       </div>
-      <section className="sf-panel ml-card">
+      {demo && <CreativePair />}
+      <section className="sf-panel ml-card ml-claims">
         <div className="ml-between">
           <h3>광고에서 약속한 내용</h3>
-          <button type="button" className="ml-chip" aria-pressed={filter} onClick={() => set(!filter)}>
-            {filter ? '전체 보기' : '검토할 문구만'}
+          <button
+            type="button"
+            className="ml-chip"
+            aria-pressed={filter}
+            onClick={() => {
+              set(!status && !filter);
+              statusSet('');
+            }}
+          >
+            {filter || status ? '전체 보기' : '검토할 문구만'}
           </button>
         </div>
         {data.url && <p className="ml-mute">{data.url}</p>}
+        <div className="ml-pair-head">
+          <b>광고 문구</b>
+          <b>랜딩페이지에서 확인한 내용</b>
+          <b>판정</b>
+        </div>
+        {status && !count(status) && (
+          <p className="ml-tip" role="status">
+            선택한 판정에 해당하는 문구가 없습니다.
+          </p>
+        )}
+        <span className="sr-only" role="status">
+          {data.rows.filter((r) => (status ? r.status === status : !filter || r.status !== 'found')).length}개
+          문구 표시 중
+        </span>
         {data.rows
-          .filter((r) => !filter || r.status !== 'found')
+          .filter((r) => (status ? r.status === status : !filter || r.status !== 'found'))
           .map((r, i) => (
             <div className="ml-pair" key={i}>
               <div>
                 <small>광고 문구</small>
                 <b>{r.claim}</b>
               </div>
-              <ScannerIcon name="arrow" />
-              <div>
-                <small>랜딩 · {r.where}</small>
+              <div className="ml-proof">
+                <small>{r.where}</small>
                 <p>{r.evidence}</p>
               </div>
               <b className="ml-chip" data-state={r.status}>
@@ -67,6 +100,16 @@ function Results({ data, demo }: { data: MatchData; demo: boolean }) {
           분류합니다. 동적 화면과 배너 속 글자, 실제 노출 위치는 따로 확인하세요.
         </p>
       </section>
+      <ShareCard
+        data={{
+          title: '광고 일치도',
+          metric: data.score + '%',
+          caption: '광고 문구 ' + data.rows.length + '개 · 표현 일치율',
+          lines: Object.entries(labels).map(([k, v]) => [v, count(k)]),
+          demo,
+          unit: '건',
+        }}
+      />
       {demo ? (
         <Locked title="첫 제목과 버튼 수정안 · 광고 전환 검수" />
       ) : (
@@ -117,6 +160,10 @@ export default function Match({ demo, ocr }: { demo: boolean; ocr: boolean }) {
     <div className="ml-stack">
       <form
         className="sf-panel ml-card"
+        onChange={() => {
+          if (data) set(null);
+          if (error) fail('');
+        }}
         onSubmit={async (e) => {
           e.preventDefault();
           if (busy) return;
@@ -142,9 +189,12 @@ export default function Match({ demo, ocr }: { demo: boolean; ocr: boolean }) {
           }
         }}
       >
-        <div className="ml-two">
+        <div className="ml-two ml-adform">
           {ocr && (
-            <div>
+            <div className="ml-uploader">
+              <h4>
+                광고 이미지 <small>선택</small>
+              </h4>
               <Picture
                 value={image}
                 disabled={!!busy}
@@ -165,13 +215,16 @@ export default function Match({ demo, ocr }: { demo: boolean; ocr: boolean }) {
                   <small>성공 시 상세 분석 1회 사용</small>
                 </>
               ) : (
-                <small>이미지 없이 문구만 입력해도 됩니다.</small>
+                <small>이미지가 없다면 문구만 입력하세요.</small>
               )}
             </div>
           )}
           <div>
             <label>
-              광고 핵심 문구
+              <span>
+                광고 핵심 문구{' '}
+                <span className="ml-limit">{copy.split(/\r?\n/).filter((v) => v.trim()).length} / 10줄</span>
+              </span>
               <textarea
                 required
                 disabled={!!busy}
@@ -183,11 +236,14 @@ export default function Match({ demo, ocr }: { demo: boolean; ocr: boolean }) {
               />
             </label>
             <small>
-              한 줄에 한 가지 혜택을 조건과 함께 입력하세요. 이미지에서 읽은 숫자와 문구는 제출 전 확인해 주세요.
+              한 줄에 한 가지 혜택을 조건과 함께 입력하세요. 이미지에서 읽은 숫자와 문구는 제출 전 확인해
+              주세요.
             </small>
             <label>
               광고 도착 URL
               <input
+                autoCapitalize="off"
+                spellCheck={false}
                 inputMode="url"
                 name="url"
                 required
