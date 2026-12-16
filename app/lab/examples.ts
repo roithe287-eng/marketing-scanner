@@ -62,12 +62,31 @@ export const match: Match = {
       status: 'review',
     },
     { claim: '무료배송', where: '본문', evidence: '5만 원 이상 결제 시 무료배송', status: 'review' },
-    { claim: '당일 발송', where: '미확인', evidence: '수집한 본문에 발송 예정일이 없습니다.', status: 'missing' },
+    {
+      claim: '당일 발송',
+      where: '미확인',
+      evidence: '수집한 본문에 발송 예정일이 없습니다.',
+      status: 'missing',
+    },
     { claim: '회원 전용 적립금', where: '소제목', evidence: '회원 전용 적립금 받기', status: 'found' },
   ],
 };
 export const recall: TestStats = {
   started: 24,
+  versions: [
+    [
+      { n: 10, hits: [1, 8, 2, 1] },
+      { n: 4, hits: [1, 3, 1, 1] },
+      { n: 5, hits: [0, 5, 1, 0] },
+      { n: 1, hits: [0, 0, 0, 0] },
+    ],
+    [
+      { n: 10, hits: [3, 9, 5, 4] },
+      { n: 4, hits: [2, 4, 3, 2] },
+      { n: 5, hits: [1, 4, 2, 2] },
+      { n: 1, hits: [0, 1, 0, 0] },
+    ],
+  ],
   expires: 0,
   keys: ['온결', '수분 크림', '첫 구매 할인', '구매하기'],
   groups: [

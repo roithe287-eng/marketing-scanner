@@ -1,6 +1,14 @@
+import { randomInt } from 'node:crypto';
 import { NextRequest } from 'next/server';
 import { z } from 'zod';
-import { AccessError, digest, failure, readJson, requireSameOrigin, privateJson } from '@/lib/security/request';
+import {
+  AccessError,
+  digest,
+  failure,
+  readJson,
+  requireSameOrigin,
+  privateJson,
+} from '@/lib/security/request';
 import { limitRequest, rateLimit, key, db, token } from '@/lib/saas/store';
 import { countLab, settings, attributeReferral, referralTicket } from '@/lib/saas/lab';
 import { safeJpeg } from '@/lib/saas/labImage';
@@ -21,6 +29,7 @@ const schema = z.discriminatedUnion('action', [
     .object({
       action: z.literal('create'),
       image: z.string().max(460000),
+      after: z.string().min(1).max(460000).optional(),
       consent: z.literal(true),
       keys: z
         .array(
@@ -50,25 +59,27 @@ export async function POST(req: NextRequest) {
   try {
     requireSameOrigin(req);
     await limitRequest(req.headers, 'lab-recall', 50, 60);
-    const body = schema.parse(await readJson(req, 470000));
+    const body = schema.parse(await readJson(req, 930000));
     const r = db();
     if (body.action === 'create') {
       const cap = (await settings()).recall;
       if (!cap) throw new AccessError(403, '현재 새 테스트 생성을 중단했습니다.');
-      await limitRequest(req.headers, 'recall-new', 3, 86400);
       const image = await safeJpeg(body.image);
+      const after = body.after ? await safeJpeg(body.after) : '';
+      if (after === image) throw new AccessError(400, '수정 전과 다른 이미지를 올려 주세요.');
+      await limitRequest(req.headers, 'recall-new', 3, 86400);
       const id = token(),
         owner = token(),
         expires = Date.now() + 7 * 86400000;
       await rateLimit('recall-total:' + activityDay(), cap, 86400);
       await r.eval(
-        "redis.call('HSET',KEYS[1],'image',ARGV[1],'owner',ARGV[2],'words',ARGV[3],'expires',ARGV[4]);redis.call('PEXPIREAT',KEYS[1],ARGV[4]);return 1",
+        "redis.call('HSET',KEYS[1],'image',ARGV[1],'owner',ARGV[2],'words',ARGV[3],'expires',ARGV[4]);if ARGV[5]~='' then redis.call('HSET',KEYS[1],'after',ARGV[5],'paired','1','offset',ARGV[6]) end;redis.call('PEXPIREAT',KEYS[1],ARGV[4]);return 1",
         [testKey(id)],
-        [image, digest(owner), JSON.stringify(body.keys), expires]
+        [image, digest(owner), JSON.stringify(body.keys), expires, after, randomInt(2)]
       );
-      await countLab('recall:run');
+      await countLab('recall:run', ...(after ? ['recall:pair'] : []));
       await attributeReferral(req.headers, 'newTest');
-      return privateJson({ id, owner, expires });
+      return privateJson({ id, owner, expires, paired: !!after });
     }
     const k = testKey(body.id);
     if (body.action === 'delete' || body.action === 'results') {
@@ -81,18 +92,26 @@ export async function POST(req: NextRequest) {
         'started',
         'expires',
         'words',
-        ...[0, 1, 2, 3].flatMap((i) => ['n' + i, ...[0, 1, 2, 3].map((j) => 'hit' + i + j)]),
+        'paired',
+        ...['', 'a', 'b'].flatMap((prefix) =>
+          [0, 1, 2, 3].flatMap((i) => [prefix + 'n' + i, ...[0, 1, 2, 3].map((j) => prefix + 'hit' + i + j)])
+        ),
       ];
       const data = await r.hmget<Record<string, unknown>>(k, ...fields);
       if (!data?.expires) throw expired();
+      const groups = (prefix: string) =>
+        [0, 1, 2, 3].map((i) => ({
+          n: Number(data[prefix + 'n' + i] || 0),
+          hits: [0, 1, 2, 3].map((j) => Number(data[prefix + 'hit' + i + j] || 0)),
+        }));
       const result: TestStats = {
         expires: Number(data.expires),
         started: Number(data.started || 0),
         keys: typeof data.words === 'string' ? JSON.parse(data.words) : (data.words as string[]),
-        groups: [0, 1, 2, 3].map((i) => ({
-          n: Number(data['n' + i] || 0),
-          hits: [0, 1, 2, 3].map((j) => Number(data['hit' + i + j] || 0)),
-        })),
+        groups: groups(''),
+        ...(data.paired
+          ? { versions: [groups('a'), groups('b')] as [ReturnType<typeof groups>, ReturnType<typeof groups>] }
+          : {}),
       };
       return privateJson(result);
     }
@@ -105,9 +124,10 @@ export async function POST(req: NextRequest) {
           "local old=redis.call('HGET',KEYS[1],ARGV[1])",
           "if old=='done' then return {-2,''} end",
           "if not old and tonumber(redis.call('HGET',KEYS[1],'started') or '0')>=200 then return {-3,''} end",
-          "if not old then redis.call('HINCRBY',KEYS[1],'started',1) end",
+          "local v='a';local paired=redis.call('HGET',KEYS[1],'paired')",
+          "if not old then local n=redis.call('HINCRBY',KEYS[1],'started',1);if paired then if (n+tonumber(redis.call('HGET',KEYS[1],'offset')))%2==0 then v='b' end;redis.call('HSET',KEYS[1],'arm:'..ARGV[1],v) end elseif paired then v=redis.call('HGET',KEYS[1],'arm:'..ARGV[1]) end",
           "redis.call('HSET',KEYS[1],ARGV[1],ARGV[2])",
-          "return {old and 0 or 1,redis.call('HGET',KEYS[1],'image')}",
+          "return {old and 0 or 1,redis.call('HGET',KEYS[1],v=='b' and 'after' or 'image')}",
         ].join('\n'),
         [k],
         [voter, Date.now()]
@@ -129,8 +149,9 @@ export async function POST(req: NextRequest) {
         "if at=='done' then return -2 end",
         'local dt=tonumber(ARGV[2])-tonumber(at);if dt<5000 or dt>1800000 then return -3 end',
         "redis.call('HSET',KEYS[1],ARGV[1],'done')",
-        "for _,i in ipairs({'0',ARGV[3]}) do redis.call('HINCRBY',KEYS[1],'n'..i,1)",
-        "for j=0,3 do redis.call('HINCRBY',KEYS[1],'hit'..i..j,ARGV[4+j]) end end;return 1",
+        "local v=redis.call('HGET',KEYS[1],'arm:'..ARGV[1]);local prefixes={''};if v then table.insert(prefixes,v) end",
+        "for _,p in ipairs(prefixes) do for _,i in ipairs({'0',ARGV[3]}) do redis.call('HINCRBY',KEYS[1],p..'n'..i,1)",
+        "for j=0,3 do redis.call('HINCRBY',KEYS[1],p..'hit'..i..j,ARGV[4+j]) end end end;return 1",
       ].join('\n'),
       [k],
       [voter, Date.now(), body.cohort, ...scores]

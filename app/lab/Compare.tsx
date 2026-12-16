@@ -2,6 +2,7 @@
 import React, { useState, useRef } from 'react';
 import { dimensions, signed, type Comparison } from '@/lib/lab';
 import { message, postLab } from '@/lib/labClient';
+import { ShareCard } from './Share';
 import { comparison } from './examples';
 import { Locked, Tasks, Track } from './Parts';
 import ScannerIcon from '@/components/report/ScannerIcon';
@@ -121,7 +122,13 @@ function Results({ data, demo }: { data: Comparison; demo: boolean }) {
             ))}
           </div>
           {dimensions.map((title, i) => (
-            <button key={title} type="button" className="ml-mrow" aria-pressed={i === axis} onClick={() => set(i)}>
+            <button
+              key={title}
+              type="button"
+              className="ml-mrow"
+              aria-pressed={i === axis}
+              onClick={() => set(i)}
+            >
               <b>{title}</b>
               {sites.map((s, j) => (
                 <span key={j}>
@@ -133,7 +140,7 @@ function Results({ data, demo }: { data: Comparison; demo: boolean }) {
           ))}
           <div className="ml-evidence" aria-live="polite">
             <h4>
-              AS-IS · {dimensions[axis]} <small>우리 사이트 {signed(-gap(axis))}점</small>
+              AS-IS · {dimensions[axis]} <small>경쟁사 최고점 대비 {signed(-gap(axis))}점</small>
             </h4>
             {rows.map((r, i) => (
               <div key={r.label} className="ml-mrow">
@@ -153,9 +160,9 @@ function Results({ data, demo }: { data: Comparison; demo: boolean }) {
         <details className="ml-note">
           <summary>점수 계산과 비교 대상</summary>
           <p>
-            각 영역의 확인 비율을 100점으로 환산합니다. 전체는 18개 항목 중 확인한 비율입니다. 차이는 표시 점수
-            기준이며, 정적 HTML에서 미확인된 항목은 실제 화면에서 보일 수도 있습니다. AI 검색 노출이나 실제 매출,
-            화면 속도는 측정하지 않습니다.
+            각 영역의 확인 비율을 100점으로 환산합니다. 전체는 18개 항목 중 확인한 비율입니다. 차이는 표시
+            점수 기준이며, 정적 HTML에서 미확인된 항목은 실제 화면에서 보일 수도 있습니다. AI 검색 노출이나
+            실제 매출, 화면 속도는 측정하지 않습니다.
           </p>
           {sites.map((s, i) => (
             <p key={i}>
@@ -164,6 +171,15 @@ function Results({ data, demo }: { data: Comparison; demo: boolean }) {
           ))}
         </details>
       </section>
+      <ShareCard
+        data={{
+          title: '경쟁사 비교',
+          metric: sites[0].total + '점',
+          caption: '공개 페이지 18개 항목 · 우리 사이트',
+          lines: sites.map((s, i) => [names[i], s.total]),
+          demo,
+        }}
+      />
       {demo ? (
         <Locked title="우선순위별 수정안과 개발 요청서" />
       ) : (
@@ -182,6 +198,10 @@ export default function Compare({ demo }: { demo: boolean }) {
     <div className="ml-stack">
       <form
         className="sf-panel ml-card"
+        onChange={() => {
+          if (data) set(null);
+          if (error) fail('');
+        }}
         onSubmit={async (e) => {
           e.preventDefault();
           if (busy) return;
@@ -212,6 +232,7 @@ export default function Compare({ demo }: { demo: boolean }) {
                 inputMode="url"
                 name="site"
                 autoCapitalize="off"
+                spellCheck={false}
                 maxLength={2048}
                 required={i < 2}
                 disabled={busy}

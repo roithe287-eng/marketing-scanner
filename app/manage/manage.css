@@ -580,3 +580,13 @@
 .mla-cost b {display:block;line-height:44px;font-size:20px;color:#1745d1}
 @media(max-width:650px){.mla-cost .mla-caps{grid-template-columns:1fr}}
 .mla-row em {display:block;font-size:12px;font-style:normal;color:#0b7064;overflow-wrap:anywhere}
+.mla-share{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,168px),1fr));gap:10px;margin:14px 0}
+.mla-share>div{display:grid;text-align:center;align-content:center;gap:6px;padding:14px 6px;border-radius:13px;background:#f2f6fe;font-size:14px;color:#39577d}
+.mla-share b{color:#1745bc;font-size:21px;line-height:1.4;font-variant-numeric:tabular-nums}
+.ml-admin .mla-head>a{color:#1745bc;font-size:14px;font-weight:700;min-height:42px;display:inline-flex;align-items:center}
+.ml-admin .mla-chart>span{max-width:48px}
+.ml-admin .mla-chart{justify-content:center}
+.ml-admin .mla-caps>label{grid-template-rows:auto auto 1fr;align-items:start}
+.ml-admin .mla-grid{align-items:start}
+@media(min-width:960px){.mla-share{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:620px){.mla-share{grid-template-columns:repeat(2,minmax(0,1fr))}.mla-share>div{font-size:13px}.mla-share>div:last-child{grid-column:1/-1}.mla-head>div{gap:5px}.mla-head button{padding-inline:10px}}

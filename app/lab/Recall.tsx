@@ -4,11 +4,20 @@ import { recallLabels, cohorts, stamp, rate, questions, type TestKey, type TestS
 import { postLab, message } from '@/lib/labClient';
 import ScannerIcon from '@/components/report/ScannerIcon';
 import { Track, Picture, Copy, Steps } from './Parts';
+import { memoryChange } from '@/lib/labGrowth';
+import { ShareCard } from './Share';
+import { CreativePair } from './SampleScenes';
 import { recall } from './examples';
 
 export function RecallResult({ data }: { data: TestStats }) {
   const [idx, select] = useState(0);
-  const group = data.groups[idx];
+  const group = data.groups[idx],
+    versions = data.versions;
+  const demos = !data.expires;
+  const before = versions?.[0][idx],
+    after = versions?.[1][idx];
+  const change =
+    before && after ? recallLabels.map((label, i) => ({ label, ...memoryChange(before, after, i) })) : null;
   return (
     <>
       <section className="sf-night ml-bench">
@@ -28,10 +37,11 @@ export function RecallResult({ data }: { data: TestStats }) {
           <strong>{data.started ? rate(data.groups[0].n, data.started) + '%' : '–'}</strong>
         </div>
       </section>
+      {demos && <CreativePair recall />}
       <div className="sf-panel ml-card">
         <div className="ml-between">
-          <h3>무엇을 기억했나요?</h3>
-          <div className="ml-switch">
+          <h3>{versions ? '수정 전후 기억률' : '무엇을 기억했나요?'}</h3>
+          <div className="ml-switch ml-cohorts" role="group" aria-label="응답 그룹">
             {cohorts.map((s, i) => (
               <button key={i} aria-pressed={idx === i} onClick={() => select(i)}>
                 {s} {data.groups[i].n}
@@ -39,6 +49,39 @@ export function RecallResult({ data }: { data: TestStats }) {
             ))}
           </div>
         </div>
+        {change && before && after && (
+          <div className="ml-change" aria-live="polite">
+            <div className="ml-legend">
+              <span>수정 전 {before.n}명</span>
+              <span>수정 후 {after.n}명</span>
+            </div>
+            {change.map(({ label, before: a, after: b, gap }, i) => (
+              <div key={label} className="ml-metric">
+                <b>{label}</b>
+                <div>
+                  <Track value={a ?? 0} />
+                  <Track color={1} value={b ?? 0} />
+                </div>
+                <span>
+                  {a === null ? '–' : a + '%'} → {b === null ? '–' : b + '%'}
+                </span>
+                <strong data-loss={gap !== null && gap < 0}>
+                  {gap === null ? '대기' : (gap > 0 ? '+' : '') + gap + '%p'}
+                </strong>
+              </div>
+            ))}
+            <p className="ml-mute">
+              {!before.n || !after.n
+                ? '두 화면에 모두 응답이 들어오면 차이를 표시합니다.'
+                : '서로 다른 참여자에게 한 화면씩 보여줬습니다. 반올림한 비율의 차이이며 적은 응답으로 효과를 단정하기 어렵습니다.'}
+            </p>
+          </div>
+        )}
+        {versions && (
+          <h4 className="ml-combined">
+            두 화면 합산 · {cohorts[idx]} {group.n}건
+          </h4>
+        )}
         {group.n ? (
           group.hits.map((v, i) => (
             <div key={i} className="ml-metric">
@@ -57,10 +100,23 @@ export function RecallResult({ data }: { data: TestStats }) {
           <div className="ml-tip">아직 이 그룹의 응답이 없습니다.</div>
         )}
         <p className="ml-mute">
-          참여자가 선택한 그룹별로 응답에 등록 키워드가 포함된 비율을 표시합니다. 띄어쓰기와 대소문자는 구분하지
-          않습니다. 빈칸도 전체 응답에 포함합니다.
+          참여자가 선택한 그룹별로 응답에 등록 키워드가 포함된 비율을 표시합니다. 띄어쓰기와 대소문자는
+          구분하지 않습니다. 빈칸도 전체 응답에 포함합니다.
         </p>
       </div>
+      {group.n > 0 && (
+        <ShareCard
+          data={{
+            demo: demos,
+            title: '5초 첫인상 테스트',
+            metric: group.n + '건',
+            caption: cohorts[idx] + ' 응답 · ' + (versions ? '두 화면 합산 기억률' : '기억률'),
+            lines: recallLabels.map((label, i) => [label, rate(group.hits[i], group.n)]),
+            unit: '%',
+            note: '등록한 키워드가 응답에 포함된 비율입니다.',
+          }}
+        />
+      )}
     </>
   );
 }
@@ -78,6 +134,8 @@ function readTests(): TestKey[] {
 export function Recall({ demo }: { demo: boolean }) {
   const [list, setList] = useState<TestKey[]>([]),
     [active, select] = useState<TestKey | null>(null);
+  const [paired, pair] = useState(false),
+    [after, second] = useState('');
   const [src, show] = useState(''),
     [busy, run] = useState(false),
     [error, fail] = useState(''),
@@ -154,7 +212,8 @@ export function Recall({ demo }: { demo: boolean }) {
               <option value="">새 테스트 만들기</option>
               {list.map((t, i) => (
                 <option value={t.id} key={t.id}>
-                  {stamp(t.expires - 7 * 86400000)} 생성 · {t.id.slice(0, 5)}
+                  {stamp(t.expires - 7 * 86400000)} · {t.paired ? '전후 비교' : '한 화면'} ·{' '}
+                  {t.id.slice(0, 5)}
                 </option>
               ))}
             </select>
@@ -181,13 +240,16 @@ export function Recall({ demo }: { demo: boolean }) {
             <h3>참여 링크를 공유하세요</h3>
             <span className="ml-chip">{stamp(active.expires)} 만료</span>
           </div>
+          {active.paired && (
+            <p className="ml-mute">같은 링크로 참여하면 수정 전과 수정 후 중 한 화면만 보입니다.</p>
+          )}
           <div className="ml-submit">
             <input aria-label="참여 링크" readOnly value={link} onFocus={(e) => e.target.select()} />
             <Copy text={link} label="링크 복사" />
           </div>
           <p className="ml-mute">
-            7일 후 자동 삭제합니다. 결과 확인과 삭제는 이 브라우저에서만 가능합니다. 브라우저 저장 공간을 지우면
-            관리할 수 없습니다.
+            7일 후 자동 삭제합니다. 결과 확인과 삭제는 이 브라우저에서만 가능합니다. 브라우저 저장 공간을
+            지우면 관리할 수 없습니다.
           </p>
           {temp && <p role="alert">브라우저에 관리 키를 저장하지 못했습니다. 이 창을 열어 두세요.</p>}
           <div className="ml-between">
@@ -217,8 +279,18 @@ export function Recall({ demo }: { demo: boolean }) {
             e.preventDefault();
             if (busy) return;
             const keys = new FormData(e.currentTarget).getAll('key');
-            if (!src) {
-              fail('첫 화면 이미지를 선택해 주세요.');
+            if (e.currentTarget.querySelector('[aria-busy="true"]')) {
+              fail('이미지를 준비하고 있습니다. 잠시 후 다시 눌러 주세요.');
+              return;
+            }
+            if (!src || (paired && !after)) {
+              fail(
+                paired ? '수정 전과 수정 후 이미지를 모두 선택하세요.' : '첫 화면 이미지를 선택해 주세요.'
+              );
+              return;
+            }
+            if (paired && src === after) {
+              fail('수정 전과 다른 이미지를 올려 주세요.');
               return;
             }
             if (
@@ -228,15 +300,20 @@ export function Recall({ demo }: { demo: boolean }) {
                   .some((a) => a.replace(/[^가-힣a-zA-Z0-9%]/g, '').length < 2)
               )
             ) {
-              fail('항목마다 두 글자 이상의 키워드를 입력하세요.');
+              fail('각 키워드를 두 글자 이상 입력하고 마지막 쉼표는 지워 주세요.');
               return;
             }
             run(true);
             fail('');
             try {
-              const key = await postLab<TestKey>({ action: 'create', keys, consent: true, image: src }, true);
+              const key = await postLab<TestKey>(
+                { action: 'create', keys, consent: true, image: src, ...(paired ? { after } : {}) },
+                true
+              );
               save([key, ...list]);
               show('');
+              second('');
+              pair(false);
               await results(key);
             } catch (e) {
               fail(message(e));
@@ -245,28 +322,71 @@ export function Recall({ demo }: { demo: boolean }) {
             }
           }}
         >
-          <div className="ml-two">
-            <div>
-              <Picture disabled={busy} value={src} onImage={show} />
-              <small>휴대폰에서 한눈에 보이는 첫 화면만 올리세요.</small>
-            </div>
-            <div>
-              <h3>기억했으면 하는 단어</h3>
-              <small>정답으로 인정할 단어를 쉼표로 구분하세요. 참여자에게는 보이지 않습니다.</small>
-              {recallLabels.map((s, i) => (
-                <label key={i}>
-                  {s}
-                  <input
-                    name="key"
-                    disabled={busy}
-                    required
-                    maxLength={80}
-                    placeholder={['예시 · 온결', '수분 크림, 보습 크림', '첫 구매, 30% 할인', '구매, 주문'][i]}
-                  />
-                </label>
+          <div className="ml-between ml-mode">
+            <h3>어떤 화면을 테스트할까요?</h3>
+            <div className="ml-switch" aria-label="테스트 방식" role="group">
+              {['한 화면', '수정 전후 비교'].map((title, i) => (
+                <button
+                  type="button"
+                  disabled={busy}
+                  key={title}
+                  aria-pressed={paired === !!i}
+                  onClick={() => {
+                    pair(!!i);
+                    fail('');
+                  }}
+                >
+                  {title}
+                </button>
               ))}
             </div>
           </div>
+          <div className="ml-two ml-compose" data-paired={paired}>
+            <div className="ml-uploads">
+              <div className="ml-uploader">
+                <h4>{paired ? '수정 전' : '첫 화면 이미지'}</h4>
+                <Picture
+                  allowCrop
+                  disabled={busy}
+                  name={paired ? '수정 전' : '첫 화면'}
+                  value={src}
+                  onImage={show}
+                />
+              </div>
+              {paired && (
+                <div className="ml-uploader">
+                  <h4>수정 후</h4>
+                  <Picture allowCrop disabled={busy} name="수정 후" value={after} onImage={second} />
+                </div>
+              )}
+            </div>
+            <div className="ml-words">
+              <h4>기억했으면 하는 단어</h4>
+              <small>같은 뜻의 표현은 쉼표로 구분하세요. 참여자에게는 보이지 않습니다.</small>
+              <div className="ml-keygrid">
+                {recallLabels.map((s, i) => (
+                  <label key={i}>
+                    {s}
+                    <input
+                      name="key"
+                      disabled={busy}
+                      required
+                      maxLength={80}
+                      placeholder={
+                        ['예시 · 온결', '수분 크림, 보습 크림', '첫 구매, 30% 할인', '구매, 주문'][i]
+                      }
+                    />
+                  </label>
+                ))}
+              </div>
+            </div>
+          </div>
+          <p className="ml-instruction">
+            <ScannerIcon name="scan" size={18} />
+            {paired
+              ? '같은 크기의 화면 두 장을 올리세요. 같은 링크로 참여해도 한 사람에게는 한 장만 보입니다.'
+              : '휴대폰에서 스크롤 없이 보이는 첫 화면을 위 이미지 영역에 끌어 놓거나 선택하세요.'}
+          </p>
           <label className="ml-agree">
             <input required type="checkbox" />
             공유 권한이 있고 개인정보가 없는 이미지입니다. 링크를 가진 누구나 이미지를 볼 수 있으며,
@@ -332,6 +452,7 @@ export function Participant() {
     const timer = window.setTimeout(() => {
       show('');
       go('answer');
+      requestAnimationFrame(() => document.querySelector<HTMLElement>('.ml-participant h2')?.focus());
       window.scrollTo(0, 0);
     }, 5000);
     return () => {
@@ -384,7 +505,12 @@ export function Participant() {
             fail('');
             try {
               const result = await postLab<{ ticket?: string }>(
-                { action: 'answer', ...entry, answers: data.getAll('answer'), cohort: Number(data.get('cohort')) },
+                {
+                  action: 'answer',
+                  ...entry,
+                  answers: data.getAll('answer'),
+                  cohort: Number(data.get('cohort')),
+                },
                 true
               );
               try {
@@ -402,9 +528,10 @@ export function Participant() {
             }
           }}
         >
-          <h2>기억나는 만큼 적어 주세요</h2>
+          <h2 tabIndex={-1}>기억나는 만큼 적어 주세요</h2>
           <p className="ml-mute">
-            모르는 항목은 비워 두세요. 개인정보는 적지 마세요. 답변은 키워드와 대조한 뒤 일치 여부만 집계합니다.
+            모르는 항목은 비워 두세요. 개인정보는 적지 마세요. 답변은 키워드와 대조한 뒤 일치 여부만
+            집계합니다.
           </p>
           {questions.map((q) => (
             <label key={q}>

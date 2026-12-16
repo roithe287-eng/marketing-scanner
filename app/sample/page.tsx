@@ -1,4 +1,3 @@
-import LabLinks from '@/components/LabLinks';
 import React from 'react';
 import type {Metadata} from 'next';
 import BrandHeader from '@/components/BrandHeader';
@@ -7,10 +6,10 @@ import {getSiteUrl} from '@/lib/siteConfig';
 import {publicSampleReports} from '@/lib/sampleReport';
 import {publicMarkupExamples} from '@/lib/sampleMarkup';
 import {samplePublicData} from '@/lib/samplePublicData';
-import SampleExperience from './SampleExperience';
+import SampleHub from './SampleHub';
 
-const title = '업종별 진단 체험 | 마케팅스캐너';
-const description = '심평원 병원정보와 상가·인허가 자료의 대조 과정을 체험하세요. 17개 시도 공표 자료와 6개 업종의 가상 사이트에서 수정 전후 40개 점검 결과를 비교할 수 있습니다.';
+const title = '업종별 진단과 마케팅 도구 무료 체험 | 마케팅스캐너';
+const description = '심평원 병원정보와 상가·인허가 자료의 대조 과정을 체험하세요. 17개 시도 공표 자료와 6개 업종의 가상 사이트에서 수정 전후 40개 항목과 경쟁사 비교, 5초 테스트, 광고 일치도, 건강검진, 업종 벤치마크를 체험하세요.';
 export const metadata:Metadata = {
   title, description, alternates:{canonical:getSiteUrl() + '/sample'},
   openGraph:{title, description, url:getSiteUrl() + '/sample', locale:'ko_KR', type:'website'},
@@ -20,8 +19,7 @@ export default function SamplePage() {
   return <div className="scanner-home-page mss-page">
     <BrandHeader landing accountMenu={<a href="/login">로그인</a>}/>
     <main className="mss-main" id="scanner-start" tabIndex={-1}>
-      <SampleExperience publicData={samplePublicData()} reports={publicSampleReports()} examples={publicMarkupExamples()}/>
-      <LabLinks title="비교부터 재진단까지, 다섯 가지 도구"/>
+      <SampleHub publicData={samplePublicData()} reports={publicSampleReports()} examples={publicMarkupExamples()}/>
       <section className="mss-paid" id="mss-plans" tabIndex={-1} aria-labelledby="mss-plan-title">
         <div className="mss-paid-inner">
           <div className="mss-paid-icon"><ScannerIcon name="lock" size={23}/> 유료 플랜</div>

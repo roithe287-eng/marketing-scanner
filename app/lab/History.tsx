@@ -4,6 +4,7 @@ import { diagnosisAxes } from '@/lib/diagnosisVisuals';
 import { groupReadings, stamp, signed, type Reading } from '@/lib/lab';
 import { postLab, message } from '@/lib/labClient';
 import { Empty, Locked, Track, Tasks } from './Parts';
+import { Badge, Reminder, ShareCard, type Emblem } from './Share';
 import { history } from './examples';
 function FollowUp({ row, keys }: { row: Reading; keys: string[] }) {
   const items = keys.flatMap((key) => {
@@ -85,7 +86,7 @@ function Health({ group, demo }: { group: Reading[]; demo: boolean }) {
             ))}
           </svg>
           <div className="ml-between">
-            <small>{stamp(base.at)}</small>
+            {series.length > 1 && <small>{stamp(base.at)}</small>}
             <small>{stamp(current.at)}</small>
           </div>
         </div>
@@ -113,10 +114,39 @@ function Health({ group, demo }: { group: Reading[]; demo: boolean }) {
           ))}
         </div>
         <p className="ml-mute">
-          항목을 선택해 추이를 확인하세요. 같은 URL과 최종 주소, 같은 진단 방식끼리만 연결합니다. 점수 변화만으로
-          수정 효과를 확정할 수 없습니다.
+          항목을 선택해 추이를 확인하세요. 같은 URL과 최종 주소, 같은 진단 방식끼리만 연결합니다. 점수
+          변화만으로 수정 효과를 확정할 수 없습니다.
         </p>
       </section>
+      <ShareCard
+        data={{
+          title: '마케팅 건강검진',
+          metric: current.total + '점',
+          caption:
+            group.length > 1
+              ? '종합점수 · 기준일 대비 ' + signed(current.total - base.total) + '점'
+              : '첫 진단 · 종합점수',
+          lines: actions.slice(0, 4).map((a) => [a.label, current.scores[a.key]]),
+          demo,
+          note: '점수가 낮은 네 항목 · 최근 진단 기준',
+        }}
+      />
+      <Reminder />
+      {demo && (
+        <details className="sf-panel ml-accessory">
+          <summary>진단 배지 미리보기</summary>
+          <div className="ml-badge">
+            <span className="ml-badge-example">
+              <b>마케팅스캐너</b>
+              <span>진단 기록 · 가상 사례</span>
+            </span>
+            <div>
+              <b>내 사이트의 최근 진단일을 공유하세요</b>
+              <small>월 이용권의 건강검진에서 도메인과 날짜만 최대 7일 공개합니다.</small>
+            </div>
+          </div>
+        </details>
+      )}
       {demo ? (
         <Locked title="우선 점검 항목과 재검수 방법" />
       ) : (
@@ -222,6 +252,16 @@ function Bench({ row, demo }: { row: Reading; demo: boolean }) {
           점수입니다. 업종 자동 분류와 진단 표본에는 편향이 있을 수 있습니다.
         </p>
       </section>
+      <ShareCard
+        data={{
+          title: '업종 벤치마크',
+          metric: b.sampleSize + '곳',
+          caption: label + '과 비교한 우리 사이트 점수',
+          lines: metrics.slice(0, 4).map((m) => [m.label, m.ours]),
+          demo,
+          note: '상대 점수가 낮은 네 항목 · 최근 90일 표본 기준',
+        }}
+      />
       {demo ? (
         <Locked title="격차가 큰 항목의 실행안과 검수 기준" />
       ) : (
@@ -231,6 +271,7 @@ function Bench({ row, demo }: { row: Reading; demo: boolean }) {
   );
 }
 export default function History({ demo, benchmark }: { demo: boolean; benchmark: boolean }) {
+  const [badges, refresh] = useState<Emblem[] | null>(null);
   const [rows, set] = useState<Reading[] | null>(demo ? history : null),
     [error, fail] = useState(''),
     [groupId, select] = useState(''),
@@ -241,11 +282,12 @@ export default function History({ demo, benchmark }: { demo: boolean; benchmark:
     fail('');
     const t = setTimeout(
       () =>
-        void postLab<{ rows: Reading[]; guides: Reading['guides'] }>({
+        void postLab<{ rows: Reading[]; badges?: Emblem[]; guides: Reading['guides'] }>({
           action: 'history',
           tool: benchmark ? 'bench' : 'health',
         })
           .then((data) => {
+            if (live) refresh(data.badges ?? null);
             if (live) set(data.rows.map((row) => ({ ...row, guides: data.guides })));
           })
           .catch((e) => {
@@ -275,10 +317,18 @@ export default function History({ demo, benchmark }: { demo: boolean; benchmark:
     );
   if (!rows.length)
     return (
-      <Empty
-        title="최근 7일간 비교할 진단이 없습니다"
-        description="종합 진단 뒤 점수 요약이 쌓입니다. 로그인 없이 허용된 네트워크에서는 직접 공유한 보고서만 확인합니다."
-      />
+      <div className="ml-stack">
+        <Empty
+          title="최근 7일간 비교할 진단이 없습니다"
+          description="종합 진단 뒤 점수 요약이 쌓입니다. 로그인 없이 허용된 네트워크에서는 직접 공유한 보고서만 확인합니다."
+        />
+        {!benchmark && (
+          <>
+            <Reminder />
+            {badges?.length ? <Badge at={0} group="" host="" issued={badges} refresh={refresh} /> : null}
+          </>
+        )}
+      </div>
     );
   const groups = groupReadings(rows),
     group = groups.find((g) => g[0].group === groupId) || groups[0];
@@ -302,10 +352,27 @@ export default function History({ demo, benchmark }: { demo: boolean; benchmark:
         )}
         <small>{demo ? '가상 사례 · ' : ''}최근 7일 · 한국 시간</small>
       </div>
+      {benchmark && (
+        <a className="ml-public" href="/lab/industry">
+          업종별 공개 리포트 보기 →
+        </a>
+      )}
       {benchmark ? (
         <Bench key={current.group} row={current} demo={demo} />
       ) : (
-        <Health key={current.group} group={group} demo={demo} />
+        <>
+          <Health key={current.group} group={group} demo={demo} />
+          {!demo && badges && (
+            <Badge
+              key={current.group}
+              group={current.group}
+              at={current.at}
+              host={current.label.split('/')[0].split(' · ')[0]}
+              issued={badges}
+              refresh={refresh}
+            />
+          )}
+        </>
       )}
     </div>
   );
