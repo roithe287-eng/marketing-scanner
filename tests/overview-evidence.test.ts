@@ -115,3 +115,36 @@ test('a first-party law firm must show distinct practice areas outside client co
  assert.equal(overviewEvidence({...data,title:'Web design for a law firm'}),undefined);
  assert.equal(overviewEvidence({...data,bodyText:'Our clients\nAntitrust\nLitigation'}),undefined);
 });
+test('external credit ratings are not the issuer’s service',()=>{
+ const data=input('한빛금융그룹','그룹 소개\n기업 지배구조\n신용등급\n한국신용정보\n한국기업평가');
+ const decision=reviewIndustry(data);
+ assert.equal(decision.status,'matched');
+ assert.equal(decision.label,'기업집단·복수 사업');
+ assert.ok(decision.evidence.every(row=>!/신용|평가/.test(row.text)));
+ assert.equal(overviewEvidence({...data,bodyText:'신용등급\n주주구성\n한국기업평가'}),undefined);
+});
+test('diversified industrial manufacturers are not construction contractors',()=>{
+ const data=input('Industrial Group','Product segments\nMining\nEarthmoving\nAerospace\nTower cranes');
+ assert.equal(overviewEvidence(data)?.label,'기업집단·복수 사업');
+ assert.equal(overviewEvidence({...data,bodyText:'Product segments\nMining\nEarthmoving'}),undefined);
+});
+test('grocery departments with fulfillment identify food retail',()=>{
+ const data=input('Shop Groceries','Grocery Pickup & Delivery\nFresh Produce\nMeat & Seafood\nDairy & Eggs');
+ const decision=reviewIndustry(data);
+ assert.equal(decision.status,'matched');
+ assert.equal(decision.label,'식품·음료 판매');
+ assert.equal(analyzeWebsitePurpose({...data,industryDecision:decision}).goal.key,'purchase');
+ assert.equal(shopOverview({...data,bodyText:'Fresh Produce\nMeat & Seafood\nDairy & Eggs'}),undefined);
+});
+test('legal service menus exclude promotional claims and client progress feeds',()=>{
+ const data=input('가온 법률사무소','빠른 상담\n개인회생 · 파산\n실시간 상담 접수 현황\n고객님이 상담을 신청했습니다.');
+ const d=overviewEvidence(data);
+ assert.equal(d?.label,'법무법인·법률 서비스');
+ assert.ok(d?.evidence.every(v=>!v.text.includes('고객님')));
+ assert.equal(overviewEvidence({...data,bodyText:'실시간 상담 접수 현황\n고객님이 상담을 신청했습니다.'}),undefined);
+});
+test('a group subsidiary names its own products, not its customers’ sectors',()=>{
+ const data={...input('새빛전자','기업정보\n사업분야\nTechnology\nAerospace\n네트워크 장비용 PCB\n항공산업용 PCB'),description:'새빛그룹 계열사, 전자(PCB) 제조업체'};
+ assert.equal(overviewEvidence(data)?.label,'전자부품·회로기판');
+ assert.equal(overviewEvidence({...data,bodyText:'기업정보\n사업분야\nTechnology\nAerospace'}),undefined);
+});

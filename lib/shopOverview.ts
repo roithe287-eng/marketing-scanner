@@ -8,8 +8,11 @@ type ShopPage=Pick<ExtractedWebsiteData,'title'|'description'|'bodyText'|'url'|'
  Partial<Pick<ExtractedWebsiteData,'finalUrl'|'productDiscovery'|'productContext'|'collectionNotice'|'communityContext'|'schemaTypes'>>;
 type Catalogue=[string,RegExp,RegExp[]];
 const collections:Catalogue[]=[
+ ['식품·음료 판매',/\bgrocer(?:y|ies)\b|식료품|신선식품|식품몰|식품 전문몰/i,
+  [/fresh produce|fresh fruit|fresh vegetables|신선과일|신선채소/i,/meat & seafood|fresh meat|smoked (?:ham|salmon)|한우|정육|수산물/i,
+   /breads? & bakery|custom cakes|베이커리|제과제빵/i,/dairy & eggs|fresh milk|유제품|계란/i]],
  ['패션·의류 판매',/여성의류|의류|스포츠웨어|패션|lookbook|룩북|clothing|apparel|jeans|fashion|sportswear|athletic wear|sneakers|activewear/i,
-  [/원피스|드레스|스커트|레깅스|dresses|skirts|leggings/i,/셔츠|니트|블라우스|shirts|tops|sweaters|hoodies|jerseys/i,/팬츠|데님|슬랙스|청바지|pants|jeans|trousers|shorts/i,/아우터|다운재킷|재킷|자켓|jackets|coats|outerwear/i,/운동화|스니커즈|신발|shoes|sneakers|footwear/i]],
+  [/원피스|드레스|스커트|레깅스|dresses|skirts|leggings/i,/셔츠|니트|블라우스|shirts|tops|sweaters|hoodies|jerseys/i,/팬츠|데님|슬랙스|청바지|pants|jeans|trousers|shorts/i,/아우터|다운재킷|재킷|자켓|jackets|coats|outerwear/i,/운동화|스니커즈|신발|shoes|sneakers|footwear/i,/^(?:bags|handbags|가방)$/i]],
  ['화장품·뷰티용품 판매',/beauty|skin.friendly ingredients|skin\s*care|makeup|cosmetics|향수|화장품|스킨케어|뷰티/i,
   [/skin\s*care|toners?|토너/i,/serums?|essence|ampoule|세럼|앰플/i,/cleansers?|클렌징/i,/tinted lip|make.up|makeup|eye shadow|mascara|메이크업|립스틱/i,/hair\s*care|shampoo|헤어케어/i,/fragrance|perfume|향수/i,/repair cream|moisturi[sz]ers?|sun\s*screen|피부보습|자외선차단/i]],
  ['가구·리빙 판매',/가구|인테리어소품|가정용품|home improvement|home decor|furniture|home furnishings/i,
@@ -42,7 +45,7 @@ export function shopOverview(d:ShopPage):ShopDecision|undefined{
    add('body',line);
  }
  const items=rows.slice(top.length);
- const cart=rows.find(v=>/^(?:결제하기|구매하기|장바구니(?:에 담은 수량)?|쇼핑백|쇼핑카트|주문조회|주문내역|my bag|shop now|shop all|shop new arrivals|add to (?:cart|bag)|(?:shopping )?(?:cart|bag|basket)|checkout|shop online|go shop|장바구니 보기)(?:[ (0-9)]|$)/i.test(v.text));
+ const cart=rows.find(v=>/^(?:결제하기|구매하기|장바구니(?:에 담은 수량)?|쇼핑백|쇼핑카트|주문조회|주문내역|orders and delivery|(?:grocery )?pickup & delivery|my bag|shop now|shop all|shop new arrivals|add to (?:cart|bag)|(?:shopping )?(?:cart|bag|basket)|checkout|shop online|go shop|장바구니 보기)(?:[ (0-9)]|$)/i.test(v.text));
  const shop=top.find(v=>/공식\s*(?:온라인)?(?:스토어|몰|샵)|온라인\s*쇼핑|온라인몰|쇼핑몰|\bshop\b|online store|official store|free shipping|쇼핑하세요/i.test(v.text));
  const priced=new Set(items.filter(v=>/(?:\bKRW|USD|\$)\s*[\d,.]{2,}|[\d,]{4,}\s*원/i.test(v.text)).map(v=>v.text)).size>=2;
  const inventory=new Set(items.filter(v=>v.field==='product').map(v=>v.url)).size>=2;
@@ -61,6 +64,7 @@ export function shopOverview(d:ShopPage):ShopDecision|undefined{
    const identity=top.find(v=>pattern.test(v.text));
    const catalogue=inventory&&cart?top[0]:undefined;
    if(!identity&&!shop&&!catalogue)continue;
+   if(label==='식품·음료 판매'&&!identity)continue;
    if(fashionStore&&!identity)continue;
    const proof:IndustryEvidence[]=[];
    for(const term of terms){
@@ -100,5 +104,5 @@ export function shopOverview(d:ShopPage):ShopDecision|undefined{
 
 /** A purchase flow takes priority only when the retailer identifies its own offering. */
 export function retailHeadline(d:Pick<ShopPage,'title'|'description'>){
- return /의류|쇼핑몰|온라인몰|종합생활가전|shop online|clothing|online store|skin.friendly ingredients|skin\s*care|makeup|beauty|cosmetics|화장품|뷰티|home furnishings|furniture/i.test(d.title+' '+d.description);
+ return /식품몰|신선식품|grocer(?:y|ies)|의류|쇼핑몰|온라인몰|종합생활가전|shop online|clothing|online store|skin.friendly ingredients|skin\s*care|makeup|beauty|cosmetics|화장품|뷰티|home furnishings|furniture/i.test(d.title+' '+d.description);
 }

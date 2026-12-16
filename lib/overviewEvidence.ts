@@ -32,7 +32,8 @@ function match(id:string,sourceUrl:string,evidence:IndustryEvidence[]):Match|und
 // may satisfy at most one part of a rule, even if the header is repeated.
 const commercial:Rule[]=[
  ['legal',/\blaw firm\b|attorneys at law|solicitors|법무법인|법률사무소/i,
-   [/practice areas|our practices|our expertise|services and industries|업무분야/i,/^(?:antitrust|intellectual property|competition law|banking law)$/i,/our (?:lawyers|attorneys|people)|find (?:a |an )?(?:lawyer|attorney)|lawyer search|professional search|구성원 검색|변호사 소개/i,/litigation|arbitration|corporate law|mergers (?:&|and) acquisitions|dispute resolution|지식재산권|국제중재/i]],
+   [/^(?:개인회생(?:\s*[·•/⋅]\s*파산)?|개인파산|형사변호|민사소송|이혼소송|가사소송|상속분쟁)$/, /^(?:빠른\s*상담|법률\s*상담|상담\s*신청|변호사\s*상담|상담\s*예약)$/,
+    /practice areas|our practices|our expertise|services and industries|업무분야/i,/^(?:antitrust|intellectual property|competition law|banking law)$/i,/our (?:lawyers|attorneys|people)|find (?:a |an )?(?:lawyer|attorney)|lawyer search|professional search|구성원 검색|변호사 소개/i,/litigation|arbitration|corporate law|mergers (?:&|and) acquisitions|dispute resolution|지식재산권|국제중재/i]],
  ['visit_job',/채용.{0,12}플랫폼|기업\s*정보\s*플랫폼|구직\s*플랫폼|취업검색|job match|reviews, salaries|find (?:your next |a )?jobs?|job search|career platform/i,
    [/채용\s*공고|채용정보|공채\s*캘린더|search jobs|job alerts|job matches/i,/이력서|지원\s*현황|기업\s*회원|구인등록|resum[eé]|post a job/i,/연봉|기업\s*리뷰|면접\s*후기|salary|salaries|company reviews|research companies|기업리뷰/i]],
  ['visit_university',/school of (?:public|policy|management|business|economics)|graduate school|대학원/i,
@@ -75,6 +76,9 @@ const sectors=[
  /^(?:건설|인프라|산업 기술|기계|건설장비|machinery(?: company)?|construction|infrastructure|industrial technology|engineering|construction machinery|machinery & infrastructure)$/i,
  /^(?:엔터테인먼트|엔터테인먼트사업|엔터테인먼트 및 미디어|entertainment|music|pictures|game & network services)$/i,
  /^(?:electronics|consumer electronics|technology|technology solutions|electrical products|electronic components|telecommunications)$/i,
+ /^(?:항공우주|항공우주사업|aerospace(?: and transportation systems)?|aviation)$/i,
+ /^(?:광산기계|mining|earthmoving|mining equipment)$/i,
+ /^(?:냉동공조|refrigeration and freezing|heating and cooling)$/i,
  /^(?:의약바이오사업|바이오|헬스케어|헬스케어사업|life sciences|healthcare|health care|pharmaceuticals)$/i,
 ];
 
@@ -121,6 +125,7 @@ export function overviewEvidence(d:Input):Match|undefined {
  function apply(rules:Rule[]){
    const hits:Match[]=[];
    for(const [id,identity,terms,count=2]of rules){
+     if(id==='legal'&&/광고대행|광고 대행|사무소 찾기|비교 플랫폼|legal directory|compare lawyers/i.test(raw))continue;
      if(id==='corp_chip'&&/semiconductor (?:equipment|test|lithography)|반도체\s*(?:제조장비|장비)/i.test(raw))continue;
      if(id==='visit_vehicle'&&/\b(?:tires?|tyres?)\b|타이어/i.test(raw))continue;
      const anchor=head(identity);
@@ -147,12 +152,29 @@ export function overviewEvidence(d:Input):Match|undefined {
    if(cultural)return cultural;
  }
  if(government)return;
+ const subsidiary=/그룹(?:의)?\s*(?:계열사|자회사|소속)|(?:affiliate|subsidiary|a member|part) of (?:the )?.{0,65}\bgroup\b/i.test(raw);
  if(!sales){
+   const producer=head(/(?:PCB|인쇄회로기판|회로기판).{0,12}(?:제조|생산)|(?:manufacturer|producer) of (?:printed circuit boards|PCBs)/i);
+   if(producer){
+     const boards=select([/(?:네트워크|통신|서버|스토리지|컴퓨터|가속기).{0,10}용\s*(?:PCB|회로기판)/i,
+       /(?:항공|우주|자동차|의료|산업기기).{0,10}용\s*(?:PCB|회로기판)/i,/^(?:다층회로기판|다층 PCB|HDI 기판|Multilayer PCB)$/i],producer);
+     if(boards.length>=2)return match('corp_electronic',url,[producer,...boards]);
+   }
+ }
+ if(!sales&&!subsidiary){
    // A group-wide overview needs a corporate anchor plus distinct divisions.
    const group=head(/그룹(?:$|\s|[|｜·])|홀딩스|[a-z]{2,}group$|\b(?:group|holding company|holdings|federation of companies|diverse businesses|diversified (?:global )?group|conglomerate|integrated trading|general trading company|sogo shosha|diversified businesses)\b/i);
    const intro=find(/^(?:그룹소개|주요사업|회사소개|회사 소개|회사개요|기업정보|사업 부문|사업영역|구조 및 조직|계열사|group companies|affiliates|company profile|group company|corporate profile|corporate governance|our companies|major group companies)$/i);
-   const divisions=find(/^(?:사업\s*(?:영역|분야|소개|부문)|주요사업|비즈니스|[a-z0-9&]+ business|business(?:es)?(?: (?:segments|areas|units|divisions|& products))?|our business(?:es)?|our industries|what we do)$/i);
+   const divisions=find(/^(?:사업\s*(?:영역|분야|소개|부문)|주요사업|비즈니스|[a-z0-9&]+ business|business(?:es)?(?: (?:segments|areas|units|divisions|& products))?|our business(?:es)?|our industries|product segments|what we do)$/i);
    const lines=select(sectors,divisions||group||intro||heads[0]);
+   // Investor relations pages name their rating agencies. They do not
+   // make the issuer a credit bureau.
+   const financialGroup=head(/금융\s*(?:지주|그룹)|financial (?:holdings|group)\b/i);
+   if(financialGroup){
+     const governance=select([/^(?:그룹 소개|계열사 소개|그룹사|그룹경영활동|our group|group companies)$/i,
+       /^(?:기업\s*지배구조|지배구조 공시|주주총회|주주구성|corporate governance|shareholder meetings?)$/i],financialGroup);
+     if(governance.length===2)return match('corp_group',url,[financialGroup,...governance]);
+   }
    const company=head(/\b(?:corporate|corporation|industries limited|holdings)\b|주식회사/i);
    const subsidiaries=find(/^(?:(?:major )?subsidiaries(?: & associates)?|group companies|주요 계열사)$/i);
    if(company&&divisions&&lines.length>=2&&(subsidiaries||lines.length>=3))
