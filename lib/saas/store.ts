@@ -2,7 +2,7 @@ import { randomBytes, randomUUID, scrypt, timingSafeEqual } from "node:crypto";
 import { getRedisClient } from "../redisClient";
 import { AccessError, digest, clientIp } from "../security/request";
 import { NETWORK_ACTIVITY_ID } from './activityTypes';
-import { captureActivity, targetHost, activityStorageKeys } from './activity';
+import { activityDay, captureActivity, targetHost, activityStorageKeys } from './activity';
 import { generateReportId, reportKey } from '../reportRetentionStore';
 import { REPORT_RETENTION_SECONDS } from '../reportRetention';
 import type { MarketingReport } from '../reportSchema';
@@ -604,7 +604,8 @@ export async function deleteAccount(
     throw new AccessError(404, "고객 계정을 찾을 수 없습니다.");
   const ok = await db().eval<unknown[], number>(
     `local raw=redis.call('GET',KEYS[1]);if not raw then return 0 end;local u=cjson.decode(raw);if u.role~='customer' or u.version~=tonumber(ARGV[1]) then return 0 end;redis.call('DEL',KEYS[1],KEYS[2]);redis.call('ZREM',KEYS[3],ARGV[2]);for i=4,#KEYS do redis.call('DEL',KEYS[i]) end;return 1`,
-    [key("account:" + id), emailKey(account.email), key("accounts"),...activityStorageKeys(id),...singleUsageKeys(id)],
+    [key("account:" + id), emailKey(account.email), key("accounts"),...activityStorageKeys(id),...singleUsageKeys(id),
+      key('lab:v1:last:'+digest(id)),...Array.from({length:7},(_,i)=>key('lab:v1:score:'+id+':'+activityDay(Date.now()-i*86400000)))],
     [version, id],
   );
   if (!ok)

@@ -1,0 +1,300 @@
+'use client';
+import React, { useState, useEffect } from 'react';
+import { diagnosisAxes } from '@/lib/diagnosisVisuals';
+import { groupReadings, stamp, signed, type Reading } from '@/lib/lab';
+import { postLab, message } from '@/lib/labClient';
+import { Empty, Locked, Track, Tasks } from './Parts';
+import { history } from './examples';
+function FollowUp({ row, keys }: { row: Reading; keys: string[] }) {
+  const items = keys.flatMap((key) => {
+    const task = row.guides?.[key];
+    const axis = diagnosisAxes.find((a) => a.key === key);
+    return task && axis ? [{ ...task, title: axis.label + ' · ' + row.scores[axis.key] + '점' }] : [];
+  });
+  return items.length ? <Tasks items={items} /> : null;
+}
+
+function Health({ group, demo }: { group: Reading[]; demo: boolean }) {
+  const [idx, set] = useState(0),
+    [active, select] = useState(-1);
+  const current = group[group.length - 1],
+    base = group[idx],
+    axis = diagnosisAxes[active];
+  const y = (row: Reading) => (axis ? row.scores[axis.key] : row.total);
+  const series = group.slice(idx);
+  const change = y(current) - y(base);
+  const actions = [...diagnosisAxes].sort((a, b) => current.scores[a.key] - current.scores[b.key]);
+  const points = series.map((row, i) => [
+    series.length === 1 ? 180 : 20 + (i * 320) / (series.length - 1),
+    136 - y(row) * 1.05,
+  ]);
+  return (
+    <>
+      <section className="sf-night ml-viz ml-trend">
+        <div>
+          <div className="ml-kicker">
+            {axis?.label || '종합점수'} · {group.length}회 진단
+          </div>
+          <h3>
+            {group.length > 1 && <>{y(base)}점 → </>}
+            <em>{y(current)}점</em>
+          </h3>
+          <p>
+            {group.length === 1
+              ? '첫 진단을 기록했습니다. 같은 주소를 다시 진단하면 추이가 표시됩니다.'
+              : '기준일 대비 ' + signed(change) + '점 · ' + stamp(current.at) + ' 기준'}
+          </p>
+          {group.length > 1 && (
+            <label>
+              비교 기준
+              <select value={idx} onChange={(e) => set(+e.target.value)}>
+                {group.slice(0, -1).map((r, i) => (
+                  <option key={r.at} value={i}>
+                    {stamp(r.at)} · {y(r)}점
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        </div>
+        <div>
+          <svg
+            viewBox="0 0 360 154"
+            role="img"
+            aria-label={series.map((r) => stamp(r.at) + ' ' + y(r) + '점').join(', ')}
+          >
+            {[31, 83, 136].map((n) => (
+              <path key={n} d={'M18 ' + n + 'H342'} stroke="#ffffff38" strokeDasharray="3 4" />
+            ))}
+            <polyline
+              fill="none"
+              stroke="#78f0db"
+              points={points.map((p) => p.join(',')).join(' ')}
+              strokeWidth="3"
+              strokeLinejoin="round"
+            />
+            {points.map(([x, y1], i) => (
+              <g key={i}>
+                <circle cx={x} cy={y1} r="4" fill="#78f0db" stroke="#173e75" strokeWidth="2" />
+                {(series.length < 8 || !i || i === series.length - 1) && (
+                  <text x={x} y={y1 - 13} textAnchor="middle" fontSize="14" fontWeight="700" fill="white">
+                    {y(series[i])}
+                  </text>
+                )}
+              </g>
+            ))}
+          </svg>
+          <div className="ml-between">
+            <small>{stamp(base.at)}</small>
+            <small>{stamp(current.at)}</small>
+          </div>
+        </div>
+      </section>
+      <section className="sf-panel ml-card">
+        <div className="ml-between">
+          <h3>항목별 변화</h3>
+          <button className="ml-chip" aria-pressed={active === -1} onClick={() => select(-1)}>
+            종합점수 보기
+          </button>
+        </div>
+        <div className="ml-scoregrid">
+          {diagnosisAxes.map((a, i) => (
+            <button className="ml-score" key={a.key} onClick={() => select(i)} aria-pressed={active === i}>
+              <b>{a.label}</b>
+              <span>
+                {group.length > 1 ? base.scores[a.key] + ' → ' : ''}
+                {current.scores[a.key]}
+              </span>
+              <strong>
+                {group.length > 1 ? signed(current.scores[a.key] - base.scores[a.key]) + '점' : '첫 기록'}
+              </strong>
+              <Track value={current.scores[a.key]} />
+            </button>
+          ))}
+        </div>
+        <p className="ml-mute">
+          항목을 선택해 추이를 확인하세요. 같은 URL과 최종 주소, 같은 진단 방식끼리만 연결합니다. 점수 변화만으로
+          수정 효과를 확정할 수 없습니다.
+        </p>
+      </section>
+      {demo ? (
+        <Locked title="우선 점검 항목과 재검수 방법" />
+      ) : (
+        <>
+          <FollowUp row={current} keys={axis ? [axis.key] : actions.slice(0, 3).map((a) => a.key)} />
+          <a className="sf-btn" href="/#scanner-start">
+            메인에서 같은 주소로 다시 진단하기 · 진단 1회 사용
+          </a>
+        </>
+      )}
+    </>
+  );
+}
+function Bench({ row, demo }: { row: Reading; demo: boolean }) {
+  const [top, setTop] = useState(false);
+  const b = row.bench;
+  if (!b || b.category === 'etc')
+    return (
+      <Empty
+        title="비교할 업종을 확인하지 못했습니다"
+        description="서비스나 상품이 분명한 상세 페이지를 진단해 주세요."
+      />
+    );
+  if (!b.hasSufficientSample || b.sampleSize < 10 || !b.metrics?.length)
+    return (
+      <section className="sf-panel ml-card ml-sparse">
+        <span className="ml-chip">{b.categoryLabel} · 표본 수집 중</span>
+        <h3>{b.sampleSize} / 10곳</h3>
+        <Track value={b.sampleSize * 10} />
+        <p>
+          {stamp(row.at)} 진단 당시 자사를 제외한 표본입니다. 10곳 이상 확보된 시점의 새 진단에서 비교할 수
+          있습니다.
+        </p>
+      </section>
+    );
+  const metrics = b.metrics
+    .map((m) => ({ ...m, ref: top ? m.topTen : m.average, gap: top ? m.gapVsTopTen : m.gapVsAverage }))
+    .sort((a, b) => a.gap - b.gap);
+  const best = metrics[metrics.length - 1],
+    weak = metrics[0],
+    label = top ? '상위 10% 기준' : '표본 평균';
+
+  return (
+    <>
+      <div className="sf-night ml-bench">
+        <div>
+          <div className="ml-kicker">{b.categoryLabel} · 최근 90일</div>
+          <h3>
+            <em>{b.sampleSize.toLocaleString('ko-KR')}곳</em>과 비교
+          </h3>
+          <p>{stamp(row.at)} 진단 기준</p>
+        </div>
+        {[best, weak].map((m, i) => (
+          <div key={i}>
+            <small>{i ? '상대적으로 낮은 항목' : '상대적으로 높은 항목'}</small>
+            <b>{m.label}</b>
+            <strong>{signed(m.gap)}점</strong>
+          </div>
+        ))}
+      </div>
+      <section className="sf-panel ml-card">
+        <div className="ml-between">
+          <h3>우리 사이트와 {label}</h3>
+          <div className="ml-switch">
+            {['표본 평균', '상위 10%'].map((s, i) => (
+              <button key={i} aria-pressed={top === !!i} onClick={() => setTop(!!i)}>
+                {s}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="ml-legend">
+          <span>우리 사이트</span>
+          <span>{label}</span>
+        </div>
+        {metrics.map((m) => (
+          <div key={m.key} className="ml-metric">
+            <b>{m.label}</b>
+            <div>
+              <Track value={m.ours} />
+              <Track value={m.ref} color={1} />
+            </div>
+            <span>
+              {m.ours} / {m.ref}
+            </span>
+            <strong data-loss={m.gap < 0}>{signed(m.gap)}점</strong>
+          </div>
+        ))}
+        <p className="ml-mute">
+          자사를 제외한 사이트·플랫폼 계정별 최신 1건, 최대 2,000건 기준입니다. 상위 10%는 90백분위 경계
+          점수입니다. 업종 자동 분류와 진단 표본에는 편향이 있을 수 있습니다.
+        </p>
+      </section>
+      {demo ? (
+        <Locked title="격차가 큰 항목의 실행안과 검수 기준" />
+      ) : (
+        <FollowUp row={row} keys={metrics.slice(0, 3).map((m) => m.key)} />
+      )}
+    </>
+  );
+}
+export default function History({ demo, benchmark }: { demo: boolean; benchmark: boolean }) {
+  const [rows, set] = useState<Reading[] | null>(demo ? history : null),
+    [error, fail] = useState(''),
+    [groupId, select] = useState(''),
+    [rev, retry] = useState(0);
+  useEffect(() => {
+    if (demo) return;
+    let live = true;
+    fail('');
+    const t = setTimeout(
+      () =>
+        void postLab<{ rows: Reading[]; guides: Reading['guides'] }>({
+          action: 'history',
+          tool: benchmark ? 'bench' : 'health',
+        })
+          .then((data) => {
+            if (live) set(data.rows.map((row) => ({ ...row, guides: data.guides })));
+          })
+          .catch((e) => {
+            if (live) fail(message(e));
+          }),
+      0
+    );
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
+  }, [rev, demo, benchmark]);
+  if (error)
+    return (
+      <div className="ml-tip" role="alert">
+        {error}{' '}
+        <button className="sf-btn" onClick={() => retry((r) => r + 1)}>
+          다시 확인
+        </button>
+      </div>
+    );
+  if (!rows)
+    return (
+      <p role="status" className="ml-tip">
+        보관된 진단을 확인하고 있습니다.
+      </p>
+    );
+  if (!rows.length)
+    return (
+      <Empty
+        title="최근 7일간 비교할 진단이 없습니다"
+        description="종합 진단 뒤 점수 요약이 쌓입니다. 로그인 없이 허용된 네트워크에서는 직접 공유한 보고서만 확인합니다."
+      />
+    );
+  const groups = groupReadings(rows),
+    group = groups.find((g) => g[0].group === groupId) || groups[0];
+  const current = group[group.length - 1];
+  return (
+    <div className="ml-stack">
+      <div className="ml-history">
+        {groups.length === 1 ? (
+          <b>{current.label}</b>
+        ) : (
+          <label>
+            진단한 사이트
+            <select value={current.group} onChange={(e) => select(e.target.value)}>
+              {groups.map((g) => (
+                <option key={g[0].group} value={g[0].group}>
+                  {g[0].label} · {stamp(g[g.length - 1].at)} · {g.length}회
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        <small>{demo ? '가상 사례 · ' : ''}최근 7일 · 한국 시간</small>
+      </div>
+      {benchmark ? (
+        <Bench key={current.group} row={current} demo={demo} />
+      ) : (
+        <Health key={current.group} group={group} demo={demo} />
+      )}
+    </div>
+  );
+}

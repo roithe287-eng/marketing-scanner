@@ -1,4 +1,5 @@
 "use client";
+import LabAdmin from './LabAdmin';
 import SampleClickDashboard from './SampleClickDashboard';
 import React, { useCallback, useEffect, useState, useRef } from "react";
 import type { Account, AccountPlan, Inquiry, Features } from "@/lib/saas/types";
@@ -17,7 +18,7 @@ import {monthlyPlans} from '@/lib/planGuide';
 const menus=[
   ['admin-dashboard','이용 현황','chart'],['admin-inquiries','문의·승인','send'],
   ['admin-users','계정 관리','storage'],['admin-create','계정 생성','edit'],
-  ['admin-sample-clicks','체험판 분석','focus']
+  ['admin-sample-clicks','체험판 분석','focus'],['admin-lab','진단 도구','compare']
 ] as const;
 type Menu=typeof menus[number][0];
 type SafeAccount = Omit<Account, "passwordHash"> & {activity?:ActivityStats;activationRequired?:boolean};
@@ -278,6 +279,7 @@ export default function AdminView() {
       <AdminActivityDashboard revision={revision} pending={pending} onSelect={showActivity} onPending={reviewPending}/>
       {owner&&overviewSelected&&<section ref={overviewDetailRef} tabIndex={-1} className="admin-overview-detail sf-panel"><div className="admin-section-head"><h2>{overviewSelected===NETWORK_ACTIVITY_ID?'허용 네트워크 이용 상세':'고객별 이용 상세'}</h2><button className="access-secondary" onClick={()=>{setOverviewSelected('');lastRow.current?.focus();}}>닫기</button></div><UserActivityView id={overviewSelected} revision={revision}/></section>}
       </div>
+      {tab==='admin-lab'&&<LabAdmin revision={revision}/>}
       <SampleClickDashboard active={tab==='admin-sample-clicks'} revision={revision}/>
       <section id="admin-create" tabIndex={-1} hidden={tab!=='admin-create'}>
         <h2>계정 직접 생성</h2>

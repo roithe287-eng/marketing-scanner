@@ -1,5 +1,6 @@
 "use client";
 
+import LabLinks from '@/components/LabLinks';
 import { useEffect, useRef, useState } from "react";
 import {useAccess} from '@/components/access/useAccess';
 import AccessBar from '@/components/access/AccessBar';
@@ -197,6 +198,7 @@ export default function HomePage() {
             }:undefined} actions={<>{allowed&&plan!=='single'&&<DownloadReportButton targetId="report-area" report={report} pending={competitorLoading} direct/>}{followUpAccess&&<ShareButton report={report} competitorLoading={competitorLoading} onShareCreated={saved=>{if(displayedRun.current===reportKey)setReport(saved);}}/>}</>}/>
 
           </div>
+          {followUpAccess&&<LabLinks title="진단 후 이어서 할 일" run/>}
         </section>
       )}
 
