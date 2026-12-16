@@ -52,6 +52,8 @@ test('432 handoffs have distinct recipients, tasks, context, QA checks, prompts 
         assert.ok(msg.includes(recipients[role][0])&&msg.includes(moments[mode]));
         assert.doesNotMatch(msg,/https?:|\/r\//);
       }
+      assert.ok(d.short.includes(mode==='issue'?plan.edge[0]:plan.normal[0]));
+      assert.ok(d.item.completion.includes(mode==='issue'?plan.edge[0]:plan.normal[0]));
       if(role==='front'||role==='vendor')assert.ok(d.full.includes(diff.before)&&d.full.includes(diff.after));
       if(role==='back')assert.ok(d.full.includes(JSON.stringify(d.contract.alternative)));
       if(role==='tracking')assert.ok(d.full.includes(plan.event)&&d.full.includes(plan.signal));

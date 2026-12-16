@@ -83,7 +83,7 @@ export function buildDelivery(sample:Sample,step:number,code:MarkupChange,choice
   const path='/'+p.host.split('/').slice(1).join('/');
   const scope=path+' · '+where;
   const message=shareText(note);
-  const [action,expected]=plan.normal,[exception,fallback]=plan.edge;
+  const [action]=plan.normal,[exception,fallback]=plan.edge;
   const contract=contracts[sample.id][step];
   const responses='응답 설계 예시 · '+contract.input+'\n기준값  '+JSON.stringify(contract.accepted)+'\n조건 변경  '+JSON.stringify(contract.alternative);
   const verdict=mode==='verify'?'직접 표시한 검수 결과 · 정상 '+(review.normal??'미확인')+' / 예외 '+(review.edge??'미확인'):'';
@@ -158,12 +158,12 @@ export function buildDelivery(sample:Sample,step:number,code:MarkupChange,choice
   const full=lines.filter(Boolean).join('\n\n');
   const short=[title+'\n'+scope,'“'+before+'” → “'+after+'”',ask,
     role==='tracking'?'측정 기준 · '+plan.signal:'',
-    mode==='issue'?'재현 조건 · '+check(plan.edge):mode==='verify'?'검수 · '+action+' / '+exception:'완료 기준 · '+expected,
+    mode==='issue'?'재현 조건 · '+check(plan.edge):mode==='verify'?'검수 · '+action+' / '+exception:'검수 · '+check(plan.normal),
     verdict,message,result].filter(Boolean).join('\n');
   const item:ScannerBrief={
     id:sample.id+'-'+step,group:'문구 제안',sample:sample.sector,role:baseRole,
     title:who+' · '+where+' '+moments[mode],location:scope,action:after,evidence:before,
-    completion:mode==='issue'?fallback:expected,verify:mode!=='request',
+    completion:check(mode==='issue'?plan.edge:plan.normal),verify:mode!=='request',
   };
   const prompt=briefAIInstruction(item)+'\n\n담당 업무는 '+who+', 목적은 '+moments[mode]+'입니다. 아래 내용은 가상 예시입니다. 테스트를 수행한 것처럼 쓰지 마세요. 정상 조건과 예외 조건을 나눠 주세요.\n'+
     JSON.stringify({상황:plan.situation,담당범위:ask,요청:focus,정상:plan.normal,예외:plan.edge,회신:result,
