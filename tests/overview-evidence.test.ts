@@ -148,3 +148,13 @@ test('a group subsidiary names its own products, not its customers’ sectors',(
  assert.equal(overviewEvidence(data)?.label,'전자부품·회로기판');
  assert.equal(overviewEvidence({...data,bodyText:'기업정보\n사업분야\nTechnology\nAerospace'}),undefined);
 });
+test('a copied description cannot become its own corroborating source',async()=>{
+ const {companyDecision}=await import('../lib/companyEvidence');
+ const data={...input('Example','About us'),description:'We develop semiconductor technology and supply semiconductor solutions for industrial applications.'};
+ const single=companyDecision(data);
+ assert.ok(!single||new Set(single.evidence.map(row=>row.text)).size>=2);
+ const result=reviewIndustry({...data,bodyText:'Products\nSensors\nRegulators'});
+ assert.equal(result.status,'matched');
+ assert.equal(result.label,'반도체 설계·소자');
+ assert.ok(new Set(result.evidence.map(row=>row.text)).size>=2);
+});

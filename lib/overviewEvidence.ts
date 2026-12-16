@@ -49,7 +49,7 @@ const commercial:Rule[]=[
  ['corp_chipgear',/semiconductor (?:equipment|manufacturing|process|industry|production|lithography|test)|process control.{0,60}inspection|반도체\s*(?:제조장비|장비)/i,
    [/wafer|lithography|photomask|silicon wafers|memory test|precision power|웨이퍼/i,/etch|metrology|deposition|inspection|patterning|process control|analog test|semiconductor test|노광장비/i,/equipment|tools|systems?|machines?|장비/i]],
  ['corp_chip',/semiconductor|microchips?|microcontroller|integrated circuits|memory chips?|chip design|반도체\s*소자/i,
-   [/microcontrollers?|microprocessors?|analog (?:devices|products)|processors?|memory|SRAM|microcontrollers|DRAM|NAND|메모리/i,/power (?:management|devices|modules)|amplifiers?|sensors?|wireless|embedded|connectivity|storage|SSD|저장장치/i,/integrated circuits|transistors?|diodes?|MOSFET|converters?|\bICs?\b|silicon carbide|반도체소자/i]],
+   [/microcontrollers?|microprocessors?|analog (?:devices|products)|processors?|memory|SRAM|^regulators$|DRAM|NAND|메모리/i,/power (?:management|devices|modules)|amplifiers?|sensors?|wireless|embedded|connectivity|storage|SSD|저장장치/i,/integrated circuits|transistors?|diodes?|MOSFET|converters?|\bICs?\b|silicon carbide|반도체소자/i]],
  ['corp_elevator',/elevators?|escalators?|승강기|엘리베이터/i,
    [/elevators?|리프트/i,/escalators?|moving walks|에스컬레이터/i,/maintenance|modernization|installation|유지관리/i]],
  ['corp_rubber',/\btyres?\b|\btires?\b|타이어/i,
