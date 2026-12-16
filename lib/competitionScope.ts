@@ -124,6 +124,13 @@ export function buildCompetitionScope(input:Input):CompetitionScope{
   const kind=purpose.kind==='unknown'&&!['agency','software','manufacturing','home','education'].includes(role||'')&&/쇼핑몰|공식몰|전문몰|온라인몰|스토어|\bshop\b|\bstore\b/i.test(identity)?'commerce':purpose.kind;
   const business=purpose.business?.id;
   let profile=business==='hairpieces_wigs'||business==='custom_apparel'?business:kind==='commerce'?'commerce':role==='manufacturing'?'manufacturing':book.local&&place&&place.sector!=='local'?place.sector:business||book.industry||book.id;
+  // Preserve comparable trades when a more detailed diagnosis is available.
+  const serviceFamilies:Record<string,string>={
+    photo_studio:'event',tax_office:'accounting',audit_firm:'accounting',labor_office:'professional',
+    patent_office:'professional',registry_office:'legal',pipe_service:'home_service',
+    cleaning_service:'home_service',appliance_care:'home_service',moving_service:'home_service',
+  };
+  profile=serviceFamilies[profile]??profile;
   if(profile.startsWith('place_'))profile=profile.slice(6);
   if(profile==='organization'&&role==='manufacturing')profile=role;
   const repair=['home','home_service'].includes(profile)
