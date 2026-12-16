@@ -1,3 +1,4 @@
+import {industryGuide} from './industryGuides';
 import {shopOverview} from './shopOverview';
 import {visitorFor} from './visitorProfiles';
 import {companyFor} from './companyFields';
@@ -112,6 +113,7 @@ export function analyzeWebsitePurpose(data:PurposeInput):WebsitePurpose{
   }
   const company=companyFor(industry);
   if(company&&industry?.status==='matched'){
+    const guide=industryGuide(company.key);
     const evidence=industry.evidence.map(e=>({text:e.text,locator:e.url}));
     const candidates=(data.siteEditing?.elements||[]).filter(e=>e.kind==='cta'&&
       !isSecondarySection(e.heading,e.text,e.href)&&!unrelatedAction.test([e.heading,e.text,e.href].join(' ')))
@@ -125,8 +127,8 @@ export function analyzeWebsitePurpose(data:PurposeInput):WebsitePurpose{
     return WebsitePurposeSchema.parse({version:1,kind:'organization',label:company.label,sourceUrl:industry.sourceUrl,
       capturedAt:data.seoEvidence?.capturedAt,evidence,goal,pricingObserved:/단가|견적|가격표/.test(data.bodyText),
       checks:[{id:'scope',label:company.item,status:'observed',evidence:evidence.slice(0,3),guide:company.firstStep},
-        {id:'proof',label:company.proof,status:'review',evidence:[],guide:'제품이나 사업 설명 옆에 출처와 갱신일이 확인되는 자료를 연결하세요.'},
-        {id:'goal',label:goal.label,status:links.length?'observed':'review',evidence:links.slice(0,3),guide:'사업별 상세 화면에서 해당 분야 자료와 담당 창구로 이동하게 하세요.'}],
+        {id:'proof',label:company.proof,status:'review',evidence:[],guide:guide?.proof??'제품이나 사업 설명 옆에 출처와 갱신일이 확인되는 자료를 연결하세요.'},
+        {id:'goal',label:goal.label,status:links.length?'observed':'review',evidence:links.slice(0,3),guide:guide?.action??'사업별 상세 화면에서 해당 분야 자료와 담당 창구로 이동하게 하세요.'}],
       note:'기업 소개와 제품 안내를 기준으로 분류했습니다. 사업별 문의와 채용·투자 문의를 구분해 확인하세요.'});
   }
   const service=serviceFor(industry);

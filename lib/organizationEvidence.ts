@@ -1,3 +1,4 @@
+import {industryDocuments} from './industrySourceScope';
 import {visitorProfiles} from './visitorProfiles';
 import {companyFields} from './companyFields';
 import {sameSite} from './siteIdentity';
@@ -7,7 +8,7 @@ import type {ExtractedWebsiteData} from './extractWebsite';
 import type {IndustryDecision,IndustryEvidence} from './industryDecisionSchema';
 
 type Input=Pick<ExtractedWebsiteData,'url'|'title'|'description'|'h1'|'bodyText'>&
-  Partial<Pick<ExtractedWebsiteData,'finalUrl'|'collectionNotice'|'communityContext'|'productContext'|'schemaTypes'>>;
+  Partial<Pick<ExtractedWebsiteData,'finalUrl'|'collectionNotice'|'communityContext'|'productContext'|'schemaTypes'|'businessDocuments'|'links'>>;
 type Row=IndustryEvidence;
 const profiles=[...visitorProfiles,...companyFields];
 const clean=(t:string)=>t.normalize('NFKC').toLowerCase().replace(/[^\p{N}\p{L}]/gu,'');
@@ -160,6 +161,40 @@ export function organizationEvidence(data:Input):IndustryDecision|undefined{
   const groupResult=(...rows:(Entry|undefined)[])=>classify('corp_group',url,[title,...rows]);
   const anchor=holding||group||identity;
   const namedFirm=body.find(v=>/^(?:주식회사)?[가-힣a-z0-9]{1,18}(?:그룹|홀딩스|지주회사|금융그룹|금융지주|그룹소개|그룹사소개|그룹현황|holdings)$/.test(v.key));
+  // A holding mandate must be self-described on the same site. An investor
+  // news item, a list of partners or a bare Holdings name is insufficient.
+  if(holding){
+    for(const doc of industryDocuments(url,data.businessDocuments)){
+      if(doc.source!=='merchant_html'||doc.url===url||!sameSite(url,doc.url))continue;
+      const about=new URL(doc.url);
+      if(!/\/(?:about(?:-us)?|company|introduction|overview|corporate|profile|intro)(?:[./_-]|$)/i.test(about.pathname)||
+        /news|press|jobs|board|report|notice|investor|portfolio|client|story/i.test(about.pathname)||about.search)continue;
+      const mission=body.find(v=>v.key.length>16&&/브랜드|사업|산업|경영|투자|기업|그룹/.test(v.key));
+      if(!mission)continue;
+      for(const section of doc.sections){
+        const sentence=section.text.split(/(?<=[.!?。])\s+/u).find(t=>{
+          const k=clean(t);
+          return t.length<=220 && !noise.test(k)&&!outside.test(k)&&!isExcludedOffering(t)&&
+            !/준비|예정|추진|검토|아니|아닙|해제|종료|분석|연혁|[@<>]|https?:/.test(k+t)&&
+            /(?:당사|우리회사는|당기업|본회사).{0,55}지주회사로서.{0,75}(?:경영|투자|성장|사업|총괄|관리)/.test(k);
+        });
+        if(sentence)return groupResult(mission,{key:clean(sentence),row:{field:'document',url:doc.url,text:sentence}});
+      }
+    }
+  }
+  if(identity&&/그룹공식|공식그룹|그룹의공식/.test(identity.key)){
+    const brands=new Set<string>();
+    for(const href of (data.links||[]).slice(0,160)){
+      try{
+        const link=new URL(href,url);
+        if(link.origin===u.origin&&/^\/(?:[a-z-]{2,6}\/){0,3}brands?\/[a-z0-9_-]+(?:\.html?)?\/?$/i.test(link.pathname))
+          brands.add(link.pathname.toLowerCase().replace(/(?:\.html?)?\/?$/i,''));
+      }catch{/* Ignore invalid navigation links. */}
+    }
+    const mandate=body.find(v=>/^(?:그룹소개|지속가능경영|그룹경영|그룹연혁|지속가능경영보고서)$/.test(v.key));
+    const operating=body.find(v=>/솔루션을제공|브랜드를운영|사업을영위|브랜드를전개|사업을전개/.test(v.key));
+    if(brands.size>=3&&mandate&&operating)return groupResult(identity,mandate,operating);
+  }
   const strategy=body.find(v=>/^(?:투자철학|투자전략|투자포트폴리오|포트폴리오사|투자사|기업가치제고|중장기전략|그룹경영|계열사별|사업구조|사업부문소개|미션비전|그룹비전|운영원칙|사업전략|경영전략|주요투자회사|포트폴리오기업|ourportfolio|ourinvestments)$/.test(v.key));
   const portfolio=body.find(v=>/브랜드포트폴리오|다양한분야에서투자와사업|사업포트폴리오를구성|계열사를통해|다양한사업을영위/.test(v.key));
   const brands=body.find(v=>/^(?:brands|ourbrands|보유브랜드|브랜드소개)$|다양한브랜드가|브랜드를운영/.test(v.key));
