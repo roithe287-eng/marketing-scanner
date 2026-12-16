@@ -1,0 +1,224 @@
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { NextRequest } from 'next/server';
+import sharp from 'sharp';
+import { startRedisBridge } from './helpers/redisBridge';
+import { websiteHttp } from '../lib/security/safeFetch';
+import { defaults } from '../lib/lab';
+import { GET, POST } from '../app/api/lab/route';
+import { POST as recall } from '../app/api/lab/recall/route';
+import { key, db, token, createSession, deleteAccount, usage } from '../lib/saas/store';
+import { DEFAULT_FEATURES, type Account } from '../lib/saas/types';
+import { SESSION_COOKIE } from '../lib/saas/auth';
+import { digest } from '../lib/security/request';
+import { getOpenAI } from '../lib/openaiClient';
+import { labLead, labApproval, referralTicket, attributeReferral } from '../lib/saas/lab';
+import { captureReading } from '../lib/saas/labHistory';
+import { history } from '../app/lab/examples';
+
+let bridge: Awaited<ReturnType<typeof startRedisBridge>>, owner: string, customer: string, limited: string;
+const account: Account = {
+  id: randomUUID(),
+  role: 'customer',
+  email: 'lab@example.com',
+  company: '',
+  name: 'example',
+  status: 'approved',
+  expiresAt: Date.now() + 86400000,
+  monthlyLimit: 15,
+  features: DEFAULT_FEATURES,
+  passwordHash: 'test-only',
+  version: 1,
+  createdAt: Date.now(),
+};
+const req = (body?: object, session = '', origin = 'https://scanner.example') =>
+  new NextRequest('https://scanner.example/api/lab?admin=1', {
+    method: body ? 'POST' : 'GET',
+    headers: {
+      'Content-Type': 'application/json',
+      origin,
+      'x-vercel-forwarded-for': '203.0.113.45',
+      cookie: SESSION_COOKIE + '=' + session,
+    },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  });
+before(async () => {
+  bridge = await startRedisBridge();
+  process.env.UPSTASH_REDIS_REST_URL = bridge.url;
+  process.env.UPSTASH_REDIS_REST_TOKEN = 'local-test-token';
+  process.env.VERCEL = '1';
+  process.env.VERCEL_ENV = 'preview';
+  process.env.ALLOWED_IPS = '';
+  process.env.LOGIN_FREE_IP_HASHES = '';
+  const admin: Account = { ...account, id: randomUUID(), role: 'admin' },
+    one: Account = { ...account, id: randomUUID(), plan: 'single' };
+  await db().set(key('admin-initialized'), admin.id);
+  for (const a of [account, admin, one]) await db().set(key('account:' + a.id), a);
+  owner = await createSession(admin);
+  customer = await createSession(account);
+  limited = await createSession(one);
+});
+after(async () => bridge?.close());
+test('compare full HTML on three sites, issue tasks, refund incomplete extractions and check ad conditions', async (t) => {
+  const urls = ['https://one.example/', 'https://two.example/', 'https://three.example/'];
+  t.mock.method(websiteHttp, 'fetch', async (input: string | URL) => {
+    const u = new URL(input);
+    const html =
+      '<html lang="ko"><head><title>온결 수분 크림</title><meta name="description" content="온결 공식 스토어"></head><body><main><h1>수분 크림</h1><p>처음 구매하는 분을 위한 온결 브랜드 쇼핑몰입니다.</p><p>5만 원 이상 무료배송</p><p>첫 구매 회원에게 적립금을 지급합니다.</p>' +
+      (u.hostname === 'one.example' ? '' : '<h2>주문 방법</h2><a href="/cart">구매하기</a>') +
+      '</main></body></html>';
+    const robots = u.pathname === '/robots.txt';
+    const res = new Response(
+      robots ? 'User-agent: *\nAllow: /' : u.hostname === 'empty.example' ? '<title>empty</title>' : html,
+      { headers: { 'content-type': robots ? 'text/plain' : 'text/html; charset=utf-8' } }
+    );
+    Object.defineProperty(res, 'url', { value: u.href });
+    return res;
+  });
+  const call = await POST(req({ action: 'compare', urls }, customer));
+  assert.equal(call.status, 200);
+  const data = await call.json();
+  assert.equal(data.sites.length, 3);
+  assert.ok(data.tasks.length);
+  assert.ok(data.sites[0].total < data.sites[1].total);
+  assert.equal(Number((await usage(account.id, account)).competitor), 1);
+  const bad = await POST(req({ action: 'compare', urls: [urls[0], 'https://empty.example'] }, customer));
+  assert.equal(bad.status, 422);
+  assert.equal(Number((await usage(account.id, account)).competitor), 1);
+  const ad = await POST(
+    req({ action: 'match', url: urls[0], claims: ['무료배송', '수분 크림', '당일 발송'] }, customer)
+  );
+  assert.equal(ad.status, 200);
+  const m = await ad.json();
+  assert.deepEqual(
+    m.rows.map((r: { status: string }) => r.status),
+    ['review', 'found', 'missing']
+  );
+  assert.equal(m.score, 33);
+  assert.ok(m.proposals.length >= 3);
+});
+test('image transcription requires consent and uses a metered, isolated provider response', async (t) => {
+  const oldKey = process.env.OPENAI_API_KEY;
+  process.env.OPENAI_API_KEY = 'local-lab-test';
+  try {
+    const bytes = await sharp({ create: { width: 400, height: 210, channels: 3, background: '#ffffff' } })
+      .jpeg()
+      .toBuffer();
+    const body = { action: 'read', image: 'data:image/jpeg;base64,' + bytes.toString('base64'), consent: true };
+    const provider = t.mock.method(getOpenAI().chat.completions, 'create', async () => ({
+      choices: [{ message: { content: '첫 구매 30% 할인\n회원 전용' } }],
+      usage: { prompt_tokens: 100, completion_tokens: 7 },
+    }));
+    assert.equal((await POST(req({ ...body, consent: false }, customer))).status, 400);
+    assert.equal(provider.mock.callCount(), 0);
+    const result = await POST(req(body, customer));
+    assert.equal(result.status, 200);
+    assert.deepEqual((await result.json()).lines, ['첫 구매 30% 할인', '회원 전용']);
+    assert.equal(provider.mock.callCount(), 1);
+    const stats = await (await GET(req(undefined, owner))).json();
+    assert.equal(stats.days[0].counts['ocr:in'], 100);
+    assert.equal(stats.days[0].counts['ocr:out'], 7);
+  } finally {
+    if (oldKey === undefined) delete process.env.OPENAI_API_KEY;
+    else process.env.OPENAI_API_KEY = oldKey;
+  }
+});
+test('real tools require the correct grant, admin is closed, daily cap changes have a version guard', async () => {
+  const query = { action: 'history', tool: 'bench' };
+  assert.equal((await POST(req(query))).status, 401);
+  assert.equal((await POST(req(query, limited))).status, 403);
+  assert.equal((await POST(req(query, customer, 'https://other.example'))).status, 403);
+  assert.equal((await GET(req(undefined, customer))).status, 403);
+  assert.equal((await GET(req(undefined, owner))).status, 200);
+  const change = { action: 'settings', before: defaults, settings: { ...defaults, compare: 0 } };
+  assert.equal((await POST(req(change, customer))).status, 403);
+  assert.equal((await POST(req(change, owner))).status, 200);
+  assert.equal((await POST(req(change, owner))).status, 409);
+  assert.equal((await POST(req({ action: 'compare', urls: ['acme.com', 'other.com'] }, customer))).status, 403);
+  assert.equal((await POST(req({ action: 'compare', urls: ['acme.com', 'www.acme.com'] }, customer))).status, 400);
+});
+test('5 second test starts, prevents duplicate votes, counts cohorts, hides answers, expires and supports removal', async () => {
+  const jpeg = await sharp({ create: { width: 420, height: 610, channels: 3, background: '#1745d1' } })
+    .jpeg()
+    .toBuffer();
+  const keys = ['온결', '크림,보습', '30%', '구매'];
+  const payload = {
+    action: 'create',
+    keys,
+    consent: true,
+    image: 'data:image/jpeg;base64,' + jpeg.toString('base64'),
+  };
+  assert.equal((await recall(req({ ...payload, consent: false }))).status, 400);
+  assert.equal((await recall(req({ ...payload, image: 'incorrect' }))).status, 400);
+  const created = await recall(req(payload));
+  assert.equal(created.status, 200);
+  const { id, owner: manage } = await created.json(),
+    visitor = 'a'.repeat(32);
+  const entry = { id, visitor },
+    result = { action: 'results', id, owner: manage },
+    storage = key('recall:v1:' + digest(id));
+  assert.ok((await db().ttl(storage)) <= 604800);
+  assert.ok((await db().ttl(storage)) > 604700);
+  assert.equal((await recall(req({ ...result, owner: token() }))).status, 410);
+  const start = await recall(req({ ...entry, action: 'start' }));
+  assert.deepEqual(Object.keys(await start.json()), ['image']);
+  await recall(req({ ...entry, action: 'start' }));
+  const answer = { ...entry, action: 'answer', cohort: 2, answers: ['온결', '보습 크림', 'SECRET', ''] };
+  assert.equal((await recall(req(answer))).status, 409);
+  await db().hset(storage, { ['v:' + digest(id + visitor)]: String(Date.now() - 5400) });
+  const res = await Promise.all([recall(req(answer)), recall(req(answer))]);
+  assert.deepEqual(res.map((a) => a.status).sort(), [200, 409]);
+  const stats = await (await recall(req(result))).json();
+  assert.equal(stats.started, 1);
+  assert.equal(stats.groups[0].n, 1);
+  assert.deepEqual(stats.groups[2].hits, [1, 1, 0, 0]);
+  assert.equal(stats.groups[1].n, 0);
+  assert.ok(!JSON.stringify(await db().hgetall(storage)).includes('SECRET'));
+  assert.equal((await recall(req({ ...result, action: 'delete' }))).status, 200);
+  assert.equal((await recall(req(result))).status, 410);
+});
+test('customer scores stay isolated and disappear on account deletion', async () => {
+  const url = 'https://example.com/';
+  const report = {
+    url,
+    diagnosisMethod: 'v1',
+    diagnosis: history[0].scores,
+    overallScore: 64,
+    industryBenchmark: history[0].bench,
+    pageEvidence: { requestedUrl: url, finalUrl: url, capturedAt: new Date().toISOString() },
+  } as Parameters<typeof captureReading>[1];
+  await captureReading({ kind: 'account', account }, report);
+  const rows = async (session: string, tool = 'health') =>
+    (await (await POST(req({ action: 'history', tool }, session))).json()).rows;
+  assert.equal((await rows(owner)).length, 0);
+  assert.equal((await rows(customer)).length, 1);
+  assert.ok(!(await rows(customer))[0].bench);
+  assert.equal((await rows(customer, 'bench'))[0].bench.sampleSize, 124);
+  await deleteAccount(account.id, 1, 'test');
+  assert.equal((await POST(req({ action: 'history', tool: 'health' }, customer))).status, 401);
+  assert.equal(await db().exists(key('lab:v1:last:' + digest(account.id))), 0);
+});
+test('paid approvals deduplicate and admin shows aggregate counts only', async () => {
+  const id = randomUUID();
+  await labLead(id, new Headers({ 'x-scanner-tool': 'match' }));
+  await labApproval(id, true);
+  await labApproval(id, true);
+  const data = await (await GET(req(undefined, owner))).json();
+  assert.equal(data.days[0].counts['match:lead'], 1);
+  assert.equal(data.days[0].counts['match:paid'], 1);
+  assert.equal(data.days[0].counts['match:leadPaid'], 1);
+  assert.ok(!JSON.stringify(data).includes(id));
+});
+
+test('shared test referrals need a server ticket and count only once per event', async () => {
+  const value = await referralTicket();
+  assert.ok(value);
+  const h = new Headers({ 'x-recall-path': value });
+  await attributeReferral(new Headers({ 'x-recall-path': token() }), 'scan');
+  await Promise.all([attributeReferral(h, 'scan'), attributeReferral(h, 'newTest'), attributeReferral(h, 'scan')]);
+  const stats = await (await GET(req(undefined, owner))).json();
+  assert.equal(stats.days[0].counts['recall:scan'], 1);
+  assert.equal(stats.days[0].counts['recall:newTest'], 1);
+  assert.ok(!JSON.stringify(stats).includes(value));
+});

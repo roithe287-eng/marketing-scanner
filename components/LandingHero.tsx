@@ -1,3 +1,4 @@
+import LabLinks from '@/components/LabLinks';
 import Image from 'next/image';
 import type {ReactNode} from 'react';
 import UrlForm from '@/components/UrlForm';
@@ -58,6 +59,7 @@ export default function LandingHero({ onSubmit, loading, allowed = false, checki
           </a></li>)}
         </ol>}
       </div>
+      {showOverview && !loading && <LabLinks run={allowed && !singleUse}/> }
       {showOverview && <LandingActivityPanel />}
       {showOverview && <div className="scanner-gate-details">
         <LandingReportFeatures />

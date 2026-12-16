@@ -1,5 +1,7 @@
 "use client";
 
+import {shareHeaders} from '@/lib/labClient';
+import LabLinks from '@/components/LabLinks';
 import { useEffect, useRef, useState } from "react";
 import {useAccess} from '@/components/access/useAccess';
 import AccessBar from '@/components/access/AccessBar';
@@ -112,7 +114,7 @@ export default function HomePage() {
     }
     try{
       const data=await requestJson<Record<string,unknown>>('/api/analyze',{
-        method:'POST',headers:{'Content-Type':'application/json'},
+        method:'POST',headers:{'Content-Type':'application/json',...shareHeaders()},
         body:JSON.stringify({url,geoQuestions}),signal:controller.signal,
       },125_000);
       if(data.kind==='smartstore'){
@@ -197,6 +199,7 @@ export default function HomePage() {
             }:undefined} actions={<>{allowed&&plan!=='single'&&<DownloadReportButton targetId="report-area" report={report} pending={competitorLoading} direct/>}{followUpAccess&&<ShareButton report={report} competitorLoading={competitorLoading} onShareCreated={saved=>{if(displayedRun.current===reportKey)setReport(saved);}}/>}</>}/>
 
           </div>
+          {followUpAccess&&<LabLinks title="진단 후 이어서 할 일" run/>}
         </section>
       )}
 

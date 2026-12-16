@@ -28,6 +28,7 @@ import {
 import { safeAccount } from "@/lib/saas/types";
 import { inquiryEmailSettings, notifyInquiry } from '@/lib/saas/inquiryNotification';
 import { activityDetail, activityTotals, captureActivity } from '@/lib/saas/activity';
+import {labApproval} from '@/lib/saas/lab';
 import { sampleActionSnapshot } from '@/lib/saas/sampleActions';
 import { funnelSnapshot } from '@/lib/saas/sampleFunnel';
 import { sampleClickSnapshot } from '@/lib/saas/sampleClicks';
@@ -127,6 +128,7 @@ export async function POST(req: NextRequest) {
         body,
         admin.id,
       );
+      await labApproval(body.inquiryId,account.paid===true);
       await captureActivity(admin.id,'account_approved',req.headers,{subjectId:account.id});
       return privateJson({
         account: safeAccount(account),

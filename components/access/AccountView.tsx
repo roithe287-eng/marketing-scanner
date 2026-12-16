@@ -1,4 +1,5 @@
 "use client";
+import LabLinks from '@/components/LabLinks';
 import { useAccess } from "./useAccess";
 import AccessBar from "./AccessBar";
 import ReportArchive from './ReportArchive';
@@ -24,6 +25,7 @@ export default function AccountView() {
   return (
     <>
       <AccessBar access={access} />
+      {!single && <LabLinks title="내 진단 도구" run/>}
       <div className="access-account-head">
         <h2>
           {account ? `${account.name}님의 이용 현황` : "등록 네트워크 이용 중"}

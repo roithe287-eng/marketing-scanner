@@ -1,6 +1,6 @@
 "use client";
 
-import {useState, type ReactNode} from 'react';
+import {useEffect,useState, type ReactNode} from 'react';
 import {isSmartstoreUrl,parseSmartstoreUrl,storePlatformLabel,SMARTSTORE_NOTICE} from '@/lib/smartstore';
 import LocalDirectory from './LocalDirectory';
 
@@ -14,6 +14,16 @@ type Props = {
 };
 export default function UrlForm({onSubmit,loading,submittedUrl,feedback,singleUse=false,showOptions}:Props) {
   const [url,setUrl]=useState(submittedUrl ?? '');
+  useEffect(()=>{
+    if(submittedUrl||location.hash!=='#scanner-start')return;
+    try{
+      const pending=JSON.parse(sessionStorage.getItem('ms:lab:rescan')||'null');
+      sessionStorage.removeItem('ms:lab:rescan');
+      if(pending?.until>Date.now()&&typeof pending.url==='string'&&/^https?:\/\//i.test(pending.url)){
+        setUrl(value=>value||pending.url);
+      }
+    }catch{}
+  },[submittedUrl]);
   const smartstore=isSmartstoreUrl(url);
   const unsupportedStore=smartstore && singleUse;
   const [questions,setQuestions]=useState('');

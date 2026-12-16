@@ -1,3 +1,4 @@
+import LabLinks from '@/components/LabLinks';
 import React from 'react';
 import type {Metadata} from 'next';
 import BrandHeader from '@/components/BrandHeader';
@@ -20,6 +21,7 @@ export default function SamplePage() {
     <BrandHeader landing accountMenu={<a href="/login">로그인</a>}/>
     <main className="mss-main" id="scanner-start" tabIndex={-1}>
       <SampleExperience publicData={samplePublicData()} reports={publicSampleReports()} examples={publicMarkupExamples()}/>
+      <LabLinks title="비교부터 재진단까지, 다섯 가지 도구"/>
       <section className="mss-paid" id="mss-plans" tabIndex={-1} aria-labelledby="mss-plan-title">
         <div className="mss-paid-inner">
           <div className="mss-paid-icon"><ScannerIcon name="lock" size={23}/> 유료 플랜</div>

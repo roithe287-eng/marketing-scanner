@@ -1,3 +1,5 @@
+import {attributeReferral} from '@/lib/saas/lab';
+import {captureReading} from '@/lib/saas/labHistory';
 import {publicCompetitorSearchAvailable} from '@/lib/publicCompetitorSearch';
 import {naverReportSearchAllowed} from '@/lib/naverReportPolicy';
 import {buildCompetitionScope} from '@/lib/competitionScope';
@@ -236,6 +238,7 @@ export async function POST(req: NextRequest) {
     },req.signal);
     const {_hasCompetitor,_websiteHints,...report}=payload;
     const sharedRetention=await finish(false,false,report);
+    await Promise.all([captureReading(principal,report).catch(()=>{}),attributeReferral(req.headers,'scan')]);
     return NextResponse.json({...report,_hasCompetitor,_websiteHints,...(sharedRetention?{sharedRetention}:{})},{headers:{'Cache-Control':'private, no-store'}});
   } catch (error: unknown) {
     if(error instanceof WebsiteCollectionError&&collectionUrl&&finish){
