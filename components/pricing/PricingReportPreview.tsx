@@ -1,3 +1,5 @@
+import PreviewPicker from './PreviewPicker';
+import PricingJourney from './PricingJourney';
 import type { ReactNode } from 'react';
 import DiagnosisRadarGraphic from '@/components/DiagnosisRadarGraphic';
 import styles from './PricingReportPreview.module.css';
@@ -27,11 +29,10 @@ function Excerpt({ number, category, title, description, included, children }: {
 export default function PricingReportPreview() {
   return (
     <section id="report-preview" className={styles.preview} aria-labelledby="pricing-preview-heading">
-      <header className={styles.heading}>
-        <div><p className={styles.eyebrow}>REPORT PREVIEW</p><h2 id="pricing-preview-heading">어떤 결과를 받는지,<br />먼저 살펴보세요.</h2></div>
-        <p>실제 보고서 구성에서 골라 담은 7가지 맛보기.<br />업체명과 URL 없이, 예시 데이터로 보여드립니다.</p>
+      <header className="sf-heading"><h2 id="pricing-preview-heading">진단 결과 미리보기</h2>
+        <p>가상 사례로 구성한 7개 항목과 진단 과정입니다. 실제 결과는 업종과 수집 가능한 정보, 계정 권한에 따라 달라집니다.</p>
       </header>
-
+      <PreviewPicker>
       <Excerpt number="01" category="종합 진단" title="강점과 약점을 한눈에." description="첫 화면부터 검색까지 8개 영역을 살펴보고, 먼저 손볼 곳을 짚어드립니다." included="영역별 점수 · 진단 근거 · 개선 방향">
         <div className={styles.radarLayout}>
           <div className={styles.radar}><p className={styles.smallLabel}>커머스 페이지 진단 예시</p><DiagnosisRadarGraphic scores={exampleScores} selected={1} example /></div>
@@ -100,6 +101,8 @@ export default function PricingReportPreview() {
         </ol>
       </Excerpt>
 
+      <PricingJourney/>
+      </PreviewPicker>
     </section>
   );
 }

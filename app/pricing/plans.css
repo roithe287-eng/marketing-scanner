@@ -1,0 +1,171 @@
+.sp-guide {text-align:center;padding:31px 34px 16px}
+.sp-guide h1 {margin:9px 0 6px}
+.sp-lead,.sp-foot {color:#d5e6fc;line-height:1.55}
+.sp-lead {font-size:16px}
+.sp-console {display:grid;grid-template-columns:1fr 1.08fr;gap:22px;max-width:936px;margin:24px auto 17px;text-align:left}
+.sp-choose,.sp-result {display:flex;flex-direction:column;justify-content:space-between;background:#0a2346d9;border:1px solid #496a92;border-radius:19px;padding:22px 24px}
+.sp-choose label {font-size:15px;font-weight:680;color:#daeaff}
+.sp-input {display:flex;align-items:center;gap:18px;margin:12px 0}
+.sp-input button {width:46px;height:46px;border-radius:13px;background:#244873;font-size:24px;color:white;flex:none;line-height:1}
+.sp-input button:hover:not(:disabled),.sp-presets button:hover,.sp-pdf button:hover {background:#315780}
+.sp-input div {display:flex;justify-content:center;align-items:baseline;gap:10px;flex:1}
+.sp-input input {width:4.2em;text-align:center;color:white;line-height:1.28;font-size:34px;background:transparent;border-bottom:2px solid #7093bb;font-weight:770;padding:0}
+.sp-input input:focus {border-color:var(--mint)}
+.sp-input span {flex:none;font-size:17px;color:#c2dbf9}
+.sp-presets,.sp-pdf {display:grid;gap:6px;grid-template-columns:repeat(5,1fr)}
+.sp-presets button,.sp-pdf button,.sp-included,.sp-empty button {display:flex;align-items:center;justify-content:center;gap:5px;min-height:44px;font-size:14px;font-weight:660;color:#e4f0ff;border:1px solid #506e91;border-radius:10px;line-height:1.4}
+.sp-presets [aria-pressed=true],.sp-presets [aria-pressed=true]:hover {border-color:var(--mint);color:var(--mint);background:#0c4658}
+.sp-choose #sp-count-note {color:#c5d9f3;font-size:13px;margin:12px 0;text-align:center}
+.sp-pdf {grid-template-columns:1fr 1fr;background:#071a34;border-radius:12px;padding:4px}
+.sp-pdf button {border:0}
+.sp-pdf [aria-pressed=true],.sp-pdf [aria-pressed=true]:hover {background:#f2f7ff;color:#143764}
+.sp-included {min-height:52px;color:#a4efdf;border-color:#307284;background:#123c55;text-align:center}
+.sp-result {background:#10315df0;border-color:#5a82ad;gap:14px}
+.sp-quote {display:flex;align-items:center;justify-content:center;gap:clamp(17px,2vw,32px);flex:1}
+.sp-quote>div:last-child {text-align:left}
+.sp-quote>div>strong {font-size:16px;font-weight:690;line-height:1.5;color:var(--mint)}
+.sp-quote>div>p {font-size:clamp(30px,3.2vw,39px);letter-spacing:-.038em;font-weight:780;line-height:1.3;margin:4px 0 5px;animation:sf-in .35s ease-out}
+.sp-quote small,.sp-price small {margin-left:4px;font-size:16px;font-weight:590;letter-spacing:-.02em}
+.sp-quote>div>span {font-size:13px;color:#c7daf5}
+.sp-ring {width:min(37%,146px);position:relative;flex:none}
+.sp-ring svg {width:100%;display:block}
+.sp-ring circle:last-child {transition:stroke-dasharray .5s ease}
+.sp-ring div {position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.sp-ring div strong {font-size:29px;line-height:1.3;font-weight:780}
+.sp-ring div span {color:#c1dafc;font-size:12px}
+.sp-math {display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:3px 20px;border-top:1px solid #42618a;padding-top:13px;color:#d2e5fe;font-size:14px;line-height:1.55;text-align:center}
+.sp-math b {color:white}
+.sf-main .sp-submit.sf-btn {background:var(--mint);border-color:var(--mint);color:#093a43;font-size:16px;min-height:50px}
+.sf-main .sp-submit:hover {background:#a4f9e7}
+.sp-empty {margin:auto;display:grid;gap:16px;justify-items:center;color:#ffe5b9}
+.sp-empty button {padding:0 15px}
+.sp-foot {font-size:14px;text-wrap:balance}
+.sp-guide nav,.sp-guide nav a,.sp-limit,.sp-end,.sp-sources a,.sp-agency {display:flex;justify-content:center;align-items:center}
+.sp-guide nav {gap:30px;margin-top:2px}
+.sp-guide nav a {font-size:14px;min-height:44px;color:var(--mint);gap:6px;font-weight:670}
+.sp-guide nav a:hover {text-decoration:underline;text-underline-offset:5px}
+.sp-cards {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.sp-card {display:flex;flex-direction:column;padding:25px;text-align:center}
+.sp-card[data-current=true] {border-color:#3b6bdb;box-shadow:inset 0 0 0 1px #3b6bdb,0 8px 20px #2456b912;background:linear-gradient(180deg,#eff5ff,white 70%)}
+.sp-title {display:flex;justify-content:space-between;align-items:center;gap:7px}
+.sp-title h3,.sp-agency h2 {font-size:19px;letter-spacing:-.034em;line-height:1.4;font-weight:755}
+.sp-title span {color:#325576;background:#edf3fb;flex:none;padding:4px 9px;font-size:12px;font-weight:690;border-radius:7px}
+.sp-card[data-current=true] .sp-title span {background:#dae8ff;color:#163db3}
+.sp-price {font-size:32px;line-height:1.28;font-weight:785;letter-spacing:-.038em;margin:23px 0 4px}
+.sp-price small {color:var(--muted)}
+.sp-unit {color:var(--bright);font-size:14px;font-weight:680}
+.sp-desc {flex:1;margin:14px auto 18px;max-width:250px;min-height:3.1em;font-size:15px;line-height:1.6;color:var(--muted);text-wrap:balance}
+.sp-limit {gap:6px;border-top:1px solid var(--line);padding:14px 0;color:#3f5c7f;font-size:14px;font-weight:600}
+.sp-limit svg {color:#147668}
+.sp-agency {padding:22px 28px;gap:17px;margin:16px 0 0;background:#e7f7f4;border-color:#bedfd9}
+.sp-agency>span {display:grid;place-items:center;width:49px;height:49px;background:#c9eee8;color:#056359;border-radius:15px}
+.sp-agency>div {flex:1}
+.sp-agency p {font-size:14px;font-weight:680;color:#16635c;margin-bottom:2px}
+.sp-agency h2 {color:#123c45}
+.sp-picker {padding:18px 24px 0;border:1px solid var(--line);border-radius:22px;background:white}
+.sp-tabs {display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;padding:5px;border-radius:15px;background:#edf3fc}
+.sp-tabs button {font-size:14px;font-weight:660;min-height:46px;border-radius:11px;color:#3e5776}
+.sp-tabs button:hover {background:#dfeafd}
+.sp-tabs [aria-pressed=true],.sp-tabs [aria-pressed=true]:hover {background:#153460;color:#fff}
+.sp-view:not([hidden]) {animation:sf-in .4s ease-out}
+.sp-view>article {border:0;padding:28px 4px}
+.sp-view:last-child {max-width:615px;margin:22px auto}
+.sp-sample {text-align:center;margin-top:16px;padding:30px}
+.sp-sample h2 {font-size:24px;line-height:1.4;font-weight:780;letter-spacing:-.04em;margin:7px 0}
+.sp-sample p {font-size:15px;color:var(--muted);text-wrap:balance}
+.sp-sources {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:20px auto;max-width:755px}
+.sp-sources a {gap:10px;padding:15px 12px;min-height:48px;color:#244c83;background:#f1f6fe;border-radius:13px;font-size:15px;font-weight:680}
+.sp-sources a:hover {background:#e4efff}
+.sp-faq details {padding:0 28px}
+.sp-faq details+details {border-top:1px solid var(--line)}
+.sp-faq summary {display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:62px;list-style:none;padding:13px 0;font-size:16px;font-weight:685}
+.sp-faq summary::-webkit-details-marker {display:none}
+.sp-faq details[open] summary {color:var(--bright)}
+.sp-faq details[open] svg {transform:rotate(180deg)}
+.sp-faq details p {padding-bottom:21px;font-size:15px;color:var(--muted);line-height:1.75}
+.sp-end {gap:12px;margin-top:22px}
+@media(max-width:1010px){
+ .sp-guide {padding-inline:22px}
+ .sp-console {gap:14px}
+ .sp-choose,.sp-result {padding:18px 16px}
+ .sp-quote {gap:14px}
+ .sp-quote>div>strong {font-size:15px}
+ .sp-input input {font-size:30px}
+ .sp-ring div strong {font-size:25px}
+ .sp-cards {grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+ .sp-picker {padding:14px 15px 0}
+ .sp-tabs {grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(max-width:790px){
+ .sp-guide {padding:24px 18px 10px}
+ .sp-console {grid-template-columns:1fr;max-width:510px;gap:12px;margin:18px auto 13px}
+ .sp-choose,.sp-result {gap:0;border-radius:16px}
+ .sp-result {gap:12px}
+ .sp-choose {text-align:center}
+ .sp-choose #sp-count-note {margin:9px 0;font-size:12px}
+ .sp-quote {gap:24px}
+ .sp-ring {width:110px}
+ .sp-input {margin:8px 0 10px}
+ .sp-foot {font-size:13px}
+ .sp-quote>div>p {font-size:31px}
+ .sp-card {padding:20px}
+ .sp-sources a {gap:6px;font-size:14px;padding:13px 6px}
+ .sp-agency {padding:20px}
+}
+@media(max-width:620px){
+ .sp-guide {padding:21px 12px 9px}
+ .sp-guide h1 {font-size:clamp(22px,6.2vw,28px);margin:7px 0 4px}
+ .sp-lead {font-size:14px}
+ .sp-choose,.sp-result {padding:14px 12px}
+ .sp-console {margin:15px auto 12px}
+ .sp-choose label {font-size:14px}
+ .sp-presets {gap:4px}
+ .sp-presets button,.sp-pdf button {font-size:13px}
+ .sp-quote {gap:15px}
+ .sp-quote>div>p {font-size:27px}
+ .sp-quote>div>strong {font-size:14px}
+ .sp-quote small {font-size:14px}
+ .sp-ring {width:92px}
+ .sp-ring div strong {font-size:20px}
+ .sp-ring div span {font-size:11px}
+ .sp-guide nav {gap:20px}
+ .sp-card {padding:20px 22px}
+ .sp-cards {grid-template-columns:1fr}
+ .sp-price {margin:14px 0 3px;font-size:29px}
+ .sp-desc {min-height:0;margin:9px auto 14px;max-width:none;font-size:14px}
+ .sp-limit {padding:11px 0;font-size:13px}
+ .sp-agency {flex-direction:column;text-align:center;padding:19px;gap:10px}
+ .sp-agency>span {display:none}
+ .sp-agency .sf-btn {width:100%}
+ .sp-agency h2 {font-size:17px}
+ .sp-picker {padding:9px 9px 0;border-radius:16px}
+ .sp-tabs {gap:2px;padding:3px}
+ .sp-tabs button {font-size:13px}
+ .sp-view>article {padding:20px 3px}
+ .sp-sample {padding:22px 15px}
+ .sp-sample h2 {font-size:21px;text-wrap:balance}
+ .sp-sample p {font-size:14px}
+ .sp-sources {grid-template-columns:1fr;gap:7px;margin:15px auto}
+ .sp-sources a {justify-content:flex-start;gap:10px;padding:12px 15px}
+ .sp-sources a svg:last-child {margin-left:auto}
+ .sp-faq details {padding-inline:17px}
+ .sp-faq summary {font-size:15px}
+ .sp-faq details p {font-size:14px}
+ .sp-end {gap:7px}
+ .sp-end .sf-btn {font-size:14px;padding-inline:12px}
+}
+@media(max-width:360px){
+ .sp-guide {padding-inline:9px}
+ .sp-lead,.sp-guide nav a,.sp-math {font-size:13px}
+ .sp-input {gap:8px}
+ .sp-quote {gap:9px}
+ .sp-quote>div>strong {font-size:13px}
+ .sp-quote>div>p {font-size:24px}
+ .sp-ring {width:80px}
+ .sp-ring div strong {font-size:17px}
+ .sp-ring div span {font-size:10px}
+ .sp-tabs button {font-size:12px}
+ .sp-choose,.sp-result {padding-inline:9px}
+ .sp-picker {padding-inline:6px}
+ .sp-choose #sp-count-note {text-wrap:balance}
+}

@@ -1,6 +1,7 @@
 "use client";
 import React, { useEffect, useState } from 'react';
 import type { Account } from '@/lib/saas/types';
+import { DailyBars } from './ActivityChart';
 import { ActivityMetrics } from './AdminActivityDashboard';
 import { ACTIVITY_LABELS, type ActivitySite, type ActivityEvent, type ActivityStats } from '@/lib/saas/activityTypes';
 import { koreanTime } from './activityFormat';
@@ -31,7 +32,6 @@ export function UserActivityPanel({data}:{data:ActivityDetailData}){
   if(!account)return null;
   const customerCanRead=account.status==='approved'&&account.features.reports&&(account.role==='admin'||account.expiresAt>Date.now());
   const number=(key:keyof ActivityStats)=>Number(totals[key]||0).toLocaleString('ko-KR');
-  const max=Math.max(1,...activity.daily.map(d=>Number(d.counts.analyze_success||0)));
   return <div className="admin-user-activity">
     <dl className="admin-identity">
       <div><dt>로그인 계정 ID</dt><dd>{account.email}</dd></div>
@@ -45,10 +45,10 @@ export function UserActivityPanel({data}:{data:ActivityDetailData}){
     <p className="access-muted">경쟁사 비교 완료 {number('competitor_success')}회 · 상세 분석 완료 {number('deepdive_success')}회 · {account.plan&&account.plan!=='monthly'?'1회권 사용':'이번 달 진단 차감'} {Number(data.usage.analyze||0)}회{account.role==='admin'?' (관리자는 한도 차감 없음)':''}</p>
     <section className="admin-detail-section">
       <h3>최근 30일 사이트 진단</h3>
-      <div className="admin-daily" role="img" aria-label="한국시간 기준 최근 30일의 일별 사이트 진단 완료 횟수">
-        {activity.daily.map(d=><div key={d.day} title={`${d.day} · ${d.counts.analyze_success||0}회`}><span style={{height:`${Math.max(3,Number(d.counts.analyze_success||0)/max*80)}px`}} data-empty={!d.counts.analyze_success}/><small>{d.day.slice(8)}</small></div>)}
+      <div className="sf-night ad-chart ad-personal">
+        <DailyBars metric="analyze_success" days={activity.daily.map(d=>({day:d.day,value:d.counts.analyze_success||0}))}/>
       </div>
-      <p className="access-muted">{activity.daily[0]?.day} ~ {activity.daily.at(-1)?.day} · 일별 성공 횟수</p>
+      <p className="access-muted">한국시간 기준입니다. 그래프를 누르거나 방향키로 날짜별 진단 완료 횟수를 확인하세요.</p>
     </section>
     <section className="admin-detail-section">
       <h3>접속 IP</h3>
