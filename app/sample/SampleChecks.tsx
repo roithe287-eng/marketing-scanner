@@ -23,14 +23,14 @@ function Counts({totals}:{totals:SampleTotals}) {
   </div>;
 }
 
-type Props={info:SampleProfile;analysis:PublicAnalysis;mask:number;setMask:(n:number)=>void;onEdit:()=>void};
-export default function SampleChecks({analysis,info,mask,setMask,onEdit}:Props) {
+type Props={info:SampleProfile;analysis:PublicAnalysis;mask:number;setMask:(n:number)=>void;onEdit:()=>void;onPlans:()=>void};
+export default function SampleChecks({analysis,info,mask,setMask,onEdit,onPlans}:Props) {
   const [filter,setFilter]=useState<SampleCheckState|'all'|'changed'>('all');
   const [expanded,setExpanded]=useState(false);
   const version=analysis.versions[mask],baseline=analysis.versions[0];
   const rows=version.visible.map((i,j)=>{
     const row=analysis.observations[i],before=analysis.observations[baseline.visible[j]];
-    return {...row,before:before.state,changed:row.state!==before.state};
+    return {...row,before:before.state,priorFact:before.fact,changed:row.state!==before.state};
   }).sort((a,b)=>Number(b.changed)-Number(a.changed)||Number(b.state==='check')-Number(a.state==='check'));
   const changed=rows.filter(row=>row.changed);
   const tabs=[
@@ -87,6 +87,10 @@ export default function SampleChecks({analysis,info,mask,setMask,onEdit}:Props) 
         </summary>
         <div>
           <span>{row.group}{row.changed&&' · '+labels[row.before]+' → '+labels[row.state]}</span>
+          {row.changed&&row.priorFact!==row.fact&&<dl className="mss-delta">
+            <div><dt>원본</dt><dd>{row.priorFact}</dd></div>
+            <div><dt>적용 후</dt><dd>{row.fact}</dd></div>
+          </dl>}
           <p>{row.action}</p>
         </div>
       </details>)}
@@ -96,5 +100,11 @@ export default function SampleChecks({analysis,info,mask,setMask,onEdit}:Props) 
       onClick={()=>{if(expanded){const heading=document.getElementById('mss-proof-heading');heading?.focus({preventScroll:true});heading?.scrollIntoView({block:'start'});}setExpanded(!expanded);}}>
       {expanded?'점검 근거 접기':'나머지 '+(filtered.length-4)+'개 보기'}<ScannerIcon name="chevron" size={17}/></button>}
     <p className="mss-caption">단서는 HTML에서 확인한 정보입니다. 실제 노출과 전환은 별도로 확인해야 합니다.</p>
+    <div className="mss-limit">
+      <ScannerIcon name="lock" size={21}/>
+      <div><strong>체험에서는 {total-rows.length}개 항목을 집계에만 포함합니다.</strong>
+        <p>내 URL의 세부 근거와 수정 제안은 유료 진단에서 확인하세요.</p></div>
+      <button type="button" onClick={onPlans}>이용 안내 <ScannerIcon name="down" size={16}/></button>
+    </div>
   </section>;
 }

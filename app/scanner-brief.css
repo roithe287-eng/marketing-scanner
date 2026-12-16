@@ -316,3 +316,5 @@
   :is(#report-area .msb-tools,.mss-main) select {appearance:auto}
   :is(#report-area .msb-tools,.mss-main,.msa-tabs) [aria-pressed=true] {outline:2px solid Highlight;outline-offset:-4px}
 }
+#report-area .msc-pair mark {background:#fff0df;color:#83410d;text-decoration:underline;text-underline-offset:3px;text-decoration-color:#dba46c}
+#report-area .msc-pair>div:last-child mark {background:#e2eeff;color:#153f9d;text-decoration-color:#7c9ddf}

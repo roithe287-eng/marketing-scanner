@@ -111,7 +111,6 @@
 .mss-reasons dt {font-weight:730}
 .mss-reasons dd {color:#405875;text-wrap:pretty}
 .mss-main .msb-btn.mss-apply {width:100%;min-height:50px}
-.mss-main .msb-btn.mss-apply[aria-pressed=true] {background:#eaf7f4;border-color:#abd9ce;color:#086554}
 .mss-progress,.mss-ticks,.mss-follow {display:flex;align-items:center;justify-content:center;flex-wrap:wrap}
 .mss-progress {margin:24px 0 15px;gap:5px 12px;color:var(--ms-quiet);font-size:15px;text-align:center;line-height:1.6}
 .mss-progress b {color:var(--ms-ink);font-weight:710}
@@ -374,3 +373,30 @@
 .mss-page .scanner-skip-link:focus {top:8px;left:8px;transform:none}
 .mss-main .mss-filter button:disabled {opacity:1;color:#687993}
 .mss-main .mss-filter button:focus-visible {outline-offset:0}
+
+.mss-delta {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.mss-delta div {background:white;border:1px solid #e1e9f5;border-radius:10px;padding:12px 15px}
+.mss-delta dt {font-weight:680;font-size:14px;color:#435973}
+.mss-delta div:last-child dt {color:#1745b1}
+.mss-delta dd {margin-top:3px}
+.mss-limit {margin:22px auto 0;border-top:1px solid #dce6f2;padding-top:22px;display:flex;align-items:center;justify-content:center;gap:15px;color:#204578}
+.mss-limit strong {font-size:16px;font-weight:700}
+.mss-limit p {color:#465e7c;font-size:14px;line-height:1.6;margin-top:2px}
+.mss-limit button,.mss-cycle button {display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;font-weight:670;color:#1f479e;letter-spacing:-.022em;font-size:15px}
+.mss-limit button {margin-left:auto;padding:7px 16px;border:1px solid #d6e1f0;border-radius:10px;flex:none}
+.mss-cycle {display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;max-width:620px;margin:20px auto}
+.mss-cycle button {padding:8px 12px}
+.mss-cycle button:nth-child(2) {color:#3c5274}
+.mss-cycle button:first-child svg {transform:rotate(180deg)}
+.mss-limit button:hover,.mss-cycle button:hover {text-decoration:underline;text-underline-offset:4px}
+:is(.mss-main,#report-area .msb-tools) .msb-btn.mss-apply[aria-pressed=true] {background:#eaf7f4;border-color:#abd9ce;color:#086554}
+:is(.mss-main,#report-area .msb-tools) .msb-btn.mss-apply[aria-pressed=true]:hover {background:#d9f4ed;color:#086554;border-color:#86ccbc}
+@media(max-width:680px){
+  .mss-delta {grid-template-columns:minmax(0,1fr)}
+  .mss-delta div {padding:10px 12px}
+  .mss-limit {flex-direction:column;text-align:center;gap:8px;text-wrap:balance}
+  .mss-limit button {margin:5px auto 0;width:100%}
+  .mss-limit strong {font-size:15px}
+  .mss-cycle {gap:4px;margin:12px auto}
+  .mss-cycle button {font-size:14px;padding:6px 2px;gap:4px}
+}

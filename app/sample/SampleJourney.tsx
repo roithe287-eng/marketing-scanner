@@ -56,7 +56,7 @@ export default function SampleJourney({site}:{site:SampleId}){
   const [done,setDone]=useState(false);
   const total=site==='food'?((choice+1)*18900+3000).toLocaleString('ko-KR')+'원':'';
   const result=path.result[choice]+(site==='b2b'?' · '+quantity+'개':'');
-  return <div className="mss-journey">
+  return <div className="mss-journey" role="region" aria-label="수정한 버튼의 다음 화면" id="mss-journey" tabIndex={-1}>
     <div className="mss-kicker"><ScannerIcon name="focus" size={18}/> 수정한 버튼의 다음 화면</div>
     <ol aria-label="버튼 이후의 고객 동선">
       {path.nodes.map((node,i)=><li key={node} aria-current={i===(done?2:1)?'step':undefined} data-past={i<(done?2:1)}>

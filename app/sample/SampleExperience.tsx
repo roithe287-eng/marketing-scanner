@@ -31,6 +31,9 @@ export default function SampleExperience({reports}:{reports:SampleReports}) {
   const memory=useRef(new Map<string,typeof state>());
   const analysis=reports[sample.id];
   const info=profiles[sample.id];
+  const position=scannerSamples.indexOf(sample);
+  const previous=scannerSamples[(position+scannerSamples.length-1)%scannerSamples.length];
+  const next=scannerSamples[(position+1)%scannerSamples.length];
   const rows=useMemo(()=>sampleBriefs(sample),[sample]);
   const scores=diagnosisAxes.map(a=>info.ratings[a.key][0]);
   const active=diagnosisAxes[axis];
@@ -39,7 +42,7 @@ export default function SampleExperience({reports}:{reports:SampleReports}) {
   const total=counts.seen+counts.check+counts.manual;
   useEffect(()=>{
     function read(){
-      if (location.hash==='#scanner-start')return;
+      if (['#scanner-start','#mss-plans'].includes(location.hash))return;
       const parsed=parseSampleHash(location.hash);
       memory.current.set(parsed.sample.id,parsed);
       setState(parsed);setShared('');setOpen(false);copyId.current++;
@@ -54,6 +57,13 @@ export default function SampleExperience({reports}:{reports:SampleReports}) {
     setShared('');setState(next);
     history.replaceState(history.state,'',sampleHash(next));
   }
+  function changeCase(s:typeof sample,goToStart=false) {
+    if(s.id!==sample.id){
+      choose(memory.current.get(s.id)??sampleState(s));
+      setOpen(false);
+    }
+    if(goToStart)reveal('mss-options');
+  }
   function selectStep(index:number) {
     choose(sampleState(sample,index===step?axis:axisFor(sample,index),mask));
   }
@@ -64,9 +74,9 @@ export default function SampleExperience({reports}:{reports:SampleReports}) {
     catch {if(id===copyId.current)setShared(link);}
   }
   return <div className="mss-experience" data-site={sample.id}>
-    <nav className="mss-options" aria-label="체험 업종">
+    <nav className="mss-options" id="mss-options" tabIndex={-1} aria-label="체험 업종">
       {scannerSamples.map(s=><button type="button" key={s.id} aria-pressed={sample.id===s.id}
-        onClick={()=>{if(s.id!==sample.id){choose(memory.current.get(s.id)??sampleState(s));setOpen(false);}}}>
+        onClick={()=>changeCase(s)}>
         <ScannerIcon name={s.id} size={21}/>{s.sector}
       </button>)}
     </nav>
@@ -122,6 +132,15 @@ export default function SampleExperience({reports}:{reports:SampleReports}) {
       </div>
     </section>
     <SampleChecks key={sample.id} analysis={analysis} mask={mask} info={info} setMask={v=>choose({...state,mask:v})}
-      onEdit={()=>reveal('mss-workshop')}/>
+      onEdit={()=>reveal('mss-workshop')} onPlans={()=>reveal('mss-plans')}/>
+    <nav className="mss-cycle" aria-label="다른 업종 체험">
+      <button type="button" onClick={()=>changeCase(previous,true)} aria-label={'이전 사례 · '+previous.sector}>
+        <ScannerIcon name="arrow" size={17}/>{previous.sector}
+      </button>
+      <button type="button" onClick={()=>reveal('mss-options')}>업종 목록</button>
+      <button type="button" onClick={()=>changeCase(next,true)} aria-label={'다음 사례 · '+next.sector}>
+        {next.sector}<ScannerIcon name="arrow" size={17}/>
+      </button>
+    </nav>
   </div>;
 }

@@ -3,6 +3,7 @@
 import ScoreExplorer from './ScoreExplorer';
 import ScannerIcon from './ScannerIcon';
 import React, {useId, useEffect, useMemo, useRef, useState} from 'react';
+import {changedText} from '@/lib/reportExecution';
 import { comparisonGroups } from '@/lib/diagnosisComparison';
 import { requestJson } from '@/lib/client/request';
 import type { MarketingReport } from '@/lib/reportSchema';
@@ -20,6 +21,13 @@ function time(stamp: string) {
     hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(new Date(stamp));
 }
 const status = {pass:'통과', warning:'보완', fail:'미통과', review:'확인 필요', not_applicable:'해당 없음'};
+
+function ObservedCopy({value,other,highlight}:{value:string;other:string;highlight:boolean}){
+  // Preserve long sources intact without constructing a large edit matrix.
+  const parts=useMemo(()=>highlight&&value.length+other.length<4000?changedText(other,value):[],[highlight,value,other]);
+  if(!value)return <p>수집되지 않음</p>;
+  return <p>{parts.length?parts.map((part,i)=>part.changed?<mark key={i}>{part.text}</mark>:part.text):value}</p>;
+}
 
 function ChangeSummary({report,snapshot}: {report:MarketingReport; snapshot:PreviousSnapshot}) {
   const diff = useMemo(() => compareSnapshot(report,snapshot), [report,snapshot]);
@@ -69,8 +77,8 @@ function ChangeSummary({report,snapshot}: {report:MarketingReport; snapshot:Prev
     <div className="msc-fields">
       {fields.map(field=><div key={field.label} className="msc-pair">
         <div><strong>{field.label}</strong><span data-state={field.state}>{field.state}</span></div>
-        <div><b>이전</b><p>{field.before || '수집되지 않음'}</p></div>
-        <div><b>현재</b><p>{field.after || '수집되지 않음'}</p></div>
+        <div><b>이전</b><ObservedCopy value={field.before} other={field.after} highlight={field.state==='문구 변경'}/></div>
+        <div><b>현재</b><ObservedCopy value={field.after} other={field.before} highlight={field.state==='문구 변경'}/></div>
       </div>)}
     </div>
     <h4>점검 항목의 변화</h4>

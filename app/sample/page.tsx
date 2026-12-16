@@ -22,7 +22,7 @@ export default function SamplePage() {
         <p>가상 사례에서 진단 근거를 확인하고, 수정 전후를 비교해 보세요.</p>
       </header>
       <SampleExperience reports={publicSampleReports()}/>
-      <section className="mss-paid" aria-labelledby="mss-plan-title">
+      <section className="mss-paid" id="mss-plans" tabIndex={-1} aria-labelledby="mss-plan-title">
         <div className="mss-paid-inner">
           <div className="mss-paid-icon"><ScannerIcon name="lock" size={23}/> 유료 플랜</div>
           <h2 id="mss-plan-title">우리 사이트는 어디를 고쳐야 할까요?</h2>

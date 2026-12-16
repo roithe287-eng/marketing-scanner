@@ -18,6 +18,14 @@ export default function SampleWorkshop({sample,analysis,step,mask,onStep,setMask
   const afterStep=analysis.versions[mask|(1<<step)].totals.check;
   const total=version.totals.seen+version.totals.check+version.totals.manual;
   const change=analysis.versions[0].totals.check-version.totals.check;
+  function apply(){
+    setMask(mask^(1<<step));
+    if(step===2&&!applied)requestAnimationFrame(()=>{
+      const demo=document.getElementById('mss-journey');
+      demo?.focus({preventScroll:true});
+      demo?.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+    });
+  }
   const mark=(i:number)=><span className="mss-pin" aria-hidden="true">{mask&(1<<i)?<ScannerIcon name="check" size={15}/>:i+1}</span>;
   const hotspot=(i:number)=><button type="button" className={'mss-hot mss-hot-'+i} onClick={()=>onStep(i)}
     aria-pressed={step===i} data-done={!!(mask&(1<<i))} aria-controls="mss-suggestion"
@@ -65,13 +73,13 @@ export default function SampleWorkshop({sample,analysis,step,mask,onStep,setMask
           </dl>
         </div>
         <div className="mss-impact">
-          <div><span>이 수정안의 영향</span><strong>보완 후보 {beforeStep}개 <ScannerIcon name="arrow" size={15}/> {afterStep}개</strong></div>
+          <div><span>이 항목 적용 전후</span><strong>보완 후보 {beforeStep}개 <ScannerIcon name="arrow" size={15}/> {afterStep}개</strong></div>
           <div className="mss-mini-meter" aria-hidden="true">
             <i style={{width:100*afterStep/total+'%'}}/><i style={{width:100*(beforeStep-afterStep)/total+'%'}}/>
           </div>
         </div>
         <button type="button" className="msb-btn is-primary mss-apply" aria-pressed={applied}
-          onClick={()=>setMask(mask^(1<<step))}><ScannerIcon name={applied?'reset':'check'}/>{applied?'이 수정안 되돌리기':step===2?'버튼 수정 후 동작 보기':'이 수정안 적용해 보기'}</button>
+          onClick={apply}><ScannerIcon name={applied?'reset':'check'}/>{applied?'이 수정안 되돌리기':step===2?'버튼 수정 후 동작 보기':'이 수정안 적용해 보기'}</button>
       </div>
     </div>
     <div className="mss-progress" role="status">
