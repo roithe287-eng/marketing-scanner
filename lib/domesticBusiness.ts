@@ -28,6 +28,8 @@ function separate(a:Row,b:Row){
 // Small-business classification is based on offerings. Never infer company size
 // or certification status from the name or domain.
 const suppliers:[string,RegExp,RegExp][]=[
+ ['data',/데이터센터구축|데이터백업|백업솔루션|가상화솔루션|netbackup|가상화인프라|클라우드인프라/,/클라우드플랫폼|데이터센터|데이터관리|백업|서버가상화|hci기반|가상화/],
+ ['network',/정보통신분야|네트워크구축|통신망구축|네트워크통합|정보통신공사/,/네트워크환경|통신장비|통합솔루션|네트워크장비|무선랜|통신망/],
  ['chip',/반도체전문기업|반도체설계|반도체소자|전력반도체|rf반도체/,/ganrf|마이크로웨이브|파운드리|팹리스|소자설계|트랜지스터|반도체설계/],
  ['handTools',/토크드라이버|토크렌치|너트런너/,/체결|토크미터|토크제어|측정범위|공구제조/],
  ['inspection',/비파괴검사|비파괴시험/,/기술시험|검사및분석|초음파|방사선투과|침투탐상|자분탐상|검사방법|시험분석|검사기술/],
@@ -124,7 +126,11 @@ export function domesticBusiness(input:Input):Result|undefined{
     if(!skip)for(const line of v.split(/(?<=[.!?。])\s+/).slice(0,4))add('body',line);
   }
   const home=rows.slice();
-  if(!home.some(r=>r.top)||home.length<2)return;
+  // Some mobile shops have an empty head. Only a first-party manufacturing
+  // statement plus a separate ordering channel can replace a missing heading.
+  const intro=home.find(r=>/자체공장|직접생산|자체생산/.test(r.k)&&/제작|제조|생산|가공/.test(r.k)&&/브랜드|당사|저희|직영|배송/.test(r.k));
+  const headless=!home.some(r=>r.top);
+  if(home.length<2||headless&&(!root||!intro||headline||!home.some(r=>r!==intro&&channel.test(r.k))))return;
   for(const doc of industryDocuments(url,input.businessDocuments).slice(0,6)){
     if(doc.url===url||doc.source!=='merchant_html'||blockedPath.test(doc.url)||blocked.test(compact(doc.title)))continue;
     for(const section of doc.sections.slice(0,9)){
@@ -133,7 +139,7 @@ export function domesticBusiness(input:Input):Result|undefined{
     }
   }
   const find=(re:RegExp,scope=home)=>scope.find(r=>re.test(r.k));
-  const title=home.find(r=>r.top)!;
+  const title=home.find(r=>r.top)??intro!;
   const top=(re:RegExp)=>home.find(r=>r.top&&re.test(r.k));
   function result(category:Result['category'],label:string,...clues:(Row|undefined)[]):Result|undefined{
     const proof=[...new Set(clues.filter((r):r is Row=>!!r))].slice(0,4);
@@ -147,7 +153,7 @@ export function domesticBusiness(input:Input):Result|undefined{
   const operation=/스토어찾기|매장(?:찾기|검색|안내|소개|정보|위치|보기|수|현황)|전국매장|지점찾기|매장명|브랜드스토리|가맹본부|개설안내|storelist|메뉴소개|메뉴안내|브랜드소개|가맹점|매장안내|storelocation|메뉴보기|메뉴정보|대표메뉴|프랜차이즈/;
   const placeBranch=(input.localPlaceEvidence||input.diagnosticSeed?.page.localPlaceEvidence)?.branch;
   const branch=(placeBranch&&!/^(체인점|전문점|가맹점|직영점)$/.test(placeBranch))||/(?:지점|본점|역점|[가-힣]{2,}점)(?:\s|$|\s*[|｜])/.test(input.title)&&/예약|영업시간|매장주소/.test(h);
-  if(!offer&&!branch&&!/심리상담|심리치료|상담센터|원두납품|납품합니다|사무실납품|식자재전문|납품업체|용소스|원재료공급|프랜차이즈oem|가맹점용|프랜차이즈본사용/.test(headline)&&!portal.test(compact(body.slice(0,900)))&&!/거래사|창업컨설팅|법률|마케팅|심사|가맹금반환|커뮤니티|창업플랫폼/.test(headline)){
+  if(!headless&&!offer&&!branch&&!/심리상담|심리치료|상담센터|원두납품|납품합니다|사무실납품|식자재전문|납품업체|용소스|원재료공급|프랜차이즈oem|가맹점용|프랜차이즈본사용/.test(headline)&&!portal.test(compact(body.slice(0,900)))&&!/거래사|창업컨설팅|법률|마케팅|심사|가맹금반환|커뮤니티|창업플랫폼/.test(headline)){
     const join=find(inquiry),network=home.find(r=>r!==join&&operation.test(r.k));
     const support=home.find(r=>r!==join&&r!==network&&/가맹|창업|점포개설|개설비|로열티|점주|본사지원|프랜차이즈|franchise/.test(r.k));
     const menu=find(/핫도그|메뉴|외식브랜드|돈가스|중식당|샤브|찌개|탕전문|족발|삼겹|보쌈|국수|짬뽕|막창|한식전문|포케|샐러드|백숙|고로케|돈카츠|고깃집|커피|치킨|피자|국밥|분식|떡볶이|음료|커피점|외식|돈까스|브랜드스토리|신메뉴|디저트|햄버거|베이커리|카페|주점|식당|식사|삼겹살|버거|김밥|도시락/);
@@ -159,8 +165,8 @@ export function domesticBusiness(input:Input):Result|undefined{
   }
 
   // Some website builders include a dormant cart in the footer of service sites.
-  const officeSite=find(/노무법인|법무법인|회계법인|세무법인|특허법인/)&&find(/업무분야|주요업무/)&&find(/구성원|전문가소개/)&&!find(/구매하기|판매가[0-9]|즉시구매|상품목록/);
-  if(!offer&&(!shop||officeSite||sharedSpace||(!find(/장바구니|구매하기|바로구매/)&&top(/세무법인|특허법인|노무법인|법무법인|세무사|변리사|법률사무소|사진관|법무사사무소/)))&&!/전문가추천|홍보대행|전문가매칭|자격증|관련뉴스|판매점|대리점|전문쇼핑몰|시공자재|장비판매|프랜차이즈컨설팅|직영교육|교육원(?!교수|출신|강사|경력)|프로그램판매|중개사이트|견적비교/.test(headline)){
+  const officeSite=top(/건축사사무소/)&&find(/건축설계|설계감리|건축감리/)&&!find(/장바구니|구매하기/)||find(/노무법인|법무법인|회계법인|세무법인|특허법인/)&&find(/업무분야|주요업무/)&&find(/구성원|전문가소개/)&&!find(/구매하기|판매가[0-9]|즉시구매|상품목록/);
+  if(!headless&&!offer&&(!shop||officeSite||sharedSpace||(!find(/장바구니|구매하기|바로구매/)&&top(/세무법인|특허법인|노무법인|법무법인|세무사|변리사|법률사무소|사진관|법무사사무소/)))&&!/전문가추천|홍보대행|전문가매칭|자격증|관련뉴스|판매점|대리점|전문쇼핑몰|시공자재|장비판매|프랜차이즈컨설팅|직영교육|교육원(?!교수|출신|강사|경력)|프로그램판매|중개사이트|견적비교/.test(headline)){
     if(ownTrade){
       const plumbing=top(/배관|하수구|누수/);
       const job=home.find(r=>r!==plumbing&&/출장|누수탐지|누수공사|배관수리|배관공사|누수배관|하수구/.test(r.k));
@@ -171,6 +177,7 @@ export function domesticBusiness(input:Input):Result|undefined{
       const id=top(profile.identity)??home.find(r=>profile.identity.test(r.k)&&
         /법인|사무소|사무실|노무사|변리사|세무사|회계사|관세사|법무사|전문업체|청소전문/.test(r.k));
       if(!id)continue;
+      if(!id.top&&top(/노무법인|세무법인|세무회계|세무사|회계법인|특허법인|법무사사무소/) && !top(profile.identity))continue;
       if(!id.top&&(id.k.length>50||/바로가기|링크모음|사이트이동|홈페이지가기/.test(id.k)))continue;
       if(profile.id==='customs_firm'&&!id.top&&!/관세법인|관세사사무소/.test(id.k))continue;
       if(/솔루션|관리프로그램|관리시스템|클라우드|고객관리|전산시스템|세무자동화|플랫폼/.test(headline)&&!id.top)continue;
@@ -211,7 +218,7 @@ export function domesticBusiness(input:Input):Result|undefined{
     }
     const rent=top(/렌터카|렌트카/);
     if(rent&&!/비교사이트|플랫폼|가격비교전문|차량판매|리스중개|자동차매매/.test(headline)){
-      const detail=home.find(r=>separate(rent,r)&&/차량예약|차량검색|실시간예약|대여시간|대여일|대여조건|인수일|반납일|대여약관|예약확인|차량선택/.test(r.k));
+      const detail=home.find(r=>separate(rent,r)&&/렌트이용료|대여반납|렌트요금|대여요금|차량예약|차량검색|실시간예약|대여시간|대여일|대여조건|인수일|반납일|대여약관|예약확인|차량선택/.test(r.k));
       if(detail)return result('automotive','렌터카·차량 대여',rent,detail,find(/이용안내|차량|셔틀/));
     }
   }
@@ -221,14 +228,15 @@ export function domesticBusiness(input:Input):Result|undefined{
   const retail=find(channel),wholesale=find(supply);
   const externalOnly=/(?:자체|자사|생산|제조)?공장(?:이|은|을)?(?:없|보유하지않|없이)|(?:전량|모두)(?:외주|위탁|수입)|(?:위탁|외주)(?:제조|생산)만|직접(?:제조|생산|제작)(?:은|을)?(?:하지않|하지못|하지는않|안함|하지않음)/.test(compact(h+' '+body));
   const production=!externalOnly&&home.find(r=>maker.test(r.k)&&!/^\[|소비자가|품절|한정수량/.test(r.e.text)&&!/(제조사|제조원|판매자)[:：]|제작후기|주문제작상품|협력공장|입점업체|고객님|구매후기/.test(r.e.text));
-  if(production&&(retail||wholesale)&&!(/직수입/.test(headline)&&!/자체공장/.test(production.k))&&!offer&&!/장비설계|자동화솔루션|데이터플랫폼|경영솔루션|수출대행|제조기업을위한|위탁생산|화장품제조전문|oem전문|odm전문|솔루션전문|소프트웨어개발/.test(headline)&&!(/플랫폼/.test(headline)&&!top(/제조전문업체|자체공장/))&&!/중개|자재상가|상품비교|생산자모음|국내최대오픈마켓|전국농가|주문중개|해외직구|직수입(?!자체공장|제작)|총판|공장매매|원단도매중개|전문몰모음/.test(headline)){
+  const ownRoast=top(/원두납품|로스팅원두/)&&find(/로스팅공장/)&&find(/원두구매/);
+  if(production&&(retail||wholesale)&&!(/직수입/.test(headline)&&!/자체공장/.test(production.k))&&!offer&&!/장비설계|자동화솔루션|데이터플랫폼|경영솔루션|수출대행|제조기업을위한|위탁생산|화장품제조전문|odm전문|솔루션전문|소프트웨어개발/.test(headline)&&(!/oem전문/.test(headline)||ownRoast)&&!(/플랫폼/.test(headline)&&!ownRoast&&!top(/제조전문업체|자체공장/))&&!/중개|자재상가|상품비교|생산자모음|국내최대오픈마켓|전국농가|주문중개|해외직구|직수입(?!자체공장|제작)|총판|공장매매|원단도매중개|전문몰모음/.test(headline)){
     const channelRow=home.find(r=>r!==production&&channel.test(r.k))||home.find(r=>r!==production&&supply.test(r.k));
     const detail=channelRow||home.find(r=>r!==production&&/제품소개|생산공정|생산시설|제조공정|주문|배송|상품목록|납품|제조|판매|공장소개|생산품목|생산제형|제품정보/.test(r.k));
     const product=goods.find(([,re])=>top(re))||goods.find(([,re])=>re.test(production.k))||
       goods.find(([,re])=>home.filter(r=>re.test(r.k)&&!r.top).length>=2);
     if(product&&detail){
       const [family,re]=product;
-      const productRow=top(re)||find(re);
+      const productRow=top(re)||(re.test(production.k)?production:find(re));
       // Product titles can describe an individual seller or a custom order.
       if(family==='섬유·의류'&&!/직영생산|직접생산|자체공장|자체생산|봉제공장|의류제조/.test(production.k))return;
       if(productRow&&(productRow.top||productRow.k.length<90)&&(productRow.top||re.test(production.k)||re.test(detail.k)&&/생산공정|제조설비/.test(production.k)||/공장직영|자체생산|자체공장|직접생산|제품제조|제작공장|제조공장|로스팅/.test(production.k))){
@@ -238,10 +246,11 @@ export function domesticBusiness(input:Input):Result|undefined{
       }
     }
   }
+  if(headless)return;
   if(/병원(?:전문)?컨설팅|개원컨설팅|메디컬컨설팅/.test(headline))return;
   if(/협회|조합법인/.test(compact(input.title))&&!/홈페이지제작|웹에이전시/.test(compact(input.title)))return;
   const businessCatalog=find(/방송설비|프로오디오/)&&find(/전관방송|영상설비|회의용설비/)&&!find(/장바구니|구매하기|판매가[0-9]/);
-  if(shop&&!businessCatalog&&!top(/반도체전문기업|토크드라이버|너트런너|ai영상분석|(?:인쇄|제작)전문|인쇄소|배지제작|컴퓨터기판|산업용가스/)||/쇼핑몰(?!제작|구축|개발|홈페이지|웹디자인|유지보수|사이트제작)|고객사소개|기업집단|그룹공식|지주회사|그룹홈페이지|대리점|조합법인|교육전문|중개서비스|판매대행|산업동향|채용플랫폼/.test(headline))return;
+  if(shop&&!businessCatalog&&!top(/지능형영상보안|반도체전문기업|토크드라이버|너트런너|ai영상분석|(?:인쇄|제작)전문|인쇄소|배지제작|컴퓨터기판|산업용가스/)||/쇼핑몰(?!제작|구축|개발|홈페이지|웹디자인|유지보수|사이트제작)|고객사소개|기업집단|그룹공식|지주회사|그룹홈페이지|대리점|조합법인|교육전문|중개서비스|판매대행|산업동향|채용플랫폼/.test(headline))return;
   const publication=top(/디자인|인쇄|출판/)&&find(/편집디자인|시각디자인|북디자인|소식지디자인/)&&find(/리플렛|브로슈어|보고서|소식지/);
   const operating=find(businessIndex)||top(cred)||publication||top(/실내건축공사|체결공구|밸브|제조업체/);
   if(!operating)return;
@@ -249,11 +258,13 @@ export function domesticBusiness(input:Input):Result|undefined{
   for(const [key,industry,technical]of suppliers){
     const product=top(industry)||find(industry);
     if(!product||(!product.top&&!(key==='editorialDesign'&&publication)&&(!find(businessIndex)||product.k.length>74)))continue;
-    if(['interiorBuild','inspection','visionSoftware','valve'].includes(key)&&!product.top)continue;
+    if(['interiorBuild','inspection','visionSoftware','valve','chip','handTools','data'].includes(key)&&!product.top)continue;
     if(key==='interiorBuild'&&!top(/실내건축|전문업체|전문기업|건설사|건설업|주식회사|법인|등록업체|면허/))continue;
     if(key==='interiorBuild'&&/이사|홈케어|청소대행|인테리어소품|온라인몰|가구전문/.test(headline))continue;
     if(!product.top&&/센서|전방카메라|인식기술|비전시스템|감지하고|교통표지판인식|객체인식|인식하는/.test(product.k))continue;
     if(key==='construction'&&top(/실내건축공사|인테리어전문/)&&!top(/토목|종합건설/))continue;
+    if(key==='network'&&top(/지능형영상보안|영상분석솔루션/))continue;
+    if(key==='network'&&!top(/네트웍스|네트워크|정보통신|통신장비|통신서비스/))continue;
     if(key==='security'&&!product.top&&!/보안솔루션|보안관제|정보보호컨설팅/.test(product.k))continue;
     if(offer&&!['ad','webProduction'].includes(key))continue;
     if(key==='webProduction'&&/파트너서비스|연결합니다|중개합니다/.test(product.k))continue;
