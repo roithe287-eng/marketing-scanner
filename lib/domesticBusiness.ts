@@ -258,7 +258,7 @@ export function domesticBusiness(input:Input):Result|undefined{
     if(offer&&!['ad','webProduction'].includes(key))continue;
     if(key==='webProduction'&&/파트너서비스|연결합니다|중개합니다/.test(product.k))continue;
     const fact=rows.find(r=>separate(product,r)&&technical.test(r.k)&&!portal.test(r.k))||
-      (product.top&&technical.test(product.k)?home.find(r=>separate(product,r)&&
+      (['chip','handTools','valve','interiorBuild'].includes(key)&&product.top&&technical.test(product.k)?home.find(r=>separate(product,r)&&
         /제품소개|제조공정|시공실적|사업분야|서비스소개|제품정보|설계시공/.test(r.k)):undefined);
     if(!fact)continue;
     const profile=companyFields.find(p=>p.key===key);
