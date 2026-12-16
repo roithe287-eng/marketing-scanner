@@ -1,13 +1,13 @@
 'use client';
 
-import React, {useEffect,useMemo,useRef,useState} from 'react';
+import React, {useEffect,useRef,useState} from 'react';
 import SampleDelivery from './SampleDelivery';
 import {defaultChoice,parseDelivery,deliveryLink} from '@/lib/sampleDelivery';
 import type {MarkupExamples} from '@/lib/sampleMarkup';
 import ScannerIcon from '@/components/report/ScannerIcon';
 import ScoreExplorer from '@/components/report/ScoreExplorer';
 import {diagnosisAxes} from '@/lib/diagnosisVisuals';
-import {scannerSamples,sampleBriefs} from '@/lib/scannerSamples';
+import {scannerSamples} from '@/lib/scannerSamples';
 import {profiles} from '@/lib/sampleProfiles';
 import {axisFor,parseSampleHash,sampleHash,sampleState} from '@/lib/sampleLocation';
 import type {SampleReports} from '@/lib/sampleReport';
@@ -35,7 +35,7 @@ export default function SampleExperience({reports,examples}:{reports:SampleRepor
   const position=scannerSamples.indexOf(sample);
   const previous=scannerSamples[(position+scannerSamples.length-1)%scannerSamples.length];
   const next=scannerSamples[(position+1)%scannerSamples.length];
-  const rows=useMemo(()=>sampleBriefs(sample),[sample]);
+  const jumpTo=useRef<typeof state|null>(null);
   const scores=diagnosisAxes.map(a=>info.ratings[a.key][0]);
   const active=diagnosisAxes[axis];
   const assessment=info.ratings[active.key];
@@ -49,12 +49,39 @@ export default function SampleExperience({reports,examples}:{reports:SampleRepor
       setState(parsed);setShared('');copyId.current++;
       const preset=parseDelivery(location.hash);
       setChoice(preset??defaultChoice);
-      if(preset)reveal('sample-brief');
+      jumpTo.current=preset?parsed:null;
     }
     read();
     window.addEventListener('hashchange',read);
     return ()=>{window.removeEventListener('hashchange',read);copyId.current++;};
   },[]);
+  // A shared link can also expand the simulated journey above the brief.
+  // Wait for the selected state and the Korean font before measuring its position.
+  useEffect(()=>{
+    if(jumpTo.current!==state)return;
+    let cancelled=false;
+    const stop=()=>{cancelled=true;};
+    const show=async()=>{
+      await document.fonts?.ready;
+      requestAnimationFrame(()=>{
+        if(cancelled||jumpTo.current!==state)return;
+        jumpTo.current=null;
+        const el=document.getElementById('sample-brief');
+        el?.focus({preventScroll:true});
+        el?.scrollIntoView({block:'start',behavior:'instant'});
+      });
+    };
+    if(document.readyState==='complete')void show();
+    else window.addEventListener('load',show,{once:true});
+    window.addEventListener('pointerdown',stop,{once:true});
+    window.addEventListener('keydown',stop,{once:true});
+    return ()=>{
+      stop();
+      window.removeEventListener('load',show);
+      window.removeEventListener('pointerdown',stop);
+      window.removeEventListener('keydown',stop);
+    };
+  },[state]);
   function choose(next:typeof state){
     memory.current.set(next.sample.id,next);
     copyId.current++;
@@ -115,7 +142,7 @@ export default function SampleExperience({reports,examples}:{reports:SampleRepor
       <div className="mss-finding" id="mss-finding">
         <div className="mss-selected" aria-live="polite" aria-atomic="true">
           <div className="mss-highlight"><span>{active.label}</span><strong>{assessment[0]}<small>점</small></strong></div>
-          <div><b>{axis===axisFor(sample)?'우선 점검':'진단 근거'} · {rows[step].location}</b>
+          <div><b>{axis===axisFor(sample)?'우선 점검':'진단 근거'} · {sample.edits[step][0]}</b>
             <p>{assessment[2]}</p></div>
         </div>
         <div className="msd-shortcuts">

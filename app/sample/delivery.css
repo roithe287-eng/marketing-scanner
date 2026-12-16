@@ -40,12 +40,12 @@
 .msd-body p.msd-task {white-space:pre-line;font-size:16px;line-height:1.66;color:#183350;font-weight:560}
 .msd-reply {background:#f2f6fb;color:#314f77;font-size:14px;font-weight:580;border-radius:11px;padding:12px 14px;line-height:1.58;gap:10px}
 .msd-test {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:24px 0 14px}
-.msd-test>div {background:#ecf8f5;border-radius:15px;padding:18px 21px}
+.msd-test>div {display:flex;flex-direction:column;background:#ecf8f5;border-radius:15px;padding:18px 21px}
 .msd-test>div[data-kind=edge] {background:#fff6e9}
 .msd-test>div>div {font-size:14px;color:#076456;font-weight:705}
 .msd-test>div[data-kind=edge]>div {color:#884806}
 .msd-test strong {display:block;font-size:17px;font-weight:740;margin:6px 0 4px;line-height:1.52;letter-spacing:-.024em}
-.msd-test p {font-size:15px;color:#374f6a;line-height:1.6;text-wrap:pretty}
+.msd-test p {flex:1;font-size:15px;color:#374f6a;line-height:1.6;text-wrap:pretty}
 .msd-code {background:#f5f8fc;border-radius:13px;color:#213f69}
 .msd-code summary,.msd-more {justify-content:center;font-size:15px;font-weight:695;line-height:1.5;padding:12px;min-height:48px;list-style:none;letter-spacing:-.02em}
 .msd-code summary::-webkit-details-marker {display:none}
@@ -114,7 +114,7 @@
 .msd-sim button:hover {border-color:#618ee6}
 .msd-sim span {color:#8a4508;font-size:14px;font-weight:690}
 .mss-sandbox[data-blocked=true] .mss-run strong {color:#964800}
-.mss-sandbox[data-blocked=true] .mss-run button {opacity:1;background:#ebeff5;color:#4a617f}
+
 .mss-main .mss-variants button:disabled {opacity:1;color:#8e4904;background:#fff5e7;border-color:#edba78}
 
 .msd-body .msd-path {display:flex;align-items:center;gap:7px;font-size:14px;font-weight:660;color:#284c80}
@@ -128,7 +128,7 @@
 .msd-preview b {display:block;padding-bottom:6px}
 .msd-preview .msb-full {white-space:pre-wrap}
 .msd-outputs .msd-more {margin-top:0}
-.mss-main .mss-sandbox[data-blocked=true] .mss-run .msb-btn:disabled {opacity:1;color:#536985;background:#edf1f5;border-color:#dfe7ee}
+.mss-main .mss-sandbox[data-blocked=true] .mss-run .msb-btn {color:#7c4006;background:#fff5e7;border-color:#e9bb86}
 @media(max-width:680px){
   .msd-preview>div {grid-template-columns:minmax(0,1fr)}
 }

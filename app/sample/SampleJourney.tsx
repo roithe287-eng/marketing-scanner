@@ -114,8 +114,14 @@ export default function SampleJourney({site}:{site:SampleId}){
           {done&&<p className="mss-done"><ScannerIcon name="check" size={16}/> 확인 완료 · 실제 접수나 결제는 진행되지 않습니다.</p>}
           </>}
         </div>
-        <button className="msb-btn" type="button" disabled={blocked} onClick={()=>setDone(v=>!v)}>
-          {blocked?'선택 변경 필요':done?'다시 선택하기':path.confirm}<ScannerIcon name={done?'reset':'arrow'} size={16}/>
+        <button className="msb-btn" type="button" onClick={event=>{
+          if(blocked){
+            const option=event.currentTarget.closest('.mss-sandbox')?.querySelector<HTMLButtonElement>('.mss-variants button:not(:disabled)');
+            option?.focus();return;
+          }
+          setDone(v=>!v);
+        }}>
+          {blocked?(file?'도면 다시 선택하기':'다른 옵션 선택하기'):done?'다시 선택하기':path.confirm}<ScannerIcon name={blocked||done?'reset':'arrow'} size={16}/>
         </button>
       </div>
     </div>

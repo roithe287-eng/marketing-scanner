@@ -76,7 +76,7 @@ function uiTask(sample:Sample,step:number){
 
 export function buildDelivery(sample:Sample,step:number,code:MarkupChange,choice:DeliveryChoice,edit?:string,note='',review:Review={}){
   const {role,mode}=choice;
-  const [who,baseRole,reply]=recipients[role];
+  const [who,baseRole,deliverable]=recipients[role];
   const p=profiles[sample.id],plan=playbook[sample.id][step];
   const [where,before,proposal,reason,done]=sample.edits[step];
   const after=shareText(edit??proposal);
@@ -100,7 +100,30 @@ export function buildDelivery(sample:Sample,step:number,code:MarkupChange,choice
     operations:rules[sample.id]+' ‘'+where+'’에 쓸 값이 다르면 게시를 보류하고 담당자에게 확인해 주세요.',
     owner:'‘'+plan.before+'’ 문제를 줄이기 위해 이 페이지의 '+where+'부터 변경을 제안합니다. '+plan.signal+'을 같은 유입 경로와 기기별로 비교해 확대 여부를 정해 주세요.',
   };
-  const ask=tasks[role];
+  // The work changes with the phase. A verification brief must not ask
+  // for a new quote or a new implementation.
+  const reproduce:Record<Recipient,string>={
+    front:'가상 예시와 대응하는 화면 요소를 찾고 마우스와 키보드로 같은 흐름을 재현해 주세요. 화면 문구와 실제 동작이 처음 달라지는 단계를 기록해 주세요.',
+    back:'‘'+contract.input+'’ 조건에서 요청과 응답을 대조해 주세요. 예시와 다른 응답이 정상 정책인지 오류인지 구분하고 개인 식별값은 지워 주세요.',
+    tracking:'예외를 재현하면서 '+plan.event+' 발생 시점과 횟수를 확인해 주세요. '+success[sample.id]+' 기록이 남았다면 실제 처리 내역과 대조해 주세요.',
+    vendor:'테스트 주소에서 재현한 기기와 단계를 남겨 주세요. 관리자 설정, 공통 템플릿, 외부 연동 중 어느 범위인지 확인한 뒤 수정 일정을 알려 주세요.',
+    design:'같은 조건을 360px와 1280px 화면에서 재현하고 ‘'+where+'’의 글자 잘림, 경고 위치, 다음 행동이 보이는지 표시해 주세요.',
+    marketing:'광고의 “'+p.ad+'” 문구와 실제 도착 화면을 비교해 주세요. 예외 상황에서 제공할 수 없는 조건이 광고에 남는지 확인해 주세요.',
+    operations:rules[sample.id]+' 게시 시점의 설정값과 현재 노출값이 달라진 시점을 기록해 주세요.',
+    owner:'‘'+plan.before+'’ 상황이 실제 고객에게도 생기는지 확인하고 영향을 받는 화면과 임시 대안을 기준으로 조치 순서를 정해 주세요.',
+  };
+  const verify:Record<Recipient,string>={
+    front:'수정본의 ‘'+where+'’ 문구와 HTML을 대조하고 모바일·PC에서 확인해 주세요. '+(step===2?'클릭과 Enter로 같은 곳에 도착하고 선택 중에 조기 제출되지 않는지 봐 주세요.':step===1?'사진 로딩 전후 안내가 가려지거나 밀리지 않는지 확인해 주세요.':'새로 열었을 때 첫 제목과 검색·공유 설정에 이전 문구가 남는지 확인해 주세요.'),
+    back:'‘'+contract.input+'’의 기준값과 변경 조건을 각각 조회해 주세요. 예시에서 제안한 조건이 실제 운영 정책과 일치하는지, 화면이 올바른 응답을 쓰는지 확인해 주세요.',
+    tracking:'테스트 방문에서 '+plan.event+' 기록 순서를 확인해 주세요. 같은 방문에서 반복해도 비율 계산에 한 번만 포함하고 '+success[sample.id]+' 건수와 분리해 주세요.',
+    vendor:'승인한 문구와 배포본의 ‘'+where+'’ 설정을 대조해 주세요. 공통 템플릿을 쓰는 다른 상세 페이지에 변경이 번지지 않았는지 확인하고 복구 방법을 남겨 주세요.',
+    design:'모바일 360px와 PC 1280px에서 승인 시안과 ‘'+where+'’ 위치를 대조해 주세요. 기본·오류 상태의 간격, 문구 잘림, 다시 선택할 경로를 확인해 주세요.',
+    marketing:'광고의 “'+p.ad+'”에서 들어가 ‘'+where+'’ 안내와 실제 제공 조건을 대조해 주세요. 예외 상황에서도 안내가 일치해야 합니다.',
+    operations:rules[sample.id]+' 로그아웃한 상태로 공개 페이지를 다시 열어 저장한 값이 보이는지 확인해 주세요.',
+    owner:'정상·예외 검수 근거를 확인하고 배포 유지 또는 보류를 정해 주세요. 이후 '+plan.signal+'을 같은 기기와 유입 조건에서 비교해 주세요.',
+  };
+  const ask=mode==='issue'?reproduce[role]:mode==='verify'?verify[role]:tasks[role];
+  const reply=role==='vendor'&&mode!=='request'?(mode==='verify'?'배포본 대조 화면과 원복 절차':'재현 화면과 영향 범위·일정'):deliverable;
   const focus=({
     request:ask,
     issue:'‘'+exception+'’ 조건을 테스트 환경에서 재현해 주세요. '+fallback+' 이 기준과 다른 경우에만 수정 범위를 정해 주세요.',
@@ -133,8 +156,10 @@ export function buildDelivery(sample:Sample,step:number,code:MarkupChange,choice
     message?'추가 전달\n'+message:'',
   ];
   const full=lines.filter(Boolean).join('\n\n');
-  const short=[title+'\n'+scope,'“'+before+'” → “'+after+'”',mode==='request'?ask:focus+'\n'+ask,role==='tracking'?'측정 기준 · '+plan.signal:'',
-    mode==='request'?'완료 기준 · '+expected:mode==='verify'?check(plan.normal)+'\n'+check(plan.edge):'',verdict,message,result].filter(Boolean).join('\n');
+  const short=[title+'\n'+scope,'“'+before+'” → “'+after+'”',ask,
+    role==='tracking'?'측정 기준 · '+plan.signal:'',
+    mode==='issue'?'재현 조건 · '+check(plan.edge):mode==='verify'?'검수 · '+action+' / '+exception:'완료 기준 · '+expected,
+    verdict,message,result].filter(Boolean).join('\n');
   const item:ScannerBrief={
     id:sample.id+'-'+step,group:'문구 제안',sample:sample.sector,role:baseRole,
     title:who+' · '+where+' '+moments[mode],location:scope,action:after,evidence:before,

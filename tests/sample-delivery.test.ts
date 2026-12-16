@@ -92,3 +92,22 @@ test('food subtotal, clinic availability, and drawing size rules agree with the 
   assert.equal(requests[5].contract.alternative.mb,21);
   assert.equal(requests[5].contract.alternative.submitted,false);
 });
+
+test('role responsibilities change by phase and vendor QA only asks for deployment evidence',()=>{
+  for(const s of scannerSamples)for(let step=0;step<3;step++){
+    const code=sampleMarkup(s,step);
+    for(const role of roles){
+      const outputs=modes.map(mode=>buildDelivery(s,step,code,{role,mode}));
+      assert.equal(new Set(outputs.map(d=>d.ask)).size,3);
+      assert.ok(outputs.every(d=>d.short.length<d.full.length));
+      if(role==='vendor'){
+        assert.match(outputs[0].full,/견적에 넣어/);
+        assert.doesNotMatch(outputs[2].full,/견적에 넣어|예상 일정/);
+        assert.match(outputs[2].full,/원복 절차/);
+      }
+      if(role==='tracking'){
+        for(const d of outputs)assert.ok(d.short.includes(playbook[s.id][step].event));
+      }
+    }
+  }
+});
