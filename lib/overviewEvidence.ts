@@ -187,6 +187,16 @@ export function overviewEvidence(d:Input):Match|undefined {
    if(university)return university;
  }
  if(government&&!storefront){
+   // Some council portals use only a place name in the title.
+   // Require the UK government host and independent council transactions.
+   if(/\.gov\.uk$/i.test(u.hostname)&&landing){
+     const council=find(/^(?:your council|council services|view council services|council and elections)$/i);
+     if(council){
+       const services=select([/^council tax(?: online)?$/i,/^(?:bins?|rubbish|waste) (?:and|&) recycling$/i,
+         /^planning (?:and|&) building control$/i,/^housing$/i,/^resident parking permits$/i],council);
+       if(services.length>=3)return match('visit_civic',url,[council,...services]);
+     }
+   }
    const directory=head(/government|state of|\.gov\b/i);
    const agencies=find(/^(?:state agency directory|search agencies|find an agency|agencies and departments)$/i);
    const services=find(/^(?:search services|online services|government services|find (?:online )?services|popular services|all services|online services directory)$/i);
@@ -219,6 +229,16 @@ export function overviewEvidence(d:Input):Match|undefined {
      if(boards.length>=2)return match('corp_electronic',url,[producer,...boards]);
    }
  }
+ // A navigation link to affiliates is not itself a claim of ownership.
+ // Require three first-party operating segments on the same company page.
+ if(landing&&!sales&&!/계열사|자회사|대행|고객사/.test(d.title)){
+   const own=find(/^(?:사업소개|사업부문|사업영역)$/);
+   if(own&&find(/^(?:투자정보|주주정보|기업지배구조)$/)){
+     const activity=select([/^건설사업$/,/^환경사업$/,/^콘크리트사업$/,/^에너지사업$/,/^바이오사업$/,/^식품사업$/,/^화학사업$/],own);
+     if(activity.length>=3&&activity.every(r=>d.description.includes(r.text)))
+       return match('corp_group',url,[own,...activity]);
+   }
+ }
  if(!sales&&!subsidiary&&!/industries we serve|industries served|client industries|for our customers|research group|group travel|group tours?|group bookings?|group fitness|focus group|고객사례|고객 산업군/i.test(raw)){
    // A group-wide overview needs a corporate anchor plus distinct divisions.
    // An explicit holding structure and a list of operating companies can
@@ -243,6 +263,26 @@ export function overviewEvidence(d:Input):Match|undefined {
      const portfolioTitle=d.bodyText.slice(0,14000).split(/\n/).find(x=>/^our portfolio$/i.test(x.trim()));
      if(portfolioTitle&&ownership&&distinct(ownership,board))
        return match('corp_group',url,[issuer,{field:'body',text:portfolioTitle.trim(),url},ownership,board]);
+   }
+   if(landing){
+     const directory=find(/^(?:(?:view|see) all companies|(?:discover )?(?:our )?group of companies)$/i);
+     const own=head(/\bgroup\b|\bholdings\b/i);
+     if(directory&&own){
+       const entities=body.filter(r=>r.text.length<=80&&/^[\w &.'()-]+ (?:limited|ltd\.?|inc\.?|corporation|plc)$/i.test(r.text));
+       const names=new Set(entities.map(row=>key(row.text.replace(/ (?:limited|ltd\.?|inc\.?|corporation|plc)$/i,''))));
+       if(names.size>=3)return match('corp_group',url,[own,directory,...entities]);
+     }
+     if(directory&&find(/^(?:investor corner|investor relations|financial reports)$/i)){
+       const areas=select([/^home (?:solutions|textiles)$/i,/^(?:pipes|metals) (?:&|and) steel$/i,
+         /^infrastructure (?:&|and) energy$/i,/^automotive$/i,/^financial services$/i],directory);
+       if(areas.length>=3)return match('corp_group',url,[directory,...areas]);
+     }
+     const holding=head(/\bholding company\b|\bholdings\b/i);
+     const investments=find(/^investments$/i);
+     if(holding&&investments&&find(/^investor relations$/i)){
+       const lines=select(sectors,investments);
+       if(lines.length>=2&&/holding company/i.test(raw))return match('corp_group',url,[holding,investments,...lines]);
+     }
    }
    const enterprise=head(/\bholdings?\b|지주회사|지주사|홀딩스|conglomerate|\bdiversified (?:group|business|portfolio|investment)|business group|enterprise group|diverse (?:businesses|offerings)|산업그룹|금융그룹|[가-힣]{2,}그룹(?:$|\s)/i);
    if(enterprise){

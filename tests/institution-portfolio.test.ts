@@ -92,3 +92,23 @@ test('language roots support corporate evidence without treating editorial paths
   assert.equal(overviewEvidence(data)?.label,'기업집단·복수 사업');
   assert.equal(overviewEvidence({...data,finalUrl:data.url+'/news/article'}),undefined);
 });
+
+test('a corporate directory outranks a single award in the news',()=>{
+  const body='Investor Relations\nOur Group of Companies\nHome Solutions\nPipes & Steel\nInfrastructure & Energy\nWinner of a supply chain award';
+  const d=reviewIndustry(page('example.org/','Home textiles and pipes',body,'Textiles, steel, infrastructure and warehousing'));
+  assert.equal(d.status,'matched');assert.equal(d.label,'기업집단·복수 사업');
+  assert.ok(d.evidence.every(x=>!x.text.includes('award')));
+  assert.notEqual(overviewEvidence(page('example.org/','Home textiles and pipes',body.replace('Our Group of Companies','Our Clients')))?.label,'기업집단·복수 사업');
+});
+test('city services require independent transactions on an official host',()=>{
+  const body='Your Council\nCouncil Tax\nHousing\nBins & Recycling';
+  assert.equal(overviewEvidence(page('example.gov.uk/','Example Home',body))?.label,'행정·민원 서비스');
+  assert.equal(overviewEvidence(page('example.org/','Example Home',body)),undefined);
+  assert.equal(overviewEvidence(page('example.gov.uk/','Example Home','Your Council\nCouncil Tax\nCouncil Tax Online\nHousing')),undefined);
+});
+test('match operating divisions in the original company introduction and the navigation together',()=>{
+  const body='사업소개\n투자정보\n건설사업\n환경사업\n콘크리트사업';
+  const data=page('example.co.kr/','가상기업',body,'건설사업, 환경사업, 콘크리트사업, 투자정보');
+  assert.equal(overviewEvidence(data)?.label,'기업집단·복수 사업');
+  assert.notEqual(overviewEvidence({...data,description:'고객사 안내'})?.label,'기업집단·복수 사업');
+});
