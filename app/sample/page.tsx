@@ -23,8 +23,8 @@ export default function SamplePage() {
       <section className="mss-paid" id="mss-plans" tabIndex={-1} aria-labelledby="mss-plan-title">
         <div className="mss-paid-inner">
           <div className="mss-paid-icon"><ScannerIcon name="lock" size={23}/> 유료 플랜</div>
-          <h2 id="mss-plan-title">우리 사이트는 어디를 고쳐야 할까요?</h2>
-          <p>내 URL을 진단하면 수집된 원문을 바탕으로 우선 할 일과 항목별 수정 방법을 확인할 수 있습니다.</p>
+          <h2 id="mss-plan-title">우리 사이트, 어디를 어떻게 고칠까요?</h2>
+          <p>내 URL의 점검 근거(AS-IS)와 항목별 실행안(TO-BE)을 함께 확인하세요. 먼저 고칠 부분부터 수정 방법과 적용 후 확인할 점까지 안내합니다.</p>
           <div className="msb-buttons">
             <a className="msb-btn is-primary" href="/pricing">이용요금 보기 <ScannerIcon name="arrow"/></a>
             <a className="msb-btn" href="/inquiry">진단 이용 문의</a>

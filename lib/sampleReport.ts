@@ -6,7 +6,7 @@ import {launchReview} from './launchReview';
 import {pageActions, type PageAction} from './pageActions';
 import {interfaceActions, type InterfaceAction} from './interfaceActions';
 import type {PageEvidence} from './reportSchema';
-import {profiles} from './sampleProfiles';
+import {profiles,type SampleProfile} from './sampleProfiles';
 import {scannerSamples,type Sample} from './scannerSamples';
 
 // Build-time only. All input is local fiction. Only the selected observations
@@ -70,7 +70,14 @@ export function inspectSample(sample:Sample,mask:number) {
 }
 
 export type SampleCheckState=PageAction['state'];
-export type SampleObservation={group:string;id:string;title:string;fact:string;state:SampleCheckState;action:string};
+function publicKeys(s:SampleProfile){
+  return ['title','description','images','industry','labels','completion',
+    s.media==='responsive'?'source':s.media==='size'?'space':'screen',
+    'sequence','destination',s.field==='anchor'?'anchor':s.field==='label'?'placeholder':'submit','share-desc','share-image'] as const;
+}
+export type SampleObservation=Pick<PageAction|InterfaceAction,'group'|'title'|'fact'|'state'> & {
+  id:ReturnType<typeof publicKeys>[number];
+};
 export type SampleTotals=Record<SampleCheckState,number>;
 export type SampleSlice={stages:{title:string;total:number;count:number;manual:number}[];totals:SampleTotals;visible:number[];title:string;description:string};
 export type PublicAnalysis={sector:string;observations:SampleObservation[];versions:SampleSlice[];steps:[string,string,string]};
@@ -81,9 +88,7 @@ export function analyzeSample(sample:Sample):PublicAnalysis{
   let sector=sample.sector;
   const observations:SampleObservation[]=[];
   const memo=new Map<string,number>();
-  const keys=['title','description','images','industry','labels','completion',
-    s.media==='responsive'?'source':s.media==='size'?'space':'screen',
-    'sequence','destination',s.field==='anchor'?'anchor':s.field==='label'?'placeholder':'submit','share-desc','share-image'];
+  const keys=publicKeys(s);
   const versions=Array.from({length:8},(_,mask)=>{
     const {results,pageEvidence,industryDecision}=inspectSample(sample,mask);
     if(!mask&&industryDecision.status==='matched')sector=industryDecision.label||sector;
@@ -92,8 +97,11 @@ export function analyzeSample(sample:Sample):PublicAnalysis{
     const visible=keys.flatMap(id=>{
       const row=results.find(r=>r.id===id);
       if(!row)return [];
-      const k=JSON.stringify(row);
-      if(!memo.has(k))memo.set(k,observations.push(row)-1);
+      // Allowlist at the server boundary. Never serialize the full action behind a visual blur.
+      const {group,title,fact,state}=row;
+      const observation:SampleObservation={id,group,title,fact,state};
+      const k=JSON.stringify(observation);
+      if(!memo.has(k))memo.set(k,observations.push(observation)-1);
       return [memo.get(k)!];
     });
     const stages=launchReview(results).map(({title,total,count,manual})=>({title,total,count,manual}));
