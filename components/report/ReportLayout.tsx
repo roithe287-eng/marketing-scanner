@@ -127,7 +127,7 @@ export default function ReportLayout({report:storedReport,followUpAccess,actions
       <ScoreRadar diagnosis={report.diagnosis} plan={execution} review={report.evidenceReview} featured siteName={siteLabel}/>
     </div>
     <ReportHeader report={report} focus={focus} data={data} firstTaskCount={execution.first.length} actions={actions} topAnchor={false}/>
-    {followUpAccess&&<ReportFollowUp ref={followUp} report={storedReport} access={followUpAccess} plan={execution} edits={pageEdits} pending={competitorLoading}/>}
+    {(followUpAccess||allowAiBrief)&&<ReportFollowUp ref={followUp} report={storedReport} access={followUpAccess} plan={execution} edits={pageEdits} pending={competitorLoading}/>}
     <ReportNavigation chapters={chapters}/>
     <div className="report-reading-tools"><ReportReadingKey/><ReportSectionFinder report={report}/></div>
     <Chapter id="overview" number="01" title="진단 결과와 우선 작업" note={execution.first[0]?`먼저 확인할 항목 · ${execution.first[0].title}`:'진단 근거와 고객의 이용 동선을 확인하세요.'}>

@@ -15,9 +15,10 @@ export const MarketingModelReportSchema=z.object({
   exampleCopy:report.exampleCopy.pick({currentHeroHeadline:true,currentCtaText:true,heroHeadline:true,subHeadline:true,ctaText:true}).required(),
   finalCta:report.finalCta,
 });
-export const MARKETING_RESPONSE_FORMAT=zodResponseFormat(MarketingModelReportSchema,'marketing_report');
+const design={landingDraft:report.landingDraft.unwrap()};
+export const MARKETING_RESPONSE_FORMAT=zodResponseFormat(MarketingModelReportSchema.extend(design),'marketing_report');
 export const MarketingDetailedModelReportSchema=MarketingModelReportSchema.extend({
   criticalIssues:MarketingModelReportSchema.shape.criticalIssues.max(6),
   quickWinsDetailed:MarketingModelReportSchema.shape.quickWinsDetailed.max(5),
 });
-export const MARKETING_DETAILED_RESPONSE_FORMAT=zodResponseFormat(MarketingDetailedModelReportSchema,'marketing_detailed_report');
+export const MARKETING_DETAILED_RESPONSE_FORMAT=zodResponseFormat(MarketingDetailedModelReportSchema.extend(design),'marketing_detailed_report');

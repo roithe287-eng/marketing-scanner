@@ -1,3 +1,5 @@
+import {pageActions} from './pageActions';
+import type {EventRow} from './studio';
 import {interfaceActions} from './interfaceActions';
 import { buildDiagnosisComparison, createDiagnosisBaseline } from './diagnosisComparison';
 import { canonicalPage } from './geoComparison';
@@ -41,12 +43,13 @@ export function previousSnapshot(previous: MarketingReport) {
   const partial = metadataCoverage(p.title,p.description,p.metadataTruncated);
   return {
     assessed:(previous.evidenceReview?.assessed??0)>0,
-    interfaceChecks:interfaceActions(previous).map(({id,state})=>({id,state})),
+    proposed:{hero:previous.exampleCopy.heroHeadline.length<=400?previous.exampleCopy.heroHeadline:'',cta:previous.exampleCopy.ctaText.length<=160?previous.exampleCopy.ctaText:''},
+    interfaceChecks:[...interfaceActions(previous),...pageActions(previous).filter(r=>r.group!=='업종별 비교')].map(({id,state})=>({id,state})),
     expiresAt: retention.expiresAt, fields: observedFields(previous), partial,
     baseline: {...baseline, checks:baseline.checks.map(c => ({...c, evidence:''}))},
   };
 }
-export type PreviousSnapshot = ReturnType<typeof previousSnapshot>;
+export type PreviousSnapshot = ReturnType<typeof previousSnapshot> & {events?:EventRow[]};
 
 export function compareSnapshot(current: MarketingReport, previous: PreviousSnapshot, now = Date.now()) {
   const identity = pageIdentity(current);
@@ -69,7 +72,7 @@ export function compareSnapshot(current: MarketingReport, previous: PreviousSnap
   // Keep only IDs and states from the previous page. A missing observation cannot
   // resolve a finding, nor can two different diagnostic methods be compared.
   const prior=new Map((previous.interfaceChecks??[]).map(v=>[v.id,v.state]));
-  const screen=result.methodMatched?interfaceActions(current).flatMap(row=>{
+  const screen=result.methodMatched?[...interfaceActions(current),...pageActions(current).filter(r=>r.group!=='업종별 비교')].flatMap(row=>{
     const before=prior.get(row.id);
     if(!before||before==='manual'||row.state==='manual'||(before==='seen'&&row.state==='seen'))return [];
     const group=row.state==='seen'?'resolved':before==='seen'?'new':'kept';
@@ -77,5 +80,14 @@ export function compareSnapshot(current: MarketingReport, previous: PreviousSnap
   }):[];
   const showScores=result.methodMatched && previous.assessed && (current.evidenceReview?.assessed??0)>0;
   const axes=showScores ? result.axes : [];
-  return {fields, axes, items:result.items, methodMatched:result.methodMatched,screen};
+  const norm=(v:string)=>v.trim().replace(/\s+/g,' ');
+  const applied=([['대표 제목','hero',p.h1],['버튼 문구','cta',p.ctaButtons]] as const).map(([label,key,values])=>{
+    const proposal=norm(previous.proposed?.[key]||'');
+    const was=previous.fields[label].split('\n').map(norm);
+    const now=values.map(norm).filter(Boolean);
+    const state=!result.methodMatched||!proposal||/\[|미확인/.test(proposal)||!now.length?'확인 보류':
+      now.includes(proposal)?was.includes(proposal)?'기존 문구 유지':'제안 문구 확인':'일치 문구 미확인';
+    return {label,proposal,state};
+  });
+  return {fields, axes, items:result.items, methodMatched:result.methodMatched,screen,applied};
 }

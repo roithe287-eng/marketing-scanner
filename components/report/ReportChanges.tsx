@@ -1,5 +1,6 @@
 'use client';
 
+import {gates,states} from '@/lib/studio';
 import ScoreExplorer from './ScoreExplorer';
 import ScannerIcon from './ScannerIcon';
 import React, {useId, useEffect, useMemo, useRef, useState} from 'react';
@@ -51,6 +52,13 @@ function ChangeSummary({report,snapshot}: {report:MarketingReport; snapshot:Prev
     <div className="msc-dates">
       <span>이전 <b>{time(snapshot.baseline.capturedAt!)}</b></span>
       <span>현재 <b>{time(report.pageEvidence!.capturedAt)}</b></span>
+    </div>
+    <div className="studio-checks">
+      <h4>이전 시안의 문구가 반영됐나요?</h4>
+      <p>같은 진단 방식일 때 현재 수집한 HTML과 대조합니다. 실제 노출과 클릭은 직접 확인해 주세요.</p>
+      {diff.applied.map(row=><div key={row.label}><strong>{row.label} · {row.state}</strong><p>{row.proposal||'이전 제안 없음'}</p></div>)}
+      {!!snapshot.events?.length&&<details><summary>이전 결과의 직접 검수 이력 · {snapshot.events.length}건</summary>
+        {snapshot.events.map((row,i)=><p key={i}>{time(new Date(row.at).toISOString())} · {gates[row.gate]} · {states[row.state]}</p>)}</details>}
     </div>
     {current?<div className="msc-assessment">
       <h4>8개 영역의 AI 참고 평가</h4>
@@ -113,7 +121,7 @@ function ChangeSummary({report,snapshot}: {report:MarketingReport; snapshot:Prev
 }
 
 export default function ReportChanges({report, network, pending, saved, onSave}:{
-  report:MarketingReport; network:boolean; pending:boolean; saved?:number; onSave:(expiresAt:number)=>void;
+  report:MarketingReport; network:boolean; pending:boolean; saved?:number; onSave:(expiresAt:number,id:string)=>void;
 }) {
   const target = useMemo(()=>pageIdentity(report),[report]);
   const url = target?.url, finalUrl = target?.finalUrl, capturedAt = target?.capturedAt;
@@ -161,8 +169,8 @@ export default function ReportChanges({report, network, pending, saved, onSave}:
     controller.current=active; setBusy(action); setError('');
     try {
       if (action==='save') {
-        const data=await changesRequest<{expiresAt:number}>({action,report},active.signal);
-        if (!active.signal.aborted) onSave(data.expiresAt);
+        const data=await changesRequest<{expiresAt:number;id:string}>({action,report,receipt:true},active.signal);
+        if (!active.signal.aborted) onSave(data.expiresAt,data.id);
       } else {
         setPrevious(undefined);
         const old=await changesRequest<PreviousSnapshot>({action,page:target,id:choice},active.signal);
