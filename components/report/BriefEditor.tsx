@@ -9,9 +9,10 @@ type Card = { item: ScannerBrief; url: string; file: File; shareable: boolean; s
 type Draft = { action?: string; role?: BriefRole };
 export type BriefDrafts = Record<string,Draft>;
 
-function CardPreview({item}: {item: ScannerBrief}) {
+export function CardPreview({item,delivery}: {item: ScannerBrief; delivery?:{full:string;prompt:string}}) {
   const [ai,setAI]=useState(false);
-  const prompt=useMemo(()=>briefAIInstruction(item),[item]);
+  const prompt=useMemo(()=>delivery?.prompt??briefAIInstruction(item),[item,delivery]);
+  const message=delivery?.full??briefMessage(item);
   const promptField=useRef<HTMLTextAreaElement>(null);
   const [copied,setCopied]=useState<{item:ScannerBrief;manual:boolean}>();
   async function copyPrompt(){
@@ -49,7 +50,7 @@ function CardPreview({item}: {item: ScannerBrief}) {
   }, [item, retry]);
   async function copy() {
     try {
-      await navigator.clipboard.writeText(briefMessage(item));
+      await navigator.clipboard.writeText(message);
       setStatus({item, text:'요청 문구 전체를 복사했습니다.'});
     } catch { setStatus({item, text:'아래 문구를 직접 선택해 복사해 주세요.', manual:true}); }
   }
@@ -83,6 +84,7 @@ function CardPreview({item}: {item: ScannerBrief}) {
           <button type="button" className="msb-btn" onClick={() => {setFailed(undefined);setRetry(n => n + 1);}}>다시 만들기</button>
         </div> : <span>미리보기 준비 중</span>}
     </div>
+    {delivery&&<p className="msb-hint">카드에는 핵심 문구와 검수 기준을 담았습니다. 작업서에는 담당 업무와 예외 조건도 포함됩니다.</p>}
     {card?.shortened && <p className="msb-hint">긴 문장은 카드에서 줄였습니다. 문구 복사 시 전체 내용이 포함됩니다.</p>}
     <div className="msb-buttons">
       <button type="button" className="msb-btn is-primary" disabled={invalid} onClick={copy}><ScannerIcon name="copy" size={17}/>문구 복사</button>
@@ -91,8 +93,8 @@ function CardPreview({item}: {item: ScannerBrief}) {
       {card?.shareable && <button type="button" className="msb-btn" onClick={share}>카드 공유</button>}
     </div>
     <div role="status" className="msb-status">{note?.text}</div>
-    {note?.manual ? <textarea readOnly rows={7} aria-label="직접 복사할 요청 문구" onFocus={e=>e.target.select()} value={briefMessage(item)}/> :
-      <details className="msb-details"><summary>전달 문구 전체 확인</summary><p className="msb-full">{briefMessage(item)}</p></details>}
+    {note?.manual ? <textarea readOnly rows={7} aria-label="직접 복사할 요청 문구" onFocus={e=>e.target.select()} value={message}/> :
+      <details className="msb-details"><summary>전달 문구 전체 확인</summary><p className="msb-full">{message}</p></details>}
     </>}
   </div>;
 }
