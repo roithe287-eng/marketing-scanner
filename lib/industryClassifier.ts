@@ -1,3 +1,5 @@
+import {shopOverview,retailHeadline} from './shopOverview';
+import {overviewEvidence} from './overviewEvidence';
 import {retailEvidence} from './retailEvidence';
 import {offeringFromSources} from './offerEvidence';
 import {catalogIdentity,catalogFallback} from "./catalogIdentity";
@@ -150,10 +152,14 @@ export function reviewIndustry(input:IndustryInput):IndustryDecision{
   const data={...input,businessDocuments:industryDocuments(sourceUrl,input.businessDocuments)};
   if(!sameSite(sourceUrl,data.url)&&!sameSite(data.url,sourceUrl))return {status:'review',reason:'redirected',sourceUrl,evidence:[]};
   if(data.collectionNotice)return {status:'review',reason:'restricted',sourceUrl,evidence:[]};
-  const visitor=visitorDecision(data)??catalogIdentity(data);
+  const visitor=visitorDecision(data)??catalogIdentity(data)??overviewEvidence(data);
   if(visitor)return visitor;
+  const catalog=shopOverview(data);
+  // Require explicit retail intent before overriding an ambiguous service or material term.
+  if(catalog&&retailHeadline(data))return catalog;
   const signal=!data.communityContext&&!isEditorialPage(data)&&pageSignal(data);
   if(signal){
+    if(signal.kind==='commerce'&&catalog)return catalog;
     const decision=signalDecision(signal);
     return decision.status==='matched'?retailEvidence(data,decision):decision;
   }
@@ -265,7 +271,7 @@ export function reviewIndustry(input:IndustryInput):IndustryDecision{
   const explicitProvider=direct.some(row=>row.field!=='description'&&directIndustries(row.text).length>0);
   const placeSupported=!!(place?.sector&&place.sector!=='local'&&place.address&&matched.length);
   const supported=collection||specialistSupported||shop||verifiedProducts||explicitProvider||corroboratingFields.size>=2||placeSupported;
-  if(!candidate||candidate==='etc'||!supported)return catalogFallback(data)??(!publication&&!shop&&!collection&&!purpose.community&&!data.productContext?.commerce?offeringFromSources(data):undefined)??{status:'review',reason:'insufficient',sourceUrl,evidence:primary.slice(0,2)};
+  if(!candidate||candidate==='etc'||!supported)return catalogFallback(data)??catalog??(!publication&&!shop&&!collection&&!purpose.community&&!data.productContext?.commerce?offeringFromSources(data):undefined)??{status:'review',reason:'insufficient',sourceUrl,evidence:primary.slice(0,2)};
   const actions=rows.filter(row=>row.field==='action');
   const evidence=[...new Set([...specialistEvidence,...direct,...actions,...(verifiedProducts?products:[]),...matched])].slice(0,4);
   const marketplace=purpose.kind==='commerce'&&/온라인\s*쇼핑|오픈\s*마켓|종합\s*쇼핑/.test(data.description)&&
@@ -282,6 +288,7 @@ export function reviewIndustry(input:IndustryInput):IndustryDecision{
   }
   const retail=families[0]==='종합 쇼핑'?'종합 쇼핑몰':families.length===1?`${families[0]} 판매`:undefined;
   const label=(local&&place?.repair?.services[0])||purpose.business?.label||purpose.sector?.label||(purpose.community?'커뮤니티':retail||local||INDUSTRY_LABELS[candidate]);
+  if(catalog&&candidate==='ecommerce'&&!families.length&&!purpose.business&&!purpose.sector&&!purpose.community)return catalog;
   return retailEvidence(data,{status:'matched',category:candidate,sourceUrl,label,evidence,...(items.length?{retailItems:items}:{}),...(families.length>1?{retailSpecialties:families.slice(0,8)}:{})});
 }
 

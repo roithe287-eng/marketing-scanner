@@ -42,6 +42,8 @@ export function visitorDecision(d:Input):IndustryDecision|undefined{
    return {status:'page_type',kind:'public_service',label:'지방자치단체·민원 안내',sourceUrl:url,evidence:[office,...civic.slice(0,3)]};
  const matches:IndustryDecision[]=[];
  for(const rule of visitorProfiles){
+   // Administrative services must pass the institution and service checks in overviewEvidence.
+   if(rule.id==='visit_civic'||rule.id==='visit_policy')continue;
    if((d.productContext?.commerce||d.productDiscovery?.commerce)&&!['visit_perform','visit_job','visit_exhibit','visit_rail','visit_university'].includes(rule.id))continue;
    if(['visit_stay','visit_park'].includes(rule.id)&&/여행사|투어|패키지여행|항공권|여행예약|호텔비교|여행상품|골프여행|여행을/.test(normalize(heading+' '+d.description)))continue;
    if(rule.id==='visit_university'&&/대학(?:교)?굿즈|기념품|학과잠바|대학서점|장바구니|학위복대여/.test(name))continue;

@@ -1,3 +1,5 @@
+import {shopOverview,retailHeadline} from './shopOverview';
+import {overviewEvidence} from './overviewEvidence';
 import {catalogIdentity} from './catalogIdentity';
 import {offeringFromSources} from './offerEvidence';
 import {visitorFor} from './visitorProfiles';
@@ -80,6 +82,20 @@ export function reconcileStoredIndustry(report:MarketingReport):MarketingReport{
     ?catalogIdentity({...page,url:report.url,productContext:report.productContext??undefined}):undefined;
   const upgrade=precise?.status==='matched'&&prior?.status==='matched'&&precise.category===prior.category&&
     ['powerPlant','processBoiler','handTools','contractCare'].includes(companyFor(precise)?.key||'')?precise:undefined;
+  if(eligible&&!visitor&&prior.status==='review'&&prior.reason==='insufficient'){
+    const original={...page,url:report.url,ogDescription:'',isJsHeavy:false,productContext:report.productContext??undefined};
+    const store=retailHeadline(page)&&shopOverview(original);
+    if(store){
+      const data={...original,industryDecision:store};
+      const sitePurpose={...analyzeWebsitePurpose(data),capturedAt:page.capturedAt};
+      if(sitePurpose.kind==='commerce')return {...report,industryDecision:store,sitePurpose,
+        oneLineSummary:'상품 상세에서 가격, 배송·반품 조건, 구매 버튼까지 이어지는 경로를 확인하세요.',
+        analysisWarnings:report.analysisWarnings?.filter(w=>w.key!=='industry'),
+        competitorAnalysis:null,industryBenchmark:null,serviceStrategy:undefined,
+        competitorStatus:{status:'unavailable',message:'보관한 상품 정보로 판매 업종을 분류했습니다. 경쟁사 비교는 새 진단에서 진행합니다.'},
+        answerContentPlan:{...buildAnswerContentPlan(data),observedAt:report.answerContentPlan?.observedAt||page.capturedAt}};
+    }
+  }
   const signal=!visitor&&!upgrade&&allowed&&!report.sitePurpose?.community&&!page.metadataTruncated?.title
     ?pageSignal({...page,url:report.url,productContext:report.productContext}):undefined;
   const correction=signal&&(signal.kind==='public_service'||signal.kind!==report.sitePurpose?.kind)?signal:undefined;
@@ -90,7 +106,7 @@ export function reconcileStoredIndustry(report:MarketingReport):MarketingReport{
       canonicalPage(p.businessDocument.url)===canonicalPage(p.url)?[p.businessDocument]:[]);
     const original={...page,url:report.url,ogDescription:'',isJsHeavy:false,businessDocuments,
       productContext:report.productContext??undefined};
-    const industryDecision=upgrade??visitor??serviceDecision(original)??(prior.status==='review'&&!page.metadataTruncated?.description&&!page.searchSignals?.googleDirectives.includes('noindex')?catalogIdentity(original)??companyDecision(original)??(!report.productContext?.commerce?offeringFromSources({...original,
+    const industryDecision=upgrade??visitor??serviceDecision(original)??(prior.status==='review'&&!page.metadataTruncated?.description&&!page.searchSignals?.googleDirectives.includes('noindex')?catalogIdentity(original)??overviewEvidence(original)??companyDecision(original)??(!report.productContext?.commerce?offeringFromSources({...original,
           businessDocuments:[...businessDocuments,...(page.supplementalDocuments||[])]}):undefined):undefined);
     const profile=visitorFor(industryDecision)||serviceFor(industryDecision)||companyFor(industryDecision);
     if(profile&&industryDecision?.status==='matched'&&(prior.status==='review'||prior.category===profile.category)){
