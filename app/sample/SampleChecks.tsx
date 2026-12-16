@@ -1,7 +1,7 @@
 'use client';
 
 import React,{useState} from 'react';
-import type {SampleProfile} from '@/lib/sampleProfiles';
+import {profiles,type SampleId} from '@/lib/sampleProfiles';
 import type {PublicAnalysis,SampleCheckState,SampleTotals} from '@/lib/sampleReport';
 import CheckPreview from './CheckPreview';
 import ScannerIcon from '@/components/report/ScannerIcon';
@@ -43,8 +43,8 @@ function Shift({before,after,preview}:{before:SampleTotals;after:SampleTotals;pr
   </div>;
 }
 
-type Props={info:SampleProfile;analysis:PublicAnalysis;mask:number;setMask:(n:number)=>void;onEdit:(step?:number)=>void;onPlans:()=>void};
-export default function SampleChecks({analysis,info,mask,setMask,onEdit,onPlans}:Props) {
+type Props={site:SampleId;analysis:PublicAnalysis;mask:number;setMask:(n:number)=>void;onEdit:(step?:number)=>void;onPlans:()=>void};
+export default function SampleChecks({analysis,site,mask,setMask,onEdit,onPlans}:Props) {
   const [filter,setFilter]=useState<SampleCheckState|'all'|'changed'>('all');
   const [expanded,setExpanded]=useState(false);
   const version=analysis.versions[mask],baseline=analysis.versions[0];
@@ -79,7 +79,7 @@ export default function SampleChecks({analysis,info,mask,setMask,onEdit,onPlans}
       </div>
       <div className="mss-search">
         <div><ScannerIcon name="search" size={17}/> 검색 결과 미리보기 <span>{mask&1?'수정본':'원본'}</span></div>
-        <small>{info.host}</small>
+        <small>{profiles[site].host}</small>
         <strong>{version.title}</strong>
         <p>{version.description||'검색 설명이 비어 있습니다. 첫 화면 제목 수정안을 적용해 보세요.'}</p>
       </div>
@@ -111,7 +111,7 @@ export default function SampleChecks({analysis,info,mask,setMask,onEdit,onPlans}
       </div>
     </div>
     <div className="mss-observations" key={active+mask} role="group" aria-label="항목별 점검 근거와 실행안">
-      {list.map((row,index)=><CheckPreview key={row.id} row={row} site={info} initiallyOpen={index===0}/>)}
+      {list.map((row,index)=><CheckPreview key={row.id} row={row} site={site} initiallyOpen={index===0}/>)}
       {!list.length&&<p role="status">공개한 {rows.length}개 항목 중 이 조건에 맞는 결과가 없습니다.</p>}
     </div>
     {filtered.length>4&&<button className="mss-more" type="button" aria-expanded={expanded}

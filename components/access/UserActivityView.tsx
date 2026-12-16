@@ -46,7 +46,7 @@ export function UserActivityPanel({data}:{data:ActivityDetailData}){
     <section className="admin-detail-section">
       <h3>최근 30일 사이트 진단</h3>
       <div className="sf-night ad-chart ad-personal">
-        <DailyBars metric="analyze_success" days={activity.daily.map(d=>({day:d.day,value:d.counts.analyze_success||0}))}/>
+        <DailyBars label="진단 완료" days={activity.daily.map(d=>({day:d.day,value:d.counts.analyze_success||0}))}/>
       </div>
       <p className="access-muted">한국시간 기준입니다. 그래프를 누르거나 방향키로 날짜별 진단 완료 횟수를 확인하세요.</p>
     </section>

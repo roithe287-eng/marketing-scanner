@@ -198,7 +198,7 @@ export default function SampleExperience({reports,examples,publicData}:{reports:
         setShared('');copyId.current++;setChoice(next);
         history.replaceState(history.state,'',deliveryLink(sampleHash(state),next));
       }}/>
-    <SampleChecks key={sample.id} analysis={analysis} mask={mask} info={info} setMask={v=>choose({...state,mask:v})}
+    <SampleChecks key={sample.id} analysis={analysis} mask={mask} site={sample.id} setMask={v=>choose({...state,mask:v})}
       onEdit={i=>{if(i!==undefined)selectStep(i);reveal('mss-workshop');}} onPlans={()=>reveal('mss-plans')}/>
     <nav className="mss-cycle" aria-label="다른 업종 체험">
       <button type="button" onClick={()=>changeCase(previous,true)} aria-label={'이전 사례 · '+previous.sector}>

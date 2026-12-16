@@ -12,7 +12,8 @@ import {serviceReviewReport} from './fixtures/service-review-report';
 import {compareSnapshot,previousSnapshot} from '../lib/reportChanges';
 import {launchReview} from '../lib/launchReview';
 import {interfaceActions} from '../lib/interfaceActions';
-import {profiles} from '../lib/sampleProfiles';
+import {clickCatalog} from '../lib/sampleClickStats';
+import {sampleClickCode} from '../lib/sampleCheckPreview';
 import CheckPreview from '../app/sample/CheckPreview';
 import SampleJourney from '../app/sample/SampleJourney';
 
@@ -64,14 +65,18 @@ test('six sample reports use 40 real checks and only project 12 details in each 
 
 test('each sample check pairs evidence with a role and a locked, text-free action preview',()=>{
   const reports=publicSampleReports();
+  const validCodes=new Set(scannerSamples.flatMap(({id})=>reports[id].observations.map(row=>sampleClickCode(id,row))));
+  assert.deepEqual(new Set(clickCatalog.map(action=>action.code)),validCodes);
   for(const sample of scannerSamples){
     const {observations,versions}=reports[sample.id];
     const baseline=versions[0].visible.map(i=>observations[i]);
     for(const row of observations){
       const prior=baseline.find(b=>b.id===row.id)!;
+      const action=clickCatalog.find(a=>a.code===sampleClickCode(sample.id,row));
+      assert.equal(action?.title,row.title,sampleClickCode(sample.id,row));
       const changed=prior.state!==row.state;
       const html=renderToStaticMarkup(React.createElement(CheckPreview,{
-        site:profiles[sample.id],initiallyOpen:true,
+        site:sample.id,initiallyOpen:true,
         row:{...row,changed,before:prior.state,priorFact:prior.fact}
       }));
       const $=load(html);
@@ -80,7 +85,7 @@ test('each sample check pairs evidence with a role and a locked, text-free actio
       assert.ok($('.mss-current p').text().length>10);
       assert.equal($('.mss-action b').text(),'TO-BE');
       assert.ok($('.mss-action small').text().length>0);
-      assert.ok($('.mss-action>strong').text().length>5);
+      assert.equal($('.mss-action>strong').text(),action?.topic);
       assert.equal($('.mss-fog[aria-hidden=true]').length,1);
       assert.equal($('.mss-fog').text(),'');
       assert.equal($('.mss-redacted a[href="/pricing#pricing-plans"]').text(),'유료 플랜에서 확인 가능');

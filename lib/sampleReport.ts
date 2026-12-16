@@ -6,7 +6,8 @@ import {launchReview} from './launchReview';
 import {pageActions, type PageAction} from './pageActions';
 import {interfaceActions, type InterfaceAction} from './interfaceActions';
 import type {PageEvidence} from './reportSchema';
-import {profiles,type SampleProfile} from './sampleProfiles';
+import {profiles} from './sampleProfiles';
+import {publicKeys} from './sampleCheckPreview';
 import {scannerSamples,type Sample} from './scannerSamples';
 
 // Build-time only. All input is local fiction. Only the selected observations
@@ -70,11 +71,6 @@ export function inspectSample(sample:Sample,mask:number) {
 }
 
 export type SampleCheckState=PageAction['state'];
-function publicKeys(s:SampleProfile){
-  return ['title','description','images','industry','labels','completion',
-    s.media==='responsive'?'source':s.media==='size'?'space':'screen',
-    'sequence','destination',s.field==='anchor'?'anchor':s.field==='label'?'placeholder':'submit','share-desc','share-image'] as const;
-}
 export type SampleObservation=Pick<PageAction|InterfaceAction,'group'|'title'|'fact'|'state'> & {
   id:ReturnType<typeof publicKeys>[number];
 };
