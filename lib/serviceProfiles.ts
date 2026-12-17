@@ -60,6 +60,11 @@ export const standardServices=[
 // Additional profiles require a provider identity and a separate offer.
 // The evidence checks are in domesticBusiness, outside the general tag matcher.
 export const domesticServices=[
+  profile('surf_school','sports','서핑 강습·체험',
+    /서핑강습|서핑스쿨|서핑샵|서프스쿨/,/강습예약|입문강습|강습커리큘럼|서핑레슨|강습시간|서핑체험/,
+    '서핑 체험을 예약할 방문자',['방문 지점','희망 일시','참여 인원'],
+    ['강습 장소와 운영 시간','수준별 강습 내용','장비 대여와 포함 비용','기상 악화 시 변경 기준'],
+    '서핑 강습 문의','강습 일정 확정','지점별 강습 시간과 대여 장비, 기상 악화 시 일정 변경 기준을 예약 전에 안내하세요.'),
   profile('tax_office','legal','세무 신고·기장 대리',
     /세무법인|세무회계|세무사(?:사무소|사무실)?|세무대리/,/세무기장|기장대리|기장|장부작성|종합소득세|양도소득세|부가가치세|세무조사|세금신고|신고대리|절세|세무상담/,
     '신고와 장부 관리를 맡길 사업자',['사업 형태','대상 기간','의뢰 업무'],
