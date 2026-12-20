@@ -9,7 +9,7 @@
     "migrate:report-retention": "node --import tsx scripts/migrate-report-retention.ts",
     "typecheck": "tsc --noEmit",
     "lint": "next lint",
-    "test": "node --import tsx --test tests/*.test.ts",
+    "test": "node --require ./tests/markup-styles.cjs --import tsx --test tests/*.test.ts",
     "test:retention": "node --import tsx --test tests/report-retention.integration.ts",
     "test:security": "node --import tsx --test tests/security-redis.integration.ts",
     "test:notifications": "node --import tsx --test tests/inquiry-notification.integration.ts",
