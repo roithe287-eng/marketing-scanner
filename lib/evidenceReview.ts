@@ -46,18 +46,29 @@ export function finalizeReportEvidence(report:MarketingReport,data:ExtractedWebs
     {id:'price_info',label:'가격·견적 확인',category:'conversion',status:'review',value:`가격·견적 관련 표현 ${data.hasPriceKeyword?'감지':'미감지'}`,note:'관련 표현만 관측했습니다. 실제 금액·포함 범위·추가 비용과 모든 서비스의 가격 공개 여부는 미확인입니다.',guide:'실제 서비스에 적용되는 금액·범위·별도 협의 조건을 확인하고 누락이 확인된 안내만 보완하세요.'},
   ];
   if(data.collectionNotice)for(const fact of facts){fact.status='review';fact.value='HTML 원문 미수집 · 자체 수집 로봇 차단';fact.note=data.collectionNotice;fact.guide='사이트 운영자가 JinjjaScanner의 공개 경로 수집을 허용한 뒤 재진단하고 실제 원문·화면과 대조하세요. 검색 요약만으로 태그·버튼·가격·기능의 부재를 판단하거나 추가하지 않습니다.';}
+  // Company and visitor profiles may only define scope, proof and goal.
+  // Missing a pricing check is not evidence of a missing price on the page.
+  const goalGuide=purpose.checks.find(c=>c.id==='goal')?.guide??facts[6].guide;
+  const price=purpose.checks.find(c=>c.id==='price');
+  const pricingExcluded=price?.status==='not_applicable'||(nonCommerce&&!price&&!purpose.pricingObserved);
   if(nonCommerce){
-    facts[6].guide=purpose.checks.find(c=>c.id==='goal')!.guide;
+    facts[6].guide=goalGuide;
     facts[7].guide=`${goal} 목적과 실제 페이지 길이·기기별 노출을 대조하세요. 버튼 반복 횟수나 구매 버튼 부재만으로 전환 손실을 단정하지 않습니다.`;
     facts[9].guide='페이지 목적에 맞는 실제 사례·작성자·담당자·공개 출처를 확인하세요. 고객 후기나 별점을 필수로 추가하지 않습니다.';
-    facts[11].guide=purpose.checks.find(c=>c.id==='price')!.guide;
-    const priceEvidence=purpose.checks.find(c=>c.id==='price')!.evidence;
-    facts[11].value=priceEvidence.length?`가격·조건 관련 원문: ${priceEvidence.map(e=>e.text).join(' / ')}`:'가격·조건 관련 원문 신호 미감지 · 실제 부재 판정 아님';
-    if(purpose.sector){
-      const proof=purpose.sector.checks.find(c=>c.id==='proof')!;
+    if(price){
+      facts[11].guide=price.guide;
+      facts[11].value=price.evidence.length?`가격·조건 관련 원문: ${price.evidence.map(e=>e.text).join(' / ')}`:'가격·조건 관련 원문 신호 미감지 · 실제 부재 판정 아님';
+      if(purpose.sector)facts[11].label=price.label+' 확인';
+    }else if(pricingExcluded){
+      facts[11].value='페이지 목적상 가격 안내 필수 여부를 평가하지 않습니다.';
+      facts[11].guide='별도 유료 신청이나 거래가 있는 경우에만 해당 화면에서 비용과 조건을 확인하세요.';
+    }else{
+      facts[11].value='비용·견적 관련 표현 감지 · 실제 금액과 적용 조건은 미확인';
+    }
+    const proof=purpose.sector?.checks.find(c=>c.id==='proof');
+    if(proof){
       facts[9].label=proof.label+' 확인';facts[9].value=proof.evidence.map(e=>e.text).join(' / ')||'관련 원문 신호 미감지 · 실제 부재 판정 아님';facts[9].guide=proof.guide;facts[9].note='담당 주체·사례 관련 원문 신호를 관측했습니다. 실제 역할·자격·사례의 정확성은 해당 자료와 대조해야 합니다.';
       facts[10].label='담당 주체·이력 근거 확인';facts[10].value=facts[9].value;facts[10].guide=proof.guide;facts[10].note='페이지에 적힌 운영 주체·이력과 공식 소개·확인 자료를 대조하는 검토 항목입니다.';
-      facts[11].label=purpose.sector.checks.find(c=>c.id==='price')!.label+' 확인';
     }
   }
   if(purpose.community){
@@ -66,10 +77,12 @@ export function finalizeReportEvidence(report:MarketingReport,data:ExtractedWebs
     facts[6].note='회원가입·게시판·구독 링크의 문구와 주소를 관측했습니다. 게시글 제목 속 문의·신청은 전환 버튼으로 계산하지 않습니다.';
     facts[7].value=`탐색·참여·별도 서비스 링크 ${navigation.length}개 표본 · 전체 버튼 수와 완료 이벤트는 미측정`;
   }
-  if(!data.collectionNotice)for(const fact of facts)fact.guide=actionableGuide(fact,data,goal)||fact.guide;
   const notApplicable=new Set<string>();
-  if(purpose.checks.find(c=>c.id==='price')?.status==='not_applicable')notApplicable.add('price_info');
+  if(pricingExcluded)notApplicable.add('price_info');
   if(['content','public_service'].includes(purpose.kind)){notApplicable.add('trust_review');notApplicable.add('trust_certification');if(purpose.goal.key==='read')notApplicable.add('contact_info');}
+  if(!data.collectionNotice)for(const fact of facts){
+    if(!notApplicable.has(fact.id))fact.guide=actionableGuide(fact,data,goal)||fact.guide;
+  }
   const checklist:ChecklistItem[]=facts.map(f=>({...origin.get(f.id),id:f.id,label:f.label,category:f.category,status:notApplicable.has(f.id)?'not_applicable':f.status,currentValue:f.value,diagnosis:notApplicable.has(f.id)?`${purpose.label}의 기본 필수 항목이 아니므로 보완 과제에서 제외했습니다. 실제 유료 거래·문의 목적이 있다면 해당 경로에서 별도 검토합니다.`:f.note,guide:f.guide,evidenceType:'observed' as const,sourceUrl,capturedAt,locator:locations[f.id]||'body · 링크·버튼 관측'}));
   const canonical=(s:string)=>/H1|대표 제목|목차/i.test(s)?facts[3]:/연락처|전화번호|이메일|NAP|지역 정보/.test(s)?facts[8]:/CTA|버튼/i.test(s)?facts[6]:/후기|리뷰/.test(s)?facts[9]:/인증/.test(s)?facts[10]:/가격|견적/.test(s)?facts[11]:undefined;
   const applicable=(text:string)=>!outOfPurpose(text,purpose)&&!notApplicable.has(canonical(text)?.id||'');
@@ -95,7 +108,7 @@ export function finalizeReportEvidence(report:MarketingReport,data:ExtractedWebs
       const body=(data.siteEditing?.elements||[]).filter(e=>e.kind==='text'&&!['header','nav','footer'].includes(e.region||'')).slice(0,2).map(e=>e.text).join(' ')||data.bodyText;
       return {key,label,status:'review',evidence:`수집 본문 ${data.bodyText.length}자 · 발췌: ${body.slice(0,500)}${body.length>500?'…':''}`,nextStep:'발췌를 앞뒤 문맥과 대조하고, 반복 문장이 새로운 정보를 제공하는지 검토하세요. 빈도만으로 과잉·삭제 필요성을 판단하지 않습니다.'};
     }
-    return {key,label,status:ids?'review':'unmeasured',evidence:ids?ids.map(i=>facts[i].value).join(' · '):key==='adLanding'?'광고 원본·타겟·유입 문맥 미수집':key==='mobileUx'?'실제 모바일 렌더링·터치·Core Web Vitals 미측정':key==='conversionFlow'?`${goal} 경로·완료 기준·이벤트 수신 미측정`:'기기별 첫 화면·시각적 위계 미측정',nextStep:ids?ids.map(i=>facts[i].guide).join(' '):key==='adLanding'?'광고 문구·혜택·조건과 도착 페이지를 함께 대조하세요.':key==='mobileUx'?'실제 모바일 기기에서 렌더링·터치·입력과 성능을 확인하세요.':key==='conversionFlow'?purpose.checks.find(c=>c.id==='goal')!.guide:'PC·모바일 첫 화면에서 대상·제공 가치·다음 행동이 함께 보이는지 확인하세요.'};
+    return {key,label,status:ids?'review':'unmeasured',evidence:ids?ids.map(i=>facts[i].value).join(' · '):key==='adLanding'?'광고 원본·타겟·유입 문맥 미수집':key==='mobileUx'?'실제 모바일 렌더링·터치·Core Web Vitals 미측정':key==='conversionFlow'?`${goal} 경로·완료 기준·이벤트 수신 미측정`:'기기별 첫 화면·시각적 위계 미측정',nextStep:ids?ids.map(i=>facts[i].guide).join(' '):key==='adLanding'?'광고 문구·혜택·조건과 도착 페이지를 함께 대조하세요.':key==='mobileUx'?'실제 모바일 기기에서 렌더링·터치·입력과 성능을 확인하세요.':key==='conversionFlow'?goalGuide:'PC·모바일 첫 화면에서 대상·제공 가치·다음 행동이 함께 보이는지 확인하세요.'};
   });
   const evidenceReview:EvidenceReview={version:1,sourceUrl,capturedAt,score,passed,assessed:measured.length,unknown:criteria.length-measured.length,note:EVIDENCE_SCORE_NOTE,criteria,axes};
   const trust=axes.find(a=>a.key==='trust')!;
@@ -103,7 +116,7 @@ export function finalizeReportEvidence(report:MarketingReport,data:ExtractedWebs
   const scope=(s:string)=>canonical(s)?.guide||s,scoped=(rows:string[])=>rows.filter(applicable).map(scope);
   return {...report,sitePurpose:purpose,checklist,criticalIssues,discoverability:discovery,evidenceReview,
     oneLineSummary:data.collectionNotice?`${purpose.label} · 원문 수집 제한으로 검색 요약과 업종별 확인 과제를 제공합니다. HTML·기능의 부재나 충족 여부를 판정하지 않았습니다.`:`${measured.length?`HTML 기본 항목 ${measured.length}개 중 ${passed}개 충족`:'HTML 기본 항목 판정 보류'} · ${purpose.label} · ${goal} 동선과 실제 화면은 별도 확인이 필요합니다.`,
-    exampleCopy:industryHeld?{heroHeadline:'[대표 상품·서비스 이름]',subHeadline:'[실제 제공 범위와 이용 조건]',ctaText:'상세 안내 보기',currentHeroHeadline:data.h1[0]||data.title}: {...report.exampleCopy,...(nonCommerce&&(/구매|결제|장바구니/.test(report.exampleCopy.ctaText)||outOfPurpose(report.exampleCopy.ctaText,purpose))?{ctaText:purpose.goal.observed?purpose.goal.evidence[0].text:goal}:{})},
+    exampleCopy:industryHeld?{heroHeadline:'[대표 상품·서비스 이름]',subHeadline:'[실제 제공 범위와 이용 조건]',ctaText:'상세 안내 보기',currentHeroHeadline:data.h1[0]||data.title}: {...report.exampleCopy,...(nonCommerce&&(/구매|결제|장바구니/.test(report.exampleCopy.ctaText)||outOfPurpose(report.exampleCopy.ctaText,purpose))?{ctaText:purpose.goal.observed?(purpose.goal.evidence[0]?.text??goal):goal}:{})},
     finalCta:{...report.finalCta,title:'확인한 근거로 다음 실행을 정하세요',description:`${measured.length?`수집한 HTML 기본 항목 ${measured.length}개 중 ${passed}개가 점검 기준을 충족했습니다.`:'HTML 기본 항목의 충족 여부를 판정할 근거가 부족합니다.'} ${goal} 목적과 실제 화면·진행 과정·계정 데이터를 함께 대조해 필요한 개선 순서를 정리하세요.`},
     priorityRoadmap:industryHeld?{immediately:purpose.checks.map(check=>check.guide),thisWeek:facts.filter(f=>f.id in rules&&f.status==='warning').map(f=>f.guide),thisMonth:[]}:data.collectionNotice?{immediately:['사이트 운영자가 JinjjaScanner의 공개 경로 수집을 허용한 뒤 같은 URL을 재진단하세요.'],thisWeek:purpose.checks.slice(0,2).map(c=>c.guide),thisMonth:['광고 계정에서 실제 예약 확정·구매 이벤트와 금액·통화·중복 수신을 대조하세요.']}:{immediately:scoped(report.priorityRoadmap.immediately),thisWeek:scoped(report.priorityRoadmap.thisWeek),thisMonth:scoped(report.priorityRoadmap.thisMonth)},
     quickWins:industryHeld?undefined:report.quickWins?.filter(applicable),

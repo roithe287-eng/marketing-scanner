@@ -4,10 +4,11 @@ import type {IndustryDecision,IndustryEvidence} from './industryDecisionSchema';
 import {industryDocuments} from './industrySourceScope';
 import {isEditorialPage} from './pageRole';
 import {sameSite} from './siteIdentity';
-import {classificationText,isExcludedOffering,isSecondarySection} from './websiteIdentity';
+import {clinicPlaceIdentity} from './hospitalPlace';
+import {classificationText,isExcludedOffering,isSecondarySection,ownBusinessRole} from './websiteIdentity';
 
 type Input=Pick<ExtractedWebsiteData,'url'|'title'|'description'|'bodyText'|'h1'|'h2'> &
-  Partial<Pick<ExtractedWebsiteData,'finalUrl'|'collectionNotice'|'communityContext'|'productContext'|'businessDocuments'|'schemaTypes'>>;
+  Partial<Pick<ExtractedWebsiteData,'finalUrl'|'collectionNotice'|'communityContext'|'productContext'|'businessDocuments'|'schemaTypes'|'diagnosticSeed'>>;
 type Signal={key:string,evidence:IndustryEvidence,primary:boolean};
 type Family=[string,RegExp,RegExp];
 
@@ -103,7 +104,16 @@ export function industrialProducts(input:Input):IndustryDecision|undefined{
   const directory=path.pathname==='/board/'&&!path.search&&/제조|전문업체/.test(input.description);
   if((ignorePath.test(path.pathname)&&!directory)||path.username||path.password||/\.(?:go|ac|re)\.kr$/i.test(path.hostname)||
      [...path.searchParams.keys()].some(k=>/article|post|idx|search|query|board|product|item|content|story/i.test(k)))return;
-  const headline=[input.title,...input.h1.slice(0,5),input.description].join(' ');
+  const headings=[input.title,...input.h1.slice(0,5)].join(' ');
+  const headline=headings+' '+input.description;
+  // A clinic's equipment menu describes tools used in care. Check the facility
+  // name separately: appending a description can hide a hospital name suffix.
+  const clinical=/진료\s*(?:시간|과목|안내|접수)|야간\s*진료|입원\s*치료|의료진\s*소개/.test(
+    input.description+'\n'+input.bodyText.slice(0,12000));
+  if(clinical&&!ownBusinessRole(input)&&(
+    clinicPlaceIdentity(headings,headline,url,clinical,false)||
+    input.diagnosticSeed?.page.localPlaceEvidence?.sector==='veterinary'
+  ))return;
   const clean=norm(headline);
   if(/semiconductortest|장비부품및부착물|채용정보|취업|구직|종합교육|토익인강|강의수강|자격증강의|공무원시험|폐배터리|리싸이클링|리사이클링|리사이클전문|공급망자동화|물류창고자동화|투자리서치|채용플랫폼/.test(clean))return;
   const publisher=/에듀테크|교육출판/.test(clean)&&/교과서/.test(input.bodyText)&&!/장바구니|주문하기|결제하기/.test(input.bodyText);
