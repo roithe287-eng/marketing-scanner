@@ -1,5 +1,5 @@
 'use client';
-import {useState} from 'react';
+import React,{Fragment,useState} from 'react';
 import {diagnosticAddress} from '@/lib/websiteDisplay';
 import type {SiteDiagnostics} from '@/lib/siteDiagnosticsSchema';
 import {useReportLocator} from './ReportJumpLink';
@@ -16,6 +16,12 @@ const findingGroups=[
   {id:'medical',label:'의료기관·의료진',pattern:/^medical-/},
   {id:'signals',label:'태그·이미지·기술 신호',pattern:/^(?:jquery|analytics|background|sitemap)/},
 ];
+// A URL may wrap at each path boundary without changing the copied address.
+export function DiagnosticAddressText({address}:{address:string}){
+  return <bdi dir="ltr">{address.replace(/^https?:\/\//i,'').split('/').map((part,i,parts)=>
+    <Fragment key={i}>{part}{i<parts.length-1&&<>/<wbr/></>}</Fragment>
+  )}</bdi>;
+}
 export default function SiteDiagnosticsPanel({audit}:{audit?:SiteDiagnostics}){
   const [filter,setFilter]=useState('all');
   const [selectedCheck,setSelectedCheck]=useState('');
@@ -36,7 +42,7 @@ export default function SiteDiagnosticsPanel({audit}:{audit?:SiteDiagnostics}){
     <div className="naver-counts"><div data-state="observed"><span>수집한 HTML</span><strong>{audit.pages.length}<small>페이지</small></strong></div><div data-state="action"><span>보완 필요</span><strong>{audit.findings.filter(f=>f.status==='action').length}<small>항목</small></strong></div><div data-state="manual"><span>직접 확인</span><strong>{audit.findings.filter(f=>f.status==='review').length}<small>항목</small></strong></div></div>
     <InternalLinkAuditCard audit={audit.internalLinks} titles={titles}/>
     <div className="official-seo-controls"><label>확인할 점검 분야<select value={selected?.id||'all'} onChange={e=>setFilter(e.target.value)}><option value="all">전체 항목 ({audit.findings.length})</option>{available.map(group=><option key={group.id} value={group.id}>{group.label} ({audit.findings.filter(f=>group.pattern.test(f.id)).length})</option>)}</select></label><span role="status">{selected?.label||'전체 분야'}에서 {rows.length}개 점검 항목 표시</span></div>
-    {rows.length?<ReportItemPanels selection={{id:selectedCheck,onSelect:setSelectedCheck}} id="site-diagnostic-checks" label="정밀 점검 결과" items={rows.map(f=>({id:f.id,label:f.title,children:<details id={`report-finding-${f.id}`} className="naver-check" data-state={f.status==='review'?'manual':f.status} open><summary><strong>{f.title}</strong><span className="naver-badge">{status[f.status]}</span><span aria-hidden="true">+</span></summary><div className="naver-check-body"><EvidenceFlow items={[{label:'확인 근거',role:'current',content:f.evidence}]}/><RoleBox role="proposal" label="다음에 확인할 것"><p>{f.action}</p></RoleBox><div className="naver-sources diagnostic-addresses">{f.urls.map(url=><a key={url} href={url} target="_blank" rel="noopener noreferrer"><bdi dir="ltr">{addressLabel(url).replace(/^https?:\/\//i,'')}</bdi><span aria-hidden="true">↗</span></a>)}{f.id.startsWith('medical-')&&<a href="https://schema.org/MedicalClinic" target="_blank" rel="noopener noreferrer">Schema.org 의료기관 명세 ↗</a>}</div></div></details>}))}/>:<p className="report-empty">선택한 분야에는 표시할 기술 점검 항목이 없습니다.</p>}
+    {rows.length?<ReportItemPanels selection={{id:selectedCheck,onSelect:setSelectedCheck}} id="site-diagnostic-checks" label="정밀 점검 결과" items={rows.map(f=>({id:f.id,label:f.title,children:<details id={`report-finding-${f.id}`} className="naver-check" data-state={f.status==='review'?'manual':f.status} open><summary><strong>{f.title}</strong><span className="naver-badge">{status[f.status]}</span><span aria-hidden="true">+</span></summary><div className="naver-check-body"><EvidenceFlow items={[{label:'확인 근거',role:'current',content:f.evidence}]}/><RoleBox role="proposal" label="다음에 확인할 것"><p>{f.action}</p></RoleBox><div className="naver-sources diagnostic-addresses">{f.urls.map(url=><a key={url} href={url} target="_blank" rel="noopener noreferrer"><DiagnosticAddressText address={addressLabel(url)}/><span aria-hidden="true">↗</span></a>)}{f.id.startsWith('medical-')&&<a href="https://schema.org/MedicalClinic" target="_blank" rel="noopener noreferrer">Schema.org 의료기관 명세 ↗</a>}</div></div></details>}))}/>:<p className="report-empty">선택한 분야에는 표시할 기술 점검 항목이 없습니다.</p>}
     <div className="site-diagnostics-records">
     <details className="naver-check"><summary><strong>수집한 페이지와 추가 접속 결과<small>{audit.pages.length}개 페이지 · 추가 요청 {audit.attempts.length}건</small></strong><span aria-hidden="true">+</span></summary><div className="naver-check-body">
       {audit.pages.length?<div className="site-diagnostics-pages">{audit.pages.map(p=><div key={p.url}><a href={p.url} target="_blank" rel="noopener noreferrer">{p.title&&p.title!==p.url?p.title:addressLabel(p.url)} ↗</a>{p.title&&p.title!==p.url&&<small>{addressLabel(p.url)}</small>}<p>{p.description||'메타 설명 미감지'}</p><small>대표 URL: {p.canonicals.map(addressLabel).join(' · ')||'미감지'}{p.noindex?' · noindex 선언':''}</small></div>)}</div>:<p>비교에 필요한 페이지 원문을 수집하지 못했습니다.</p>}
