@@ -6,8 +6,8 @@
     background:#f1faf7; color:#155e57; font-size:.9rem; line-height:1.45; font-weight:700;
     letter-spacing:-.01em; cursor:pointer;
   }
-  #report-area .chapter-expand:is(:hover,[aria-expanded=true]) {background:#e1f4ee;border-color:#74afa3}
-  #report-area .chapter-expand[aria-expanded=true] svg {transform:rotate(180deg)}
+  #report-area .chapter-expand:is(:hover,[data-expanded=true]) {background:#e1f4ee;border-color:#74afa3}
+  #report-area .chapter-expand[data-expanded=true] svg {transform:rotate(180deg)}
   #report-area :is(.chapter-expand,details>summary):focus-visible {
     outline:2px solid #15756b; outline-offset:-3px; border-radius:.55rem;
   }
@@ -84,6 +84,50 @@
   #report-area .work-related-task>summary {padding:.85rem 1rem;gap:.75rem}
   #report-area .work-related-task>summary>span:first-child {min-width:0;line-height:1.55;word-break:keep-all;overflow-wrap:anywhere}
   #report-area .work-related-task>summary>.reading-toggle {flex-shrink:0}
+  /* A preview belongs below the title and toggle, including inside nested role boxes. */
+  @container (max-width:26rem) {
+    #report-area .prose-reading>.reading-summary {
+      grid-template-columns:minmax(0,1fr) 1.75rem; gap:.5rem; padding:.7rem;
+    }
+    #report-area .prose-reading>.reading-summary>.reading-caption {display:contents}
+    #report-area .prose-reading>.reading-summary .reading-caption>strong {
+      grid-area:1/1; min-width:0; line-height:1.5; letter-spacing:-.01em; word-break:keep-all; overflow-wrap:anywhere;
+    }
+    #report-area .prose-reading>.reading-summary .reading-preview {
+      grid-area:2/1/3/-1; margin:0; min-width:0; line-height:1.7; letter-spacing:0;
+      word-break:keep-all; overflow-wrap:anywhere; text-align:start;
+    }
+    #report-area .prose-reading>.reading-summary>.reading-toggle {grid-area:1/2}
+  }
+  #report-area .simple-kpi-help {container:calculation / inline-size}
+  #report-area .simple-kpi-help summary {min-height:44px;padding-block:.62rem;line-height:1.55}
+  @container calculation (max-width:30rem) {
+    #report-area .report-example-equation {grid-template-columns:minmax(0,1fr); gap:.6rem}
+    #report-area .report-example-equation>div {padding:.75rem;line-height:1.55}
+    #report-area .report-example-equation small {margin-top:.3rem;letter-spacing:0}
+  }
+  @media (max-width:36rem) {
+    #report-area .work-owner-body {padding:0 .5rem .65rem}
+    #report-area .work-task-list .work-detail {padding:0 .45rem .7rem}
+    #report-area .work-task-list .report-role-box {padding:.65rem}
+    #report-area .work-task-list .report-role-label {width:100%;gap:.45rem}
+    #report-area .work-task-list .report-role-icon {width:1.8rem;height:1.8rem;flex-basis:1.8rem}
+    #report-area .work-task-list .report-role-icon svg {width:1rem;height:1rem}
+    #report-area .work-task-list .report-role-caption {flex:1}
+    #report-area .work-task-list .report-role-kicker {letter-spacing:0}
+    #report-area .simple-kpi-help {padding:.85rem}
+    #report-area .source-library-toolbar>div {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+    #report-area .source-library-toolbar button {min-width:0;line-height:1.5;word-break:keep-all}
+    #report-area .source-library-toolbar button:last-child:nth-child(odd) {grid-column:1/-1}
+  }
+  @media (max-width:28rem) {
+    #report-area .report-four-grid:has(>.report-stat),#report-area .page-pattern-grid {grid-template-columns:minmax(0,1fr)}
+    #report-area .report-four-grid>.report-stat {min-height:0;padding:.9rem}
+    #report-area .page-pattern-card:last-child:nth-child(odd):not(:first-child) {
+      display:flex; align-items:center; text-align:center;
+    }
+    #report-area .page-pattern-card:last-child:nth-child(odd):not(:first-child)>:is(strong,small) {align-self:center}
+  }
   @container report-detail (max-width:35rem) {
     #report-area details.naver-check>summary {--edge:1.7rem; padding:.8rem .6rem; column-gap:.35rem}
     #report-area .naver-check-body {padding:.85rem .75rem}

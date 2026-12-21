@@ -14,7 +14,7 @@ test('chapter starts compact, retains selected item and exposes a local expansio
   const html=renderToStaticMarkup(h(ReportChapter,{id:'search',number:'03',title:'검색',note:'설명',
     children:h(ReportItemPanels,{id:'checks',label:'결과',items,selection})}));
   const $=load(html);
-  assert.equal($('#report-search .chapter-expand[aria-expanded=false]').attr('aria-controls'),'chapter-content-search');
+  assert.equal($('#report-search .chapter-expand[data-expanded=false]').attr('aria-controls'),'chapter-content-search');
   assert.equal($('#chapter-content-search .report-item-panel:not([hidden])').attr('data-report-item'),'second');
   assert.equal($('.report-item-navigation').length,1);
 });
