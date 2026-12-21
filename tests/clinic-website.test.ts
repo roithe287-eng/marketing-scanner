@@ -7,6 +7,7 @@ import {diagnosticAddress,websiteDisplay} from '../lib/websiteDisplay';
 import {reportSiteLabel} from '../lib/reportReadingFocus';
 import {supplementalWebsite} from '../lib/hiraQuarter';
 import {buildLocalPlaceReview} from '../lib/localPlaceReview';
+import {DiagnosticAddressText} from '../components/report/SiteDiagnosticsPanel';
 import LocalPlacePanel from '../components/report/LocalPlacePanel';
 import type {MarketingReport} from '../lib/reportSchema';
 import type {SiteDiagnostics} from '../lib/siteDiagnosticsSchema';
@@ -63,4 +64,12 @@ test('diagnostic URL labels keep path bytes and never substitute a similar hostn
   for(const raw of [url.replace('.com/','.com.example.org/'),url.replace('.com/','.com@example.org/'),'https://example.org/'+url,'not a URL']){
     assert.equal(diagnosticAddress(raw,[title]),raw);
   }
+});
+
+test('Korean domain wraps at path separators without introducing spaces into the copied URL',()=>{
+  const path='미남맥치과.com/theme/macdent/sub_page/sub01/sub0101.php?q=%2F#section';
+  const $=load(renderToStaticMarkup(React.createElement(DiagnosticAddressText,{address:'https://'+path})));
+  assert.equal($('bdi').text(),path);
+  assert.equal($('wbr').length,5);
+  assert.ok($('bdi').html()?.startsWith('미남맥치과.com/<wbr>'));
 });

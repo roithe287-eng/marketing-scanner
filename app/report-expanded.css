@@ -170,7 +170,7 @@
   }
   #report-area .site-diagnostics .diagnostic-addresses>a:hover {background:#eef6fc;text-decoration:underline}
   #report-area .diagnostic-addresses bdi {
-    min-width:0; white-space:normal; overflow-wrap:anywhere; word-break:normal; line-height:1.55;
+    min-width:0; white-space:normal; overflow-wrap:anywhere; word-break:keep-all; line-height:1.55;
   }
   #report-area .diagnostic-addresses span[aria-hidden=true] {flex:none; color:#31625e}
 }
