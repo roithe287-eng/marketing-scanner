@@ -19,14 +19,14 @@ import ResultStage from './ResultStage';
 import './lab.css';
 
 export function useLabAccess() {
-  const { access } = useAccess();
+  const { access, refresh } = useAccess();
   const [enabled, enable] = useState<readonly Tool[]>(labIds);
   useEffect(() => {
     void requestJson<{ enabled: Tool[] }>('/api/lab', { cache: 'no-store' })
       .then((v) => enable(v.enabled))
       .catch(() => {});
   }, []);
-  return { access, enabled };
+  return { access, enabled, refresh };
 }
 
 export function ToolPanel({
@@ -76,6 +76,13 @@ export function ToolPanel({
         <p className="ml-tip" role="status">
           이용 권한을 확인하고 있습니다.
         </p>
+      ) : live && active !== 'recall' && access.kind === 'error' ? (
+        <div className="ml-tip" role="alert">
+          이용 권한을 확인하지 못했습니다.{' '}
+          <button className="sf-btn" type="button" onClick={() => void session.refresh()}>
+            권한 다시 확인
+          </button>
+        </div>
       ) : live && active !== 'recall' && !permitted ? (
         <div className="sf-panel ml-blank">
           <ScannerIcon name="lock" size={29} />

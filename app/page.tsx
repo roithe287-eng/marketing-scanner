@@ -181,7 +181,7 @@ export default function HomePage() {
         <summary className="jm-container"><span>{loading?'새 URL을 진단하고 있습니다':error?'새 진단을 완료하지 못했습니다':resultTitle}</span><strong>다른 URL 진단하기 <b aria-hidden="true">＋</b></strong></summary>
         {entry}
       </details> : entry}
-      {access.kind==='error'&&<p role="alert" className="jm-container access-error">{access.message}</p>}
+      {access.kind==='error'&&<p role="alert" className="jm-container access-error"><span>{access.message}</span> <button className="underline" type="button" onClick={()=>void refresh()}>권한만 다시 확인</button></p>}
       {singleUsed&&!hasFullReport&&!restrictedReport&&!loading&&<div className="jm-container scanner-live-account"><LandingActivityPanel /></div>}
 
       {storeReport&&<section key={reportKey} hidden={loading} className="jm-container pb-24"><SmartstoreReportView report={storeReport}/></section>}
@@ -193,7 +193,7 @@ export default function HomePage() {
           <div
             className="report-page-content"
           >
-            <ReportLayout report={report} interactive={allowed} followUpAccess={followUpAccess} allowAiBrief={allowed} canDeepDive={access.kind==='internal'||!!access.account?.features.deepdive} searchEvidenceAllowed={allowed} clinicWebAllowed={canReadClinicWebsite(access)} competitorLoading={competitorLoading} onRetry={competitorRequest.current?()=>{
+            <ReportLayout report={report} interactive={allowed||access.kind==='error'} followUpAccess={followUpAccess} allowAiBrief={allowed} canDeepDive={access.kind==='internal'||!!access.account?.features.deepdive} searchEvidenceAllowed={allowed} clinicWebAllowed={canReadClinicWebsite(access)} competitorLoading={competitorLoading} onRetry={competitorRequest.current?()=>{
               const request=competitorRequest.current;
               if(request && !competitorLoading) void fetchCompetitor(request.url,request.hints,request.run);
             }:undefined} actions={<>{allowed&&plan!=='single'&&<DownloadReportButton targetId="report-area" report={report} pending={competitorLoading} direct/>}{followUpAccess&&<ShareButton report={report} competitorLoading={competitorLoading} onShareCreated={saved=>{if(displayedRun.current===reportKey)setReport(saved);}}/>}</>}/>

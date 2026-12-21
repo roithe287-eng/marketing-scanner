@@ -330,7 +330,30 @@ export default function History({
       </p>
     );
   const selected = report ? rows : null;
-  if (selected && !selected.length)
+  if (report && selected && !selected.length) {
+    const at = Date.parse(report.pageEvidence?.capturedAt || '');
+    if (Number.isFinite(at))
+      return (
+        <div className="ml-stack">
+          <p className="ml-tip">
+            일치하는 보관 이력이 없어 이 보고서의 AI 참고 점수만 표시합니다.{' '}
+            <a href="/lab#health/run">보관된 진단에서 찾기 →</a>
+          </p>
+          <ResultStage tool="health">
+            <TrendView
+              group={[
+                {
+                  group: 'snapshot',
+                  label: '현재 보고서',
+                  at,
+                  total: report.overallScore,
+                  scores: report.diagnosis,
+                },
+              ]}
+            />
+          </ResultStage>
+        </div>
+      );
     return (
       <div className="ml-blank sf-panel">
         <h3>이 페이지의 비교 기록을 찾지 못했어요</h3>
@@ -340,6 +363,7 @@ export default function History({
         </a>
       </div>
     );
+  }
   if (!rows.length)
     return (
       <div className="ml-stack">

@@ -21,6 +21,7 @@ function panel(
 ) {
   const session = {
     enabled: labIds,
+    refresh: async () => {},
     access: {
       kind: 'account' as const,
       account: {
@@ -160,4 +161,22 @@ test('only distinct, collected candidate URLs are offered for a deliberate compa
     ],
   } as NonNullable<MarketingReport['competitorAnalysis']>;
   assert.deepEqual(reportCandidates(r), ['https://first.example/', 'https://last.example/']);
+});
+
+test('access check recovers a transient failure without repeating a diagnosis or bypassing a denial', async (t) => {
+  const { readAccess } = await import('../components/access/useAccess');
+  const sequence = [504, 200, 403, 200, 200];
+  const calls: string[] = [];
+  t.mock.method(globalThis, 'fetch', async (url: string) => {
+    calls.push(url);
+    const status = sequence.shift();
+    return Response.json(calls.length === 4 ? { kind: 'account' } : { kind: 'guest' }, { status });
+  });
+  const signal = new AbortController().signal;
+  assert.equal((await readAccess(false, signal)).kind, 'guest');
+  assert.equal(calls.length, 2);
+  await assert.rejects(readAccess(false, signal));
+  assert.equal(calls.length, 3);
+  await assert.rejects(readAccess(false, signal));
+  assert.deepEqual(calls, Array(4).fill('/api/access'));
 });

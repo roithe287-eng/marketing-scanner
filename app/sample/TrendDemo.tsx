@@ -62,7 +62,7 @@ function describe(
   totals: number[],
 ) {
   if (totals.length === 1)
-    return '아직 진단이 한 번뿐이에요. 7일 안에 같은 주소와 방식으로 다시 진단하면 변화를 비교할 수 있어요.';
+    return '비교 가능한 진단이 한 건이에요. 7일 안에 같은 주소와 방식의 기록이 더 쌓이면 변화를 볼 수 있어요.';
   if (day === 0) return '첫 진단에서 출발해요. 다음 시점을 누르면 어떤 항목이 달라졌는지 볼 수 있어요.';
   const first = item.scores[base];
   const reference = base === 0 ? '첫 진단' : base === day - 1 ? '직전 진단' : dates[base].text;
@@ -272,7 +272,7 @@ function Timeline({ rows, demo = false }: { rows: Reading[]; demo?: boolean }) {
                 strokeLinejoin="round"
               />
             </svg>
-            {item.label} · {dates[day].text} {day ? '진단' : '첫 진단'}
+            {item.label} · {dates[day].text} {day || !last ? '진단' : '첫 진단'}
           </div>
           <div aria-live={playing ? 'off' : 'polite'} aria-atomic="true">
             <div className="sv-stat sv-trend-stat" key={day + key}>
@@ -455,7 +455,7 @@ function Timeline({ rows, demo = false }: { rows: Reading[]; demo?: boolean }) {
           <div className="sv-trend-title">
             <h3>{last ? '항목별 변화' : '항목별 점수'}</h3>
             <span>
-              {dates[day].text} · {day ? comparison : '첫 진단'}
+              {dates[day].text} · {day ? comparison : last ? '첫 진단' : '이번 진단'}
             </span>
           </div>
           <select
@@ -510,7 +510,7 @@ function Timeline({ rows, demo = false }: { rows: Reading[]; demo?: boolean }) {
                 </span>
                 <span className="sv-trend-value">
                   <b>{axis.scores[day]}점</b>
-                  <span>{!day ? '첫 진단' : diff ? signed(diff) + '점' : '유지'}</span>
+                  <span>{!day ? last ? '첫 진단' : '이번 진단' : diff ? signed(diff) + '점' : '유지'}</span>
                 </span>
                 <Spark scores={axis.scores} day={day} />
               </button>
