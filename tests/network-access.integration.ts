@@ -169,3 +169,32 @@ test('paid customer can publish an independent read-only copy from the archive w
   await db().del(reportKey(privateReportId));
   assert.equal((await publish(session)).status,410);
 });
+
+test('an owner-issued review seat is metered as a customer without marking payment or granting administrative access',async()=>{
+  const owner:Account={id:randomUUID(),email:'owner@example.org',company:'QA',name:'owner',role:'admin',status:'approved',
+    expiresAt:Date.now()+86400000,monthlyLimit:0,features:DEFAULT_FEATURES,passwordHash:'test-only',version:1,createdAt:Date.now()};
+  await db().set(key('admin-initialized'),owner.id);
+  await db().set(key('account:'+owner.id),owner);
+  const staff=await createSession(owner);
+  const body={action:'create',plan:'monthly',name:'Internal',email:'internal@example.org',contactVerified:true,
+    expiresAt:Date.now()+86400000,internalReview:true,paid:false,monthlyLimit:6,features:DEFAULT_FEATURES};
+  const grant=(data:unknown)=>admin.POST(request('/api/admin',data,outside,staff));
+  assert.equal((await grant({...body,paid:true})).status,400);
+  assert.equal((await grant({...body,plan:'single-pdf'})).status,400);
+  const result=await grant(body);assert.equal(result.status,200);
+  const {account,activationPath}=await result.json();
+  assert.equal(account.paid,false);assert.equal(account.internalReview,true);assert.equal(account.role,'customer');
+  const {activate,reserve,usage}=await import('../lib/saas/store');
+  const active=await activate(activationPath.split('#')[1],'test-only review customer');
+  const session=await createSession(active);
+  assert.equal((await admin.GET(request('/api/admin',undefined,outside,session))).status,403);
+  const customer={kind:'account',account:active} as const;
+  for(let i=1;i<=6;i++){
+    const finish=await reserve(customer,'analyze');await finish();
+    assert.equal((await usage(active.id,active)).analyze,i);
+  }
+  await assert.rejects(()=>reserve(customer,'analyze'),/한도|모두 사용/);
+  const start=await activity.POST(request('/api/activity',{action:'pdf_start',eventId:randomUUID(),scope:'full',url:fixture.url},outside,session));
+  assert.equal(start.status,200);assert.equal((await start.json()).showWatermark,false);
+  assert.equal((await usage(active.id,active)).analyze,6);
+});

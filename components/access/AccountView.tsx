@@ -43,7 +43,7 @@ export function AccountContent({access}: {access: AccessState}) {
         <>
           {monthlyCustomer && <div className="access-monthly-status">
             <strong>월 이용권</strong>
-            <span data-paid={account.paid === true}>{account.paid === true ? '유료 결제 확인' : '결제 확인 정보 없음'}</span>
+            <span data-paid={account.paid === true}>{account.paid === true ? '유료 결제 확인' : account.internalReview ? '본사 검증용 · 실결제 없음' : '결제 확인 정보 없음'}</span>
             <span>{account.features.reports ? '보관·공유 가능' : '보관·공유 미승인'}</span>
           </div>}
           <p className="access-muted">
