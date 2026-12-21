@@ -1,5 +1,6 @@
 'use client';
 import React, { useEffect, useState } from 'react';
+import ScanNotice from '@/components/ScanNotice';
 import ScannerIcon from '@/components/report/ScannerIcon';
 import { tools, type Tool } from '@/lib/lab';
 import '../sample/hub.css';
@@ -90,6 +91,7 @@ export default function ResultStage({
           <div className="ml-content">{original}</div>
         </details>
       )}
+      {shared === null && !example && (tool === 'compare' || tool === 'match') && <ScanNotice result />}
     </div>
   );
 }

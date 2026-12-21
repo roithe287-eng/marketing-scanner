@@ -27,7 +27,8 @@ test('entry respects access state without presenting a fake URL input to guests'
   assert.equal(allowed('#scanner-url').attr('disabled'),undefined);
   for(const singleUse of [true,false]){
     const main=render({allowed:true,singleUse});
-    assert.equal(main('#scanner-start details, #geo-questions, .local-directory').length,0);
+    assert.equal(main('#scanner-start details:not(.local-directory), #geo-questions').length,0);
+    assert.equal(main('#scanner-start details.local-directory:not([open])').length,1);
     assert.equal(main('.scanner-capability-link').length,3);
   }
   assert.equal(render({allowed:true,loading:true})('#scanner-start button[type="submit"][disabled]').length,1);
@@ -117,4 +118,18 @@ test('the landing refresh changes windows at 08:00 Korea time',()=>{
   assert.deepEqual(landingCheckWindow(today-1),{start:yesterday,next:today});
   assert.deepEqual(landingCheckWindow(today),{start:today,next:tomorrow});
   assert.deepEqual(landingCheckWindow(tomorrow-1),{start:today,next:tomorrow});
+});
+
+test('each entry and retry offer usage terms before submission, outside the feedback area',()=>{
+  for (const props of [{allowed:false},{allowed:true},{allowed:true,compact:true},{allowed:true,singleUse:true}]) {
+    const $=render(props);
+    const note=$('[data-scan-notice="entry"]');
+    assert.equal(note.length,1);
+    assert.equal(note.closest('form').length,0);
+    assert.match(note.find('summary').text(),/개선.*비방/);
+    assert.equal(note.find('dt').length,4);
+    for(const phrase of ['유료 이용자','비로그인','최대 7일','외부 사본','2차 가공','고의·중대한 과실'])
+      assert.ok(note.text().includes(phrase),phrase);
+    for(const href of ['/notice','/privacy'])assert.equal(note.find('a[href="'+href+'"][target="_blank"]').length,1);
+  }
 });
