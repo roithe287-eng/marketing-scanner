@@ -39,6 +39,7 @@ test('chapter notes use verified AI answers, original titles and measured candid
  assert.match(notes.search,/잎차 모음/);
  assert.equal(notes.competition,'달빛차 · 해담차');
  assert.match(notes.overview,/구매 버튼/);
+ assert.equal(reportNotes(sample(),data,'달빛차','H1').overview,'달빛차 · 첫 화면 대표 제목(H1) 우선 점검');
 });
 test('in-page evidence replaces generic template cards and sample values stay out of the KPI form',()=>{
  const report=sample();
@@ -47,4 +48,12 @@ test('in-page evidence replaces generic template cards and sample values stay ou
  assert.equal($('.page-pattern-grid').length,0);
  const kpi=renderToStaticMarkup(React.createElement(GrowthKpiPanel,{targetUrl:url}));
  assert.doesNotMatch(kpi,/가상 예시|예시 숫자|예시 계산식/);
+});
+
+test('the product label is removed once and temporary private query links are omitted',()=>{
+ const report=sample();
+ report.productContext!.sources[0].name='상품명 : 여름 잎차';
+ report.productContext!.sources[2].url=url+'?token=temporary';
+ const rows=companyRows(report,buildSourceLibrary(report),'달빛차');
+ assert.deepEqual(rows.find(row=>row.label==='확인한 상품')?.values,[{text:'여름 잎차',href:url+'/summer'}]);
 });

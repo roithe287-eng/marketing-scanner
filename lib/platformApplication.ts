@@ -1,3 +1,4 @@
+import {actionText,isSitePrompt} from './observedText';
 import type {MarketingReport} from './reportSchema';
 import type {PageElement,PlatformId} from './siteEditingSchema';
 import {editingEvidence,editingPlatform,editorRoute,PLATFORM_NAMES} from './siteGuidebook';
@@ -23,7 +24,7 @@ export const applicationTextReady=(value:string)=>!!value.trim()&&!hasUnfilledFa
 function intendedAction(text:string):RegExp|undefined{
  // "신청" alone cannot distinguish an appointment from a tax-document request.
  // Prefer the final specific action (e.g. 구매 조건 문의 → 문의) before generic 신청.
- const actions=[...text.matchAll(/예약|접수|상담|문의|견적|구매|결제|장바구니|다운로드|구독|contact|consult|book|checkout|buy|download|subscribe/gi)];
+ const actions=[...actionText(text).matchAll(/예약|접수|상담|문의|견적|구매|결제|장바구니|다운로드|구독|contact|consult|book|checkout|buy|download|subscribe/gi)];
  const action=actions.at(-1)?.[0]||'';
  if(/예약|접수|book/i.test(action))return /예약|접수|book/i;
  if(/상담|문의|견적|contact|consult/i.test(action))return /상담|문의|견적|contact|consult/i;
@@ -45,12 +46,12 @@ export function buildPlatformApplication(report:MarketingReport){
  const descriptionComplete=page&&!page.metadataTruncated?.description&&page.description.length<1600?clean(page.description):'';
  const hasTopicAndBrand=titleComplete&&groundedKeyword&&brand&&titleComplete.includes(groundedKeyword)&&titleComplete.includes(brand);
  const seoTitle=hasTopicAndBrand?titleComplete:groundedKeyword&&brand&&!hasUnfilledFacts(brand)?(groundedKeyword.includes(brand)?groundedKeyword:`${groundedKeyword} | ${brand}`):titleComplete;
- const introSource=elements.find(e=>e.kind==='text'&&!e.truncated&&!['nav','header','footer'].includes(e.region||'')&&e.text.length>=20&&e.text.length<=300);
+ const introSource=elements.find(e=>e.kind==='text'&&!e.truncated&&!['nav','header','footer'].includes(e.region||'')&&!isSitePrompt(e.text)&&e.text.length>=20&&e.text.length<=300);
  const ctas=elements.filter(e=>e.kind==='cta'&&!e.truncated&&e.region!=='footer'&&!/로그인|회원가입|개인정보|이용약관|마이페이지|log.?in|sign.?in/i.test(e.text));
  const intent=intendedAction(report.exampleCopy.ctaText)||intendedAction(report.sitePurpose?.goal.label||'');
- const matchingCtas=intent?ctas.filter(e=>intent.test(e.text)):[];
+ const matchingCtas=intent?ctas.filter(e=>intent.test(actionText(e.text))):[];
  const cta=matchingCtas.find(e=>e.text===report.exampleCopy.currentCtaText)||matchingCtas.find(e=>e.region==='main')||matchingCtas[0];
- const capturedCta=cta?.text||(intent?page?.ctaButtons.find(text=>intent.test(text)):'')||'';
+ const capturedCta=cta?.text||(intent?page?.ctaButtons.find(text=>intent.test(actionText(text))):'')||'';
  const fields:ApplicationField[]=[
   {id:'title',label:'검색 제목',before:page?.title||'',value:seoTitle,basis:seoTitle&&seoTitle!==titleComplete?'원문에서 확인한 주제·브랜드로 구성':seoTitle?'수집된 검색 제목 유지안':'작성할 원문 확인 필요',check:'이 URL의 주제·브랜드가 맞는지 확인하세요. 상품·개별 페이지 설정을 우선합니다.',focus:elements.find(e=>e.kind==='title')},
   {id:'description',label:'검색 설명',before:page?.description||'',value:descriptionComplete||introSource?.text||'',basis:descriptionComplete?'수집된 검색 설명 유지안':introSource?'수집된 본문 문장으로 구성':'작성할 원문 확인 필요',check:'실제 제공 범위·조건과 맞는지 확인하세요. 검색 결과의 표시 문구는 달라질 수 있습니다.',focus:elements.find(e=>e.kind==='description')},

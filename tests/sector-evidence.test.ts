@@ -1,3 +1,4 @@
+import {captureSiteEditing} from '../lib/captureSiteEditing';
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import React from 'react';
@@ -55,4 +56,18 @@ test('only captured service names qualify, and a mismatched navigation yields no
   assert.equal(model.observed.find(v=>v.label==='원문에 나온 서비스')?.text,'도예 수업');
   report.pageEvidence!.requestedUrl='https://example.com/wrong';
   assert.equal(render(report)('.sd-observed').length,0);
+});
+
+test('country selection and a category ending in 청결제 are not introductory copy or checkout actions',()=>{
+  const report=recorded(), page=report.pageEvidence!;
+  const prompt='PLEASE SELECT THE DESTINATION COUNTRY AND LANGUAGE :';
+  const intro='신선한 로즈마리와 식물 성분을 활용한 헤어 케어를 소개합니다.';
+  page.siteEditing=captureSiteEditing(load('<main><p>'+prompt+'</p><p>'+intro+'</p><a href="/category">여성청결제│미스트</a></main>'),report.url,new Headers());
+  page.ctaButtons=['여성청결제│미스트','장바구니 담기'];
+  report.exampleCopy.ctaText='바로 구매하기';
+  const model=liveSector(report);
+  assert.ok(!('missing' in model));
+  assert.equal(model.rows.find(row=>row.slot===1)?.edit[1],intro);
+  assert.equal(model.button,'장바구니 담기');
+  assert.doesNotMatch(JSON.stringify(model.observed),/청결제|PLEASE SELECT/);
 });
