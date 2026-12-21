@@ -75,7 +75,7 @@ export function CardPreview({item,delivery}: {item: ScannerBrief; delivery?:{ful
       <div className="msb-buttons"><button type="button" className="msb-btn is-primary" disabled={invalid} onClick={copyPrompt}>
         <ScannerIcon name="copy"/>AI 지시문 복사</button></div>
       <div role="status" className="msb-status">{copied?.item===item&&(copied.manual?'선택된 지시문을 직접 복사하세요.':'지시문을 복사했습니다.')}</div>
-      <p className="msb-hint">선택한 작업과 담당자에 맞춰 작성했습니다. 자동 전송되지 않습니다. 외부 AI에 붙여넣기 전에 민감한 내용을 지워 주세요.</p>
+      <p className="msb-hint">외부 AI에 붙여넣기 전 민감한 내용을 지워 주세요.</p>
     </div>:<>
     <div className="msb-image">
       {card ? <img src={card.url} width="1080" height="1350" alt={item.title + ' 카드. 아래에서 전체 문구를 확인할 수 있습니다.'}/> :
@@ -112,7 +112,7 @@ export default function BriefEditor({items, selected, onSelect, drafts, setDraft
   const search=useRef<HTMLInputElement>(null);
   const select=useRef<HTMLSelectElement>(null);
   const needle=query.trim().toLocaleLowerCase();
-  const matches=useMemo(()=>needle?items.filter(it=>[it.title,it.location,it.group,it.role].join(' ').toLocaleLowerCase().includes(needle)):[],[items,needle]);
+  const matches=useMemo(()=>needle?items.filter(it=>[it.title,it.location,it.group,it.role,it.evidence].join(' ').toLocaleLowerCase().includes(needle)):[],[items,needle]);
   const base = items.find(i => i.id === selected) || items[0];
   const draft = drafts[base?.id];
   const action = draft?.action ?? base?.action ?? '';
@@ -127,7 +127,7 @@ export default function BriefEditor({items, selected, onSelect, drafts, setDraft
       {items.length>6&&<div className="msb-finder">
         <label>
           작업 찾기 <span>전체 {items.length}개</span>
-          <input ref={search} type="search" value={query} autoComplete="off" placeholder="제목, 위치, 담당자로 검색" onChange={e=>setQuery(e.target.value)}
+          <input ref={search} type="search" value={query} autoComplete="off" placeholder="제목·원문·위치·담당자 검색" onChange={e=>setQuery(e.target.value)}
             onKeyDown={e=>{if(e.key==='Escape')setQuery('');}}/>
         </label>
         {needle&&<>
@@ -163,7 +163,7 @@ export default function BriefEditor({items, selected, onSelect, drafts, setDraft
         <textarea value={action} rows={3} onChange={e=>edit({action:e.target.value})} placeholder="담당자에게 전달할 내용을 입력하세요."/>
       </label>
       <div className="msb-edit-note">
-        <span>{draft?'편집 중 · 이 화면에서만 유지됩니다.':'선택한 작업별로 편집할 수 있습니다.'}</span>
+        <span>{draft?'편집 중 · 이 화면에만 유지':'기본 제안'} · {Array.from(action).length}자</span>
         <button type="button" disabled={!draft} onClick={() => setDrafts(values => {
           const next = {...values}; delete next[base.id]; return next;
         })}>원래대로</button>

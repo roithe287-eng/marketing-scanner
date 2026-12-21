@@ -110,7 +110,7 @@ function FullCopy({title, text}: {title: string; text: string}) {
   );
 }
 
-export function SectorPhone({mask, step, select, rows, brand, cover, heading, next, action, badges}:
+export function SectorPhone({mask, step, select, rows, brand, cover, heading, next, action, badges, live=false}:
   Pick<Props, 'mask' | 'step' | 'select'> & {
     rows: {edit: Sample['edits'][number]; slot: number}[];
     brand: React.ReactNode;
@@ -119,15 +119,17 @@ export function SectorPhone({mask, step, select, rows, brand, cover, heading, ne
     next: React.ReactNode;
     action: string;
     badges: [string, string, string];
+    live?: boolean;
   }) {
   const [preview, show] = useState(false);
   // Comparing all suggestions is local to this preview, independent of accepted edits.
-  const [layer, change] = useState<'before'|'draft'|'after'>('draft');
+  const [layer, change] = useState<'before'|'draft'|'after'>(live&&!mask?'before':'draft');
   const shown = layer === 'before' ? 0 : layer === 'after' ? (1 << rows.length)-1 : mask;
   // Paid reports may only have a CTA or introduction. Slots describe the page
   // layout, but selection and acceptance bits always use the compact row index.
   const title = rows.findIndex(row => row.slot === 0);
-  useEffect(() => { show(false); change('draft'); }, [step, mask]);
+  useEffect(() => { show(false); if(!live)change('draft'); }, [step, live]);
+  useEffect(() => { show(false); change(live&&!mask?'before':'draft'); }, [mask, live]);
   function pin(i: number) {
     const {edit: [label, original, revision], slot} = rows[i];
     const done = !!(shown & (1 << i));
@@ -139,6 +141,7 @@ export function SectorPhone({mask, step, select, rows, brand, cover, heading, ne
         className="sd-target"
         data-field={slot}
         data-edited={done}
+        data-missing={live&&!done&&!original||undefined}
         aria-pressed={step === i}
         aria-label={label + ' 수정 위치 보기 · ' + value}
         onClick={() => select(i)}
@@ -180,7 +183,7 @@ export function SectorPhone({mask, step, select, rows, brand, cover, heading, ne
         )}
         {!preview && <div className="sd-layers" role="group" aria-label="원문과 제안 비교">
           {([['before','원문'],['draft','내 선택'],['after','전체 제안']] as const).map(([id,label])=>
-            <button type="button" key={id} aria-pressed={layer===id} onClick={()=>change(id)}>
+            <button type="button" key={id} aria-pressed={layer===id} disabled={live&&id==='draft'&&!mask} onClick={()=>change(id)}>
               {label}
               {id==='draft' && <b>{rows.filter((_,i)=>mask & (1<<i)).length}/{rows.length}</b>}
             </button>)}
@@ -314,10 +317,10 @@ export function SectorEditor({edits, editorId, heading, badge, step, mask, selec
       </p>
       <div className="sd-actions">
         <button type="button" className="sv-primary sd-apply" aria-pressed={applied}
-          aria-label={label + (applied ? ' 수정 되돌리기' : ' 수정안 적용하기')}
+          aria-label={label + (editorId==='report' ? (applied?' 선택 취소':' 이 제안 선택') : (applied ? ' 수정 되돌리기' : ' 수정안 적용하기'))}
           onClick={() => update(mask ^ (1 << step))}>
           <ScannerIcon name={applied ? 'reset' : 'edit'} size={17} />
-          {applied ? '이 수정 되돌리기' : '이 수정안 적용하기'}
+          {editorId==='report' ? (applied?'선택 취소':'이 제안 선택') : (applied ? '이 수정 되돌리기' : '이 수정안 적용하기')}
         </button>
         {total > 1 && <button type="button" className="sd-next" onClick={() => select(next)}>
           다음 위치<ScannerIcon name="arrow" size={17} />
@@ -399,7 +402,7 @@ function Handoff({text}: {text: string}) {
 
 // Shares the review and local handoff between examples and reports. The source
 // supplies its own facts and export text, including live-report redactions.
-export function SectorReview({checks, totals, source, edits, step, mask, update, brief, editSource}:
+export function SectorReview({checks, totals, source, edits, step, mask, update, brief, editSource, live=false}:
   Pick<Props, 'mask' | 'step' | 'update'> & {
     checks: Observation[];
     totals: SampleTotals;
@@ -407,6 +410,7 @@ export function SectorReview({checks, totals, source, edits, step, mask, update,
     edits: Sample['edits'];
     brief: string;
     editSource?: string;
+    live?: boolean;
   }) {
   type Status = keyof SampleTotals;
   const [metric, setMetric] = useState<Status>(totals.check ? 'check' : totals.manual ? 'manual' : 'seen');
@@ -444,10 +448,10 @@ export function SectorReview({checks, totals, source, edits, step, mask, update,
             <div className="sd-links">
               <button type="button" className="sd-all" onClick={() => update(mask === all ? 0 : all)}>
                 <ScannerIcon name={mask === all ? 'reset' : 'check'} size={16}/>
-                {mask === all ? '원본으로 복원' : '수정안 전체 적용'}
+                {live ? (mask===all?'전체 선택 취소':'모든 제안 선택') : (mask === all ? '원본으로 복원' : '수정안 전체 적용')}
               </button>
             </div>
-            <small>선택한 제안은 미리보기에만 반영됩니다. 점검 결과는 원본 기준입니다.</small>
+            <small>{live?'선택한 문구는 미리보기에만 반영됩니다.':'선택한 제안은 미리보기에만 반영됩니다. 점검 결과는 원본 기준입니다.'}</small>
             {brief && <Handoff key={mask} text={brief}/>}
           </div>
         )}

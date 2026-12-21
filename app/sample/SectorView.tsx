@@ -10,10 +10,10 @@ function PathPreview({data}: {data: LiveSector}) {
   const [choice, choose] = useState(0);
   const cta = data.rows.find(r => r.slot === 2);
   const options = [
-    {title: '첫 클릭 제안', value: cta?.edit[2] || data.goal || '버튼 위치 확인',
-      note: data.host ? '수집된 버튼 후보의 연결 도메인 · ' + data.host : '연결 주소를 확인하지 못했어요.',
-      check: '제안 문구와 실제 연결 화면의 첫 단계가 같은지 확인하세요.'},
-    {title: '도착 후', value: data.goal || '다음 행동 확인', note: '실제 이용 흐름에서 확인할 내용',
+    {title: '수집한 버튼', value: data.button || '원문 미확인',
+      note: data.host ? '연결 도메인 · ' + data.host : '연결 주소 미확인',
+      check: cta ? '문구 제안 · '+cta.edit[2] : '현재 버튼과 연결 화면의 목적을 대조하세요.'},
+    {title: '도착 후', value: data.goal || '다음 행동 확인', note: data.site+' · 완료 단계 확인',
       check: data.checks.find(c => c.id === 'completion')?.action || '목적지에서 원하는 행동을 끝까지 진행할 수 있는지 직접 확인하세요.'},
   ];
   return (
@@ -45,26 +45,29 @@ function LiveStage({data}: {data: LiveSector}) {
   const source = data.checks[0]?.group === 'HTML 기본 항목' ? 'HTML 기본' : '진단 당시';
   return (
     <div className="sd-live">
+      {data.observed.length>0&&<dl className="sd-observed" aria-label={data.site+' 수집 원문'}>
+        {data.observed.map(item=><div key={item.label}><dt>{item.label}</dt><dd>{item.text}</dd></div>)}
+      </dl>}
       <div className="sv-hero sd-hero">
         {current ? <div className="sd-layout">
           <SectorEditor edits={edits} editorId="report" heading={data.heading}
-            badge="미리보기" {...{step, mask, select, update}}/>
+            badge="문구 제안" {...{step, mask, select, update}}/>
           <SectorPhone {...{mask, step, select}} rows={data.rows}
             brand={<><ScannerIcon name="scan" size={18}/><span title={data.site}>{inlineCopy(data.site)}</span></>}
             cover={<div className="sd-picture sd-score">
               {data.score ? <><strong>{data.score.value}</strong><small>{data.score.label}</small></> :
                 <ScannerIcon name="edit" size={26}/>}
             </div>}
-            heading="진단 문구로 재구성한 화면" next={<PathPreview data={data}/>} action="클릭 동선 점검"
+            heading="첫 화면 미리보기" live next={<PathPreview data={data}/>} action="클릭 동선 점검"
             badges={['수집 원문', '수정 초안', '직접 확인']} />
         </div> : <div className="sd-unavailable">
           <strong>{data.site} · {data.heading}</strong>
-          <p>원문과 비교할 새 문구가 없어요. {data.checks.length > 0 && '아래에서 진단 당시의 근거를 확인해 주세요.'}</p>
+          <p>비교할 문구 제안이 없습니다.</p>
         </div>}
       </div>
       <SectorReview checks={data.checks} totals={data.totals} source={source}
         {...{edits, mask, update, step}} brief={mask ? sectorBrief(data.rows, mask) : ''}
-        editSource={current?.edit[1] ? current.source : undefined}/>
+        editSource={current?.edit[1] ? current.source : undefined} live/>
     </div>
   );
 }

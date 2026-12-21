@@ -1,0 +1,130 @@
+/* These rules apply to the execution cards inside the full report only. */
+@media screen {
+  #report-area :is(#report-execution-board,#report-growth-plan) {container:action-surface / inline-size}
+  #report-area #report-execution-board .work-page-facts {
+    margin:1rem 0; border:1px solid #d8e4ec; border-radius:.75rem; background:white;
+    padding:0 .9rem; min-width:0; font-size:.96rem; line-height:1.62;
+  }
+  #report-area .work-page-facts>div {
+    display:grid; grid-template-columns:6.5rem minmax(0,1fr); align-items:center; gap:.7rem;
+    padding:.65rem 0;
+  }
+  #report-area .work-page-facts>div+div {border-top:1px solid #e0e9ec}
+  #report-area .work-page-facts dt {color:#38536c;font-weight:700;text-align:center}
+  #report-area .work-page-facts dd {margin:0;min-width:0;word-break:keep-all;overflow-wrap:anywhere}
+  #report-area .work-page-facts a,#report-area a.growth-target {
+    color:#1c527d; text-decoration:underline; text-underline-offset:.2em;
+    min-height:44px; max-width:100%; display:inline-flex; align-items:center; gap:.45rem;
+    line-height:1.55; letter-spacing:0; text-align:start;
+  }
+  #report-area .work-page-facts .work-link {margin:0 .4rem;max-width:calc(100% - .8rem)}
+  #report-area :is(.work-page-facts,.growth-target) bdi {min-width:0;overflow-wrap:anywhere;word-break:keep-all}
+  #report-area #report-today .priority-proof p {line-height:1.65;word-break:keep-all;overflow-wrap:anywhere}
+  #report-area .priority-proof button.task-evidence-toggle {
+    display:inline-flex; align-items:center; justify-content:center; gap:.4rem;
+    min-height:44px; line-height:1.45; margin-top:.5rem; padding:.5rem .75rem;
+  }
+  #report-area .task-evidence-toggle::after {
+    content:""; width:.5rem; height:.5rem; border:solid currentColor; border-width:0 1.5px 1.5px 0;
+    transform:translateY(-.13rem) rotate(45deg);
+  }
+  #report-area .task-evidence-toggle[aria-expanded=true]::after {transform:translateY(.12rem) rotate(225deg)}
+  #report-area #report-execution-board .work-owner-summary {
+    padding:.9rem 1rem; display:flex; align-items:center; justify-content:space-between;
+    gap:.65rem 1rem; flex-wrap:wrap; overflow-wrap:anywhere;
+  }
+  #report-area .work-owner-summary>strong {font-size:1.1rem;line-height:1.48;word-break:keep-all;min-width:0}
+  #report-area :is(.work-owner-summary,.growth-action-footer) .work-copy {margin:0;min-width:0}
+  #report-area :is(.work-owner-summary,.growth-action-footer) .work-copy:has(textarea) {flex-basis:100%}
+  #report-area :is(.work-task-list>details,.growth-action)>summary {
+    --action-edge:1.9rem; display:grid; grid-template-columns:var(--action-edge) minmax(0,1fr) var(--action-edge);
+    padding:.9rem; align-items:center; gap:.44rem .55rem; min-height:52px;
+    text-align:center; border-radius:.7rem;
+  }
+  #report-area :is(.work-task-list>details,.growth-action)[open]>summary {
+    border-radius:.7rem .7rem 0 0; background:#f6fbfa;
+  }
+  #report-area .work-task-list>details>summary>strong,
+  #report-area .growth-action>summary>span:nth-child(2) {grid-area:1/2;min-width:0;text-align:center}
+  #report-area :is(.work-task-list>details,.growth-action)>summary strong {
+    font-size:1.05rem; line-height:1.5; letter-spacing:-.015em; font-weight:760;
+    overflow-wrap:anywhere; word-break:keep-all; text-wrap:balance;
+  }
+  #report-area .work-task-list>details>summary>.work-status,
+  #report-area .growth-action>summary>.report-pill {
+    grid-area:2/2; place-self:center; margin:0; font-size:.84rem; line-height:1.45; font-weight:650;
+    padding:.26rem .56rem; letter-spacing:0; white-space:normal; max-width:100%; word-break:keep-all;
+    overflow-wrap:anywhere; border-radius:.45rem; text-align:center;
+  }
+  #report-area .work-status {background:#e9f5ee;color:#235a42}
+  #report-area .work-status[data-level=review] {background:#e7effc;color:#2e5282}
+  #report-area .work-status[data-level=fail] {background:#ffede5;color:#953b2c}
+  #report-area .growth-action>summary>.growth-action-index {
+    grid-area:1/1/3/2; place-self:center; width:var(--action-edge); height:var(--action-edge); min-height:0; margin:0;
+  }
+  #report-area .growth-action>summary :is(.growth-action-meta,small) {
+    font-size:.875rem; line-height:1.48; color:#4b6070; word-break:keep-all; overflow-wrap:anywhere; letter-spacing:0;
+  }
+  #report-area .growth-action-meta {margin:0 0 .25rem}
+  #report-area .growth-action>summary small {margin:.25rem 0 0}
+  #report-area details>summary>.action-chevron {
+    grid-area:1/3/3/4; place-self:center; display:grid; place-items:center; margin:0;
+    width:var(--action-edge);height:var(--action-edge); border-radius:50%;
+    border:1px solid #d2e8e3; background:#eef7f5; color:#23655f;
+  }
+  #report-area .action-chevron::before {
+    content:""; width:.56rem; height:.56rem; border:solid currentColor; border-width:0 2px 2px 0;
+    transform:translateY(-.12rem) rotate(45deg);
+  }
+  #report-area details[open]>summary>.action-chevron::before {transform:translateY(.12rem) rotate(225deg)}
+  #report-area #report-growth-plan .growth-plan-heading {
+    margin:1rem 0; gap:.65rem 1rem; padding:0; border:0; align-items:center;
+  }
+  #report-area .growth-plan-heading>div {min-width:0;overflow-wrap:anywhere}
+  #report-area .growth-plan-heading p {margin-top:0;line-height:1.55}
+  #report-area #report-growth-plan .growth-action-body {
+    display:grid; grid-template-columns:minmax(0,1fr); padding:clamp(.85rem,2vw,1.15rem); gap:.9rem;
+  }
+  #report-area #report-growth-plan .growth-action-body>* {min-width:0;margin:0}
+  #report-area #report-growth-plan .growth-action-body>.report-role-pair {align-items:stretch;gap:.9rem}
+  #report-area #report-growth-plan .growth-evidence {padding:.85rem 1rem}
+  #report-area #report-growth-plan .growth-evidence p {white-space:pre-line}
+  #report-area :is(.growth-action-body,.work-detail) :is(p,.report-role-content) {
+    line-height:1.7; letter-spacing:-.005em; word-break:keep-all; overflow-wrap:anywhere;
+  }
+  #report-area .growth-action-body .growth-steps {gap:.72rem;margin:.7rem 0 1rem}
+  #report-area .growth-steps li {gap:.6rem}
+  #report-area .growth-steps li p {margin:0}
+  #report-area .growth-action-footer {padding:0;justify-content:center;align-items:center}
+  #report-area .growth-action-footer button {min-height:44px; line-height:1.45; white-space:normal}
+  @container action-surface (max-width:38rem) {
+    #report-area :is(.work-task-list>details,.growth-action)>summary {
+      --action-edge:1.7rem; padding:.75rem .45rem; column-gap:.28rem;
+    }
+    #report-area #report-execution-board .work-owner-summary {
+      display:grid; grid-template-columns:minmax(0,1fr); text-align:center; padding:.85rem .6rem;
+    }
+    #report-area :is(.work-owner-summary,.growth-action-footer) :is(.work-copy,button) {width:100%}
+    #report-area #report-growth-plan .growth-action-body>.report-role-pair {grid-template-columns:minmax(0,1fr)}
+    #report-area #report-growth-plan .report-filter-row {
+      display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.5rem;
+    }
+    #report-area #report-growth-plan .report-filter-row>button {
+      display:flex; flex-wrap:wrap; gap:.2rem .32rem; min-width:0; justify-content:center;
+      align-items:center; white-space:normal; line-height:1.44; padding:.48rem .3rem; min-height:44px;
+    }
+    #report-area #report-growth-plan .report-filter-row>span {grid-column:1/-1;text-align:center;margin:0}
+  }
+  @container action-surface (max-width:28rem) {
+    #report-area .work-page-facts>div {grid-template-columns:minmax(0,1fr);gap:.22rem}
+    #report-area .work-page-facts dt {text-align:start;font-size:.85rem}
+    #report-area .work-page-facts dd {line-height:1.6}
+    #report-area .growth-action>summary>span:nth-child(2) {display:contents}
+    #report-area .growth-action>summary .growth-action-meta {grid-area:1/1/2/4;margin:0}
+    #report-area .growth-action>summary strong {grid-area:2/2}
+    #report-area .growth-action>summary small {grid-area:3/1/4/4;margin:0}
+    #report-area .growth-action>summary>.report-pill {grid-area:4/1/5/4}
+    #report-area .growth-action>summary>.growth-action-index {grid-area:2/1}
+    #report-area .growth-action>summary>.action-chevron {grid-area:2/3}
+  }
+}

@@ -17,6 +17,7 @@ import {
   type Scenario,
 } from '@/lib/studio';
 import type { MarketingReport } from '@/lib/reportSchema';
+import { taskSource, type TaskQuote } from '@/lib/taskSource';
 import { requestJson } from '@/lib/client/request';
 import ScannerIcon from './ScannerIcon';
 import type { BriefDrafts } from './BriefEditor';
@@ -71,8 +72,7 @@ export function Landing({
   const [sub, setSub] = useState<string>();
   const title = drafts['edit-hero']?.action ?? heroHeadline,
     button = drafts['edit-cta']?.action ?? ctaText;
-  const heading = report.pageEvidence?.h1?.[0],
-    cta = report.pageEvidence?.ctaButtons[0];
+  const original = taskSource(report);
   const sections = model.sections.length
     ? model.sections.map((s) => ({ title: shareText(s.title), detail: shareText(s.detail) }))
     : [...new Set(report.pageEvidence?.h2 ?? [])]
@@ -117,16 +117,18 @@ export function Landing({
             ) : (
               <>
                 <b>수집 문구 · HTML 기준</b>
-                <strong>{heading || '대표 제목 미수집'}</strong>
-                <span>{cta || '버튼 문구 미수집'}</span>
-                <p>화면 표시에서 캡처를 선택하면 이곳에 원본이 보입니다.</p>
+                <strong>{original?.heading || '대표 제목 미확인'}</strong>
+                {!original?.heading && original?.title && <p>문서 제목 · {original.title}</p>}
+                {original?.description && <p>{original.description}</p>}
+                {original?.item && <p>수집 상품 · {original.item}</p>}
+                <span>{original?.button || '버튼 문구 미확인'}</span>
               </>
             )}
           </div>
         )}
         <div className="studio-mock" data-accent={model.accent} data-layout={variant}>
           <div className="studio-brand">
-            <b>{shareText(report.meta?.siteName || '') || '랜딩페이지'}</b>
+            <b>{original?.name || '랜딩페이지'}</b>
             <span>시안</span>
           </div>
           <div className="studio-hero">
@@ -237,7 +239,7 @@ export function Impact() {
               }}
               autoComplete="off"
               maxLength={22}
-              placeholder={{ spend: '예) 1,000,000', visits: '예) 5,000', rate: '예) 2', goal: '예) 2.5' }[k]}
+              placeholder={k === 'spend' ? '원' : k === 'visits' ? '방문 수' : '%'}
               aria-invalid={!!errors[k]}
               value={values[k]}
               onChange={(e) => {
@@ -298,14 +300,18 @@ export function Impact() {
   );
 }
 
-export function Handoff({ item, pin, review }: { item: ScannerBrief; pin?: Pin; review: (gate: number) => void }) {
-  const [role, setRole] = useState(0),
+export function Handoff({ item, pin, reference, review }: { item: ScannerBrief; pin?: Pin; reference?: TaskQuote; review: (gate: number) => void }) {
+  const [role, setRole] = useState(() => Math.max(0,roles.findIndex(r => r===item.role))),
     [phase, setPhase] = useState(0);
-  const { title, rows, full, group } = ticket(item, role, phase, pin);
+  const { title, rows, full, group } = ticket(item, role, phase, pin, reference);
   const [offer, set] = useState<{ text: string; manual: boolean }>();
   const request = useRef(0);
+  useEffect(() => {
+    request.current++;
+    set(undefined);
+  }, [full]);
   async function copy(all: boolean) {
-    const text = all ? roles.map((_, i) => ticket(item, i, phase, pin).full).join('\n\n──────────\n\n') : full;
+    const text = all ? roles.map((_, i) => ticket(item, i, phase, pin, reference).full).join('\n\n──────────\n\n') : full;
     const seq = ++request.current;
     try {
       await navigator.clipboard.writeText(text);
@@ -346,14 +352,14 @@ export function Handoff({ item, pin, review }: { item: ScannerBrief; pin?: Pin; 
         </span>
         <dl>
           {rows.map(([label, value]) => (
-            <div key={label}>
+            <div key={label} data-field={label}>
               <dt>{label}</dt>
               <dd>{value}</dd>
             </div>
           ))}
         </dl>
       </div>
-      <p>전달 전에 민감한 내용과 예외 조건을 확인하세요. 캡처 이미지는 복사되지 않습니다.</p>
+      <p className="studio-copy-note">공유 전 민감 정보를 확인하세요. 캡처는 제외됩니다.</p>
       <div className="msb-buttons">
         <button className="msb-btn is-primary" type="button" disabled={!item.action} onClick={() => copy(false)}>
           {roles[role]} 지시서 복사

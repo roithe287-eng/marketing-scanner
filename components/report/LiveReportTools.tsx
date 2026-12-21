@@ -1,5 +1,6 @@
 'use client';
 import React, { useState } from 'react';
+import { websiteDisplay } from '@/lib/websiteDisplay';
 import { tools, labIds, type Tool } from '@/lib/lab';
 import type { MarketingReport } from '@/lib/reportSchema';
 import { ToolPanel, useLabAccess } from '@/app/lab/Lab';
@@ -42,11 +43,12 @@ export default function LiveReportTools({ report }: { report: MarketingReport })
   const motion = useResultMotion();
   const host = React.useMemo(() => {
     try {
-      return new URL(report.url).hostname.replace(/^www\./i, '');
+      const url = new URL(report.url);
+      return websiteDisplay(url, report.pageEvidence?.title, report.meta?.siteName).host.replace(/^www\./i, '');
     } catch {
       return '';
     }
-  }, [report.url]);
+  }, [report.url, report.pageEvidence?.title, report.meta?.siteName]);
 
   const show = (id: Scene) => {
     if (id !== 'report') remember((old) => (old.includes(id) ? old : [...old, id]));
@@ -107,7 +109,7 @@ export default function LiveReportTools({ report }: { report: MarketingReport })
       <div className="ms-live-line">
         <div aria-live="polite">
           <b>{label(active)}</b>
-          {host && <span>{host}</span>}
+          {host && <span dir="ltr">{host}</span>}
         </div>
         <MotionControl {...motion} />
       </div>

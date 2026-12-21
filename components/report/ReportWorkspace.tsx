@@ -90,7 +90,7 @@ export function ReportSections({chapter,items,diagrams={},briefs={},facts={}}:{c
 
     const content=<>
       {diagram?.inline&&brief&&<p className="report-note">{summary}</p>}
-      {diagram&&!diagram.inline&&<details open className="report-inline-details report-section-reading-guide report-section-diagram-entry"><summary className="simple-report-summary" aria-controls={`report-diagram-${item.id}`} aria-label={`${diagramToggleLabel(diagram.kind)} · ${item.label}`}><span>{diagramToggleLabel(diagram.kind).replace(/ 보기$/,'')}</span></summary><ReportSectionDiagram diagram={diagram} id={item.id}/></details>}
+      {diagram&&!diagram.inline&&<details open={diagram.nodes.some(node=>!!node.value)||undefined} className="report-inline-details report-section-reading-guide report-section-diagram-entry"><summary className="simple-report-summary" aria-controls={`report-diagram-${item.id}`} aria-label={`${diagramToggleLabel(diagram.kind)} · ${item.label}`}><span>{diagramToggleLabel(diagram.kind).replace(/ 보기$/,'')}</span></summary><ReportSectionDiagram diagram={diagram} id={item.id}/></details>}
       <div className="report-stack">{item.children}</div>
     </>;
     return <section key={item.id} id={`report-view-${item.id}`} data-report-panel={item.id}
