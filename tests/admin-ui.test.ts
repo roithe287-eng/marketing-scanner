@@ -26,6 +26,12 @@ test('suspended users do not have their stored reports labelled as active links'
   const html=renderToStaticMarkup(React.createElement(UserActivityPanel,{data:{...data,account:{...data.account,status:'suspended'}}}));
   assert.ok(html.includes('고객 열람 중지'));assert.ok(!html.includes('class="admin-badge">활성'));
 });
+test('review cards keep the archive, security log and verification allowance separate from customer totals',()=>{
+  const review={...data,account:{...data.account,internalReview:true,paid:false,plan:'monthly' as const,monthlyLimit:6}};
+  const html=renderToStaticMarkup(React.createElement(UserActivityPanel,{data:review}));
+  for(const value of ['검증 한도 3 / 6회','고객 통계와 공개 진단 건수에서 제외','href="/r/test123"','203.0.113.20','PDF 브라우저 다운로드 요청'])assert.ok(html.includes(value),value);
+  assert.doesNotMatch(html,/URL별 이용 집계|최근 30일 사이트 진단|이번 달 진단 차감|누적 횟수/);
+});
 test('the inquiry approval form preselects the purchased monthly quota and distinguishes both single-use plans', () => {
   for (const count of [15, 30, 100]) {
     const html = renderToStaticMarkup(React.createElement(GrantFields, {planId: 'monthly-' + count}));

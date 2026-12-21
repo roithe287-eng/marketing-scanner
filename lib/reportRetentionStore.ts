@@ -1,3 +1,4 @@
+import {excludeReviewSample} from './saas/reviewBenchmark';
 import {db,key} from './saas/store';
 import {REPORT_RETENTION_SECONDS} from './reportRetention';
 import {randomInt} from 'node:crypto';
@@ -49,11 +50,12 @@ export const retentionArgs=()=>[REPORT_RETENTION_SECONDS*1000,reportPrefix()];
 
 /** Deployment migration: private report keys only, bounded SCAN batches, no report contents logged. */
 export async function migrateReportRetention() {
- let cursor=0,checked=0,removed=0;
+ let cursor=0,checked=0,removed=0,reviewSamplesExcluded=0;
  do {
   const page=await db().scan(cursor,{match:reportPrefix()+'*',count:100});cursor=Number(page[0]);
   for(const name of page[1]) {
    const result=await db().eval(READ_REPORT_LUA,[name],retentionArgs());checked++;if(!result)removed++;
+   else reviewSamplesExcluded+=await excludeReviewSample(result);
   }
  }while(cursor!==0);
  // Trim owner indexes too; indexes contain IDs only, but must not persist indefinitely.
@@ -72,5 +74,5 @@ export async function migrateReportRetention() {
    await db().del(name); // Retired cache namespace: regenerate under the new 7-day policy.
   }
  }while(cursor!==0);
- return {checked,removed};
+ return {checked,removed,reviewSamplesExcluded};
 }

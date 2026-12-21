@@ -14,7 +14,7 @@ import {
   updateSettings,
 } from '@/lib/saas/lab';
 import { nextChecks, readHistory } from '@/lib/saas/labHistory';
-import { requirePrincipal, requireAdmin } from '@/lib/saas/auth';
+import { getPrincipal, requirePrincipal, requireAdmin } from '@/lib/saas/auth';
 import { accountPlan, canShareReports, planFeatures } from '@/lib/saas/types';
 import { limitRequest, reserve, auditAdminAction } from '@/lib/saas/store';
 import { AccessError, privateJson, readJson, requireSameOrigin, failure } from '@/lib/security/request';
@@ -83,13 +83,15 @@ export async function POST(req: NextRequest) {
     requireSameOrigin(req);
     await limitRequest(req.headers, 'lab', 70, 60);
     const body = actions.parse(await readJson(req, 470000));
-    if (body.action === 'growth') {
-      await countLab('growth:' + body.event);
-      return privateJson({ ok: true });
-    }
-    if (body.action === 'view') {
-      await countLab(body.tool + ':view');
-      if (body.fromShare) await attributeReferral(req.headers, 'referred');
+    if (body.action === 'growth' || body.action === 'view') {
+      // Public events still support anonymous visitors. Never trust a client-supplied review flag.
+      const viewer = await getPrincipal(req);
+      if (viewer?.kind === 'account' && viewer.account.internalReview === true) return privateJson({ ok: true });
+      if (body.action === 'growth') await countLab('growth:' + body.event);
+      else {
+        await countLab(body.tool + ':view');
+        if (body.fromShare) await attributeReferral(req.headers, 'referred');
+      }
       return privateJson({ ok: true });
     }
     if (body.action === 'settings') {
@@ -99,6 +101,7 @@ export async function POST(req: NextRequest) {
       return privateJson({ ok: true });
     }
     const principal = await requirePrincipal(req, true);
+    const review = principal.kind === 'account' && principal.account.internalReview === true;
     if (principal.kind === 'account' && accountPlan(principal.account) !== 'monthly')
       throw new AccessError(403, '월 이용권에 포함된 기능입니다.');
     if (body.action === 'issue' || body.action === 'revoke') {
@@ -119,7 +122,7 @@ export async function POST(req: NextRequest) {
       if (!canShareReports(principal)) throw new AccessError(403, '보고서 보관 권한이 필요합니다.');
       await allowLab(body.tool, req.headers, principal);
       const rows = await readHistory(principal);
-      if (rows.length)
+      if (!review && rows.length)
         await countLab(
           body.tool + ':run',
           ...(body.tool === 'bench' && rows.some((r) => r.bench?.hasSufficientSample) ? ['bench:ready'] : [])
@@ -158,7 +161,7 @@ export async function POST(req: NextRequest) {
           }),
         req.signal
       );
-      if (response.usage)
+      if (!review && response.usage)
         await countRecognition(response.usage.prompt_tokens, response.usage.completion_tokens);
       const lines =
         response.choices[0]?.message.content
@@ -169,7 +172,7 @@ export async function POST(req: NextRequest) {
       if (!lines.length)
         throw new AccessError(422, '읽을 수 있는 광고 문구가 부족합니다. 직접 입력해 주세요.');
       await finish();
-      await countLab('match:ocr');
+      if (!review) await countLab('match:ocr');
       return privateJson({ lines });
     }
     const urls = body.action === 'compare' ? body.urls : [body.url];
@@ -213,12 +216,13 @@ export async function POST(req: NextRequest) {
     const result =
       body.action === 'compare' ? compareSites(pages) : compareClaims(pages[0], [...new Set(body.claims)]);
     if (finish) await finish();
-    await countLab(
-      body.action + ':run',
-      ...('sites' in result
-        ? ['compare:sector:' + result.sites[0].industry, 'compare:sites:' + urls.length]
-        : ['match:lines:' + result.rows.length])
-    );
+    if (!review)
+      await countLab(
+        body.action + ':run',
+        ...('sites' in result
+          ? ['compare:sector:' + result.sites[0].industry, 'compare:sites:' + urls.length]
+          : ['match:lines:' + result.rows.length])
+      );
     return privateJson(result);
   } catch (e) {
     if (finish) await finish(true).catch(() => {});

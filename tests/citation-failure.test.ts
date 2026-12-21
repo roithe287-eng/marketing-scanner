@@ -54,6 +54,21 @@ test('provider errors retain actionable codes without raw messages or credential
         [async()=>new Response(secret,{status:429}),'RATE_LIMITED'],
       ] as const){globalThis.fetch=implementation;const report=await analyzeCitation(data,['어떤 서비스를 제공하나요?'],{fresh:true});assert.equal(report?.results[0].errorCode,code);assert.ok(!JSON.stringify(report).includes(secret));}
     });
+    await t.test('internal review requests never reuse or populate public question and answer caches',async()=>{
+      process.env.UPSTASH_REDIS_REST_URL='https://cache.invalid';
+      process.env.UPSTASH_REDIS_REST_TOKEN='test-only';
+      try {
+        const requests:string[]=[];
+        globalThis.fetch=async input=>{requests.push(String(input));return Response.json(completed);};
+        const question=['어떤 서비스를 제공하나요?'];
+        const reports=await Promise.all([1,2].map(()=>analyzeCitation(data,question,{internalReview:true})));
+        assert.ok(reports.every(r=>r?.cacheHit===false && r.citationValidTests===1));
+        assert.deepEqual(requests,Array(2).fill('https://api.openai.com/v1/responses'));
+      } finally {
+        delete process.env.UPSTASH_REDIS_REST_URL;
+        delete process.env.UPSTASH_REDIS_REST_TOKEN;
+      }
+    });
     await t.test('realistic completed response remains valid',async()=>{
       globalThis.fetch=async()=>Response.json(completed);const report=await analyzeCitation(data,['어떤 서비스를 제공하나요?'],{fresh:true});
       assert.equal(report?.results[0].status,'ok');assert.equal(report?.results[0].errorCode,undefined);assert.equal(report?.results[0].cited,true);assert.equal(report?.ownedCitationRate,100);assert.equal(report?.citationValidTests,1);

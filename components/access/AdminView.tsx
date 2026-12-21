@@ -75,7 +75,7 @@ export function GrantFields({ account, planId, direct=false }: { account?: SafeA
       <label className="access-checkbox"><input name="paid" type="checkbox" checked={paid} onChange={e=>{setPaid(e.target.checked);setReview(false);}}/>유료 결제 확인 · PDF 포함 이용권의 워터마크 제거</label>
       {(direct||account?.internalReview)&&plan==='monthly'&&<label className="access-checkbox">
         <input name="internalReview" type="checkbox" checked={review} onChange={e=>{setReview(e.target.checked);setPaid(false);}}/>
-        본사 검증용 · 실결제 없이 유료 PDF 적용, 이용 횟수 정상 차감
+        본사 검증용 · 실결제 없이 유료 PDF 적용, 검증 한도만 차감하고 고객 통계에서 제외
       </label>}
       {plan==='monthly'?<><fieldset className="access-features">
         <legend>허용 기능</legend>
@@ -427,7 +427,9 @@ export default function AdminView() {
             >
               <summary>
                 <span>
-                  <strong>{account.name}</strong> {account.internalReview&&'본사 검증용 · 실결제 없음 · '}{account.company} · {account.email}<small className="admin-customer-account-id">{planLabels[accountPlan(account)]}{accountPlan(account)==='monthly'&&' '+account.monthlyLimit+'회'} · {formatDate(account.expiresAt)} 종료 · 고객 ID {account.id}</small><small className="admin-account-summary">진단 완료 {account.activity?.analyze_success||0} · PDF 생성 {account.activity?.pdf_ready||0} · 다운로드 요청 {account.activity?.pdf_save||0} · 저장 완료 {account.activity?.pdf_saved||0} · 링크 생성 {account.activity?.share_created||0}<br/>최근 기록 {koreanTime(account.activity?.lastSeenAt)}</small>
+                  <strong>{account.name}</strong> {account.internalReview&&'본사 검증용 · 실결제 없음 · '}{account.company} · {account.email}
+                  <small className="admin-customer-account-id">{planLabels[accountPlan(account)]}{accountPlan(account)==='monthly'&&' '+account.monthlyLimit+'회'} · {formatDate(account.expiresAt)} 종료 · 계정 ID {account.id}</small>
+                  <small className="admin-account-summary">{account.internalReview?'고객 통계 제외 · 펼쳐서 검증 한도와 보안 기록 확인':<>진단 완료 {account.activity?.analyze_success||0} · PDF 생성 {account.activity?.pdf_ready||0} · 다운로드 요청 {account.activity?.pdf_save||0} · 저장 완료 {account.activity?.pdf_saved||0} · 링크 생성 {account.activity?.share_created||0}<br/>최근 기록 {koreanTime(account.activity?.lastSeenAt)}</>}</small>
                 </span>
                 <span className="ad-account-state" data-state={statusOf(account)}>{statusOf(account)}</span>
               </summary>

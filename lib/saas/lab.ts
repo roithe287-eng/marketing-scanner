@@ -94,7 +94,7 @@ export async function attributeReferral(headers: Headers, event: 'referred' | 'n
   } catch {}
 }
 export async function recordReturn(principal: Principal) {
-  if (principal.kind !== 'account' || principal.account.role !== 'customer') return;
+  if (principal.kind !== 'account' || principal.account.role !== 'customer' || principal.account.internalReview === true) return;
   const t = Date.now(),
     member = digest(principal.account.id);
   const k = root('last:' + member);

@@ -30,10 +30,17 @@ export type Details = Pick<Partial<ActivityEvent>, 'target' | 'reportId' | 'expi
 // Each day has an absolute expiry. Repeated access cannot extend old IP records.
 // Event idempotency, timeline and counters are committed together in Redis.
 export const WRITE_ACTIVITY_LUA = `
-if KEYS[5]~='' and redis.call('EXISTS',KEYS[5])==0 then return 0 end
+local review=false
+if KEYS[5]~='' then
+  local account=redis.call('GET',KEYS[5])
+  if not account then return 0 end
+  review=cjson.decode(account).internalReview==true
+end
 local previous=redis.call('GET',KEYS[1]);if previous then return 0 end
 redis.call('SET',KEYS[1],'1','EXAT',ARGV[3])
 redis.call('ZADD',KEYS[2],ARGV[1],ARGV[2]);redis.call('ZREMRANGEBYRANK',KEYS[2],0,-1001);redis.call('EXPIREAT',KEYS[2],ARGV[3])
+-- Keep the security timeline and PDF idempotency, without usage analytics.
+if review then return 1 end
 redis.call('HINCRBY',KEYS[3],ARGV[4],1);redis.call('EXPIREAT',KEYS[3],ARGV[3])
 local event=cjson.decode(ARGV[2])
 if event.target then redis.call('HINCRBY',KEYS[6],event.target..'|'..ARGV[4],1);redis.call('EXPIREAT',KEYS[6],ARGV[3]) end

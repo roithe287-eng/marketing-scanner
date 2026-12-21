@@ -12,7 +12,7 @@ import {keywordEvidence,marketKeywordCandidates} from './competitorResearch';
 import {analyzeWebsitePurpose,isNonCommerce,outOfPurpose,purposePrompt} from './websitePurpose';
 import {businessProfile} from './businessContext';
 
-const VERSION = 'geo-v3.7-medical-specialty-evidence';
+const VERSION = 'geo-v3.8-public-measurements';
 const TIMEOUT = 22_000;
 const QuestionSchema = z.object({question:z.string().min(5).max(250),type:z.enum(['brand','industry','service','local']),journey:z.string().max(40)});
 export type CitationQuestion = z.infer<typeof QuestionSchema>;
@@ -162,13 +162,13 @@ async function measure(q:Question, brand:string, target:string): Promise<LlmCita
     return {...base,...failure,diagnosticId,citationVerified:false,durationMs};
   }
 }
-export async function analyzeCitation(data: ExtractedWebsiteData, custom?: string[], options: {fixedQuestions?: CitationQuestion[]; fresh?: boolean} = {}): Promise<LlmCitationTest|null> {
+export async function analyzeCitation(data: ExtractedWebsiteData, custom?: string[], options: {fixedQuestions?: CitationQuestion[]; fresh?: boolean; internalReview?: boolean} = {}): Promise<LlmCitationTest|null> {
   if (process.env.ENABLE_LLM_CITATION === 'false') return null;
   const target = data.finalUrl || data.url;
   const brand = (data.ogSiteName || data.title.split(/[|–·]/)[0] || new URL(target).hostname).trim().slice(0,60);
   const purpose=analyzeWebsitePurpose(data);
   const identity = digest(JSON.stringify([VERSION,target,purpose.kind,purpose.goal,data.title,data.description,data.bodyText.slice(0,1800),data.medicalAudit?.profiles.map(p=>p.id),data.productContext?.status==='observed'?data.productContext.sources.map(p=>[p.url,p.name,p.categories]):[],data.diagnosticSeed?.page.localPlaceEvidence?.repair,options.fixedQuestions || custom || [],process.env.OPENAI_CITATION_MODEL]));
-  const redis = getRedisClient();
+  const redis = options.internalReview ? null : getRedisClient();
   const key = `ms:${process.env.VERCEL_ENV==='preview'?'preview:':''}citation:${VERSION}:${identity}`;
   if (redis && !options.fresh) {
     try {
@@ -178,7 +178,7 @@ export async function analyzeCitation(data: ExtractedWebsiteData, custom?: strin
     } catch { /* Cache availability must not stop measurement. */ }
   }
   const pendingKey = options.fresh ? `${key}:fresh` : key;
-  const shared=!budgetSignal();
+  const shared=!options.internalReview && !budgetSignal();
   if (shared && pending.has(pendingKey)) return pending.get(pendingKey)!;
   const task = (async ():Promise<LlmCitationTest> => {
     let questions = options.fixedQuestions ? z.array(QuestionSchema).min(1).max(5).parse(options.fixedQuestions) : undefined;
