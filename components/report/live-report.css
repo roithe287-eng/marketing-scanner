@@ -185,6 +185,14 @@
 
 /* Pause only decorative motion. Keep selected positions and directional arrows. */
 html:has(#report-tools[data-motion='off']) { scroll-behavior: auto; }
+/* The reading guide, radar and expanded chapters live outside the six tool panels. */
+#report-area:has(> #report-tools[data-motion='off']) :is(.report-opening-radar, [data-chapter], .report-reading-tools) *,
+#report-area:has(> #report-tools[data-motion='off']) :is(.report-opening-radar, [data-chapter], .report-reading-tools) *::before,
+#report-area:has(> #report-tools[data-motion='off']) :is(.report-opening-radar, [data-chapter], .report-reading-tools) *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
 #report-tools[data-motion='off'] .sv-block button:active:enabled { translate: none; }
 #report-tools[data-motion='off'] :is(.sd-hero button:active, .sd-review button:active,
   .sd-next:hover svg, .ms-hubnav button:hover svg, .bmd-nav button:active, .bmd-reset:active,

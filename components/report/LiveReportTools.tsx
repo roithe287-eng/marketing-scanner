@@ -13,6 +13,13 @@ import './live-report.css';
 const choices = ['report', ...labIds] as const;
 type Scene = (typeof choices)[number];
 const label = (id: Scene) => (id === 'report' ? '업종별 진단' : tools[id].name);
+const reportHints: Record<Tool, string> = {
+  compare: '진단 때 수집한 문구를 비교해 보세요. 새로 비교할 때는 경쟁사를 두 곳까지 선택할 수 있습니다.',
+  recall: '첫 화면 문구를 5초 동안 미리 보세요. 기억률은 실제 응답이 모이면 표시됩니다.',
+  match: '광고 문구를 입력하면 도착 페이지에서 같은 혜택과 조건을 찾을 수 있습니다.',
+  health: '이번 진단 점수를 확인하세요. 같은 주소와 기준으로 진단한 기록이 두 건 이상이면 변화도 볼 수 있습니다.',
+  bench: '같은 기준으로 진단한 동종 사이트가 10곳 이상이고 점수를 대조할 수 있을 때 표본 평균과 90백분위를 표시합니다.',
+};
 
 // Mount once, after a deliberate tab change. Keep drafts and completed results across tab switches.
 function OpenTools({ active, visited, report }: { active: Scene; visited: Tool[]; report: MarketingReport }) {
@@ -23,11 +30,7 @@ function OpenTools({ active, visited, report }: { active: Scene; visited: Tool[]
         <div key={tool} hidden={active !== tool}>
           <div className="ms-report-intro">
             <h2>{tools[tool].prompt}</h2>
-            <p>
-              {tool === 'bench'
-                ? '진단 당시 저장한 동종 사이트의 AI 평가 표본입니다. 실제 광고 실적이나 업계 순위와는 다릅니다.'
-                : tools[tool].hint}
-            </p>
+            <p>{reportHints[tool]}</p>
           </div>
           <ToolPanel active={tool} demo={false} session={session} report={report} />
         </div>

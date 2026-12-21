@@ -159,11 +159,12 @@ export function landingCues(report: MarketingReport | undefined, url: string) {
     return cues;
   function add(label: string, value?: string) {
     const text = value?.replace(/\s+/g, ' ').trim();
-    if (text && text.length >= 2 && text.length <= 110 && !cues.some((c) => c.text === text))
-      cues.push({ label, text });
+    if (!text || text.length < 2 || text.length > 110 || cues.some((c) => c.text === text)) return false;
+    cues.push({ label, text });
+    return true;
   }
-  if (page.h1[0]) add('대표 제목', page.h1[0]);
-  else if (!page.metadataTruncated?.title) add('검색 제목', page.title);
+  if (!page.h1.some((text) => add('대표 제목', text)) && !page.metadataTruncated?.title)
+    add('검색 제목', page.title);
   const audit = report.siteDiagnostics;
   const offer =
     audit && canonicalPage(audit.targetUrl) === final
@@ -181,7 +182,7 @@ export function landingCues(report: MarketingReport | undefined, url: string) {
     const stock = field('inventory');
     if (stock && page.bodyText.split('\n').some((line) => line.trim() === stock)) add('재고 표시', stock);
   }
-  add('행동 버튼', page.ctaButtons[0]);
+  page.ctaButtons.some((text) => add('행동 버튼', text));
   return cues;
 }
 

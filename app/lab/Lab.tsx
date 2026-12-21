@@ -13,7 +13,6 @@ import Match from './Match';
 import { Recall } from './Recall';
 
 import type { MarketingReport } from '@/lib/reportSchema';
-import { reportCandidates } from '@/lib/reportTools';
 import { nextChecks } from '@/lib/nextChecks';
 import { SampleScene } from '../sample/SampleImpact';
 import { BenchmarkView } from '../sample/BenchmarkDemo';
@@ -54,12 +53,7 @@ export function ToolPanel({
   const waiting = access.kind === 'loading';
   const content =
     active === 'compare' ? (
-      <Compare
-        demo={demo}
-        initialUrl={report?.url}
-        report={report}
-        suggestions={report ? reportCandidates(report) : undefined}
-      />
+      <Compare demo={demo} initialUrl={report?.url} report={report} />
     ) : active === 'match' ? (
       <Match demo={demo} report={report} initialUrl={report?.url} ocr={!!(internal || flags?.deepdive)} />
     ) : active === 'recall' ? (

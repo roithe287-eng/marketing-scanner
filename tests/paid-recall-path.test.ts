@@ -115,3 +115,26 @@ test('empty measurements distinguish no starts, unfinished participation and pau
     assert.equal($('.sv-five-sort:disabled').length, 1);
   }
 });
+
+test('five-second preview never turns partial saved metadata into a complete title or a benefit', () => {
+  const r = source();
+  const page = r.pageEvidence;
+  page.h1 = [];
+  page.h2 = [];
+  page.title = '잘린 제목';
+  page.description = '무료 셔틀 제공';
+  assert.equal(panel(r)('.sv-five-cues button').length, 4);
+  page.metadataTruncated = { title: true, description: true };
+  const $ = panel(r);
+  assert.equal($('.sv-five-cues button').length, 2);
+  assert.doesNotMatch($('.sv-five-draft').text(), /잘린 제목|무료 셔틀/);
+  page.h1 = [fields[1]];
+  page.h2 = [fields[2]];
+  assert.equal(panel(r)('.sv-five-cues button').length, 4);
+  page.h1 = [];
+  page.h2 = [];
+  delete page.metadataTruncated;
+  page.title = '잘린 제목.'.padEnd(600, '가');
+  page.description = '무료 셔틀 제공.'.padEnd(1600, '나');
+  assert.equal(panel(r)('.sv-five-cues button').length, 2);
+});
