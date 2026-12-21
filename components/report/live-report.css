@@ -2,7 +2,7 @@
   min-width: 0;
   margin: 24px auto;
   text-align: left;
-  max-width: 1096px;
+  max-width: 100%;
   width: 100%;
 }
 .ms-report-tools [hidden] {
@@ -10,6 +10,16 @@
 }
 .ms-report-tools .ms-hubnav {
   margin: 0 auto 20px;
+  grid-auto-rows: 1fr;
+}
+/* The sliding highlight follows the actual row height, including wrapped labels. */
+.ms-report-tools .ms-hubnav::before {
+  height: calc(100% - 10px);
+}
+@media (max-width: 900px) {
+  .ms-report-tools .ms-hubnav::before {
+    height: calc((100% - 14px) / 2);
+  }
 }
 .ms-report-tools button {
   cursor: pointer;
@@ -84,7 +94,7 @@
   position: static;
   margin: 0;
   flex: none;
-  min-height: 40px;
+  min-height: 44px;
   font-size: 13px;
 }
 .ms-report-tools .ms-live-line .ms-motion:disabled {

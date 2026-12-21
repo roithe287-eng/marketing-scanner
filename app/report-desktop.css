@@ -1,11 +1,20 @@
-/* The two fixed reading controls live outside the page at widths above 99rem.
-   Budget for both controls, their gutters and a non-overlay scrollbar. */
-@media screen and (min-width:64rem) {
-  .jm-container.report-page-content {
-    --pc-page: min(77rem, calc(100% - 1.5rem));
-    max-width:var(--pc-page);
-    padding-block:1.15rem 2.5rem;
+/* Live, archived and shared reports use the same edges. At 99rem the reader
+   switches to two side panels. Reserve their room without narrowing the page
+   at the breakpoint, then grow the column up to 77rem. */
+@media screen {
+  .report-page {
+    --pc-page:clamp(70rem,100vw - 29rem,77rem);
+    --report-panel-inset:clamp(1rem,2.3vw,1.5rem);
   }
+  .report-page .jm-container:is(.report-page-content,.scanner-brand-bar,.access-bar>*,.scanner-retry>summary,footer>*) {
+    max-width:var(--pc-page);
+  }
+  .report-page-content > .ml-links {max-width:100%}
+  .report-page #report-area > .msb-tools {padding-inline:var(--report-panel-inset)}
+  .report-page #report-area .report-hero {--hero-gutter:var(--report-panel-inset)}
+}
+@media screen and (min-width:64rem) {
+  .jm-container.report-page-content {padding-block:1.15rem 2.5rem}
   #report-area {
     --pc-body:1rem;
     --pc-muted:#435973;
@@ -38,7 +47,7 @@
     font-size:1.24rem;line-height:1.42;font-weight:760;color:#173e60;letter-spacing:-.018em;
     margin:.36rem auto;
   }
-  #report-area .report-hero-main {padding:1.3rem 1.45rem}
+  #report-area .report-hero-main {padding:1.3rem var(--hero-gutter)}
   #report-area .report-hero-main h1 {
     display:flex;flex-wrap:wrap;align-items:baseline;gap:.22rem .72rem;
     font-size:clamp(1.82rem,2.18vw,2.2rem);line-height:1.32;
@@ -57,7 +66,7 @@
   }
   #report-area .report-hero-main .report-hero-summary {font-size:1.0625rem;line-height:1.62;letter-spacing:-.012em}
   #report-area .report-hero-main .report-hero-conclusion {margin-top:.58rem;padding:.76rem 1rem}
-  #report-area .report-hero .report-hero-bottom {padding:1.1rem 1.42rem}
+  #report-area .report-hero .report-hero-bottom {padding:1.1rem var(--hero-gutter)}
   #report-area .report-hero .report-hero-purpose {margin-block:1.25rem;padding:.9rem}
   #report-area .report-hero-main .report-origin-time {margin:.12rem 0 .24rem}
 
@@ -122,8 +131,7 @@
   #report-area .work-ai-brief pre {white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.62;max-width:100%}
 }
 @media screen and (width > 99rem) {
-  .jm-container.report-page-content {--pc-page:min(77rem,calc(100vw - 29rem))}
-  #report-area .reader-dock {--map-edge:max(.8rem,calc((100vw - var(--pc-page,70rem))/2 - 13.5rem))}
+  #report-area .reader-dock {--map-edge:max(.8rem,calc((100% - var(--pc-page,70rem))/2 - 13.25rem))}
 }
 
 @media screen and (min-width:64rem) {

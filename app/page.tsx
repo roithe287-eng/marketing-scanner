@@ -189,16 +189,12 @@ export default function HomePage() {
 
       {/* Report */}
       {report && (
-        <section key={reportKey} hidden={loading} className="jm-container pb-24">
-          <div
-            className="report-page-content"
-          >
+        <section key={reportKey} hidden={loading} className="jm-container report-page-content">
             <ReportLayout report={report} interactive={allowed||access.kind==='error'} followUpAccess={followUpAccess} allowAiBrief={allowed} canDeepDive={access.kind==='internal'||!!access.account?.features.deepdive} searchEvidenceAllowed={allowed} clinicWebAllowed={canReadClinicWebsite(access)} competitorLoading={competitorLoading} onRetry={competitorRequest.current?()=>{
               const request=competitorRequest.current;
               if(request && !competitorLoading) void fetchCompetitor(request.url,request.hints,request.run);
             }:undefined} actions={<>{allowed&&plan!=='single'&&<DownloadReportButton targetId="report-area" report={report} pending={competitorLoading} direct/>}{followUpAccess&&<ShareButton report={report} competitorLoading={competitorLoading} onShareCreated={saved=>{if(displayedRun.current===reportKey)setReport(saved);}}/>}</>}/>
 
-          </div>
           {followUpAccess&&<LabLinks title="진단 후 이어서 할 일" run/>}
         </section>
       )}

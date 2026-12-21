@@ -72,7 +72,8 @@
   @container (max-width:48rem) {
     #report-tools .sd-live .sd-observed {grid-template-columns:minmax(0,1fr);gap:.5rem}
     #report-tools .sd-live .sd-observed>div {padding:.7rem .85rem}
-    #report-tools .sd-live .sd-device {width:100%;max-width:100%}
+    #report-tools .sd-live .sd-layout {width:100%;max-width:none}
+    #report-tools .sd-live .sd-device {width:100%;max-width:30.625rem}
     #report-tools .sd-live .sd-new {font-size:clamp(1.27rem,5cqi,1.6rem)}
     #report-tools .sd-live .sd-evidence .sd-rows li {grid-template-columns:minmax(0,1fr);gap:.55rem}
   }
