@@ -62,6 +62,7 @@ test('country selection and a category ending in 청결제 are not introductory 
   const report=recorded(), page=report.pageEvidence!;
   const prompt='PLEASE SELECT THE DESTINATION COUNTRY AND LANGUAGE :';
   const intro='신선한 로즈마리와 식물 성분을 활용한 헤어 케어를 소개합니다.';
+  page.description=intro;
   page.siteEditing=captureSiteEditing(load('<main><p>'+prompt+'</p><p>영문상품명 : Herbal Shampoo &amp; Refill</p><p>'+intro+'</p><a href="/category">여성청결제│미스트</a></main>'),report.url,new Headers());
   page.ctaButtons=['여성청결제│미스트','장바구니 담기'];
   report.exampleCopy.ctaText='바로 구매하기';
@@ -75,7 +76,7 @@ test('a matching introduction in visible text outranks unrelated long copy and c
   const report=recorded(),p=report.pageEvidence!;
   const intro='한빛 스튜디오는 도자기 수업과 물레 체험을 운영합니다.';
   p.description=intro;
-  const field='<p>영문상품명 : 도예 물레 수업 상품 도구 세트 모음</p>';
+  const field='<p>영문상품명 : 도예 물레 수업 상품 도구 세트 모음</p><p>모델명 : A301A0090, A301A0120</p><p>일일 수업 물레 소형 회전판 구매 옵션 상품 목록</p>';
   p.siteEditing=captureSiteEditing(load('<main>'+field+'</main>'),report.url,new Headers());
   const getText=()=>{const model=liveSector(report); assert.ok(!('missing' in model));return model.rows.find(row=>row.slot===1)?.edit[1]};
   assert.equal(getText(),'');
