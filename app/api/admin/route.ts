@@ -81,7 +81,7 @@ export async function POST(req: NextRequest) {
     const body = z
       .discriminatedUnion("action", [
         z.object({ action: z.literal('notify-inquiry'), inquiryId: z.string().uuid() }).strict(),
-        grantSchema.extend({action:z.literal('create'),email:emailSchema,name:z.string().trim().min(1).max(80),company:z.string().trim().max(120).default(''),contactVerified:z.literal(true)}).strict(),
+        grantSchema.extend({action:z.literal('create'),internalReview:z.boolean().optional(),email:emailSchema,name:z.string().trim().min(1).max(80),company:z.string().trim().max(120).default(''),contactVerified:z.literal(true)}).strict(),
         grantSchema.extend({
           action: z.literal("approve"),
           inquiryId: z.string().uuid(),
@@ -89,6 +89,7 @@ export async function POST(req: NextRequest) {
         }),
         grantSchema.extend({
           action: z.literal("update"),
+          internalReview:z.boolean().optional(),
           id: z.string().uuid(),
           version: z.number().int().positive(),
           status: z.enum(["approved", "suspended"]),

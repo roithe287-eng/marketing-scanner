@@ -25,20 +25,22 @@ type SafeAccount = Omit<Account, "passwordHash"> & {activity?:ActivityStats;acti
 const formatDate = (value: number) =>
   new Date(value+9*3600000).toISOString().slice(0, 10);
 const planLabels: Record<AccountPlan,string>={monthly:'월간 이용권',single:'1회 진단권 (PDF 미포함)','single-pdf':'1회 진단권 (PDF 포함)'};
-export function GrantFields({ account, planId }: { account?: SafeAccount; planId?:string }) {
+export function GrantFields({ account, planId, direct=false }: { account?: SafeAccount; planId?:string; direct?:boolean }) {
   const [plan,setPlan]=useState<AccountPlan>(()=>account?accountPlan(account):planId==='single'||planId==='single-pdf'?planId:'monthly');
   const requestedPlan = getScannerPlan(planId);
   const monthlyLimit = account && accountPlan(account) === 'monthly'
     ? account.monthlyLimit
     : requestedPlan?.monthly ? requestedPlan.count : 10;
   const [limit,setLimit]=useState(String(monthlyLimit));
+  const [paid,setPaid]=useState(account?.paid===true);
+  const [review,setReview]=useState(account?.internalReview===true);
   const features = account?.features || DEFAULT_FEATURES;
   return (
     <>
       <div className="access-form-grid">
         <label>
           이용권
-          <select name="plan" value={plan} onChange={e=>setPlan(e.target.value as AccountPlan)}>
+          <select name="plan" value={plan} onChange={e=>{setPlan(e.target.value as AccountPlan);setReview(false);}}>
             {Object.entries(planLabels).map(([value,label])=><option key={value} value={value}>{label}</option>)}
           </select>
         </label>
@@ -70,7 +72,11 @@ export function GrantFields({ account, planId }: { account?: SafeAccount; planId
         <span>요금표 기준 한도</span>{monthlyPlans.map(item=><button key={item.id} type="button"
           aria-pressed={limit===String(item.count)} onClick={()=>setLimit(String(item.count))}>{item.count}회</button>)}
       </div>}
-      <label className="access-checkbox"><input name="paid" type="checkbox" defaultChecked={account?.paid === true}/>유료 결제 확인 · PDF 포함 이용권의 워터마크 제거</label>
+      <label className="access-checkbox"><input name="paid" type="checkbox" checked={paid} onChange={e=>{setPaid(e.target.checked);setReview(false);}}/>유료 결제 확인 · PDF 포함 이용권의 워터마크 제거</label>
+      {(direct||account?.internalReview)&&plan==='monthly'&&<label className="access-checkbox">
+        <input name="internalReview" type="checkbox" checked={review} onChange={e=>{setReview(e.target.checked);setPaid(false);}}/>
+        본사 검증용 · 실결제 없이 유료 PDF 적용, 이용 횟수 정상 차감
+      </label>}
       {plan==='monthly'?<><fieldset className="access-features">
         <legend>허용 기능</legend>
         {(
@@ -285,9 +291,9 @@ export default function AdminView() {
         <h2>계정 직접 생성</h2>
         <p className="access-muted">문의 기록이 없어도 계정을 발급할 수 있습니다. 신규 고객은 전용 링크에서 비밀번호를 설정한 뒤 로그인합니다. 링크는 발급 후 최대 48시간 동안 유효합니다.</p>
         <div className="ad-new">
-          <form className="access-form" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);void action({action:'create',name:f.get('name'),email:f.get('email'),company:f.get('company'),contactVerified:f.has('contactVerified'),...grant(f)});}}>
+          <form className="access-form" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);void action({action:'create',name:f.get('name'),email:f.get('email'),company:f.get('company'),contactVerified:f.has('contactVerified'),internalReview:f.has('internalReview'),...grant(f)});}}>
             <div className="access-form-grid"><label>고객 이름<input name="name" required maxLength={80}/></label><label>로그인 이메일<input name="email" type="email" required maxLength={254}/></label></div>
-            <label>회사명<input name="company" maxLength={120}/></label><GrantFields/>
+            <label>회사명<input name="company" maxLength={120}/></label><GrantFields direct/>
             <label className="access-checkbox"><input name="contactVerified" type="checkbox" required/>계정 소유자와 이메일을 확인했고 이용을 승인합니다.</label>
             <button className="jm-button" disabled={busy}>계정 생성·활성화 링크 발급</button>
           </form>
@@ -421,7 +427,7 @@ export default function AdminView() {
             >
               <summary>
                 <span>
-                  <strong>{account.name}</strong> {account.company} · {account.email}<small className="admin-customer-account-id">{planLabels[accountPlan(account)]}{accountPlan(account)==='monthly'&&' '+account.monthlyLimit+'회'} · {formatDate(account.expiresAt)} 종료 · 고객 ID {account.id}</small><small className="admin-account-summary">진단 완료 {account.activity?.analyze_success||0} · PDF 생성 {account.activity?.pdf_ready||0} · 다운로드 요청 {account.activity?.pdf_save||0} · 저장 완료 {account.activity?.pdf_saved||0} · 링크 생성 {account.activity?.share_created||0}<br/>최근 기록 {koreanTime(account.activity?.lastSeenAt)}</small>
+                  <strong>{account.name}</strong> {account.internalReview&&'본사 검증용 · 실결제 없음 · '}{account.company} · {account.email}<small className="admin-customer-account-id">{planLabels[accountPlan(account)]}{accountPlan(account)==='monthly'&&' '+account.monthlyLimit+'회'} · {formatDate(account.expiresAt)} 종료 · 고객 ID {account.id}</small><small className="admin-account-summary">진단 완료 {account.activity?.analyze_success||0} · PDF 생성 {account.activity?.pdf_ready||0} · 다운로드 요청 {account.activity?.pdf_save||0} · 저장 완료 {account.activity?.pdf_saved||0} · 링크 생성 {account.activity?.share_created||0}<br/>최근 기록 {koreanTime(account.activity?.lastSeenAt)}</small>
                 </span>
                 <span className="ad-account-state" data-state={statusOf(account)}>{statusOf(account)}</span>
               </summary>
@@ -438,6 +444,7 @@ export default function AdminView() {
                       id: account.id,
                       version: account.version,
                       status: f.get("status"),
+                      internalReview: f.has("internalReview"),
                       ...grant(f),
                     });
                   }}

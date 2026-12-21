@@ -85,3 +85,10 @@ test('account refresh on mobile return and back navigation runs once per frame a
   paint();
   assert.equal(reads,2);
 });
+
+test('a metered internal review seat is explicitly separate from paid revenue',()=>{
+  const $=render({kind:'account',account:{...account,internalReview:true,paid:false,monthlyLimit:6},usage:{analyze:1}});
+  assert.match($('.access-monthly-status').text(),/본사 검증용 · 실결제 없음/);
+  assert.doesNotMatch($('.access-monthly-status').text(),/유료 결제 확인/);
+  assert.equal($('.access-remaining').first().text(),'남은 횟수 5회');
+});

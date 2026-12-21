@@ -18,6 +18,7 @@ export type Account = {
   monthlyLimit: number;
   plan?: AccountPlan;
   paid?: boolean;
+  internalReview?: boolean;
   features: Features;
   passwordHash: string | null;
   version: number;
@@ -25,7 +26,7 @@ export type Account = {
   approvedAt?: number;
   approvedBy?: string;
 };
-export type Grant = Pick<Account, 'expiresAt' | 'monthlyLimit' | 'features' | 'plan' | 'paid'>;
+export type Grant = Pick<Account, 'expiresAt' | 'monthlyLimit' | 'features' | 'plan' | 'paid' | 'internalReview'>;
 export type Principal =
   | { kind: "internal" }
   | { kind: "account"; account: Account };

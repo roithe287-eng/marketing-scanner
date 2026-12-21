@@ -15,7 +15,7 @@ const AccountSchema=z.object({
   id:z.string(),email:z.string(),name:z.string(),company:z.string(),
   role:z.enum(['admin','customer']),status:z.enum(['approved','suspended']),
   expiresAt:z.number(),monthlyLimit:z.number(),version:z.number(),createdAt:z.number(),
-  plan:z.enum(ACCOUNT_PLANS).optional(),paid:z.boolean().optional(),
+  plan:z.enum(ACCOUNT_PLANS).optional(),paid:z.boolean().optional(),internalReview:z.boolean().optional(),
   features:z.object({competitor:z.boolean(),deepdive:z.boolean(),reports:z.boolean()}),
 });
 const AccessSchema=z.object({

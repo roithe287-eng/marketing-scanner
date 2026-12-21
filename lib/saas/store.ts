@@ -391,7 +391,12 @@ export async function listAccounts(offset = 0, limit = 50) {
 /** No public signup endpoint: only the authenticated owner calls this operation. */
 function grantTerms(grant: Grant, previous?: Account): Grant {
   const plan=grant.plan ?? (previous ? accountPlan(previous) : grant.monthlyLimit===1?'single-pdf':'monthly');
-  return {expiresAt:grant.expiresAt,plan,paid:grant.paid??previous?.paid??false,monthlyLimit:plan==='monthly'?grant.monthlyLimit:1,
+  const paid=grant.paid??previous?.paid??false;
+  // Internal verification uses ordinary metered monthly seats. It never counts as a payment.
+  const internalReview=grant.internalReview??previous?.internalReview??false;
+  if(grant.internalReview && (paid || plan!=='monthly'))
+    throw new AccessError(400,'본사 검증용은 결제 처리 없이 월간 이용권으로 발급해 주세요.');
+  return {expiresAt:grant.expiresAt,plan,paid,internalReview:internalReview&&!paid&&plan==='monthly',monthlyLimit:plan==='monthly'?grant.monthlyLimit:1,
     features:plan==='monthly'?grant.features:{competitor:false,deepdive:false,reports:plan==='single-pdf'}};
 }
 export async function createCustomer(
