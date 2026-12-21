@@ -362,3 +362,44 @@
   .rv-saved-switch button {display:flex;flex-direction:column;align-items:flex-start;justify-content:center;font-size:13px}
   .rv-saved-switch button svg {display:none}
 }
+
+/* Evidence from the saved comparison, including unsuccessful lookups. */
+.ml .rv-saved-empty:has(.rv-coverage) {
+  background: #fff;
+  border: 1px solid #d8e4ef;
+  padding: clamp(12px, 2vw, 22px);
+  overflow-wrap: anywhere;
+}
+.rv-coverage {
+  padding: clamp(13px, 2.5vw, 26px);
+  margin-bottom: 14px;
+  border-radius: 14px;
+  background: radial-gradient(ellipse at 45% 0%,#174a82,#0b2449 88%);
+  color: #fff;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.rv-coverage h3 { font-weight: 760; font-size: clamp(17px, 2vw, 21px); color: #fff; }
+.rv-coverage ol {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 15px 0; padding: 12px 0; border-radius: 12px; background: #06193266;
+}
+.rv-coverage ol li { display: grid; align-content: start; gap: 4px; text-align: center; color: #d3e6ff; }
+.rv-coverage ol li + li { border-left: 1px solid #bdd9ff44; }
+.rv-coverage ol strong { color: #7df4de; font-size: clamp(16px, 2.4vw, 24px); line-height: 1.4; }
+.rv-coverage ul { margin-top: 12px; }
+.rv-coverage ul li { display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+  padding: 9px 0; border-top: 1px solid #bdd9ff44; color: #d3e6ff; }
+.rv-coverage ul b { flex: none; color: white; }
+.rv-coverage .rv-research-link { display: inline-flex; align-items: center; gap: 8px; min-height: 44px;
+  color: #80f5df; font-weight: 730; text-decoration: underline; text-underline-offset: 4px; }
+.rv-saved-empty summary { min-height: 44px; padding-block: 10px; }
+@media (max-width: 380px) {
+  .rv-coverage ol li { font-size: 12px; }
+  .rv-coverage ol strong { font-size: 15px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ms-hub[data-motion="on"] .rv-coverage ol strong { animation: rv-pop .32s ease-out backwards; }
+  .rv-coverage ol li:nth-child(2) strong { animation-delay: .08s; }
+  .rv-coverage ol li:nth-child(3) strong { animation-delay: .16s; }
+}
