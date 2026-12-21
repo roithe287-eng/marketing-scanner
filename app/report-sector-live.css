@@ -28,6 +28,7 @@
   }
   #report-tools .sd-live .sd-kicker {line-height:1.5;letter-spacing:0;word-break:keep-all}
   #report-tools .sd-live .sd-old {align-items:baseline;line-height:1.55;gap:.6rem}
+  #report-tools .sd-live .sd-old>span {flex:none}
   #report-tools .sd-live .sd-old del {text-decoration:none;letter-spacing:-.005em}
   #report-tools .sd-live .sd-new {line-height:1.38;letter-spacing:-.026em;margin-block:.6rem}
   #report-tools .sd-live .sd-reason {line-height:1.68;letter-spacing:-.005em;min-height:0}

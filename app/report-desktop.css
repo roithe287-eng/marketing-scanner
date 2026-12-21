@@ -227,7 +227,7 @@
   #report-area #report-keywords-rewrite .keyword-rewrite-details {grid-column:1;grid-row:2;margin:0;min-width:0}
   #report-area #report-keywords-rewrite .keyword-rewrite-details[open] {grid-column:1/-1;grid-row:3}
   #report-area #report-keywords-rewrite .keyword-rewrite-details>summary {
-    min-height:2.25rem;width:fit-content;max-width:100%;padding:.28rem .52rem;font-size:.9rem;line-height:1.42;
+    min-height:44px;width:fit-content;max-width:100%;padding:.5rem .75rem;font-size:.92rem;line-height:1.5;
     background:#edf3fc;color:#234b87;border:1px solid #c8d9ee;border-radius:.5rem;
   }
   #report-area #report-keywords-rewrite .keyword-rewrite-term {font-size:1.115rem;font-weight:760;line-height:1.4}

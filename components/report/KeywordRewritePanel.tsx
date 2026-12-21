@@ -2,12 +2,11 @@
 
 import DraftText from './DraftText';
 import React, {useMemo, useState} from 'react';
-import {keywordFrequencyScope} from '@/lib/keywordFrequencyPresentation';
+import {reportSiteLabel} from '@/lib/reportReadingFocus';
 import {buildExecutableRewrites, rewriteInstruction, type ExecutableRewrite, type RewriteValues} from '@/lib/keywordExecution';
 import {rewriteKinds, type RewriteKind} from '@/lib/keywordRewrite';
 import type {MarketingReport} from '@/lib/reportSchema';
 import {Guidebook} from './SiteGuidebook';
-import {RoleLabel} from './ReportRole';
 import RewriteExecutionGuide from './RewriteExecutionGuide';
 
 const kindLabels: Record<RewriteKind, string> = {
@@ -42,21 +41,16 @@ function RewriteDetails({plan, values, onChange}: {
   return <details className="keyword-rewrite-details" onToggle={event => {
     if (event.currentTarget.open) setMounted(true);
   }}>
-    <summary><span className="sr-only">{item.keyword} </span>{reviewOnly ? '원문 근거' : '원문·작성 예시'}</summary>
+    <summary><span className="sr-only">{item.keyword} </span>{reviewOnly ? '원문 근거' : '원문과 수정안'}</summary>
     <div className="keyword-rewrite-detail-body">
       {reviewOnly ? <div>
-        <p className="report-note">{guide.coverage}</p>
-        {guide.evidence.length ? guide.evidence.map(evidence => <div key={evidence.label}>
+        {guide.evidence.length ? guide.evidence.map(evidence => <div key={evidence.label+'-'+evidence.text}>
           <strong>{evidence.label}</strong>
           <blockquote className="report-answer">{evidence.text}</blockquote>
         </div>) : <p className="report-empty">저장한 발췌문에는 이 표현이 없습니다. 원문에서 어떤 뜻으로 쓰였는지 확인하세요.</p>}
       </div> : <>
-        <div className="report-rewrite-template">
-          <RoleLabel role="proposal" label="작성 예시 · 대괄호에 실제 정보 입력"/>
-          <p><DraftText text={plan.template}/></p>
-          <p className="report-rewrite-placement"><strong>수정 위치</strong> {plan.placement}</p>
-        </div>
         {mounted && <>
+          <p className="report-rewrite-placement"><strong>수정 위치</strong> {plan.placement}</p>
           <RewriteExecutionGuide plan={plan} values={values} onChange={onChange}/>
           <Guidebook compact title={`반복 표현 · ${item.keyword}`} keyword={item.keyword} topic={plan.kind === '배치' ? 'title' : 'content'}/>
         </>}
@@ -139,8 +133,7 @@ export default function KeywordRewritePanel({report, compact = false}: {report: 
   return <section className={compact ? 'report-rewrite keyword-panel-content' : 'report-card report-rewrite'} aria-label="반복 표현 수정 제안">
     <div className={compact ? 'keyword-panel-heading' : 'report-card-heading'}>
       {compact ? <h4>표현별 문장 수정안</h4> : <h3>표현별 문장 수정안</h3>}
-      <p className="report-note">자주 나온 표현부터 보여 줍니다. 바꿀지는 원문에서 쓰인 뜻과 페이지 주제를 보고 결정하세요.</p>
-      {report.keywordFrequency && <p className="report-note keyword-scope-note">{keywordFrequencyScope(report.keywordFrequency)}</p>}
+      <p className="report-note keyword-scope-note">{reportSiteLabel(report)} · 단어 {plans.singles.length}개 · 연속 어구 {plans.phrases.length}개{report.keywordFrequency?.bodyTruncated?' · 본문 일부 수집':''}</p>
     </div>
 
     <div className="report-filter-row keyword-rewrite-tabs" role="group" aria-label="표현 종류">
@@ -150,7 +143,7 @@ export default function KeywordRewritePanel({report, compact = false}: {report: 
     <div className="keyword-rewrite-tools">
       <label>
         <span>분석된 표현에서 찾기</span>
-        <input type="search" value={query} onChange={event => { setQuery(event.target.value); setCopyMessage(''); }} placeholder="예: 패키지"/>
+        <input type="search" value={query} onChange={event => { setQuery(event.target.value); setCopyMessage(''); }} placeholder={tab==='singles'?'단어 검색':'연속 어구 검색'}/>
       </label>
       <label>
         <span>수정 방향</span>

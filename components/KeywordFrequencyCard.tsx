@@ -1,5 +1,6 @@
 "use client";
-import {useId,useState} from 'react';
+import {ChapterExpanded} from './report/ReportChapter';
+import React,{useContext,useId,useState} from 'react';
 import type {KeywordFrequency,KeywordFreqItem} from '@/lib/reportSchema';
 import {keywordDensityNote,keywordFrequencyScope} from '@/lib/keywordFrequencyPresentation';
 
@@ -7,11 +8,13 @@ function Included({on}:{on:boolean}) {
   return <span className="keyword-included" data-included={on}><b aria-hidden="true">{on?'✓':'−'}</b>{on?'포함':'미포함'}</span>;
 }
 function FrequencyTable({items,caption}:{items:KeywordFreqItem[];caption:string}) {
-  const [expanded,setExpanded]=useState(false);
+  const all=useContext(ChapterExpanded);
+  const [showMore,setExpanded]=useState(false);
+  const expanded=all||showMore;
   const tableId=useId();
   if(!items.length)return <p className="report-empty">이번에 수집한 문구에는 두 번 이상 나온 표현이 없습니다. 다른 페이지의 반복 여부는 별도로 확인하세요.</p>;
   return <><table id={tableId} className="keyword-table" data-condensed={!expanded&&items.length>5}>
-    <caption>{caption} · 집계 결과 {items.length}개{!expanded&&items.length>5&&<span className="keyword-fold-note"> (상위 5개 표시)</span>} · 막대 전체 길이 = 비중 100%</caption>
+    <caption>{caption} · 집계 결과 {items.length}개{!expanded&&items.length>5&&<span className="keyword-fold-note"> (상위 5개 표시)</span>}</caption>
     <thead><tr><th scope="col">순서</th><th scope="col">표현 · 비중</th><th scope="col">등장</th><th scope="col">검색 제목</th><th scope="col">메타 설명</th></tr></thead>
     <tbody>{items.map((item,i)=><tr key={item.keyword}>
       <td className="keyword-rank">{i+1}</td>
@@ -20,7 +23,7 @@ function FrequencyTable({items,caption}:{items:KeywordFreqItem[];caption:string}
       <td><span className="keyword-cell-label" aria-hidden="true">검색 제목</span><Included on={item.inTitle}/></td>
       <td><span className="keyword-cell-label" aria-hidden="true">메타 설명</span><Included on={item.inMetaDescription}/></td>
     </tr>)}</tbody>
-  </table>{items.length>5&&<button type="button" className="keyword-expand report-secondary-button" data-hide-on-export aria-controls={tableId} aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>
+  </table>{!all&&items.length>5&&<button type="button" className="keyword-expand report-secondary-button" data-hide-on-export aria-controls={tableId} aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>
     {expanded?'상위 5개만 보기':`전체 ${items.length}개 보기`}
   </button>}</>;
 }
