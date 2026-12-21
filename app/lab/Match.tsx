@@ -7,6 +7,8 @@ import { ShareCard } from './Share';
 import { match } from './examples';
 import { Copy, Locked, Picture, Tasks } from './Parts';
 import ScannerIcon from '@/components/report/ScannerIcon';
+import { AdView } from '../sample/AdDemo';
+import ResultStage from './ResultStage';
 
 const labels = { found: '표현 일치', review: '조건 검토', missing: '미확인' };
 function Results({ data, demo }: { data: MatchData; demo: boolean }) {
@@ -114,7 +116,7 @@ function Results({ data, demo }: { data: MatchData; demo: boolean }) {
         <Locked title="첫 제목과 버튼 수정안 · 광고 전환 검수" />
       ) : (
         <>
-          <section className="sf-panel ml-card">
+          {!!data.proposals?.length && <section className="sf-panel ml-card">
             <div className="ml-between">
               <h3>랜딩페이지 수정안</h3>
               <Copy text={data.proposals?.join('\n') || ''} />
@@ -127,14 +129,14 @@ function Results({ data, demo }: { data: MatchData; demo: boolean }) {
                 </li>
               ))}
             </ol>
-          </section>
+          </section>}
           <Tasks items={data.rows.flatMap((r) => (r.task ? [{ ...r.task, title: r.claim }] : []))} />
         </>
       )}
     </div>
   );
 }
-export default function Match({ demo, ocr }: { demo: boolean; ocr: boolean }) {
+export default function Match({ demo, ocr, initialUrl }: { demo: boolean; ocr: boolean; initialUrl?: string }) {
   const [image, setImage] = useState(''),
     [copy, setCopy] = useState(''),
     [consent, accept] = useState(false);
@@ -200,6 +202,7 @@ export default function Match({ demo, ocr }: { demo: boolean; ocr: boolean }) {
                 disabled={!!busy}
                 onImage={(v) => {
                   setImage(v);
+                  set(null);
                   accept(false);
                 }}
               />
@@ -246,6 +249,7 @@ export default function Match({ demo, ocr }: { demo: boolean; ocr: boolean }) {
                 spellCheck={false}
                 inputMode="url"
                 name="url"
+                defaultValue={initialUrl}
                 required
                 maxLength={2048}
                 disabled={!!busy}
@@ -264,7 +268,11 @@ export default function Match({ demo, ocr }: { demo: boolean; ocr: boolean }) {
         {error && <p role="alert">{error}</p>}
       </form>
       <div tabIndex={-1} ref={out}>
-        {data && <Results data={data} demo={false} />}
+        {data && (
+          <ResultStage tool="match" original={<Results data={data} demo={false} />}>
+            <AdView data={data} image={ocr ? image : undefined} />
+          </ResultStage>
+        )}
       </div>
     </div>
   );

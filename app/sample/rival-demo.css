@@ -13,6 +13,7 @@
 .rv-scope button:hover,.rv-race .rv-switch button:hover {color:white;background:#ffffff18}
 .rv-scope button[aria-pressed=true],.rv-race .rv-switch button[aria-pressed=true] {color:#102e5c;background:#e4fffa}
 .rv-hero .rv-stat {margin:18px 0 5px}
+.rv-stat .rv-if {display:block;width:fit-content;margin-bottom:7px;padding:3px 9px;border-radius:7px;background:#d4fff2;color:#0d4566;font-size:13px;letter-spacing:0}
 .rv-stat em {display:inline-block;animation:rv-pop .32s ease-out both}
 .rv-lead {color:#e0edff;font-size:15px;line-height:1.55}
 .rv-journey {max-width:350px;gap:0;margin:18px 0}
@@ -47,10 +48,10 @@
 }
 .rv-race .rv-switch {padding:3px;background:#04173691;font-size:13px}
 .rv-race .rv-switch button {min-height:32px;padding:4px 11px}
-.rv-lanes {--lane:55px;position:relative;height:calc(3 * var(--lane));margin:8px 0}
+.rv-lanes {--lane:55px;position:relative;height:calc(var(--lane-count,3) * var(--lane));margin:8px 0}
 .rv-lane {
   position:absolute;inset:0 0 auto;height:var(--lane);display:grid;align-items:center;
-  grid-template-columns:24px max-content minmax(0,1fr) 52px;gap:11px;
+  grid-template-columns:24px minmax(0,28%) minmax(0,1fr) 52px;gap:11px;
   font-size:15px;transition:transform .52s cubic-bezier(.2,.82,.25,1),opacity .24s
 }
 .rv-lane[data-site="0"] {--ink:#78f0db;--tint:#28bfae;z-index:1}
@@ -65,7 +66,7 @@
 .rv-rail {position:relative;border-radius:5px;height:13px;background:#c1dafe23}
 .rv-rail::after {
   content:'';position:absolute;inset:0;pointer-events:none;
-  background:linear-gradient(90deg,transparent calc(100% - 1.5px),#13335c 0) 0 0 / calc(100% / 18) 100%
+  background:linear-gradient(90deg,transparent calc(100% - 1.5px),#13335c 0) 0 0 / calc(100% / var(--rv-signals,18)) 100%
 }
 .rv-fill {
   display:block;height:100%;background:linear-gradient(90deg,var(--tint),var(--ink));border-radius:inherit;
@@ -95,7 +96,7 @@
   border-radius:10px;border:1px solid #e2eaf4;min-height:46px;transition:background .2s,border-color .2s
 }
 .rv-dimension button[data-status="미확인"] {color:#854d2a;background:#fff9f2;border-color:#f4e4cd}
-.rv-dimension button[data-status="예시 적용"] {color:#046359;background:#e9faf6;border-color:#b2e8dc}
+.rv-dimension button:is([data-status="예시 적용"],[data-status="보완 가정"]) {color:#046359;background:#e9faf6;border-color:#b2e8dc}
 .rv-dimension button:hover {border-color:#6f91ea}
 .rv-dimension button[aria-pressed=true] {background:#e9f1ff;border-color:#2859d5;box-shadow:inset 0 0 0 1px #2859d5;color:#123db3}
 .rv-grid i {
@@ -103,7 +104,7 @@
   font:700 13px/1 system-ui;background:#dce8fe;color:#244fb8;animation:rv-pop .25s ease-out
 }
 .rv-grid i[data-status="미확인"] {background:#ffebc7;color:#90440e}
-.rv-grid i[data-status="예시 적용"] {background:#087564;color:white}
+.rv-grid i:is([data-status="예시 적용"],[data-status="보완 가정"]) {background:#087564;color:white}
 .rv-detail {padding:20px;border-radius:17px;background:#f4f8fe;border:1px solid #dce6f4;scroll-margin-block:20px}
 .rv-axis {font-size:13px;color:#1745d1;font-weight:730}
 .rv-detail .rv-between h4 {font-size:20px;margin-top:3px}
@@ -112,7 +113,7 @@
 .rv-turn button:first-child svg {transform:rotate(180deg)}
 .rv-turn button:hover {background:#e8efff;color:#1745d1}
 .rv-evidence {margin:13px 0;background:white;border-radius:11px;overflow:hidden;animation:rv-arrive .24s ease-out}
-.rv-evidence>div {display:grid;grid-template-columns:74px minmax(0,1fr);align-items:baseline;gap:8px;padding:10px 12px;font-size:14px}
+.rv-evidence>div {display:grid;grid-template-columns:minmax(74px,30%) minmax(0,1fr);align-items:baseline;gap:8px;padding:10px 12px;font-size:14px}
 .rv-evidence>div+div {border-top:1px solid #ebf1f9}
 .rv-evidence>div:first-child {background:#e6efff;color:#123fb0}
 .rv-evidence>div[data-peer=true] {box-shadow:inset 3px 0 #5878d8}
@@ -168,7 +169,7 @@
   .rv-scope,.rv-journey {max-width:none;width:100%}
   .rv-scope button {flex:1;padding:6px 1px;font-size:13px}
   .rv-tools {justify-content:space-between}
-  .rv-lane {font-size:14px;grid-template-columns:20px max-content minmax(0,1fr) 44px;gap:7px}
+  .rv-lane {font-size:14px;grid-template-columns:20px minmax(0,27%) minmax(0,1fr) 44px;gap:7px}
   .rv-lane strong {font-size:19px}
   .rv-medal {width:20px;height:21px}
   .rv-standing {font-size:13px;gap:4px}
@@ -180,7 +181,7 @@
   .rv-dimension button {font-size:13px;min-height:44px;gap:4px}
   .rv-grid i {width:15px;height:15px;font-size:12px}
   .rv-detail {padding:14px}
-  .rv-evidence>div {grid-template-columns:60px minmax(0,1fr);padding:10px}
+  .rv-evidence>div {grid-template-columns:minmax(60px,32%) minmax(0,1fr);padding:10px}
   .rv-foot {font-size:13px}
   .rv-foot span {width:100%}
   .rv-foot .rv-return {margin:0;padding:0}
@@ -205,3 +206,31 @@
 }
 [data-motion=off] :is(.rv-hero,.rv-panel) *,[data-motion=off] :is(.rv-hero,.rv-panel) *::before {animation:none!important;transition:none!important}
 [data-motion=off] .rv-journey button:hover span,[data-motion=off] .rv-run:hover svg {transform:none}
+
+/* Full site titles and evidence stay available without distorting a lane. */
+.rv-pair,.rv-key b,.rv-evidence b,.rv-evidence span,.rv-standing span,.rv-check,.rv-detail h4,.rv-foot span {
+  overflow-wrap:anywhere;word-break:normal
+}
+.rv-hero,.rv-stage,.rv-race,.rv-lanes,.rv-lane,.rv-panel,.rv-detail,.rv-grid,.rv-stage>div {min-width:0}
+.rv-scope{max-width:100%}
+.rv-scope button,.rv-lane>b,.rv-key b {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.rv-scope button:first-child,.rv-key span{flex-shrink:0}
+.rv-scope button:not(:first-child){max-width:34%}
+.rv-journey button {max-width:36%;overflow-wrap:anywhere}
+.rv-check{font-size:14px;color:#425675;margin-top:5px}
+.rv-check b{color:#1745d1}
+.rv-add{flex-wrap:wrap}
+.rv-add span{white-space:nowrap}
+.rv-dimension button {min-width:0;padding:4px;overflow-wrap:anywhere}
+.rv-dimension button:nth-child(3n+2) {grid-column:2}
+@media(max-width:540px){
+  .rv-dimension button:nth-child(3n+2) {grid-column:auto}
+  .rv-scope button:not(:first-child){max-width:32%}
+}
+.rv-picks{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:15px}
+.rv-picks small{width:100%}
+.rv-picks .ml-chip{min-width:0;max-width:100%;gap:6px;padding-inline:13px}
+.rv-picks .ml-chip:enabled:hover{background:#dbeaff}
+.rv-picks .ml-chip:disabled{background:#eff3f7;color:#526985}
+.rv-picks .ml-chip span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rv-picks .ml-chip svg,.rv-picks .ml-chip b{flex:none}

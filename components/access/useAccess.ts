@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState, useCallback, useRef } from "react";
-import {requestJson} from '@/lib/client/request';
+import {requestJson, RequestError} from '@/lib/client/request';
 import {z} from 'zod';
 import { ACCOUNT_PLANS, type Account } from "@/lib/saas/types";
 export type AccessState = {
@@ -22,6 +22,16 @@ const AccessSchema=z.object({
   kind:z.enum(['guest','internal','account']),admin:z.boolean().optional(),account:AccountSchema.optional(),
   usage:z.record(z.number()).optional(),reports:z.array(z.object({id:z.string(),url:z.string(),title:z.string(),createdAt:z.number().optional(),expiresAt:z.number().optional(),isPrivate:z.boolean().optional()})).optional(),
 }).refine(value=>value.kind!=='account'||!!value.account);
+// Only repeat an idempotent access read. Never replay a scan, a rejected grant or an invalid payload.
+export async function readAccess(withReports: boolean, signal: AbortSignal) {
+  const load = () => requestJson('/api/access'+(withReports?'?reports=1':''),{cache:'no-store',signal},15000);
+  const data = await load().catch(error => {
+    if (signal.aborted || !(error instanceof RequestError) || ![0,502,503,504].includes(error.status)) throw error;
+    return load();
+  });
+  return AccessSchema.parse(data);
+}
+
 export function useAccess(withReports = false) {
   const [access,setAccess]=useState<AccessState>({kind:'loading'});
   const active=useRef<AbortController|null>(null);
@@ -29,10 +39,8 @@ export function useAccess(withReports = false) {
     active.current?.abort();
     const controller=new AbortController();active.current=controller;
     try{
-      const data=await requestJson('/api/access'+(withReports?'?reports=1':''),{cache:'no-store',signal:controller.signal},15000);
-      const parsed=AccessSchema.safeParse(data);
-      if(!parsed.success)throw new Error('Invalid access response');
-      if(!controller.signal.aborted)setAccess(parsed.data);
+      const data=await readAccess(withReports, controller.signal);
+      if(!controller.signal.aborted)setAccess(data);
     }catch{
       if(!controller.signal.aborted)setAccess({kind:'error',message:'접근 권한을 확인하지 못했습니다. 새로고침해 주세요.'});
     }

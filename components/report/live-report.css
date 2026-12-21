@@ -1,0 +1,53 @@
+.report-v2 .ms-report-tools {
+  min-width: 0;
+  margin: 24px auto;
+  text-align: left;
+  max-width: 1096px;
+  width: 100%;
+}
+.ms-report-tools [hidden] {
+  display: none !important;
+}
+.ms-report-tools .ms-hubnav {
+  margin: 0 auto 20px;
+}
+.ms-report-tools button {
+  cursor: pointer;
+}
+.ms-report-tools button:disabled {
+  cursor: default;
+}
+.ms-report-tools :is(button, a, summary, select, input, textarea):focus-visible {
+  outline: 3px solid #4877ee;
+  outline-offset: 2px;
+}
+.ms-report-intro {
+  text-align: center;
+  margin: 25px auto 20px;
+  text-wrap: balance;
+}
+.ms-report-intro p {
+  color: #526884;
+  margin-top: 6px;
+}
+@media print {
+  .ms-report-tools {
+    display: none !important;
+  }
+}
+@media (max-width: 600px) {
+  .ms-report-intro h2 {
+    font-size: 22px;
+  }
+  .ms-report-intro p {
+    font-size: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ms-report-tools .ms-hubnav:before,
+  .ms-report-tools .ml-content {
+    animation: none !important;
+    transition: none !important;
+  }
+}

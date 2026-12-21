@@ -2,9 +2,12 @@
 import React, { useState, useRef } from 'react';
 import { dimensions, signed, type Comparison } from '@/lib/lab';
 import { message, postLab } from '@/lib/labClient';
+import { sameSite, siteIdentity } from '@/lib/siteIdentity';
 import { ShareCard } from './Share';
 import { comparison } from './examples';
 import { Locked, Tasks, Track } from './Parts';
+import ResultStage from './ResultStage';
+import { RivalView } from '../sample/RivalDemo';
 import ScannerIcon from '@/components/report/ScannerIcon';
 
 const names = ['우리 사이트', '경쟁사 A', '경쟁사 B'];
@@ -66,25 +69,40 @@ function Chart({ sites }: { sites: Comparison['sites'] }) {
     </svg>
   );
 }
-function Results({ data, demo }: { data: Comparison; demo: boolean }) {
+export function ComparisonResults({ data, demo = false }: { data: Comparison; demo?: boolean }) {
+  if (data.sites.length < 2 || !data.sites[0].axes.some((a) => a.facts.length))
+    return <RivalView data={data} />;
+  const original = <OriginalResults key={JSON.stringify(data.sites)} data={data} demo={demo} />;
+  if (demo) return original;
+  return (
+    <ResultStage tool="compare" original={original}>
+      <RivalView data={data} />
+    </ResultStage>
+  );
+}
+
+function OriginalResults({ data, demo }: { data: Comparison; demo: boolean }) {
   const { sites } = data;
+  const axes = dimensions.map((_, i) => i).filter((i) => sites.every((s) => s.axes[i]?.facts.length));
+  const count = sites[0].axes.reduce((n, a) => n + a.facts.length, 0);
   const gap = (i: number) => Math.max(...sites.slice(1).map((s) => s.axes[i].score)) - sites[0].axes[i].score;
-  const weak = dimensions.map((_, i) => i).sort((a, b) => gap(b) - gap(a))[0];
+  const weak = [...axes].sort((a, b) => gap(b) - gap(a))[0];
   const [axis, set] = useState(weak);
+  if (!axes.length) return <p className="ml-tip">비교할 공통 영역이 없습니다.</p>;
   const rows = sites[0].axes[axis].facts;
   return (
     <div className="ml-stack">
       <section className="sf-night ml-viz">
-        <Chart sites={sites} />
+        {axes.length === dimensions.length && <Chart sites={sites} />}
         <div>
-          <div className="ml-kicker">공개 HTML · 18개 항목 종합점수</div>
+          <div className="ml-kicker">공개 HTML · {count}개 항목 종합점수</div>
           <h3>
             {gap(weak) > 0 ? (
               <>
                 {dimensions[weak]}에서 <em>{gap(weak)}점</em> 차이
               </>
             ) : (
-              '6개 영역 모두 동점 이상입니다'
+              axes.length + '개 영역 모두 동점 이상입니다'
             )}
           </h3>
           <p>
@@ -121,15 +139,15 @@ function Results({ data, demo }: { data: Comparison; demo: boolean }) {
               </span>
             ))}
           </div>
-          {dimensions.map((title, i) => (
+          {axes.map((i) => (
             <button
-              key={title}
+              key={i}
               type="button"
               className="ml-mrow"
               aria-pressed={i === axis}
               onClick={() => set(i)}
             >
-              <b>{title}</b>
+              <b>{dimensions[i]}</b>
               {sites.map((s, j) => (
                 <span key={j}>
                   <strong>{s.axes[i].score}</strong>
@@ -142,14 +160,14 @@ function Results({ data, demo }: { data: Comparison; demo: boolean }) {
             <h4>
               AS-IS · {dimensions[axis]} <small>경쟁사 최고점 대비 {signed(-gap(axis))}점</small>
             </h4>
-            {rows.map((r, i) => (
+            {rows.map((r) => (
               <div key={r.label} className="ml-mrow">
                 <b>{r.label}</b>
                 {sites.map((s, j) => {
-                  const f = s.axes[axis].facts[i];
+                  const f = s.axes[axis].facts.find((f) => f.label === r.label);
                   return (
-                    <span key={j} data-ok={f.found}>
-                      {f.found ? f.value || '확인' : '미확인'}
+                    <span key={j} data-ok={f?.found}>
+                      {!f ? '측정값 없음' : f.found ? f.value || '확인' : '미확인'}
                     </span>
                   );
                 })}
@@ -160,9 +178,9 @@ function Results({ data, demo }: { data: Comparison; demo: boolean }) {
         <details className="ml-note">
           <summary>점수 계산과 비교 대상</summary>
           <p>
-            각 영역의 확인 비율을 100점으로 환산합니다. 전체는 18개 항목 중 확인한 비율입니다. 차이는 표시
-            점수 기준이며, 정적 HTML에서 미확인된 항목은 실제 화면에서 보일 수도 있습니다. AI 검색 노출이나
-            실제 매출, 화면 속도는 측정하지 않습니다.
+            각 영역의 확인 비율을 100점으로 환산합니다. 전체는 {count}개 항목 중 확인한 비율입니다. 차이는
+            표시 점수 기준이며, 정적 HTML에서 미확인된 항목은 실제 화면에서 보일 수도 있습니다. AI 검색
+            노출이나 실제 매출, 화면 속도는 측정하지 않습니다.
           </p>
           {sites.map((s, i) => (
             <p key={i}>
@@ -175,33 +193,55 @@ function Results({ data, demo }: { data: Comparison; demo: boolean }) {
         data={{
           title: '경쟁사 비교',
           metric: sites[0].total + '점',
-          caption: '공개 페이지 18개 항목 · 우리 사이트',
+          caption: '공개 페이지 ' + count + '개 항목 · 우리 사이트',
           lines: sites.map((s, i) => [names[i], s.total]),
           demo,
         }}
       />
       {demo ? (
         <Locked title="우선순위별 수정안과 개발 요청서" />
+      ) : !data.tasks.length && sites[0].axes.some((axis) => axis.facts.some((f) => !f.found)) ? (
+        <p className="ml-tip">미확인 항목의 수정안이 없습니다. 위 항목별 근거를 확인하세요.</p>
       ) : (
         <Tasks items={data.tasks.map((t) => ({ ...t, title: dimensions[t.axis] + ' · ' + t.label }))} />
       )}
     </div>
   );
 }
-export default function Compare({ demo }: { demo: boolean }) {
+type CompareInputs = { initialUrl?: string; suggestions?: string[] };
+export default function Compare({ demo, ...inputs }: CompareInputs & { demo: boolean }) {
+  return demo ? (
+    <ComparisonResults data={comparison} demo />
+  ) : (
+    <CompareForm key={inputs.initialUrl} {...inputs} />
+  );
+}
+function matchesSite(input: string, url: string) {
+  const entered = input.trim();
+  if (!entered) return false;
+  const address = /^https?:\/\//i.test(entered) ? entered : 'https://' + entered;
+  return address === url || sameSite(address, url) || sameSite(url, address);
+}
+function CompareForm({ initialUrl, suggestions = [] }: CompareInputs) {
   const [data, set] = useState<Comparison | null>(null),
     [busy, start] = useState(false),
     [error, fail] = useState('');
   const ref = useRef<HTMLDivElement>(null);
-  if (demo) return <Results data={comparison} demo />;
+  const [fields, setFields] = useState([initialUrl ?? '', '', '']);
+  const empty = fields.findIndex((field, i) => i > 0 && !field.trim());
+  const candidates = suggestions
+    .filter((url) => url.length <= 2048 && siteIdentity(url) && !matchesSite(fields[0], url))
+    .filter((url, i, all) => !all.slice(0, i).some((other) => matchesSite(other, url)))
+    .slice(0, 2);
+  function update(index: number, value: string) {
+    setFields((previous) => previous.map((field, i) => (i === index ? value : field)));
+    if (data) set(null);
+    if (error) fail('');
+  }
   return (
     <div className="ml-stack">
       <form
         className="sf-panel ml-card"
-        onChange={() => {
-          if (data) set(null);
-          if (error) fail('');
-        }}
         onSubmit={async (e) => {
           e.preventDefault();
           if (busy) return;
@@ -231,6 +271,8 @@ export default function Compare({ demo }: { demo: boolean }) {
                 type="text"
                 inputMode="url"
                 name="site"
+                value={fields[i]}
+                onChange={(event) => update(i, event.currentTarget.value)}
                 autoCapitalize="off"
                 spellCheck={false}
                 maxLength={2048}
@@ -241,6 +283,33 @@ export default function Compare({ demo }: { demo: boolean }) {
             </label>
           ))}
         </div>
+        {candidates.length > 0 && (
+          <div className="rv-picks" role="group" aria-label="보고서에서 찾은 경쟁사 후보">
+            <small aria-live="polite">
+              {empty < 0
+                ? '후보를 바꾸려면 경쟁사 주소를 먼저 지워 주세요.'
+                : '후보를 누르면 ' + names[empty] + '에 주소가 입력됩니다.'}
+            </small>
+            {candidates.map((url) => {
+              const existing = fields.findIndex((field) => matchesSite(field, url));
+              const { host, pathname } = new URL(url);
+              return (
+                <button
+                  key={url}
+                  type="button"
+                  className="ml-chip"
+                  title={url}
+                  disabled={busy || empty < 0 || existing >= 0}
+                  onClick={() => update(empty, url)}
+                >
+                  <ScannerIcon name={existing >= 0 ? 'check' : 'link'} size={16} />
+                  <span>{host + (pathname === '/' ? '' : pathname)}</span>
+                  {existing >= 0 && <b>{names[existing]}</b>}
+                </button>
+              );
+            })}
+          </div>
+        )}
         <div className="ml-submit">
           <p>성공 시 월 이용권의 경쟁사 분석 한도 1회를 사용합니다.</p>
           <button className="sf-btn sf-primary" disabled={busy}>
@@ -251,7 +320,7 @@ export default function Compare({ demo }: { demo: boolean }) {
         {error && <p role="alert">{error}</p>}
       </form>
       <div ref={ref} tabIndex={-1}>
-        {data && <Results data={data} demo={false} />}
+        {data && <ComparisonResults data={data} demo={false} />}
       </div>
     </div>
   );

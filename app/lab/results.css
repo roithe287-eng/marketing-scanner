@@ -1,0 +1,37 @@
+.ms-results {
+  min-width: 0;
+  text-align: left;
+}
+.ms-results .ms-result-tools {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 0 0 12px;
+}
+.ms-result-tools strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #183965;
+  font-size: 16px;
+  font-weight: 750;
+}
+.ms-results .ms-result-tools .ms-motion {
+  position: static;
+  margin: 0;
+}
+.ms-results .ms-original {
+  margin-top: 16px;
+}
+
+/* The standalone lab example uses the sample sprite without loading the full sample page stylesheet. */
+.ms-results .sv-block .mss-photo[data-site='beauty'] {
+  display: block;
+  flex: none;
+  background-image: url('/images/sample-sectors.webp');
+  background-size: 303% 202%;
+  background-position: 50% 0%;
+  background-repeat: no-repeat;
+}

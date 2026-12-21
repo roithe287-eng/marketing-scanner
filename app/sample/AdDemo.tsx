@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useId, useRef, useState } from 'react';
+import type { Match, MatchRow } from '@/lib/lab';
 import { match } from '../lab/examples';
 import './ad-demo.css';
 
@@ -39,8 +40,36 @@ const guidance = [
   },
 ];
 
-const rows = match.rows.map((row, i) => ({ ...row, ...guidance[i], id: i }));
-const changes = rows.filter((r) => r.status !== 'found');
+// A review can be a partial word overlap or a numeric mismatch. Only show
+// a short, direct quote with a qualifier as a starting draft. Never insert
+// landing-page instructions, unrelated snippets or missing messages as copy.
+function guideFor({ claim, evidence, status, task }: MatchRow) {
+  const quote = evidence.trim();
+  const markers = quote.match(/(?:[\d,.]+\s*(?:만\s*원|원|%|일|개월|명|시|개|회)\s*(?:이상|미만|이하|초과|한정|부터|까지)?|최대|선착순|첫 구매|회원만|한정|제외|종료|별도|조건|일부|평일|쿠폰|신규|불가)/g) ?? [];
+  const focus = status === 'found' ? [claim] : markers.slice(0, 6);
+  // The server keeps only the last 42 characters before each matching claim.
+  const at = quote.indexOf(claim);
+  const partialNumber = (/^\d/.test(claim) && /[\d,.]/.test(quote.charAt(at - 1))) ||
+    (/\d$/.test(claim) && /[\d,.]/.test(quote.charAt(at + claim.length)));
+  const qualified = status === 'review' && at >= 0 && at < 42 && claim.trim().length > 0 && !partialNumber && quote !== claim &&
+    quote.length <= 110 && markers.some(word => !claim.includes(word)) &&
+    !/[\n\r<>…]|\.{3}|불가|아님|없습|아닙|종료|미제공|제공하지/.test(quote);
+  if (status === 'found') {
+    return {
+      label: '표현 일치', question: '광고 문구를 페이지에서 확인했어요.',
+      reason: task?.edit || '실제 적용 기간과 대상이 현재도 같은지 확인하세요.',
+      replacement: claim, action: '', focus,
+    };
+  }
+  return {
+    label: status === 'review' ? '조건 검토' : '근거 미확인',
+    question: status === 'review' ? '광고와 페이지의 조건이 같은가요?' : '광고에서 약속한 내용을 확인할 수 있나요?',
+    reason: task?.edit || (status === 'review' ? '원문과 발췌문에서 금액과 적용 대상을 확인하세요.' : '제공 여부가 확인될 때까지 광고에서 빼 두세요.'),
+    replacement: qualified ? quote : '', action: '초안에 반영', focus,
+  };
+}
+
+const numberOf = (index: number) => String(index + 1).padStart(2, '0');
 
 const icons = {
   check: 'M4 12l5 5L20 6',
@@ -69,7 +98,7 @@ function Highlight({ text, words }: { text: string; words: string[] }) {
   return <>{text.slice(0, at)}<mark>{first}</mark><Highlight text={text.slice(at + first.length)} words={rest} /></>;
 }
 
-function AdCopy({ text }: { text: string }) {
+function AdCopy({ text, label }: { text: string; label: string }) {
   const [status, setStatus] = useState<'idle' | 'copying' | 'done' | 'manual'>('idle');
   const field = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
@@ -93,7 +122,7 @@ function AdCopy({ text }: { text: string }) {
   return <>
     <button className="sv-copy adx-copy" type="button" onClick={copy} disabled={status === 'copying'} aria-live="polite">
       <Icon name={status === 'done' ? 'check' : 'copy'} />
-      {status === 'done' ? '복사했어요' : status === 'copying' ? '복사 중…' : '수정한 문구 복사'}
+      {status === 'done' ? '복사했어요' : status === 'copying' ? '복사 중…' : label}
     </button>
     {status === 'manual' && <label className="adx-fallback">
       자동 복사가 어려워요. 아래 문구를 직접 복사하세요.
@@ -103,7 +132,31 @@ function AdCopy({ text }: { text: string }) {
 }
 
 export default function AdDemo() {
-  const [active, setActive] = useState(0);
+  return <AdEditor data={match} sample />;
+}
+
+type AdProps = { data: Match; image?: string };
+
+export function AdView({ data, image }: AdProps) {
+  if (!data.rows.length) {
+    return <div className="sv-hero adx-hero" role="status">대조할 문구가 없어요. 광고 문구를 입력해 다시 분석해 주세요.</div>;
+  }
+  return <AdEditor key={JSON.stringify(data)} data={data}
+    image={image?.startsWith('data:image/jpeg;base64,') ? image : undefined} />;
+}
+
+function AdEditor({ data, image, sample = false }: AdProps & { sample?: boolean }) {
+  const [drafts, setDrafts] = useState<Record<number, string>>({});
+  const rows = data.rows.map((row, id) => {
+    const guide = sample ? guidance[id] : guideFor(row);
+    const draft = drafts[id] ?? guide.replacement;
+    const replacement = draft.trim();
+    return { ...row, ...guide, id, draft, replacement, suggested: guide.replacement,
+      unchanged: row.status !== 'found' && replacement === row.claim };
+  });
+  const changes = rows.filter((r) => r.status !== 'found');
+  const first = changes[0]?.id ?? 0;
+  const [active, setActive] = useState(first);
   const [applied, setApplied] = useState<number[]>([]);
   const [original, setOriginal] = useState(false);
   const panel = useId();
@@ -115,7 +168,15 @@ export default function AdDemo() {
   const next = pending.find((r) => r.id > active) ?? pending[0];
   const showBefore = original || !applied.length;
   const revised = rows.map((r) => applied.includes(r.id) ? r.replacement : r.claim);
-  const copy = [match.headline, ...revised, match.cta].filter(Boolean).join('\n');
+  const copy = (sample ? [data.headline, ...revised, data.cta] : revised).filter(Boolean).join('\n');
+  const excluded = pending.filter(r => !r.replacement).length;
+  const hasChanges = applied.length > 0 || Object.keys(drafts).length > 0;
+
+  function updateDraft(value: string) {
+    setDrafts({ ...drafts, [active]: value });
+    if (done) edit(applied.filter(id => id !== active));
+    setOriginal(false);
+  }
 
   function edit(ids: number[]) {
     setApplied(ids);
@@ -141,43 +202,47 @@ export default function AdDemo() {
     <div className="sv-hero adx-hero">
       <div className="adx-head">
         <div>
-          <div className="sv-kicker">{remaining ? '문구를 눌러 수정안을 확인하세요' : '미리보기에서 수정 문구를 복사하세요'}</div>
+          <div className="sv-kicker">{sample
+              ? remaining ? '문구를 눌러 수정안을 확인하세요' : '미리보기에서 수정 문구를 복사하세요'
+              : <>{data.name || '도착 페이지'} · 원문 표현 일치율 {data.score}%</>}</div>
           <div className="sv-stat adx-stat" aria-live="polite" aria-atomic="true">
-            {remaining ? <>확인이 필요한 문구 <em key={remaining}>{remaining}개</em></> : <em>광고 수정안 완성</em>}
+            {remaining ? <>확인이 필요한 문구 <em key={remaining}>{remaining}개</em></> : !changes.length ? <em>문구 {rows.length}개 모두 일치</em>
+              : <em>{sample ? '광고 수정안 완성' : copy ? '광고 초안 검토' : '모든 문구 제외'}</em>}
           </div>
         </div>
         <div className="adx-meter">
           <div className="adx-meter-label">
-            <span>{applied.length} / {changes.length}개 수정</span>
-            <button type="button" className="adx-reset" disabled={!applied.length} onClick={() => { edit([]); choose(0); }}>
+            <span>{changes.length ? <>{applied.length} / {changes.length}개 {sample ? '수정' : '초안 반영'}</> : <>{rows.length}개 대조 완료</>}</span>
+            {changes.length > 0 && <button type="button" className="adx-reset" disabled={!hasChanges} onClick={() => { setDrafts({}); edit([]); choose(first); }}>
               <Icon name="undo" />처음으로
-            </button>
+            </button>}
           </div>
           <div className="adx-steps" aria-hidden="true">
-            {changes.map(({ id }) => <i key={id} data-done={applied.includes(id)} />)}
+            {(changes.length ? changes : rows).map(({ id }) => <i key={id} data-done={!changes.length || applied.includes(id)} />)}
           </div>
         </div>
       </div>
+      {!sample && <p className="adx-caption">문구를 선택하면 대조 근거와 수정 방법이 열립니다. 초안을 편집해도 광고와 원본 판정은 유지됩니다.</p>}
       <div className="adx-grid adx-columns" aria-hidden="true">
         <div className="adx-brand">
-          <span className="mss-photo" data-site="beauty" />
+          {sample ? <span className="mss-photo" data-site="beauty" /> : <Icon name="edit" />}
           {applied.length ? '광고 수정안' : '광고 원문'}
         </div>
         <span className="adx-link-title">대조 결과</span>
-        <div className="adx-source"><Icon name="page" />상품 페이지 근거</div>
+        <div className="adx-source"><Icon name="page" />{sample ? '상품' : '도착'} 페이지 근거</div>
       </div>
-      <div className="adx-links" role="group" aria-label="광고 문구별 상품 페이지 근거와 수정안">
+      <div className="adx-links" role="group" aria-label="광고 문구별 페이지 근거와 수정안">
         {rows.map((r) => {
           const changed = applied.includes(r.id);
           const removed = changed && !r.replacement;
           const state = removed ? 'removed' : changed ? 'edited' : r.status;
-          const label = { removed: '제외', edited: '수정', review: '조건 누락', missing: '미확인', found: '일치' }[state];
+          const label = { removed: '제외', edited: '수정', review: sample ? '조건 누락' : '조건 검토', missing: '미확인', found: '일치' }[state];
           return (
-            <button type="button" className="adx-grid adx-row" key={r.claim} data-state={state}
+            <button type="button" className="adx-grid adx-row" key={r.id} data-state={state}
               aria-pressed={active === r.id} aria-controls={panel} ref={(node) => { buttons.current[r.id] = node; }}
               onClick={() => choose(r.id)} onKeyDown={(e) => navigate(e, r.id)}>
               <span className="adx-claim">
-                <span className="adx-idx" aria-hidden="true">0{r.id + 1}</span>
+                <span className="adx-idx" aria-hidden="true">{numberOf(r.id)}</span>
                 <span key={state} className="adx-words">
                   {removed ? <del>{r.claim}</del> : changed ? <Highlight text={r.replacement} words={r.focus} /> : r.claim}
                 </span>
@@ -203,9 +268,10 @@ export default function AdDemo() {
       <div className="adx-guide">
         <div aria-live="polite" aria-atomic="true">
           <div key={active} className="adx-insight">
-            <div className="adx-topic"><Icon name="edit" />0{active + 1} · {selected.label}</div>
+            <div className="adx-topic"><Icon name="edit" />{numberOf(active)} · {selected.label}</div>
             <h3>{selected.question}</h3>
             <p>{selected.reason}</p>
+            {!sample && selected.task?.check && <p className="adx-check"><b>검수</b> {selected.task.check}</p>}
           </div>
           {selected.status !== 'found' && <div className="adx-diff" data-done={done}>
             <del>{selected.claim}</del>
@@ -213,10 +279,20 @@ export default function AdDemo() {
             <strong>{selected.replacement ? <Highlight text={selected.replacement} words={selected.focus} /> : '확인 전까지 제외'}</strong>
           </div>}
         </div>
+        {!sample && selected.status !== 'found' && <div className="adx-editor">
+          <label>광고 문구 초안
+            <input type="text" autoComplete="off" maxLength={110} value={selected.draft}
+              placeholder="확인한 문구를 넣거나 비워 두세요"
+              aria-describedby={panel+'-note'} onChange={e => updateDraft(e.target.value)} />
+          </label>
+          <p id={panel+'-note'}>{selected.unchanged ? '조건을 보완하거나 빈칸으로 두세요.'
+            : selected.suggested && drafts[active] === undefined ? '페이지 발췌문이에요. 실제 혜택 조건을 확인한 뒤 반영하세요.'
+            : '빈칸으로 반영하면 해당 문구를 초안에서 제외합니다.'}</p>
+        </div>}
         <div className="adx-actions">
-          {selected.status !== 'found' && <button type="button" className="sv-apply adx-fix" data-done={done}
+          {selected.status !== 'found' && <button type="button" className="sv-apply adx-fix" data-done={done} disabled={selected.unchanged}
             onClick={() => edit(done ? applied.filter((id) => id !== active) : [...applied, active])}>
-            <Icon name={done ? 'undo' : 'check'} />{done ? '이 수정 되돌리기' : selected.action}
+            <Icon name={done ? 'undo' : 'check'} />{done ? '이 수정 되돌리기' : !sample && !selected.replacement ? '초안에서 제외' : selected.action}
           </button>}
           {next && next.id !== active && <button type="button" className="adx-next" onClick={() => choose(next.id)}>
             다음 검토 문구<Icon name="next" />
@@ -227,31 +303,35 @@ export default function AdDemo() {
 
       <div className="adx-preview">
         <div className="adx-preview-head">
-          <b>광고 미리보기</b>
+          <b>{sample ? '광고 미리보기' : '문구 미리보기'}</b>
           {applied.length > 0 && <div role="group" className="adx-toggle" aria-label="광고 미리보기 버전">
             <button type="button" aria-pressed={original} onClick={() => setOriginal(true)}>원문</button>
             <button type="button" aria-pressed={!original} onClick={() => setOriginal(false)}>수정안</button>
           </div>}
         </div>
         <div className="adx-creative">
-          <span className="mss-photo adx-image" data-site="beauty" role="img" aria-label="온결 수분 크림" />
+          {sample ? <span className="mss-photo adx-image" data-site="beauty" role="img" aria-label="온결 수분 크림" />
+            : image && <img className="adx-original-image" alt="입력한 원본 광고" src={image} />}
           <div className="adx-content" aria-live="polite">
-            <b>{match.headline}</b>
+            {data.headline && <b>{data.headline}</b>}
+            {!showBefore && !copy && <p className="adx-empty">남은 광고 문구가 없습니다. 조건을 확인하고 초안을 입력하세요.</p>}
             {rows.map(({ id, claim }) => {
               const line = showBefore ? claim : revised[id];
-              return line && <p key={line} className="adx-line" data-new={line !== claim} data-active={active === id}>
+              return line && <p key={id + '/' + line} className="adx-line" data-new={line !== claim} data-active={active === id}>
                 {line}
               </p>;
             })}
-            <span className="adx-buy">{match.cta}<Icon name="next" /></span>
+            {data.cta && <span className="adx-buy">{data.cta}<Icon name="next" /></span>}
           </div>
         </div>
+        {!sample && <p className="adx-note">{image && '이미지는 원본입니다. '}{(data.headline || data.cta) && '도착 페이지의 제목과 버튼은 복사에서 제외합니다.'}</p>}
         <div className="adx-export">
-          {remaining ? <button className="adx-all" type="button" onClick={() => edit(changes.map((r) => r.id))}>
-            남은 수정안 {remaining}개 모두 반영<Icon name="next" />
+          {remaining ? <button className="adx-all" type="button" disabled={pending.some(r => r.unchanged)} onClick={() => edit(changes.map((r) => r.id))}>
+            {sample ? <>남은 수정안 {remaining}개 모두 반영</>
+              : <>남은 {remaining}개 반영{excluded > 0 && ' · ' + excluded + '개 제외'}</>}<Icon name="next" />
           </button> : original ? <button className="adx-all" type="button" onClick={() => setOriginal(false)}>
             수정안으로 돌아가기<Icon name="next" />
-          </button> : <AdCopy text={copy} />}
+          </button> : copy && <AdCopy key={copy} text={copy} label={sample ? '수정한 문구 복사' : applied.length ? '광고 초안 복사' : '광고 원문 복사'} />}
         </div>
       </div>
     </div>

@@ -8,17 +8,19 @@ import { memoryChange } from '@/lib/labGrowth';
 import { ShareCard } from './Share';
 import { CreativePair } from './SampleScenes';
 import { recall } from './examples';
+import { Dial, RecallView } from '../sample/FiveSecond';
+import ResultStage from './ResultStage';
 
-export function RecallResult({ data }: { data: TestStats }) {
+export function RecallResult({ data, loadImages }: { data: TestStats; loadImages?: () => Promise<string[]> }) {
   const [idx, select] = useState(0);
   const group = data.groups[idx],
     versions = data.versions;
-  const demos = !data.expires;
+  const demos = data === recall;
   const before = versions?.[0][idx],
     after = versions?.[1][idx];
   const change =
     before && after ? recallLabels.map((label, i) => ({ label, ...memoryChange(before, after, i) })) : null;
-  return (
+  const original = (
     <>
       <section className="sf-night ml-bench">
         <div>
@@ -118,6 +120,11 @@ export function RecallResult({ data }: { data: TestStats }) {
         />
       )}
     </>
+  );
+  return demos ? original : (
+    <ResultStage tool="recall" original={original}>
+      <RecallView data={data} group={idx} onGroup={select} loadImages={loadImages} />
+    </ResultStage>
   );
 }
 
@@ -402,7 +409,33 @@ export function Recall({ demo }: { demo: boolean }) {
         </form>
       )}
       {error && <p role="alert">{error}</p>}
-      {stats && <RecallResult key={active?.id} data={stats} />}
+      {stats && active && (
+        <RecallResult
+          key={active.id}
+          data={stats}
+          loadImages={async () =>
+            (await postLab<{ images: string[] }>({ action: 'preview', id: active.id, owner: active.owner }, true))
+              .images
+          }
+        />
+      )}
+    </div>
+  );
+}
+
+function Countdown() {
+  const [remaining, setRemaining] = useState(5000);
+  useEffect(() => {
+    const end = performance.now() + 5000;
+    const interval = window.setInterval(() => setRemaining(Math.max(0, end - performance.now())), 50);
+    return () => window.clearInterval(interval);
+  }, []);
+  const seconds = Math.ceil(remaining / 1000);
+  return (
+    <div className="sv-five-clock" role="timer">
+      <Dial fraction={remaining / 5000}>
+        <span key={seconds}>{seconds}초</span>
+      </Dial>
     </div>
   );
 }
@@ -456,15 +489,16 @@ export function Participant() {
       window.scrollTo(0, 0);
     }, 5000);
     return () => {
-      clearTimeout(timer);
+      window.clearTimeout(timer);
       document.removeEventListener('visibilitychange', stop);
     };
   }, [phase]);
   return (
     <div className="ml ml-participant">
       {phase === 'view' ? (
-        <div className="ml-view">
+        <div className="ml-view sv-five-participant">
           <img src={image} alt="테스트용 첫 화면" />
+          <Countdown />
           <i />
         </div>
       ) : phase === 'done' ? (

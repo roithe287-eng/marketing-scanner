@@ -49,6 +49,7 @@ const schema = z.discriminatedUnion('action', [
     cohort: z.number().int().min(1).max(3),
     answers: z.array(z.string().max(120)).length(4),
   }),
+  id.extend({ action: z.literal('preview'), owner: secret }),
   id.extend({ action: z.literal('results'), owner: secret }),
   id.extend({ action: z.literal('delete'), owner: secret }),
 ]);
@@ -82,11 +83,18 @@ export async function POST(req: NextRequest) {
       return privateJson({ id, owner, expires, paired: !!after });
     }
     const k = testKey(body.id);
-    if (body.action === 'delete' || body.action === 'results') {
+    if (body.action === 'delete' || body.action === 'results' || body.action === 'preview') {
       if ((await r.hget(k, 'owner')) !== digest(body.owner)) throw expired();
       if (body.action === 'delete') {
         await r.del(k);
         return privateJson({ ok: true });
+      }
+      // Owner-only, on demand. Never enroll the owner as a participant or expose the other arm to visitors.
+      if (body.action === 'preview') {
+        const stored = await r.hmget<{image?: string; after?: string; paired?: string | number}>(k, 'image', 'after', 'paired');
+        const images = stored?.paired ? [stored.image, stored.after] : [stored?.image];
+        if (!images.every((image) => typeof image === 'string' && image.startsWith('data:image/jpeg;base64,'))) throw expired();
+        return privateJson({ images });
       }
       const fields = [
         'started',

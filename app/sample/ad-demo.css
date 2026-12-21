@@ -209,3 +209,28 @@
   .adx-row[aria-pressed=true] .adx-claim,.adx-toggle button[aria-pressed=true] {outline:2px solid Highlight}
   .adx-steps [data-done=true] {border:2px solid Highlight}
 }
+
+/* Real claims and evidence can be much longer than their illustrated examples. */
+.adx-head > :first-child, .adx-content, .adx-words, .adx-claim, .adx-proof, .adx-proof > span, .adx-diff > *, .adx-lab .adx-actions button { min-width:0; overflow-wrap:anywhere; }
+.adx-meter {flex-shrink:0}
+.adx-caption {font-size:14px;color:#d7e8ff;margin:9px 0 0}
+.adx-original-image {width:34%;max-height:185px;object-fit:contain;flex:none;border-radius:10px;background:#f0f5fd}
+.adx-hero .adx-where {flex-shrink:0;max-width:36%;white-space:normal}
+.adx-lab .adx-check {margin-top:7px;color:#546d8b;font-size:14px}
+.adx-check b {color:#214bb1;margin-right:4px}
+.adx-editor {margin:15px 0 0}
+.adx-editor label {display:grid;font-size:14px;font-weight:700;gap:5px}
+.adx-editor input[type=text] {display:block;width:100%;min-width:0;min-height:43px;border:1px solid #c3d5ea;border-radius:10px;padding:9px 12px;color:#102e5c;background:#fff;font-size:16px}
+.adx-editor p, .adx-note, .adx-empty {font-size:13px;color:#4a6483;margin-top:8px;line-height:1.48}
+.adx-note:empty {display:none}
+.adx-content {flex:1}
+.adx-buy {max-width:100%}
+.adx-all {padding:7px 10px}
+@media (max-width:680px) {
+  .adx-hero .adx-row {grid-template-columns:minmax(0,1fr) auto}
+  .adx-caption {font-size:13px}
+  .adx-preview-head {gap:5px;flex-wrap:wrap}
+  .adx-lab .adx-actions button {flex:1 1 auto}
+  .adx-lab .adx-creative:has(img) {flex-direction:column;align-items:stretch}
+  .adx-original-image {width:100%}
+}

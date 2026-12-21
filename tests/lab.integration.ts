@@ -171,8 +171,13 @@ test('5 second test starts, prevents duplicate votes, counts cohorts, hides answ
   assert.ok((await db().ttl(storage)) <= 604800);
   assert.ok((await db().ttl(storage)) > 604700);
   assert.equal((await recall(req({ ...result, owner: token() }))).status, 410);
+  const preview = { ...result, action: 'preview' };
+  assert.equal((await recall(req({ ...preview, owner: token() }))).status, 410);
+  const { images } = await (await recall(req(preview))).json();
+  assert.equal(images.length, 1);
+  assert.equal((await (await recall(req(result))).json()).started, 0);
   const start = await recall(req({ ...entry, action: 'start' }));
-  assert.deepEqual(Object.keys(await start.json()), ['image']);
+  assert.deepEqual(await start.json(), { image: images[0] });
   await recall(req({ ...entry, action: 'start' }));
   const answer = { ...entry, action: 'answer', cohort: 2, answers: ['온결', '보습 크림', 'SECRET', ''] };
   assert.equal((await recall(req(answer))).status, 409);
@@ -187,6 +192,7 @@ test('5 second test starts, prevents duplicate votes, counts cohorts, hides answ
   assert.ok(!JSON.stringify(await db().hgetall(storage)).includes('SECRET'));
   assert.equal((await recall(req({ ...result, action: 'delete' }))).status, 200);
   assert.equal((await recall(req(result))).status, 410);
+  assert.equal((await recall(req(preview))).status, 410);
 });
 test('two creatives are assigned once per visitor, scored in separate groups, and deleted together', async () => {
   const image = async (background: string) =>
@@ -230,6 +236,10 @@ test('two creatives are assigned once per visitor, scored in separate groups, an
     assert.equal((await recall(req(body))).status, 409);
   }
   assert.notEqual(seen[0], seen[1]);
+  const preview = { action: 'preview', id, owner: manage };
+  assert.equal((await recall(req({ ...preview, owner: token() }))).status, 410);
+  const { images } = await (await recall(req(preview))).json();
+  assert.deepEqual([...images].sort(), [...seen].sort());
   const stats = await (await recall(req({ action: 'results', id, owner: manage }))).json();
   assert.equal(stats.started, 2);
   assert.equal(stats.groups[2].n, 2);

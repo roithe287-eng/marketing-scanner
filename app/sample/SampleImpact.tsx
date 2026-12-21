@@ -84,6 +84,11 @@ export function StoryIntro({ tool }: { tool: Tool }) {
   );
 }
 
+export function SampleScene({tool}:{tool:Tool}) {
+  const Scene=stories[tool].Scene;
+  return <Scene/>;
+}
+
 export default function SampleImpact({ tool, children }: { tool: Tool; children: React.ReactNode }) {
   const { Scene, action, evidence } = stories[tool];
   return (
