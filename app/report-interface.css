@@ -11,7 +11,7 @@
     --reader-rule: #d3dfe5;
   }
 
-  .report-v2.report-focused :is(p, li, dd, blockquote, figcaption) {
+  .report-v2.report-focused :is(p, li, dd, blockquote, figcaption):not(:where(.ms-report-tools *)) {
     line-height: var(--body-leading);
     letter-spacing: normal;
   }
@@ -21,14 +21,14 @@
     overflow-wrap: anywhere;
   }
 
-  .report-v2.report-focused :is(h2, h3, h4, h5, h6) {
+  .report-v2.report-focused :is(h2, h3, h4, h5, h6):not(:where(.ms-report-tools *)) {
     line-height: var(--heading-leading);
     text-wrap: balance;
     word-break: keep-all;
     overflow-wrap: anywhere;
   }
 
-  .report-v2.report-focused :is(dt, legend, label, figcaption, time) {
+  .report-v2.report-focused :is(dt, legend, label, figcaption, time):not(:where(.ms-report-tools *)) {
     letter-spacing: normal;
     line-height: var(--label-leading);
   }

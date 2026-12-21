@@ -1,6 +1,8 @@
 'use client';
 import React, { useRef, useState } from 'react';
 import type { Match as MatchData } from '@/lib/lab';
+import type { MarketingReport } from '@/lib/reportSchema';
+import { canonicalPage, matchesReportPage } from '@/lib/geoComparison';
 import { message, postLab } from '@/lib/labClient';
 import { CreativePair } from './SampleScenes';
 import { ShareCard } from './Share';
@@ -116,48 +118,120 @@ function Results({ data, demo }: { data: MatchData; demo: boolean }) {
         <Locked title="첫 제목과 버튼 수정안 · 광고 전환 검수" />
       ) : (
         <>
-          {!!data.proposals?.length && <section className="sf-panel ml-card">
-            <div className="ml-between">
-              <h3>랜딩페이지 수정안</h3>
-              <Copy text={data.proposals?.join('\n') || ''} />
-            </div>
-            <ol className="ml-proposals">
-              {data.proposals?.map((p, i) => (
-                <li key={i}>
-                  <b>0{i + 1}</b>
-                  {p}
-                </li>
-              ))}
-            </ol>
-          </section>}
+          {!!data.proposals?.length && (
+            <section className="sf-panel ml-card">
+              <div className="ml-between">
+                <h3>랜딩페이지 수정안</h3>
+                <Copy text={data.proposals?.join('\n') || ''} />
+              </div>
+              <ol className="ml-proposals">
+                {data.proposals?.map((p, i) => (
+                  <li key={i}>
+                    <b>0{i + 1}</b>
+                    {p}
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
           <Tasks items={data.rows.flatMap((r) => (r.task ? [{ ...r.task, title: r.claim }] : []))} />
         </>
       )}
     </div>
   );
 }
-export default function Match({ demo, ocr, initialUrl }: { demo: boolean; ocr: boolean; initialUrl?: string }) {
+type MatchProps = { demo: boolean; ocr: boolean; initialUrl?: string; report?: MarketingReport };
+
+// Keep the capture scoped to this exact product URL, including its variant query.
+// A merchant's catalogue, an AI suggestion or schema-only value isn't visible ad copy.
+export function landingCues(report: MarketingReport | undefined, url: string) {
+  const cues: { label: string; text: string }[] = [];
+  const page = report?.pageEvidence;
+  const final = page && canonicalPage(page.finalUrl);
+  if (
+    !report ||
+    !page ||
+    !final ||
+    !matchesReportPage(report, url) ||
+    canonicalPage(page.requestedUrl) !== canonicalPage(report.url) ||
+    report.siteDiagnostics?.limited
+  )
+    return cues;
+  function add(label: string, value?: string) {
+    const text = value?.replace(/\s+/g, ' ').trim();
+    if (text && text.length >= 2 && text.length <= 110 && !cues.some((c) => c.text === text))
+      cues.push({ label, text });
+  }
+  if (page.h1[0]) add('대표 제목', page.h1[0]);
+  else if (!page.metadataTruncated?.title) add('검색 제목', page.title);
+  const audit = report.siteDiagnostics;
+  const offer =
+    audit && canonicalPage(audit.targetUrl) === final
+      ? audit.pages.find((p) => !p.noindex && canonicalPage(p.url) === final)?.productOffer
+      : undefined;
+  if (offer) {
+    const field = (id: string) => offer.fields.find((f) => f.id === id)?.page;
+    const price = field('price');
+    if (price && field('currency') === 'KRW') {
+      const printed = page.bodyText
+        .match(/(?<![\d,.])\d[\d,]*\s*원/g)
+        ?.find((v) => v.replace(/[,\s원]/g, '') === price);
+      add('판매가', printed);
+    }
+    const stock = field('inventory');
+    if (stock && page.bodyText.split('\n').some((line) => line.trim() === stock)) add('재고 표시', stock);
+  }
+  add('행동 버튼', page.ctaButtons[0]);
+  return cues;
+}
+
+export default function Match({ demo, ocr, initialUrl, report }: MatchProps) {
+  const source = initialUrl ?? report?.url ?? '';
+  return demo ? (
+    <Results demo data={match} />
+  ) : (
+    <MatchForm
+      key={source + '/' + report?.pageEvidence?.capturedAt}
+      ocr={ocr}
+      initialUrl={source}
+      report={report}
+    />
+  );
+}
+
+function MatchForm({ ocr, initialUrl = '', report }: Omit<MatchProps, 'demo'>) {
+  const [url, setUrl] = useState(initialUrl);
+  const cues = landingCues(report, url);
+  const [trialCopy, setTrialCopy] = useState<string | null>(null);
+  const trial = trialCopy !== null;
   const [image, setImage] = useState(''),
-    [copy, setCopy] = useState(''),
+    [ad, setAd] = useState(''),
     [consent, accept] = useState(false);
+  const copy = trialCopy ?? ad;
   const [busy, run] = useState(''),
     [error, fail] = useState(''),
     [data, set] = useState<MatchData | null>(null);
   const out = useRef<HTMLDivElement>(null);
+  const textarea = useRef<HTMLTextAreaElement>(null);
+  function switchMode() {
+    setTrialCopy(trial ? null : cues.map((c) => c.text).join('\n'));
+    set(null);
+    fail('');
+    requestAnimationFrame(() => textarea.current?.focus());
+  }
   async function read() {
     run('ocr');
     fail('');
     set(null);
     try {
       const { lines } = await postLab<{ lines: string[] }>({ action: 'read', image, consent });
-      setCopy(lines.join('\n'));
+      setAd(lines.join('\n'));
     } catch (e) {
       fail(message(e));
     } finally {
       run('');
     }
   }
-  if (demo) return <Results demo data={match} />;
   return (
     <div className="ml-stack">
       <form
@@ -169,11 +243,10 @@ export default function Match({ demo, ocr, initialUrl }: { demo: boolean; ocr: b
         onSubmit={async (e) => {
           e.preventDefault();
           if (busy) return;
-          const url = new FormData(e.currentTarget).get('url'),
-            claims = copy
-              .split(/\r?\n/)
-              .map((v) => v.trim())
-              .filter(Boolean);
+          const claims = copy
+            .split(/\r?\n/)
+            .map((v) => v.trim())
+            .filter(Boolean);
           if (!claims.length || claims.length > 10 || claims.some((v) => v.length < 2 || v.length > 110)) {
             fail('한 줄에 2~110자씩, 최대 10줄을 입력하세요.');
             return;
@@ -191,8 +264,36 @@ export default function Match({ demo, ocr, initialUrl }: { demo: boolean; ocr: b
           }
         }}
       >
+        {!!cues.length && (
+          <section className="adx-capture" aria-label="진단 페이지에서 확인한 문구">
+            <header>
+              <h3>
+                <ScannerIcon name="scan" size={19} />
+                진단 때 수집한 페이지 문구
+              </h3>
+              <button type="button" disabled={!!busy} aria-pressed={trial} onClick={switchMode}>
+                {trial ? '실제 광고 입력으로 돌아가기' : '페이지 문구로 테스트'}
+                <ScannerIcon name={trial ? 'reset' : 'arrow'} size={16} />
+              </button>
+            </header>
+            <dl>
+              {cues.map(({ label, text }) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd>{text}</dd>
+                </div>
+              ))}
+            </dl>
+            <p role="status">
+              {trial
+                ? '테스트 모드입니다. 아래 문구를 바꿔 현재 페이지와 대조해 보세요. 입력한 실제 광고는 따로 유지됩니다.'
+                : '광고가 준비되지 않았다면 수집한 문구로 먼저 테스트해 보세요. 실제 일치도는 아래에 광고 원문을 입력해 확인하세요.'}
+              {cues.some((c) => c.label === '검색 제목') && ' 검색 제목은 본문에서도 확인되는지 대조합니다.'}
+            </p>
+          </section>
+        )}
         <div className="ml-two ml-adform">
-          {ocr && (
+          {ocr && !trial && (
             <div className="ml-uploader">
               <h4>
                 광고 이미지 <small>선택</small>
@@ -225,31 +326,38 @@ export default function Match({ demo, ocr, initialUrl }: { demo: boolean; ocr: b
           <div>
             <label>
               <span>
-                광고 핵심 문구{' '}
+                {trial ? '테스트 문구' : '실제 광고 핵심 문구'}{' '}
                 <span className="ml-limit">{copy.split(/\r?\n/).filter((v) => v.trim()).length} / 10줄</span>
               </span>
               <textarea
+                ref={textarea}
                 required
                 disabled={!!busy}
                 rows={5}
                 value={copy}
                 maxLength={1200}
-                onChange={(e) => setCopy(e.target.value)}
-                placeholder={'첫 구매 30% 할인\n5만 원 이상 무료배송\n평일 오후 2시 전 주문 시 당일 발송'}
+                onChange={(e) => (trial ? setTrialCopy : setAd)(e.target.value)}
+                placeholder={
+                  trial
+                    ? '테스트할 문구를 한 줄씩 입력하세요.'
+                    : '광고에 표시된 혜택과 적용 조건을 한 줄씩 입력하세요.'
+                }
               />
             </label>
             <small>
-              한 줄에 한 가지 혜택을 조건과 함께 입력하세요. 이미지에서 읽은 숫자와 문구는 제출 전 확인해
-              주세요.
+              한 줄에 한 가지 혜택을 조건과 함께 입력하세요.
+              {!trial && image && ' 이미지에서 읽은 숫자와 문구는 제출 전 확인해 주세요.'}
             </small>
             <label>
-              광고 도착 URL
+              {trial ? '진단한 도착 URL · 테스트 중에는 고정' : '광고 도착 URL'}
               <input
                 autoCapitalize="off"
                 spellCheck={false}
                 inputMode="url"
                 name="url"
-                defaultValue={initialUrl}
+                value={url}
+                readOnly={trial}
+                onChange={(e) => setUrl(e.target.value)}
                 required
                 maxLength={2048}
                 disabled={!!busy}
@@ -259,9 +367,13 @@ export default function Match({ demo, ocr, initialUrl }: { demo: boolean; ocr: b
           </div>
         </div>
         <div className="ml-submit">
-          <p>공개된 텍스트를 기준으로 대조합니다.</p>
+          <p>
+            {trial
+              ? '페이지 문구 테스트는 실제 광고 일치도와 구분됩니다.'
+              : '공개된 텍스트를 기준으로 대조합니다.'}
+          </p>
           <button className="sf-btn sf-primary" disabled={!!busy}>
-            {busy === 'match' ? '문구 대조 중…' : '일치도 분석하기'}
+            {busy === 'match' ? '문구 대조 중…' : trial ? '테스트 문구 대조하기' : '일치도 분석하기'}
             <ScannerIcon name="arrow" />
           </button>
         </div>
@@ -269,8 +381,23 @@ export default function Match({ demo, ocr, initialUrl }: { demo: boolean; ocr: b
       </form>
       <div tabIndex={-1} ref={out}>
         {data && (
-          <ResultStage tool="match" original={<Results data={data} demo={false} />}>
-            <AdView data={data} image={ocr ? image : undefined} />
+          <ResultStage
+            tool="match"
+            example={trial}
+            original={trial ? undefined : <Results data={data} demo={false} />}
+          >
+            {trial && (
+              <div className="adx-trial-result" role="status">
+                <span>
+                  <b>페이지 문구 테스트</b>진단 때 수집한 문구를 바탕으로 테스트한 결과입니다. 실제 광고의
+                  일치율은 광고 원문으로 확인하세요.
+                </span>
+                <button type="button" onClick={switchMode}>
+                  실제 광고 입력하기 <ScannerIcon name="arrow" size={16} />
+                </button>
+              </div>
+            )}
+            <AdView data={data} trial={trial} image={!trial && ocr ? image : undefined} />
           </ResultStage>
         )}
       </div>

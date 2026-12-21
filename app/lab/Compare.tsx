@@ -3,6 +3,10 @@ import React, { useState, useRef } from 'react';
 import { dimensions, signed, type Comparison } from '@/lib/lab';
 import { message, postLab } from '@/lib/labClient';
 import { sameSite, siteIdentity } from '@/lib/siteIdentity';
+import { canonicalPage, matchesReportPage } from '@/lib/geoComparison';
+import { metadataCoverage, type MetadataTruncation } from '@/lib/metadataCoverage';
+import { reportCandidates } from '@/lib/reportTools';
+import type { MarketingReport } from '@/lib/reportSchema';
 import { ShareCard } from './Share';
 import { comparison } from './examples';
 import { Locked, Tasks, Track } from './Parts';
@@ -208,12 +212,13 @@ function OriginalResults({ data, demo }: { data: Comparison; demo: boolean }) {
     </div>
   );
 }
-type CompareInputs = { initialUrl?: string; suggestions?: string[] };
+type CompareInputs = { initialUrl?: string; suggestions?: string[]; report?: MarketingReport };
 export default function Compare({ demo, ...inputs }: CompareInputs & { demo: boolean }) {
+  const initialUrl = inputs.initialUrl ?? inputs.report?.url;
   return demo ? (
     <ComparisonResults data={comparison} demo />
   ) : (
-    <CompareForm key={inputs.initialUrl} {...inputs} />
+    <CompareForm key={initialUrl} {...inputs} initialUrl={initialUrl} />
   );
 }
 function matchesSite(input: string, url: string) {
@@ -222,14 +227,185 @@ function matchesSite(input: string, url: string) {
   const address = /^https?:\/\//i.test(entered) ? entered : 'https://' + entered;
   return address === url || sameSite(address, url) || sameSite(url, address);
 }
-function CompareForm({ initialUrl, suggestions = [] }: CompareInputs) {
+const signals = [
+  ['페이지 제목', 'search'],
+  ['메타 설명', 'edit'],
+  ['대표 제목 H1', 'storage'],
+  ['행동 버튼', 'focus'],
+] as const;
+
+// Saved text is evidence, never a pass/fail measurement for the separate 18 checks.
+function capture(
+  url: string,
+  title?: string,
+  description?: string,
+  headings: string[] = [],
+  buttons: string[] = [],
+  clipped?: MetadataTruncation,
+  hint = false,
+) {
+  const partial = metadataCoverage(title, description, clipped, hint ? 'hint' : 'page');
+  const lines = [[title ?? ''], [description ?? ''], headings, buttons];
+  const values = lines.map((items, i) => ({
+    text: [...new Set(items.map((v) => v.trim()).filter(Boolean))].join(' · '),
+    partial: i === 0 ? partial.title : i === 1 && partial.description,
+  }));
+  return { url, values };
+}
+function savedSites(report: MarketingReport) {
+  const analysis = report.competitorAnalysis;
+  const page =
+    report.pageEvidence && matchesReportPage({ url: report.url }, report.pageEvidence.requestedUrl)
+      ? report.pageEvidence
+      : undefined;
+  const own =
+    analysis?.ourSite?.url && matchesReportPage(report, analysis.ourSite.url) ? analysis.ourSite : undefined;
+  const sites = [
+    page
+      ? capture(page.finalUrl, page.title, page.description, page.h1, page.ctaButtons, page.metadataTruncated)
+      : capture(
+          report.url,
+          own?.title,
+          own?.metaDescription,
+          own?.h1 ? [own.h1] : [],
+          [],
+          own?.metadataTruncated,
+          true,
+        ),
+  ];
+  if (!analysis) return sites;
+  for (const row of analysis.competitors) {
+    if (row.relevance === 'needs_review' || row.relevanceBasis === 'search_snippet') continue;
+    // Apply the report's eligibility rules per row. The two URL limit is for new scans.
+    const [url] = reportCandidates({ ...report, competitorAnalysis: { ...analysis, competitors: [row] } });
+    if (!url || sites.some((site) => matchesSite(site.url, url))) continue;
+    const site = capture(
+      url,
+      row.metaTitle,
+      row.metaDescription,
+      row.h1 ? [row.h1] : [],
+      row.ctaTexts,
+      row.metadataTruncated,
+    );
+    if (site.values.some((v) => v.text)) sites.push(site);
+  }
+  return sites;
+}
+function SavedComparison({
+  report,
+  sites,
+}: {
+  report: MarketingReport;
+  sites: ReturnType<typeof savedSites>;
+}) {
+  const [choice, choose] = useState<number | null>(null);
+  const rows = signals.map(([label, icon], i) => {
+    const values = sites.map((site) => site.values[i]);
+    const valid = values.map((v) => !!v.text && !v.partial);
+    const count = valid[0] ? valid.slice(1).filter(Boolean).length : 0;
+    return { label, icon, values, count };
+  });
+  if (sites.length === 1) {
+    const status = report.competitorStatus?.status;
+    const reason =
+      status === 'pending'
+        ? '경쟁사 원문을 확인하고 있습니다.'
+        : status === 'timeout'
+          ? '경쟁사 원문 확인 시간이 초과됐습니다.'
+          : status === 'error' || status === 'unavailable'
+            ? '경쟁사 원문을 가져오지 못했습니다.'
+            : '보고서에 비교 가능한 경쟁사 원문이 없습니다.';
+    return (
+      <div className="ml-tip rv-saved-empty">
+        <p role="status">{reason} 주소를 직접 입력해 비교할 수 있습니다.</p>
+        {rows.some((r) => r.values[0].text) && (
+          <details>
+            <summary>우리 사이트에 저장된 문구 보기</summary>
+            {rows.map(
+              ({ label, values: [v] }) =>
+                v.text && (
+                  <p key={label}>
+                    <b>
+                      {label}
+                      {v.partial ? ' · 일부 저장' : ''}
+                    </b>{' '}
+                    {v.text}
+                  </p>
+                ),
+            )}
+          </details>
+        )}
+      </div>
+    );
+  }
+  const best = Math.max(...rows.map((row) => row.count));
+  const active =
+    choice ??
+    (best
+      ? rows.findIndex((r) => r.count === best)
+      : rows.findIndex((r) => r.values.slice(1).some((v) => v.text)));
+  return (
+    <section className="sf-panel rv-saved" aria-label="보고서에 저장된 경쟁사 원문 비교">
+      <div className="sf-night">
+        <div className="ml-kicker">진단 당시 저장된 원문 · 추가 한도 차감 없음</div>
+        <h3>
+          우리 사이트와 경쟁사 후보 <em>{sites.length - 1}곳</em>
+        </h3>
+        <p>
+          {best
+            ? '항목을 누르면 우리 사이트와 각 후보의 문구를 나란히 볼 수 있습니다.'
+            : '양쪽에 온전히 저장된 공통 항목이 없어 비교를 보류합니다.'}
+        </p>
+        <div className="rv-saved-switch" role="group" aria-label="저장된 문구 선택">
+          {rows.map(({ label, icon, count }, i) => (
+            <button key={label} type="button" aria-pressed={active === i} onClick={() => choose(i)}>
+              <ScannerIcon name={icon} size={18} />
+              {label}
+              <span>{count ? count + '곳과 비교 가능' : '비교 보류'}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+      <div aria-live="polite" aria-atomic="true">
+        {rows.map(({ label, values }, i) => (
+          <dl key={label} aria-label={label} hidden={active !== i}>
+            {sites.map(({ url }, j) => {
+              const v = values[j],
+                identity = siteIdentity(url);
+              return (
+                <div key={j} data-own={!j}>
+                  <dt>
+                    <b>{j ? '후보 ' + j : '우리 사이트'}</b>
+                    {identity?.host}
+                  </dt>
+                  <dd data-missing={!v.text}>
+                    {v.text || '원문 미확보'}
+                    {v.text && v.partial && <small>일부만 저장되어 비교 보류</small>}
+                    {j > 0 && v.text && !v.partial && (!values[0].text || values[0].partial) && (
+                      <small>자사 원문 부족으로 비교 보류</small>
+                    )}
+                  </dd>
+                </div>
+              );
+            })}
+          </dl>
+        ))}
+      </div>
+      <p>원문 미확보는 실제 페이지에 문구가 없다는 뜻이 아닙니다.</p>
+    </section>
+  );
+}
+function CompareForm({ initialUrl, suggestions, report }: CompareInputs) {
   const [data, set] = useState<Comparison | null>(null),
     [busy, start] = useState(false),
     [error, fail] = useState('');
   const ref = useRef<HTMLDivElement>(null);
   const [fields, setFields] = useState([initialUrl ?? '', '', '']);
   const empty = fields.findIndex((field, i) => i > 0 && !field.trim());
-  const candidates = suggestions
+  const saved = report ? savedSites(report) : [];
+  const verified = saved.slice(1).map((site) => site.url);
+  const candidates = (suggestions ?? verified)
+    .filter((url) => !report || verified.includes(canonicalPage(url) ?? ''))
     .filter((url) => url.length <= 2048 && siteIdentity(url) && !matchesSite(fields[0], url))
     .filter((url, i, all) => !all.slice(0, i).some((other) => matchesSite(other, url)))
     .slice(0, 2);
@@ -240,6 +416,7 @@ function CompareForm({ initialUrl, suggestions = [] }: CompareInputs) {
   }
   return (
     <div className="ml-stack">
+      {report && !data && <SavedComparison report={report} sites={saved} />}
       <form
         className="sf-panel ml-card"
         onSubmit={async (e) => {
@@ -262,6 +439,7 @@ function CompareForm({ initialUrl, suggestions = [] }: CompareInputs) {
           }
         }}
       >
+        {report && <h3 className="rv-full-title">공개 페이지 18개 항목 비교하기</h3>}
         <div className="ml-fields">
           {names.map((label, i) => (
             <label key={i}>
@@ -298,7 +476,7 @@ function CompareForm({ initialUrl, suggestions = [] }: CompareInputs) {
                   key={url}
                   type="button"
                   className="ml-chip"
-                  title={url}
+                  title={host + pathname}
                   disabled={busy || empty < 0 || existing >= 0}
                   onClick={() => update(empty, url)}
                 >

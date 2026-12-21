@@ -25,11 +25,11 @@
   overflow-wrap:anywhere;
   word-break:keep-all;
 }
-.report-v2.report-focused :where(p,li,blockquote) {
+.report-v2.report-focused :where(p,li,blockquote):not(:where(.ms-report-tools *)) {
   font-size:var(--report-type-body); font-weight:400; line-height:var(--body-leading,1.8);
 }
-.report-v2.report-focused h4 { font-size:var(--report-type-item); font-weight:700; line-height:1.55; }
-.report-v2.report-focused :is(h5,h6) { font-size:var(--report-type-label); font-weight:750; line-height:1.55; }
+.report-v2.report-focused h4:not(:where(.ms-report-tools *)) { font-size:var(--report-type-item); font-weight:700; line-height:1.55; }
+.report-v2.report-focused :is(h5,h6):not(:where(.ms-report-tools *)) { font-size:var(--report-type-label); font-weight:750; line-height:1.55; }
 .report-v2.report-focused .report-hero-summary { font-size:1.125rem; font-weight:500; line-height:var(--body-leading,1.8); }
 .report-v2.report-focused h1 { font-size:2.25rem; font-weight:800; line-height:1.35; }
 .report-v2.report-focused .report-chapter-heading h2 {
@@ -113,9 +113,9 @@
   display:block; -webkit-line-clamp:unset; line-clamp:unset; overflow:visible;
 }
 .report-v2.report-focused pre { white-space:pre-wrap; overflow-wrap:anywhere; max-width:100%; }
-.report-v2.report-focused :is(input,textarea,select) { max-width:100%; min-width:0; font-size:1rem; }
+.report-v2.report-focused :is(input,textarea,select):not(:where(.ms-report-tools *)) { max-width:100%; min-width:0; font-size:1rem; }
 .report-v2.report-focused textarea { resize:vertical; }
-.report-v2.report-focused :is(button,.report-secondary-button,.work-link,summary) {
+.report-v2.report-focused :is(button,.report-secondary-button,.work-link,summary):not(:where(.ms-report-tools *)) {
   min-height:2.75rem; height:auto; line-height:1.6;
 }
 .report-v2.report-focused :is(button,a,summary,input,select,textarea):focus-visible {

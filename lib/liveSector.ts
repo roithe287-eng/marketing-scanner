@@ -25,9 +25,11 @@ function missingReport(report: MarketingReport) {
   if (d?.status === 'review' && d.reason === 'restricted')
     return '페이지 접근이 제한되어 원본과 수정안을 비교할 수 없어요. 공개 페이지 주소로 다시 진단해 주세요.';
   if (d?.status === 'review' && d.reason === 'redirected' ||
-      p && (!sameSite(p.finalUrl, report.url) || d && !sameSite(p.finalUrl, d.sourceUrl)))
+      p && !sameSite(p.finalUrl, report.url) && !sameSite(report.url, p.finalUrl))
     return '다른 사이트의 원문이 섞이지 않도록 비교를 보류했어요. 도착한 페이지 주소를 확인해 주세요.';
   if (!p) return '이 진단에는 저장된 페이지 원문이 없어요. 같은 주소로 다시 진단하면 원문과 수정안을 비교할 수 있습니다.';
+  if (d && !matchesReportPage(report, d.sourceUrl))
+    return '업종을 확인한 페이지와 이 보고서의 주소가 달라 비교를 보류했어요. 진단한 페이지 주소를 확인해 주세요.';
 }
 
 // Only frozen observations contribute to the meter. A draft is never a new crawl.
@@ -42,7 +44,14 @@ export function liveSector(report: MarketingReport) {
   const sector = decision ? decision.status === 'review' ? '업종 확인 필요' : decision.label : purpose?.label || '페이지 진단';
   const goal = purpose?.goal && purpose.goal.key !== 'unknown' ? purpose.goal : undefined;
   const review = report.evidenceReview && matchesReportPage(report, report.evidenceReview.sourceUrl) ? report.evidenceReview : undefined;
-  const checks: Check[] = [...pageActions(scoped), ...interfaceActions(report)];
+  // Both requested URL and classification must belong to this recorded navigation.
+  // Run both checkers against its final page, including mobile subdomain redirects
+  // in either direction. Keep the stored report and its source URLs unchanged.
+  const captured = {
+    url: p.finalUrl, pageEvidence: p, sitePurpose: purpose,
+    industryDecision: decision && {...decision, sourceUrl: p.finalUrl},
+  };
+  const checks: Check[] = [...pageActions(captured), ...interfaceActions(captured)];
   // Older reports may have a verified HTML review but no recorded sector classification.
   // Never mix the narrower review into the page checks, which already cover some of its criteria.
   if (!checks.length && review) {

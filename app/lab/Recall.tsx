@@ -1,17 +1,28 @@
 'use client';
-import React, { useState, useEffect } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import { recallLabels, cohorts, stamp, rate, questions, type TestKey, type TestStats } from '@/lib/lab';
+import type { MarketingReport } from '@/lib/reportSchema';
+import { canonicalPage } from '@/lib/geoComparison';
 import { postLab, message } from '@/lib/labClient';
+import { RequestError } from '@/lib/client/request';
 import ScannerIcon from '@/components/report/ScannerIcon';
 import { Track, Picture, Copy, Steps } from './Parts';
 import { memoryChange } from '@/lib/labGrowth';
 import { ShareCard } from './Share';
 import { CreativePair } from './SampleScenes';
 import { recall } from './examples';
-import { Dial, RecallView } from '../sample/FiveSecond';
+import { Dial, FirstScreenPreview, RecallView } from '../sample/FiveSecond';
 import ResultStage from './ResultStage';
 
-export function RecallResult({ data, loadImages }: { data: TestStats; loadImages?: () => Promise<string[]> }) {
+export function RecallResult({
+  data,
+  loadImages,
+  suspended,
+}: {
+  data: TestStats;
+  loadImages?: () => Promise<string[]>;
+  suspended?: boolean;
+}) {
   const [idx, select] = useState(0);
   const group = data.groups[idx],
     versions = data.versions;
@@ -121,9 +132,11 @@ export function RecallResult({ data, loadImages }: { data: TestStats; loadImages
       )}
     </>
   );
-  return demos ? original : (
+  return demos ? (
+    original
+  ) : (
     <ResultStage tool="recall" original={original}>
-      <RecallView data={data} group={idx} onGroup={select} loadImages={loadImages} />
+      <RecallView data={data} group={idx} onGroup={select} loadImages={loadImages} suspended={suspended} />
     </ResultStage>
   );
 }
@@ -132,13 +145,148 @@ const cache = 'ms:lab:recall';
 function readTests(): TestKey[] {
   try {
     return (JSON.parse(localStorage.getItem(cache) || '[]') as TestKey[]).filter(
-      (t) => t.expires > Date.now() && /^[\w-]{43}$/.test(t.id) && /^[\w-]{43}$/.test(t.owner)
+      (t) => t.expires > Date.now() && /^[\w-]{43}$/.test(t.id) && /^[\w-]{43}$/.test(t.owner),
     );
   } catch {
     return [];
   }
 }
-export function Recall({ demo }: { demo: boolean }) {
+type RecallProps = { demo: boolean; report?: MarketingReport; disabled?: boolean };
+
+// A crawl contains text, not a screenshot. Only show a source that can be traced to this report.
+function reportCues(report: MarketingReport) {
+  const page = report.pageEvidence,
+    url = canonicalPage(report.url);
+  if (!url || (page && canonicalPage(page.requestedUrl) !== url)) return [];
+  function phrase(...texts: (string | undefined)[]) {
+    for (const text of texts) {
+      const candidate = text
+        ?.split(/[\n|·]|[.!?]\s/)[0]
+        .trim()
+        .replace(/\s+/g, ' ');
+      if (!candidate || candidate.length > 80 || /[,，@]|https?:\/\/|미감지|미확인/.test(candidate)) continue;
+      if (candidate.normalize('NFKC').replace(/[^가-힣a-zA-Z0-9%]/g, '').length >= 2) return candidate;
+    }
+    return '';
+  }
+  const headline = phrase(...(page?.h1 ?? []));
+  const benefit = (value: string) =>
+    /무료|할인|혜택|지원|보장|배송|증정|체험|적립|당일|무상|제공|\d+%/.test(value);
+  const details = [...(page?.h2 ?? []), page?.description ?? ''].map((text) => phrase(text)).find(benefit);
+  return [
+    { source: '사이트 이름', text: phrase(report.meta?.siteName) },
+    { source: headline ? '대표 제목' : '페이지 제목', text: headline || phrase(page?.title) },
+    { source: '부제목·설명', text: details || '' },
+    { source: '버튼', text: phrase(...(page?.ctaButtons ?? [])) },
+  ];
+}
+
+function DraftPreview({
+  report,
+  images,
+  paired,
+  busy,
+  fields,
+  apply,
+}: {
+  report?: MarketingReport;
+  images: string[];
+  paired: boolean;
+  busy: boolean;
+  fields: string[];
+  apply: (index: number, text: string) => void;
+}) {
+  const cues = report ? reportCues(report) : [];
+  const noted = cues.some((cue) => cue.text);
+  const uploaded = images.some(Boolean);
+  if (!noted && !uploaded) return null;
+  return (
+    <section className="sv-block sv-five-draft" aria-label="공유 전 미리보기">
+      <div className="sv-hero sv-five sv-five-prep">
+        <div>
+          <span className="sv-kicker">{noted ? '내 진단에서 찾은 문구' : '공유 전 미리보기'}</span>
+          <h3>5초 뒤에도 떠오를 말은?</h3>
+          <p>
+            {noted
+              ? '이미지에도 보이는 문구만 골라 키워드로 넣으세요. 길면 핵심 단어만 남겨 주세요.'
+              : '선택한 이미지를 직접 확인한 뒤 링크를 만드세요.'}
+          </p>
+          {uploaded ? (
+            images.map(
+              (image, i) =>
+                image && (
+                  <FirstScreenPreview key={i} label={paired ? (i ? '수정 후' : '수정 전') : '첫 화면'}>
+                    <img className="sv-five-real-image" src={image} alt="선택한 첫 화면" />
+                  </FirstScreenPreview>
+                ),
+            )
+          ) : (
+            <FirstScreenPreview label="진단 문구">
+              <div className="sv-five-transcript">
+                {cues[0].text && <span>{cues[0].text}</span>}
+                {cues[1].text && <strong>{cues[1].text}</strong>}
+                {cues[2].text && <p>{cues[2].text}</p>}
+                {cues[3].text && <b>{cues[3].text}</b>}
+              </div>
+            </FirstScreenPreview>
+          )}
+          <small>
+            {uploaded
+              ? '선택한 이미지로 이 기기에서만 재생해요.'
+              : '수집한 문구를 재배치한 미리보기예요. 참여자에게 보여 줄 이미지는 아래에서 직접 선택하세요.'}
+          </small>
+        </div>
+        {noted && (
+          <div className="sv-five-cues">
+            {cues.map(({ text, source }, i) => (
+              <div key={i}>
+                <span>
+                  <small>
+                    {recallLabels[i]}
+                    {text && ' · ' + source}
+                  </small>
+                  <b>{text || '직접 입력'}</b>
+                </span>
+                {text && (
+                  <button
+                    type="button"
+                    disabled={busy || fields[i] === text}
+                    aria-label={
+                      recallLabels[i] +
+                      ' 키워드 ' +
+                      (fields[i] === text ? '적용됨' : fields[i] ? '바꾸기' : '입력')
+                    }
+                    onClick={() => apply(i, text)}
+                  >
+                    {fields[i] === text ? '적용됨' : fields[i] ? '바꾸기' : '입력'}
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+export function Recall({ demo, report, disabled = false }: RecallProps) {
+  if (demo)
+    return (
+      <div className="ml-stack">
+        <RecallResult data={recall} />
+      </div>
+    );
+  return (
+    <RecallManager
+      key={JSON.stringify([report?.url, report?.pageEvidence?.capturedAt])}
+      report={report}
+      disabled={disabled}
+    />
+  );
+}
+
+function RecallManager({ report, disabled }: Omit<RecallProps, 'demo'>) {
   const [list, setList] = useState<TestKey[]>([]),
     [active, select] = useState<TestKey | null>(null);
   const [paired, pair] = useState(false),
@@ -149,9 +297,13 @@ export function Recall({ demo }: { demo: boolean }) {
     [confirm, ask] = useState(false);
   const [stats, set] = useState<TestStats | null>(null),
     [temp, warn] = useState(false);
+  const [fields, setFields] = useState(() => recallLabels.map(() => ''));
+  const inputs = useRef<(HTMLInputElement | null)[]>([]);
+  const edit = (index: number, value: string) =>
+    setFields((old) => old.map((item, i) => (index === i ? value : item)));
   useEffect(() => {
-    if (!demo) save(readTests());
-  }, [demo]);
+    setList(readTests());
+  }, []);
   function save(next: TestKey[]) {
     setList(next);
     try {
@@ -165,11 +317,19 @@ export function Recall({ demo }: { demo: boolean }) {
     fail('');
     ask(false);
     select(t);
-    set(null);
+    // Keep the same owner's selected group, version and motion preference during refresh.
+    const same = active?.id === t.id && !!stats;
+    if (!same) set(null);
     try {
       set(await postLab<TestStats>({ action: 'results', id: t.id, owner: t.owner }, true));
     } catch (e) {
-      fail(message(e));
+      const expired = e instanceof RequestError && e.status === 410;
+      if (expired) {
+        set(null);
+        select(null);
+        save(list.filter((item) => item.id !== t.id));
+      }
+      fail(same && !expired ? message(e) + ' 마지막으로 확인한 결과를 표시합니다.' : message(e));
     } finally {
       run(false);
     }
@@ -189,20 +349,19 @@ export function Recall({ demo }: { demo: boolean }) {
       ask(false);
     }
   }
-  if (demo)
-    return (
-      <div className="ml-stack">
-        <RecallResult data={recall} />
-      </div>
-    );
   const link = active ? location.origin + '/lab/5s#' + active.id : '';
   return (
     <div className="ml-stack">
-      <Steps steps={['첫 화면 등록', '참여 링크 공유', '응답 비교']} />
+      {!disabled && <Steps steps={['첫 화면 등록', '참여 링크 공유', '응답 비교']} />}
+      {disabled && (
+        <p role="status" className="ml-tip">
+          새 테스트 생성과 참여를 잠시 중단했어요. 기존 테스트의 결과 조회와 삭제는 계속 이용할 수 있어요.
+        </p>
+      )}
       {list.length > 0 && (
         <div className="ml-history">
           <label>
-            이 브라우저에서 만든 테스트
+            이 브라우저에서 만든 테스트{report && ' · 다른 페이지 포함'}
             <select
               disabled={busy}
               value={active?.id || ''}
@@ -216,7 +375,7 @@ export function Recall({ demo }: { demo: boolean }) {
                 }
               }}
             >
-              <option value="">새 테스트 만들기</option>
+              <option value="">{disabled ? '테스트 선택' : '새 테스트 만들기'}</option>
               {list.map((t, i) => (
                 <option value={t.id} key={t.id}>
                   {stamp(t.expires - 7 * 86400000)} · {t.paired ? '전후 비교' : '한 화면'} ·{' '}
@@ -225,7 +384,7 @@ export function Recall({ demo }: { demo: boolean }) {
               ))}
             </select>
           </label>
-          {active && (
+          {active && !disabled && (
             <button
               type="button"
               className="sf-btn"
@@ -244,16 +403,18 @@ export function Recall({ demo }: { demo: boolean }) {
       {active ? (
         <div className="sf-panel ml-card">
           <div className="ml-between">
-            <h3>참여 링크를 공유하세요</h3>
+            <h3>{disabled ? '선택한 테스트' : '참여 링크를 공유하세요'}</h3>
             <span className="ml-chip">{stamp(active.expires)} 만료</span>
           </div>
-          {active.paired && (
+          {!disabled && active.paired && (
             <p className="ml-mute">같은 링크로 참여하면 수정 전과 수정 후 중 한 화면만 보입니다.</p>
           )}
-          <div className="ml-submit">
-            <input aria-label="참여 링크" readOnly value={link} onFocus={(e) => e.target.select()} />
-            <Copy text={link} label="링크 복사" />
-          </div>
+          {!disabled && (
+            <div className="ml-submit">
+              <input aria-label="참여 링크" readOnly value={link} onFocus={(e) => e.target.select()} />
+              <Copy text={link} label="링크 복사" />
+            </div>
+          )}
           <p className="ml-mute">
             7일 후 자동 삭제합니다. 결과 확인과 삭제는 이 브라우저에서만 가능합니다. 브라우저 저장 공간을
             지우면 관리할 수 없습니다.
@@ -261,7 +422,7 @@ export function Recall({ demo }: { demo: boolean }) {
           {temp && <p role="alert">브라우저에 관리 키를 저장하지 못했습니다. 이 창을 열어 두세요.</p>}
           <div className="ml-between">
             <button className="sf-btn" disabled={busy} onClick={() => results(active)}>
-              응답 새로고침
+              {busy && !confirm ? '응답 확인 중…' : '응답 새로고침'}
             </button>
             {confirm ? (
               <div>
@@ -280,142 +441,182 @@ export function Recall({ demo }: { demo: boolean }) {
           </div>
         </div>
       ) : (
-        <form
-          className="sf-panel ml-card"
-          onSubmit={async (e) => {
-            e.preventDefault();
-            if (busy) return;
-            const keys = new FormData(e.currentTarget).getAll('key');
-            if (e.currentTarget.querySelector('[aria-busy="true"]')) {
-              fail('이미지를 준비하고 있습니다. 잠시 후 다시 눌러 주세요.');
-              return;
-            }
-            if (!src || (paired && !after)) {
-              fail(
-                paired ? '수정 전과 수정 후 이미지를 모두 선택하세요.' : '첫 화면 이미지를 선택해 주세요.'
-              );
-              return;
-            }
-            if (paired && src === after) {
-              fail('수정 전과 다른 이미지를 올려 주세요.');
-              return;
-            }
-            if (
-              keys.some((v) =>
-                String(v)
-                  .split(',')
-                  .some((a) => a.replace(/[^가-힣a-zA-Z0-9%]/g, '').length < 2)
-              )
-            ) {
-              fail('각 키워드를 두 글자 이상 입력하고 마지막 쉼표는 지워 주세요.');
-              return;
-            }
-            run(true);
-            fail('');
-            try {
-              const key = await postLab<TestKey>(
-                { action: 'create', keys, consent: true, image: src, ...(paired ? { after } : {}) },
-                true
-              );
-              save([key, ...list]);
-              show('');
-              second('');
-              pair(false);
-              await results(key);
-            } catch (e) {
-              fail(message(e));
-            } finally {
-              run(false);
-            }
-          }}
-        >
-          <div className="ml-between ml-mode">
-            <h3>어떤 화면을 테스트할까요?</h3>
-            <div className="ml-switch" aria-label="테스트 방식" role="group">
-              {['한 화면', '수정 전후 비교'].map((title, i) => (
-                <button
-                  type="button"
-                  disabled={busy}
-                  key={title}
-                  aria-pressed={paired === !!i}
-                  onClick={() => {
-                    pair(!!i);
-                    fail('');
-                  }}
-                >
-                  {title}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="ml-two ml-compose" data-paired={paired}>
-            <div className="ml-uploads">
-              <div className="ml-uploader">
-                <h4>{paired ? '수정 전' : '첫 화면 이미지'}</h4>
-                <Picture
-                  allowCrop
-                  disabled={busy}
-                  name={paired ? '수정 전' : '첫 화면'}
-                  value={src}
-                  onImage={show}
-                />
-              </div>
-              {paired && (
-                <div className="ml-uploader">
-                  <h4>수정 후</h4>
-                  <Picture allowCrop disabled={busy} name="수정 후" value={after} onImage={second} />
-                </div>
-              )}
-            </div>
-            <div className="ml-words">
-              <h4>기억했으면 하는 단어</h4>
-              <small>같은 뜻의 표현은 쉼표로 구분하세요. 참여자에게는 보이지 않습니다.</small>
-              <div className="ml-keygrid">
-                {recallLabels.map((s, i) => (
-                  <label key={i}>
-                    {s}
-                    <input
-                      name="key"
+        !disabled && (
+          <>
+            <DraftPreview
+              report={report}
+              images={paired ? [src, after] : [src]}
+              paired={paired}
+              busy={busy}
+              fields={fields}
+              apply={(i, text) => {
+                edit(i, text);
+                inputs.current[i]?.focus();
+              }}
+            />
+            <form
+              className="sf-panel ml-card"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (busy || disabled) return;
+                const form = new FormData(e.currentTarget);
+                if (!form.has('consent')) {
+                  fail('이미지 공유 권한과 보관 기간을 확인하고 동의해 주세요.');
+                  return;
+                }
+                const keys = form.getAll('key');
+                if (e.currentTarget.querySelector('[aria-busy="true"]')) {
+                  fail('이미지를 준비하고 있습니다. 잠시 후 다시 눌러 주세요.');
+                  return;
+                }
+                if (!src || (paired && !after)) {
+                  fail(
+                    paired
+                      ? '수정 전과 수정 후 이미지를 모두 선택하세요.'
+                      : '첫 화면 이미지를 선택해 주세요.',
+                  );
+                  return;
+                }
+                if (paired && src === after) {
+                  fail('수정 전과 다른 이미지를 올려 주세요.');
+                  return;
+                }
+                if (
+                  keys.some((v) =>
+                    String(v)
+                      .split(',')
+                      .some((a) => a.normalize('NFKC').replace(/[^가-힣a-zA-Z0-9%]/g, '').length < 2),
+                  )
+                ) {
+                  fail('각 키워드를 두 글자 이상 입력하고 마지막 쉼표는 지워 주세요.');
+                  return;
+                }
+                run(true);
+                fail('');
+                try {
+                  const key = await postLab<TestKey>(
+                    { action: 'create', keys, consent: true, image: src, ...(paired ? { after } : {}) },
+                    true,
+                  );
+                  save([key, ...list]);
+                  show('');
+                  second('');
+                  setFields(recallLabels.map(() => ''));
+                  pair(false);
+                  await results(key);
+                } catch (e) {
+                  fail(message(e));
+                } finally {
+                  run(false);
+                }
+              }}
+            >
+              <div className="ml-between ml-mode">
+                <h3>어떤 화면을 테스트할까요?</h3>
+                <div className="ml-switch" aria-label="테스트 방식" role="group">
+                  {['한 화면', '수정 전후 비교'].map((title, i) => (
+                    <button
+                      type="button"
                       disabled={busy}
-                      required
-                      maxLength={80}
-                      placeholder={
-                        ['예시 · 온결', '수분 크림, 보습 크림', '첫 구매, 30% 할인', '구매, 주문'][i]
-                      }
-                    />
-                  </label>
-                ))}
+                      key={title}
+                      aria-pressed={paired === !!i}
+                      onClick={() => {
+                        pair(!!i);
+                        fail('');
+                      }}
+                    >
+                      {title}
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
-          </div>
-          <p className="ml-instruction">
-            <ScannerIcon name="scan" size={18} />
-            {paired
-              ? '같은 크기의 화면 두 장을 올리세요. 같은 링크로 참여해도 한 사람에게는 한 장만 보입니다.'
-              : '휴대폰에서 스크롤 없이 보이는 첫 화면을 위 이미지 영역에 끌어 놓거나 선택하세요.'}
-          </p>
-          <label className="ml-agree">
-            <input required type="checkbox" />
-            공유 권한이 있고 개인정보가 없는 이미지입니다. 링크를 가진 누구나 이미지를 볼 수 있으며,
-            이미지·키워드·집계 결과를 최대 7일간 보관하는 데 동의합니다.
-          </label>
-          <div className="ml-submit">
-            <p>무료 · 로그인 없이 24시간에 최대 3개 생성</p>
-            <button className="sf-btn sf-primary" disabled={busy}>
-              {busy ? '만드는 중…' : '참여 링크 만들기'}
-              <ScannerIcon name="link" />
-            </button>
-          </div>
-        </form>
+              <div className="ml-two ml-compose" data-paired={paired}>
+                <div className="ml-uploads">
+                  <div className="ml-uploader">
+                    <h4>{paired ? '수정 전' : '첫 화면 이미지'}</h4>
+                    <Picture
+                      allowCrop
+                      disabled={busy}
+                      name={paired ? '수정 전' : '첫 화면'}
+                      value={src}
+                      onImage={show}
+                    />
+                  </div>
+                  {paired && (
+                    <div className="ml-uploader">
+                      <h4>수정 후</h4>
+                      <Picture allowCrop disabled={busy} name="수정 후" value={after} onImage={second} />
+                    </div>
+                  )}
+                </div>
+                <div className="ml-words">
+                  <h4>기억했으면 하는 단어</h4>
+                  <small>같은 뜻의 표현은 쉼표로 구분하세요. 참여자에게는 보이지 않습니다.</small>
+                  <div className="ml-keygrid">
+                    {recallLabels.map((s, i) => (
+                      <label key={i}>
+                        {s}
+                        <input
+                          name="key"
+                          ref={(node) => {
+                            inputs.current[i] = node;
+                          }}
+                          value={report ? fields[i] : undefined}
+                          onChange={report ? (e) => edit(i, e.target.value) : undefined}
+                          disabled={busy}
+                          required
+                          maxLength={80}
+                          placeholder={
+                            report
+                              ? [
+                                  '브랜드나 상호',
+                                  '상품명이나 서비스명',
+                                  '조건 또는 혜택',
+                                  '화면 속 버튼 문구',
+                                ][i]
+                              : ['예시 · 온결', '수분 크림, 보습 크림', '첫 구매, 30% 할인', '구매, 주문'][i]
+                          }
+                        />
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              </div>
+              <p className="ml-instruction">
+                <ScannerIcon name="scan" size={18} />
+                {paired
+                  ? '같은 크기의 화면 두 장을 올리세요. 같은 링크로 참여해도 한 사람에게는 한 장만 보입니다.'
+                  : '휴대폰에서 스크롤 없이 보이는 첫 화면을 위 이미지 영역에 끌어 놓거나 선택하세요.'}
+              </p>
+              <label className="ml-agree">
+                <input required name="consent" disabled={busy} type="checkbox" />
+                공유 권한이 있고 개인정보가 없는 이미지입니다. 링크를 가진 누구나 이미지를 볼 수 있으며,
+                이미지·키워드·집계 결과를 최대 7일간 보관하는 데 동의합니다.
+              </label>
+              <div className="ml-submit">
+                <p>무료 · 로그인 없이 24시간에 최대 3개 생성</p>
+                <button className="sf-btn sf-primary" disabled={busy}>
+                  {busy ? '만드는 중…' : '참여 링크 만들기'}
+                  <ScannerIcon name="link" />
+                </button>
+              </div>
+            </form>
+          </>
+        )
       )}
       {error && <p role="alert">{error}</p>}
       {stats && active && (
         <RecallResult
           key={active.id}
           data={stats}
+          suspended={disabled}
           loadImages={async () =>
-            (await postLab<{ images: string[] }>({ action: 'preview', id: active.id, owner: active.owner }, true))
-              .images
+            (
+              await postLab<{ images: string[] }>(
+                { action: 'preview', id: active.id, owner: active.owner },
+                true,
+              )
+            ).images
           }
         />
       )}
@@ -545,13 +746,13 @@ export function Participant() {
                   answers: data.getAll('answer'),
                   cohort: Number(data.get('cohort')),
                 },
-                true
+                true,
               );
               try {
                 if (result.ticket)
                   sessionStorage.setItem(
                     'ms:lab:share',
-                    JSON.stringify({ ticket: result.ticket, until: Date.now() + 1800000 })
+                    JSON.stringify({ ticket: result.ticket, until: Date.now() + 1800000 }),
                   );
               } catch {}
               go('done');

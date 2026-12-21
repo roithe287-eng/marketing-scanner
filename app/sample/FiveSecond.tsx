@@ -162,6 +162,7 @@ type TrialProps = {
   change: (index: number) => void;
   live?: { images: string[]; keys: string[] };
   study?: Exercise;
+  rehearsal?: { label: string; screen: React.ReactNode };
 };
 
 const normalize = (text: string) =>
@@ -170,7 +171,7 @@ const normalize = (text: string) =>
     .toLowerCase()
     .replace(/[^가-힣a-z0-9%]/g, '');
 
-function Trial({ version, change, live, study }: TrialProps) {
+function Trial({ version, change, live, study, rehearsal }: TrialProps) {
   const quizItems = study?.quiz ?? quizzes;
   const [draft, setDraft] = useState('');
   const input = useRef<HTMLInputElement>(null);
@@ -182,14 +183,17 @@ function Trial({ version, change, live, study }: TrialProps) {
           .map(normalize)
           .some((keyword) => !!keyword && normalize(answer).includes(keyword))
       : answer === correct(i, version, study);
-  const visual = live ? (
+  const visual = rehearsal ? (
+    rehearsal.screen
+  ) : live ? (
     <img className="sv-five-real-image" alt="등록한 첫 화면" src={live.images[version]} />
   ) : (
     <Creative version={version} study={study} />
   );
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
-  const [phase, setPhase] = useState<'idle' | 'view' | 'quiz' | 'result' | 'paused'>('idle');
+  const [phase, setPhase] = useState<'idle' | 'view' | 'quiz' | 'result' | 'paused' | 'review'>('idle');
+  const previewOnly = !!rehearsal;
   const [remaining, setRemaining] = useState(5000);
   const [answers, setAnswers] = useState<string[]>([]);
   const [index, setIndex] = useState(0);
@@ -227,7 +231,7 @@ function Trial({ version, change, live, study }: TrialProps) {
     const end = performance.now() + 5000;
     const timer = window.setInterval(() => {
       const left = end - performance.now();
-      if (left <= 0) setPhase('quiz');
+      if (left <= 0) setPhase(previewOnly ? 'review' : 'quiz');
       else setRemaining(left);
     }, 50);
     const interrupt = () => {
@@ -238,19 +242,19 @@ function Trial({ version, change, live, study }: TrialProps) {
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', interrupt);
     };
-  }, [phase, index]);
+  }, [phase, index, previewOnly]);
 
   return (
     <>
       <button type="button" className="sv-primary sv-five-start" onClick={() => start(version)}>
         <ScannerIcon name="clock" size={19} />
-        {live ? '5초 미리 체험하기' : '5초 테스트 체험하기'}
+        {rehearsal ? rehearsal.label + ' 5초 보기' : live ? '5초 미리 체험하기' : '5초 테스트 체험하기'}
         <ScannerIcon name="arrow" size={18} />
       </button>
       <dialog
         ref={dialog}
         className="sv-five-dialog"
-        data-live={!!live}
+        data-live={!!live || previewOnly}
         aria-label="5초 기억 테스트 체험"
         onClose={() => {
           setPhase('idle');
@@ -273,7 +277,11 @@ function Trial({ version, change, live, study }: TrialProps) {
         }}
       >
         <div className="sv-five-top">
-          <b>{single ? '등록한 화면' : scenes[version].name + ' 시안'} · 5초 테스트</b>
+          <b>
+            {rehearsal
+              ? rehearsal.label + ' · 공유 전 미리보기'
+              : (single ? '등록한 화면' : scenes[version].name + ' 시안') + ' · 5초 테스트'}
+          </b>
           <button type="button" onClick={() => dialog.current?.close()}>
             닫기
           </button>
@@ -284,7 +292,21 @@ function Trial({ version, change, live, study }: TrialProps) {
           {phase === 'result' &&
             (score === quizzes.length ? '네 가지 모두 기억하셨어요.' : '어떤 내용이 기억에 남았나요?')}
           {phase === 'paused' && '화면을 벗어나 체험을 멈췄어요.'}
+          {phase === 'review' && '어떤 말이 가장 먼저 떠오르나요?'}
         </h3>
+        {phase === 'review' && (
+          <div className="sv-five-review">
+            <p>브랜드와 상품, 혜택, 다음 행동 중 놓친 내용이 있는지 확인해 보세요.</p>
+            <div className="sv-five-retry">
+              <button type="button" onClick={() => start(version)}>
+                다시 보기
+              </button>
+              <button type="button" onClick={() => dialog.current?.close()}>
+                테스트 준비 계속하기
+              </button>
+            </div>
+          </div>
+        )}
         {phase === 'paused' && (
           <button type="button" className="sv-primary sv-five-start" onClick={() => start(version)}>
             처음부터 다시 보기
@@ -299,7 +321,11 @@ function Trial({ version, change, live, study }: TrialProps) {
               </Dial>
               <div>
                 <b>화면을 기억해 보세요.</b>
-                <p>잠시 후 네 가지를 물어볼게요.</p>
+                <p>
+                  {previewOnly
+                    ? '화면이 사라지면 보았던 문구를 떠올려 보세요.'
+                    : '잠시 후 네 가지를 물어볼게요.'}
+                </p>
               </div>
             </div>
           </>
@@ -382,7 +408,7 @@ function Trial({ version, change, live, study }: TrialProps) {
                 const hit = matches(answer, i);
                 return (
                   <div key={i} data-hit={hit}>
-                    <b>{quizItems[i].label}</b>
+                    <b>{live ? recallLabels[i] : quizItems[i].label}</b>
                     <span>
                       {!hit && <small>내 답변 · {answer || '빈칸'}</small>}
                       {live ? '등록어 · ' + target : hit ? target : '정답 · ' + target}
@@ -406,17 +432,25 @@ function Trial({ version, change, live, study }: TrialProps) {
           </div>
         )}
         <p className="sv-five-privacy">
-          {live
-            ? '미리보기 답변은 이 창에서만 확인하며 실제 통계에 반영하지 않습니다.'
-            : '답변은 저장하거나 예시 통계에 반영하지 않아요.'}
+          {previewOnly
+            ? '이 기기에서만 재생해요. 참여 링크나 응답이 생성되지 않아요.'
+            : live
+              ? '미리보기 답변은 이 창에서만 확인하며 실제 통계에 반영하지 않습니다.'
+              : '답변은 저장하거나 예시 통계에 반영하지 않아요.'}
         </p>
       </dialog>
     </>
   );
 }
 
+/** A local rehearsal before any link exists. It does not score the creator. */
+export function FirstScreenPreview({ label, children }: { label: string; children: React.ReactNode }) {
+  return <Trial version={0} change={() => {}} rehearsal={{ label, screen: children }} />;
+}
+
 type ViewProps = {
   data: TestStats;
+  suspended?: boolean;
   loadImages?: () => Promise<string[]>;
   group?: number;
   onGroup?: (group: number) => void;
@@ -737,6 +771,7 @@ export function CaseRecall({ id }: { id: CaseId }) {
 
 function MemoryAnalysis({
   data,
+  suspended,
   caseId,
   sample,
   group: controlledGroup,
@@ -745,7 +780,14 @@ function MemoryAnalysis({
 }: ViewProps & { sample: boolean; caseId?: CaseId }) {
   const paired = !!data.versions;
   const [metric, setMetric] = useState(2);
-  const [version, setVersion] = useState(paired ? 1 : 0);
+  const [localGroup, setGroup] = useState(0);
+  const group = controlledGroup ?? localGroup;
+  const cohort = data.groups[group] ?? empty;
+  const rows = data.versions?.map((v) => v[group] ?? empty) ?? [cohort];
+  const [manual, selectArm] = useState<{ group: number; version: number }>();
+  // Until an arm is explicitly selected, follow the arm with responses, including on refresh.
+  const version = manual?.group === group ? manual.version : paired && (rows[1].n || !rows[0].n) ? 1 : 0;
+  const setVersion = (version: number) => selectArm({ group, version });
   const study = caseId ? caseExercise(caseId, version) : undefined;
   const quizItems = study?.quiz ?? quizzes;
   const labels = study
@@ -754,9 +796,7 @@ function MemoryAnalysis({
       ? shortLabels
       : ['브랜드', '상품·서비스', '혜택', '행동'];
   const hero = useRef<HTMLDivElement>(null);
-  const [localGroup, setGroup] = useState(0);
   const [sort, setSort] = useState(false);
-  const group = controlledGroup ?? localGroup;
   const changeGroup = (g: number) => {
     setGroup(g);
     onGroup?.(g);
@@ -765,7 +805,7 @@ function MemoryAnalysis({
     changeGroup(g);
     setMetric(field);
     if (data.versions) {
-      setVersion(data.versions[preferred][g]?.n ? preferred : 1 - preferred);
+      selectArm({ group: g, version: data.versions[preferred][g]?.n ? preferred : 1 - preferred });
     }
     const target = hero.current;
     if (!target) return;
@@ -774,8 +814,6 @@ function MemoryAnalysis({
       target.closest('[data-motion="off"]') || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     target.scrollIntoView({ behavior: still ? 'instant' : 'smooth', block: 'start' });
   }
-  const cohort = data.groups[group] ?? empty;
-  const rows = data.versions?.map((v) => v[group] ?? empty) ?? [cohort];
   const changes = (study ? [study.quiz[0].label, '첫 문장', '안내 문구', '버튼 문구'] : recallLabels).map(
     (label, i) => ({
       label,
@@ -785,6 +823,16 @@ function MemoryAnalysis({
   );
   const { before, after, gap } = changes[metric];
   const ready = paired ? gap !== null : after !== null;
+  const awaiting = suspended
+    ? '현재 새 참여가 중단되어 있어요. 미리보기와 기존 응답은 확인할 수 있어요.'
+    : !data.groups[0].n
+      ? data.started
+        ? `참여자 ${data.started}명이 시작했어요. 첫 응답이 제출되면 새로고침해 주세요.`
+        : '참여 링크를 공유한 뒤 응답 새로고침을 눌러 주세요.'
+      : !cohort.n
+        ? '이 그룹에서 응답을 기다리고 있어요. 전체를 선택하면 다른 그룹의 응답도 볼 수 있어요.'
+        : (rows[0].n ? '수정 후' : '수정 전') +
+          ' 시안에 첫 응답이 들어오면 두 시안의 기억률을 비교할 수 있어요.';
   const cards =
     sort && ready
       ? [...changes].sort((a, b) => (paired ? Math.abs(b.gap!) - Math.abs(a.gap!) : b.after! - a.after!))
@@ -987,16 +1035,30 @@ function MemoryAnalysis({
           <div className="sv-five-next">
             <b>
               <ScannerIcon name="focus" size={17} />
-              다음 테스트
+              {ready ? '다음 테스트' : suspended ? '참여 일시 중지' : '응답 수집 중'}
             </b>
-            <p>{sample ? quizItems[metric].next : suggestions[metric]}</p>
+            <p>{!ready ? awaiting : sample ? quizItems[metric].next : suggestions[metric]}</p>
           </div>
         </div>
+        {!data.groups[0].n && (
+          <ol className="sv-five-wait" aria-label="참여 현황">
+            <li>
+              <ScannerIcon name="link" size={17} />
+              링크 생성 완료
+            </li>
+            <li aria-current={!data.started ? 'step' : undefined}>
+              테스트 시작 <b>{data.started}건</b>
+            </li>
+            <li aria-current={data.started ? 'step' : undefined}>
+              완료한 응답 <b>0건</b>
+            </li>
+          </ol>
+        )}
         <p className="sv-five-caution">
           {!cohort.n
-            ? '이 그룹의 첫 응답이 들어오면 기억률을 표시합니다.'
+            ? '아직 응답이 없는 항목은 대시(–)로 표시해요. 미리보기는 참여 인원에 포함되지 않아요.'
             : paired && !ready
-              ? '두 시안 모두 응답이 들어오면 기억률 차이를 표시합니다.'
+              ? '시안별로 실제 응답이 있는 쪽의 기억률만 표시해요.'
               : sample
                 ? '시안마다 ' +
                   rows[0].n +
