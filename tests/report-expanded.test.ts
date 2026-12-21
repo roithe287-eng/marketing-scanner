@@ -45,3 +45,16 @@ test('both diagnostic heading variants explicitly reserve the middle track and s
   assert.equal(placements.get('+'),'1/3/3/4');
   assert.equal(placements.get('!'),'1/1/3/2');
 });
+
+import KeywordFrequencyCard from '../components/KeywordFrequencyCard';
+test('expand a chapter to see all collected expressions without a second toggle',()=>{
+  const singles=Array.from({length:7},(_,i)=>({keyword:'상품'+i,count:5,density:10,inTitle:false,inMetaDescription:false}));
+  const frequency={totalTokens:50,uniqueSingles:7,uniquePhrases:0,singles,phrases:[]};
+  for(const value of [false,true]){
+    const $=load(renderToStaticMarkup(h(ChapterExpanded.Provider,{value},h(KeywordFrequencyCard,{frequency}))));
+    assert.equal($('.keyword-table tbody tr').length,7);
+    assert.equal($('.keyword-table').attr('data-condensed'),String(!value));
+    assert.equal($('.keyword-expand').length,Number(!value));
+    assert.equal($('.keyword-fold-note').length,Number(!value));
+  }
+});
