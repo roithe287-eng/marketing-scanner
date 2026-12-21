@@ -442,7 +442,12 @@ export default function History({
           업종별 공개 리포트 보기 →
         </a>
       )}
-      {!demo && <small>진단 시점의 AI 참고 점수입니다. 실제 유입이나 전환율을 측정한 값은 아닙니다.</small>}
+      {!demo && (
+        <small>
+          진단 시점의 AI 참고 점수입니다. 실제 유입이나 전환율을 측정한 값은 아닙니다.
+          {!benchmark && group.length > 1 && ' 수집된 원문이나 AI 판단이 달라져도 점수가 바뀝니다. 비교 전에 두 진단 모두 정상 페이지를 읽었는지 확인하세요.'}
+        </small>
+      )}
       {benchmark ? (
         demo ? (
           <Bench key={current.group} row={current} demo />

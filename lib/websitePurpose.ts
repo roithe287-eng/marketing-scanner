@@ -48,9 +48,27 @@ function retailCatalogueGoal(data:PurposeInput){
   // A confirmed shop may not expose order history in the captured navigation.
   if(data.industryDecision?.status!=='matched'||data.industryDecision.category!=='ecommerce')return false;
   const url=data.finalUrl||data.url;
-  const offers=(data.productDiscovery?.sources||[]).filter(item=>item.kind==='catalog_product'&&
-    item.url!==url&&sameSite(item.url,url)&&/\d[\d,]{2,}\s*원/u.test(item.name));
-  return new Set(offers.map(item=>item.url)).size>=2&&new Set(offers.map(item=>item.name)).size>=2;
+  const body=data.bodyText.slice(0,12000).replace(/\s+/gu,' ');
+  const offers=[...(data.productDiscovery?.sources||[]),...(data.productContext?.sources||[])].filter(item=>{
+    if(item.url===url||!sameSite(item.url,url))return false;
+    if(/\d[\d,]{2,}\s*원/u.test(item.name))return true;
+    // Linked image ALT / title and the adjacent price may be separate nodes.
+    const name=item.name.trim().replace(/\s+/gu,' ');
+    const at=body.indexOf(name);
+    if(name.length<3||at<0)return false;
+    return /^\s*(?:(?:할인)?판매가|정상가|소비자가)?\s*[:：]?\s*(?:\d{1,2}\s*%\s*)?\d[\d,]{2,}\s*원/u.test(body.slice(at+name.length,at+name.length+48));
+  });
+  if(new Set(offers.map(item=>item.url)).size>=2&&new Set(offers.map(item=>item.name)).size>=2)return true;
+  // Generic thumbnails need not repeat the product name. Count each discounted
+  // card once, not the sale price and list price as two separate products.
+  const cardText=[body,...(data.siteEditing?.elements||[]).filter(e=>
+    (e.kind==='text'||e.kind==='cta')&&!['nav','header','footer'].includes(e.region||'')).map(e=>e.text)].join(' ');
+  const cards=cardText.match(/\d{1,2}\s*%\s*\d[\d,]{2,}\s*원\s*(?:\d[\d,]{2,}\s*원\s*)?(?:리뷰|후기)\s*[:(]?\s*[\d,]+/gu)||[];
+  const links=(data.productDiscovery?.productLinks||[]).filter(link=>link!==url&&sameSite(link,url));
+  // Some mobile shops use unrecognized detail URLs. Require a cart signal
+  // alongside their distinct price rows before ignoring a visible enquiry.
+  const storeNavigation=new Set(links).size>=2||/장바구니|주문조회|주문내역/.test(body);
+  return storeNavigation&&new Set(cards.map(row=>row.replace(/\s+|(?:리뷰|후기).*$/gu,''))).size>=2;
 }
 
 const labels:Record<PurposeKind,string>={commerce:'상품 판매형',service:'서비스·상담형',organization:'기업·기관 소개형',education:'교육·프로그램형',content:'정보·콘텐츠형',public_service:'공공·지원 안내형',mixed:'판매·비커머스 혼합형',unknown:'목적 확인 필요'};

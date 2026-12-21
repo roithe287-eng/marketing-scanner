@@ -37,7 +37,7 @@
 .scan-notice details:not([open]) .scan-notice-toggle span:last-of-type,
 .scan-notice details[open] .scan-notice-toggle span:first-of-type { display: none; }
 .scan-notice details[open] .scan-notice-toggle svg { transform: rotate(180deg); }
-.scan-notice-lead { grid-column: 1 / -1; color: #425b78; }
+.scan-notice .scan-notice-lead { grid-column: 1 / -1; color: #425b78; word-break: keep-all; text-wrap: pretty; }
 .scan-notice dl {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
