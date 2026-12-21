@@ -3,7 +3,7 @@
 import React, {useEffect,useRef,useState} from 'react';
 import type {PublicSample} from '@/lib/samplePublicData';
 import PublicSignal from './PublicSignal';
-import {ReportDemo} from './SampleImpact';
+import SectorDemo from './SectorDemo';
 import SampleDelivery from './SampleDelivery';
 import {defaultChoice,parseDelivery,deliveryLink} from '@/lib/sampleDelivery';
 import type {MarkupExamples} from '@/lib/sampleMarkup';
@@ -32,22 +32,19 @@ const steps=[
   ['진단 요약','mss-overview'],['페이지 수정','mss-workshop'],['담당자 요청','sample-brief'],['전후 비교','mss-checks'],
 ] as const;
 
-export default function SampleExperience({reports,examples,publicData,visible=true}:{visible?:boolean;reports:SampleReports;examples:MarkupExamples;publicData:PublicSample}) {
+export default function SampleExperience({reports,examples,publicData,visible=true,paused=false,toggle,motionControl}:{
+  visible?:boolean;reports:SampleReports;examples:MarkupExamples;publicData:PublicSample;
+  paused?:boolean;toggle:()=>void;motionControl:React.ReactNode;
+}) {
   const [state,setState]=useState(()=>sampleState(clinic));
-  const [motion,setMotion]=useState<'system'|'on'|'off'>('system');
-  const [reduced,setReduced]=useState(false);
-  const paused=motion==='off'||(motion==='system'&&reduced);
   const canvas=useRef<HTMLDivElement>(null);
   useEffect(()=>{
-    const query=matchMedia('(prefers-reduced-motion: reduce)');
-    const sync=()=>{setReduced(query.matches);setMotion('system');};
-    sync();query.addEventListener('change',sync);
-    if(!('IntersectionObserver' in window))return ()=>query.removeEventListener('change',sync);
+    if(!('IntersectionObserver' in window))return;
     const observer=new IntersectionObserver(entries=>{
       for(const entry of entries)entry.target.toggleAttribute('data-in-view',entry.isIntersecting);
     });
     canvas.current?.querySelectorAll('.mp-hero,.mp-national,.mp-regions,.mss-summary,.mss-edit,.msd-sheet,.mss-checks').forEach(el=>observer.observe(el));
-    return ()=>{query.removeEventListener('change',sync);observer.disconnect();};
+    return ()=>observer.disconnect();
   },[]);
   const {sample,axis,step,mask}=state;
   const [resolved,setResolved]=useState(false);
@@ -136,10 +133,12 @@ export default function SampleExperience({reports,examples,publicData,visible=tr
     try {await navigator.clipboard.writeText(link);if(id===copyId.current)setShared('copied');}
     catch {if(id===copyId.current)setShared(link);}
   }
-  return <div ref={canvas} className="mss-experience" data-site={sample.id} data-motion={paused?'off':motion}>
+  return <div ref={canvas} className="mss-experience" data-site={sample.id} data-motion={paused?'off':'on'}>
     <header className="mss-intro sv-intro">
-      <h1>고객이 망설이는 한 줄, 어떻게 바꿀까요?</h1>
-      <p>업종을 고르고 직접 수정해 보세요. <button type="button" onClick={()=>reveal('mp-source')}>공공데이터 대조하기 →</button></p>
+      <h1>고객이 망설이는 <span><em>한 줄</em>을 바꿔 보세요</span></h1>
+      <p>업종을 고르고 고객이 보게 될 다음 화면까지 확인하세요.</p>
+      <button className="ms-public-link" type="button" onClick={()=>reveal('mp-source')}>공공데이터 대조하기 →</button>
+      {motionControl}
     </header>
     <nav className="mss-options" id="mss-options" tabIndex={-1} aria-label="체험 업종">
       {scannerSamples.map(s=><button type="button" key={s.id} aria-pressed={sample.id===s.id}
@@ -147,8 +146,8 @@ export default function SampleExperience({reports,examples,publicData,visible=tr
         <ScannerIcon name={s.id} size={21}/>{s.sector}
       </button>)}
     </nav>
-    <ReportDemo sample={sample} analysis={analysis} mask={mask} step={step} start={position}
-      go={reveal} select={selectStep} update={mask=>choose({...state,mask})}/>
+    <div className="sv-block" data-scene="report"><SectorDemo sample={sample} analysis={analysis} mask={mask} step={step} start={position}
+      go={reveal} select={selectStep} update={mask=>choose({...state,mask})}/></div>
     <section className="mp-tour" aria-labelledby="mp-tour-title">
       <h2 id="mp-tour-title">업종별 진단 리포트</h2>
       <p>가상 페이지를 직접 고쳐 보고, 담당자에게 보낼 작업 요청서까지 만들어 보세요.</p>
@@ -220,7 +219,7 @@ export default function SampleExperience({reports,examples,publicData,visible=tr
         {next.sector}<ScannerIcon name="arrow" size={17}/>
       </button>
     </nav>
-    <PublicSignal embedded data={publicData} go={reveal} paused={paused} toggle={()=>setMotion(paused?'on':'off')}
+    <PublicSignal embedded data={publicData} go={reveal} paused={paused} toggle={toggle}
       onExample={id=>changeCase(scannerSamples.find(s=>s.id===id)!,true)}/>
   </div>;
 }
