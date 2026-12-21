@@ -1,6 +1,8 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
 import {DIRECTORY_REGIONS,SEMAS_API,SEMAS_FILE,type DirectoryEntry,type DirectoryResult} from '@/lib/localDirectoryFields';
+import {websiteDisplay} from '@/lib/websiteDisplay';
+import {safeHttpUrl} from '@/lib/citationMeasurement';
 
 export default function LocalDirectory({selectWebsite}:{selectWebsite:(url:string)=>void}){
   const [kind,setKind]=useState('store'),[region,setRegion]=useState(''),[query,setQuery]=useState('');
@@ -47,12 +49,20 @@ export default function LocalDirectory({selectWebsite}:{selectWebsite:(url:strin
       <button type="button" className="jm-button" onClick={search} disabled={loading}>{loading?'조회 중':'검색'}</button>
     </div>
     <p className="ld-note" role="status">{result?.rows.length?<><strong>{region} · {query.trim()}</strong> 검색 결과 {result.rows.length}곳 표시{note?' · ':''}</>:null}{note}</p>
-    {result&&<>{result.rows.length>0&&<ul aria-label="업체 검색 결과">{result.rows.map((row,index)=><li key={row.storeId||[row.name,row.branch,row.address,row.category,row.licensedOn,index].join('|')}>
+    {result&&<>{result.rows.length>0&&<ul aria-label="업체 검색 결과">{result.rows.map((row,index)=>{
+      const target=safeHttpUrl(row.url||row.website?.url);
+      const address=target?new URL(target):null;
+      const display=address&&websiteDisplay(address,row.name,row.name.replace(/의원$/,''));
+      return <li key={row.storeId||[row.name,row.branch,row.address,row.category,row.licensedOn,index].join('|')}>
       <header className="ld-result-heading"><strong>{row.name}</strong>{row.branch&&<span>{row.branch}</span>}</header>
       {row.category&&<p className="ld-category">{row.category}</p>}
       <dl className="ld-meta">
         {row.address&&<div><dt>주소</dt><dd>{row.address}</dd></div>}
         {row.phone&&<div><dt>전화</dt><dd><bdi>{row.phone}</bdi></dd></div>}
+        {target&&display&&<div><dt>홈페이지</dt><dd>
+          <a href={target} target="_blank" rel="noopener noreferrer" title={target}><bdi>{display.host}{display.suffix}</bdi> ↗</a>
+          {row.website&&!row.url&&<small>마케팅스캐너 별도 확인 · <time dateTime={row.website.checked}>{row.website.checked}</time></small>}
+        </dd></div>}
         {row.licensedOn&&<div><dt>인허가일</dt><dd><time dateTime={row.licensedOn}>{row.licensedOn}</time></dd></div>}
         {row.updatedOn&&<div><dt>자료 갱신일</dt><dd><time dateTime={row.updatedOn}>{row.updatedOn}</time></dd></div>}
       </dl>
@@ -62,8 +72,8 @@ export default function LocalDirectory({selectWebsite}:{selectWebsite:(url:strin
         <p>{[detail.name,detail.branch,detail.category].filter(Boolean).join(' · ')}</p>
         <p>{detail.address}</p><a href={detail.live?SEMAS_API:SEMAS_FILE} target="_blank" rel="noreferrer">공단 상가정보 출처 열기 ↗</a>
       </section>}
-      {row.url&&<button type="button" aria-label={row.name+' 홈페이지 주소로 진단 준비'} onClick={()=>selectWebsite(row.url!)}>이 홈페이지 주소로 진단 준비</button>}
-    </li>)}</ul>}
+      {target&&<button type="button" className="ld-use-url" aria-label={row.name+' 홈페이지 주소로 진단 준비'} onClick={()=>selectWebsite(target)}>이 홈페이지 주소로 진단 준비</button>}
+    </li>})}</ul>}
     <p className="ld-source"><a href={result.source} target="_blank" rel="noreferrer">{kind==='restaurant'?'행정안전부 · 일반음식점 조회서비스':kind==='hospital'?'저작자 · 건강보험심사평가원 · 전국 병의원 및 약국 현황 · 공공누리 제1유형':'소상공인시장진흥공단 · 상가(상권)정보'} · {result.period} <span className="ld-source-end">{kind==='restaurant'?'조회':'기준'} ↗</span></a></p></>}</div>
   </details>;
 }

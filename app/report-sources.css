@@ -33,7 +33,37 @@
   #report-area .report-hero-purpose .report-hero-jump {
     margin-top:.25rem;color:#0c605a;padding:.32rem .8rem;border-radius:.56rem;border:1px solid #9fcfc9;background:#fff;text-decoration:none;
   }
-  #report-area .report-hero-main h1 {text-decoration:none}
+  #report-area .report-hero-main {text-align:center}
+  #report-area .report-hero-main h1 {
+    display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;
+    gap:.2rem .62rem;text-decoration:none;
+  }
+  #report-area .report-hero-main h1 .report-display-name {
+    min-width:0;max-width:100%;margin:0;font-size:clamp(1.42rem,3.4vw,1.85rem);
+    color:#172f4d;letter-spacing:-.025em;
+  }
+  #report-area .report-hero-main h1 .report-title-kind {width:auto;margin:0}
+  #report-area .report-hero-main .report-domain {
+    word-break:normal;overflow-wrap:anywhere;white-space:normal;text-wrap:pretty;
+  }
+  #report-area .report-hero-main .report-origin-time {text-align:center;text-wrap:balance}
+  #report-area .report-hero-main .report-hero-conclusion {
+    text-align:center;border-inline:1px solid #d8e2ee;
+  }
+  #report-area .report-hero-main .report-hero-summary {
+    max-width:100%;margin-inline:auto;text-align:center;word-break:keep-all;
+    text-wrap:balance;overflow-wrap:anywhere;
+  }
+  #report-area .report-hero-purpose dl>div {min-width:0;text-align:center}
+  #report-area .report-hero-purpose dd {min-width:0;text-align:center;overflow-wrap:anywhere}
+  #report-area .report-hero-purpose .report-hero-jump {margin-inline:auto}
+  @media (min-width:768px) {
+    #report-area .report-toolbar:not(:has(.report-pdf-ready)) .report-download {align-items:center}
+    #report-area .report-toolbar:not(:has(.report-pdf-ready)) .report-share {align-self:center}
+    #report-area .report-toolbar :is(.report-share-button,.report-download>.jm-button) {
+      min-height:3.25rem;line-height:1.45;white-space:normal;text-wrap:balance;
+    }
+  }
   #report-area .report-hero-main .report-display-name {
     font-weight:850;line-height:1.38;text-decoration:underline .12em #76cfc3;text-underline-offset:.13em;
     overflow-wrap:anywhere;word-break:keep-all;

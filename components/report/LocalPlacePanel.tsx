@@ -1,6 +1,8 @@
 import React from 'react';
 import {LOCAL_PLACE_TITLE,type LocalPlaceReview} from '@/lib/localPlaceReview';
 import {HIRA_LICENSE,type SourceRow} from '@/lib/localSourceRows';
+import {safeHttpUrl} from '@/lib/citationMeasurement';
+import {websiteDisplay} from '@/lib/websiteDisplay';
 
 function SourceRows({rows}:{rows:(SourceRow&{status?:string})[]}){
   return <dl className="lp-facts">{rows.map(row=>{
@@ -17,6 +19,9 @@ function SourceRows({rows}:{rows:(SourceRow&{status?:string})[]}){
 export default function LocalPlacePanel({review:r}:{review:LocalPlaceReview}){
   const confirmed=r.checks.filter(c=>c.status==='홈페이지 확인').length;
   const source=r.medical?'병원 공식 홈페이지':'업체 홈페이지';
+  const target=r.medical?safeHttpUrl(r.page.url):null;
+  const address=target?new URL(target):null;
+  const display=address&&websiteDisplay(address,r.evidence.name,r.page.title);
   return <section className="local-place" aria-label={LOCAL_PLACE_TITLE}>
     <header className="lp-heading"><h3>{r.medical?'병의원 기본정보와 진료·예약 동선':LOCAL_PLACE_TITLE}</h3><p>{[r.evidence.name,r.sector.label].filter(Boolean).join(' · ')}</p></header>
     <div className="lp-stats"><div><span>기관명·주소 출처</span><strong>{r.medical?(r.hospitalMatched?'심평원':'심평원 미확인'):r.storeCredit?'소상공인시장진흥공단':r.permitRecord?'행정안전부':'업체 홈페이지'}</strong></div>
@@ -28,6 +33,11 @@ export default function LocalPlacePanel({review:r}:{review:LocalPlaceReview}){
       <p className="lp-dataset"><span>{r.credit.title}</span> <span>{r.credit.date}</span></p>{r.credit.note&&<p className="lp-credit-note">{r.credit.note}</p>}<div className="lp-links"><a href={r.credit.url} target="_blank" rel="noopener noreferrer">심평원 공공데이터 원문 ↗</a><a href={HIRA_LICENSE} target="_blank" rel="noopener noreferrer">공공누리 제1유형 · 출처표시 ↗</a></div></div></aside>}
     <div className="report-pair-grid lp-guide-pairs">
       <article className="lp-fold lp-fold-body"><h4>{r.medical?'병의원 기본정보':'업체 기본정보'}</h4><SourceRows rows={r.basic}/>
+        {target&&display&&<a className="lp-target" href={target} title={target} target="_blank" rel="noopener noreferrer">
+          <span>진단한 홈페이지</span>
+          <bdi>{display.host}{display.suffix}</bdi>
+          <span aria-hidden="true">↗</span>
+        </a>}
         {r.permitRows.length>0&&<><h5 className="lp-permit-heading">일반음식점 인허가 기록</h5><SourceRows rows={r.permitRows}/><p className="lp-source">영업 상태는 인허가 대장 기준입니다. 오늘 방문할 수 있는 시간은 업체 안내에서 확인하세요.</p></>}
         {r.permitNote&&<p className="lp-source">{r.permitNote} <a href={r.permitCredit.url} target="_blank" rel="noopener noreferrer">일반음식점 인허가 자료 열기 ↗</a></p>}
       </article>

@@ -2,6 +2,7 @@ import type {MarketingReport} from './reportSchema';
 import type {SourceGroup,SourceLibrary,ContentFacetId} from './reportContent';
 import {editingEvidence} from './siteGuidebook';
 import {sameSite} from './siteIdentity';
+import {websiteDisplay} from './websiteDisplay';
 
 /** Display only. An observed brand, title or recorded verdict is never rewritten. */
 export function reportSiteLabel(report:MarketingReport) {
@@ -9,8 +10,12 @@ export function reportSiteLabel(report:MarketingReport) {
  const fallback=supplied||report.meta?.domain||report.url.replace(/^https?:\/\//,'').replace(/\/$/,'');
  if(!page||!sameSite(page.finalUrl,report.url)||page.metadataTruncated?.title)return fallback;
  const title=page.title?.replace(/\s+/g,' ').trim()||'';
- const host=new URL(page.finalUrl).hostname.replace(/^www\./,'');
+ const address=new URL(page.finalUrl);
+ const host=address.hostname.replace(/^www\./,'');
  const parts=title.split(/\s*[|｜»]\s*|\s+[-–—:]\s+/).map(x=>x.trim()).filter(Boolean);
+ // A page title can contain search keywords as well as the name of the business.
+ const domainName=websiteDisplay(address,title).name;
+ if(domainName&&(!supplied||supplied===title||supplied===host||websiteDisplay(address,supplied).name===domainName))return domainName;
  const description=page.description||'';
  const identity=(word:string)=>word.length>=2&&word.length<=28&&/[가-힣a-z]/i.test(word)&&
    !/^(?:공식|대표|메인|홈페이지|쇼핑몰|회사소개|공식몰|공식 홈페이지|HOME|MAIN|index|welcome|로그인|메인화면|페이지 없음|오류|access denied|not found|오시는 길|고객센터|새 페이지|공지사항|상세페이지|사이트맵)$/i.test(word)&&
