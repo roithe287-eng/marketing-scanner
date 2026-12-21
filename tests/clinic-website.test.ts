@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {load} from 'cheerio';
-import {websiteDisplay} from '../lib/websiteDisplay';
+import {diagnosticAddress,websiteDisplay} from '../lib/websiteDisplay';
 import {reportSiteLabel} from '../lib/reportReadingFocus';
 import {supplementalWebsite} from '../lib/hiraQuarter';
 import {buildLocalPlaceReview} from '../lib/localPlaceReview';
@@ -54,4 +54,13 @@ test('keep the scan link distinct from the source and never lose a long deep lin
   assert.equal($('.lp-address-url').text(),'해당 필드 미제공');
   assert.equal($('.lp-phone a').attr('href'),'tel:0517152853');
   assert.equal($('.lp-target').closest('.lp-facts').length,0);
+});
+
+test('diagnostic URL labels keep path bytes and never substitute a similar hostname',()=>{
+  const path='theme/macdent/sub_page/sub01/sub0101.php?from=%2F%3F&tag=two+words#detail';
+  assert.equal(diagnosticAddress(url+path,[title]),'https://미남맥치과.com/'+path);
+  assert.equal(diagnosticAddress(url+path,['다른치과']),url+path);
+  for(const raw of [url.replace('.com/','.com.example.org/'),url.replace('.com/','.com@example.org/'),'https://example.org/'+url,'not a URL']){
+    assert.equal(diagnosticAddress(raw,[title]),raw);
+  }
 });

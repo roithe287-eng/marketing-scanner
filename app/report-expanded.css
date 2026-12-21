@@ -156,3 +156,21 @@
   }
 }
 @media print { .chapter-expand {display:none} }
+
+@media screen {
+  #report-area .site-diagnostics .diagnostic-addresses {
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,25rem),1fr));
+    align-items:stretch; gap:.55rem;
+  }
+  #report-area .site-diagnostics .diagnostic-addresses>a[href] {
+    display:flex; align-items:center; justify-content:space-between; gap:.55rem;
+    min-width:0; min-height:44px; padding:.65rem .75rem; border:1px solid #d8e4ed;
+    border-radius:.55rem; background:#fff; color:#264f81; line-height:1.55;
+    text-align:start; text-decoration:none; letter-spacing:0;
+  }
+  #report-area .site-diagnostics .diagnostic-addresses>a:hover {background:#eef6fc;text-decoration:underline}
+  #report-area .diagnostic-addresses bdi {
+    min-width:0; white-space:normal; overflow-wrap:anywhere; word-break:normal; line-height:1.55;
+  }
+  #report-area .diagnostic-addresses span[aria-hidden=true] {flex:none; color:#31625e}
+}
