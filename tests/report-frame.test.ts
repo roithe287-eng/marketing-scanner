@@ -48,3 +48,23 @@ test('preview-only geometry mode renders the real tool stack without enabling su
   const shared=await render('visual','1');
   assert.equal(shared('#report-tools,.msb-tools,.report-share-button').length,0);
 });
+
+test('turning off report motion reaches the opening radar and chapter graphics outside the tool tabs',()=>{
+  const css=postcss.parse(readFileSync('components/report/live-report.css','utf8'));
+  const rules: string[]=[];
+  css.walkRules(rule=>{
+    if(!rule.selector.includes("#report-area:has(> #report-tools[data-motion='off'])"))return;
+    const props=new Map<string,string>();
+    rule.walkDecls(d=>{if(d.important)props.set(d.prop,d.value);});
+    assert.equal(props.get('animation'),'none');
+    assert.equal(props.get('transition'),'none');
+    assert.equal(props.get('scroll-behavior'),'auto');
+    assert.match(rule.selector,/\.report-opening-radar/);
+    assert.match(rule.selector,/\[data-chapter\]/);
+    assert.match(rule.selector,/::before/);
+    assert.match(rule.selector,/::after/);
+    assert.equal(props.has('transform'),false);
+    rules.push(rule.selector);
+  });
+  assert.equal(rules.length,1);
+});
