@@ -22,7 +22,7 @@ test('home aligns all entry paths with the same report, tools, ledger and pricin
     assert.equal($('.scanner-gate-entry + .scan-notice').length,1);
     assert.equal($('.scanner-gate-stage + .scanner-gate-capabilities>li>a').length,3);
     assert.equal($('.scanner-gate-details > .scanner-report-features + .scanner-pricing-summary').length,1);
-    assert.deepEqual($('.home-rates strong').toArray().map(el=>$(el).text()), [0,2].map(i=>formatWon(scannerPlans[i].price)+'원'));
+    assert.deepEqual($('.home-rates strong').toArray().map(el=>$(el).text()), [scannerPlans[0], scannerPlans[2]].map(plan=>formatWon(plan.price)+'원'));
     assert.equal($('#scanner-start a[href="/sample"]').length,props.allowed||props.checking?0:1);
   }
 });
