@@ -278,3 +278,22 @@
     transition-duration: 0.01ms !important;
   }
 }
+/* Keep full-width form controls in the live tools. The two chart controls
+   are compact sort selectors beside their legends. */
+.ms-stage .sv-block :is(.bmd-toolbar,.sv-trend-toolbar) select {
+  width: auto;
+  flex:0 0 auto;
+  padding:7px 10px;
+  font-size:14px;
+  border-radius:10px;
+  min-height:40px;
+  font-weight:650;
+  color:#234374;
+  background:#f5f8fe;
+  cursor:pointer;
+}
+.ms-stage .sv-trend-toolbar { flex-wrap:wrap; gap:8px; }
+@media(max-width:540px){
+  .ms-stage .sv-block :is(.bmd-toolbar,.sv-trend-toolbar) select{font-size:16px;padding:6px 8px}
+  .ms-stage .sv-five .sv-five-group select {font-size:16px;padding-inline:10px 27px}
+}

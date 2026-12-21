@@ -1,6 +1,6 @@
 'use client';
 
-import React, {useState} from 'react';
+import React, {useEffect, useState} from 'react';
 import ScannerIcon from '@/components/report/ScannerIcon';
 import {profiles, type SampleId} from '@/lib/sampleProfiles';
 import type {Sample} from '@/lib/scannerSamples';
@@ -91,6 +91,7 @@ function PagePreview({sample, mask, step, select}: Pick<Props, 'sample' | 'mask'
   const profile = profiles[sample.id];
   const [preview, show] = useState(false);
   const trial = trials[sample.id];
+  useEffect(() => { show(false); }, [step, mask]);
   function pin(i: number) {
     const [label, original, revision] = sample.edits[i];
     const done = !!(mask & (1 << i));
@@ -157,7 +158,7 @@ function ScanMeter({now, original, full}: {now: SampleTotals; original: SampleTo
   const cells = types.flatMap(([key]) => Array<keyof SampleTotals>(now[key]).fill(key));
   const title = types.find(([key]) => key === metric)![1];
   return (
-    <div className="sd-scan" data-active={metric}>
+    <div className="sd-scan">
       <div className="sd-wheel" role="img" aria-label={'전체 ' + total + '개 중 ' + title + ' ' + now[metric] + '개'}>
         <svg viewBox="0 0 120 120" aria-hidden="true">
           {cells.map((type, i) => (
@@ -226,8 +227,8 @@ export default function SectorDemo({sample, analysis, step, mask, select, update
               <div className="sd-old"><span>수정 전</span><del>{before}</del></div>
               <div className="sd-new"><ScannerIcon name="arrow" size={23} /><strong>{after}</strong></div>
             </div>
-            <p className="sd-reason" aria-live="polite" key={sample.id + '-' + step + applied}>
-              {applied ? check : why}
+            <p className="sd-reason" aria-live="polite">
+              <span key={sample.id + '-' + step + applied}>{applied ? check : why}</span>
             </p>
             <div className="sd-actions">
               <button type="button" className="sv-primary sd-apply" aria-pressed={applied}
@@ -241,7 +242,7 @@ export default function SectorDemo({sample, analysis, step, mask, select, update
               </button>
             </div>
           </div>
-          <PagePreview key={sample.id + '-' + step + '-' + mask} {...{sample, step, mask, select}} />
+          <PagePreview key={sample.id} {...{sample, step, mask, select}} />
         </div>
       </div>
       <div className="sd-review">

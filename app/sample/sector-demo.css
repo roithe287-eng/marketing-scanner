@@ -5,12 +5,6 @@
   background: radial-gradient(ellipse at 74% 54%, #1a548e 0, transparent 52%),
     linear-gradient(120deg, #0d264e, #123767 57%, #0d2346);
 }
-.sd-hero::after {
-  content: '';
-  position: absolute; inset: 0; z-index: -1;
-  pointer-events: none; border-radius: inherit;
-  background: radial-gradient(ellipse at 78% 78%, #37eace22, transparent 33%);
-}
 .sd-layout {
   display: grid; align-items: center;
   grid-template-columns: minmax(0, 1.15fr) minmax(312px, 1fr);
@@ -52,6 +46,7 @@
   min-height: 3.1em; max-width: 29em; margin: 13px 0 17px;
   font-size: 16px; color: #e1eeff; line-height: 1.55; text-wrap: pretty;
 }
+.sd-reason span { display: block; }
 .sd-actions { gap: 14px; }
 .sd-actions .sd-apply { margin-top: 0; min-height: 45px; padding-inline: 18px; }
 .sd-actions .sd-apply[aria-pressed=true] { background: #e3fff9; color: #0d665f; }
@@ -177,7 +172,7 @@
 @media (prefers-reduced-motion: no-preference) {
   .sd-hero button, .sd-review button { transition: color .18s, background-color .2s, border-color .2s, box-shadow .2s, transform .2s; }
   .sd-hero button:active, .sd-review button:active { transform: scale(.975); }
-  .sd-new, .sd-reason, .sd-site, .sd-trial, .sd-settings p { animation: sd-rise .28s ease-out; }
+  .sd-new, .sd-reason span, .sd-site, .sd-trial, .sd-settings p { animation: sd-rise .28s ease-out; }
   .sd-new svg { animation: sd-point .38s ease-out; }
   .sd-target[aria-pressed=true] .sd-mark { animation: sd-pin .52s ease-out; }
   .sd-value, .sd-receipt strong, .sd-counter strong, .sd-values b { animation: sd-roll .28s ease-out; }

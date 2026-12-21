@@ -12,7 +12,7 @@ import BenchmarkDemo from './BenchmarkDemo';
 // Keep the explanation outside each visualization so it stays visible as the example changes.
 const stories = {
   compare: {
-    lead: '다른 두 곳에는 있는',
+    lead: '다른 두 치과에는 있는',
     focus: '예약 동선',
     end: '이 보이나요?',
     hint: '세 치과의 첫 화면을 비교하고, 우리 페이지에 빠진 단서를 채워 보세요.',
@@ -52,7 +52,7 @@ const stories = {
     Scene: TrendDemo,
   },
   bench: {
-    lead: '상위 10%와',
+    lead: '같은 업종에서',
     focus: '가장 큰 격차',
     end: '는 어디일까요?',
     hint: '동종 사이트 124곳의 평균과 상위권 기준을 오가며 먼저 고칠 곳을 정해 보세요.',
@@ -68,7 +68,7 @@ export function StoryIntro({ tool }: { tool: Tool }) {
   return (
     <>
       <h1>
-        {lead}{' '}
+        <span>{lead}</span>{' '}
         <span>
           <em>{focus}</em>
           {end}

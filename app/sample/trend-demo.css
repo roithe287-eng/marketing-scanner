@@ -119,6 +119,9 @@
   border: 2px solid #a4ccff;
 }
 .sv-trend-dot b {
+  width: max-content;
+  white-space: nowrap;
+  overflow-wrap: normal;
   position: absolute;
   top: 50%;
   left: 50%;

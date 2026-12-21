@@ -3,11 +3,11 @@
 }
 .sv-five .sv-kicker {font-size:16px;letter-spacing:-.03em}
 .sv-five-group {display:inline-grid;position:relative;align-items:center}
-.sv-five-group select {
+.ms-stage .sv-five .sv-five-group select {
   appearance:none;border:1px solid #bdd7ff48;border-radius:11px;background:#0d245859;
   font-size:14px;font-weight:670;color:white;padding:6px 32px 6px 13px;min-height:39px;line-height:1.4
 }
-.sv-five-group select:hover {border-color:#78f0db}
+.ms-stage .sv-five .sv-five-group select:hover {border-color:#78f0db}
 .sv-five-group option {background:white;color:#122e54}
 .sv-five-group svg {position:absolute;right:10px;pointer-events:none;color:#abddf5}
 .sv-five .sv-five-stat {
