@@ -81,6 +81,13 @@ export async function getComparisonSource(id: string, principal: Principal) {
   return readSharedReport(id, principal, true);
 }
 
+/** A fresh public link can only be issued from the customer's own private copy. */
+export async function privateShareSource(id: string, principal: Principal) {
+  if (principal.kind !== 'account' || principal.account.role !== 'customer' || !canShareReports(principal)) return null;
+  const source = await readStoredReport(id, principal, true);
+  return source?.isPrivate ? source.report : null;
+}
+
 // Keep crawled text and full reports inside Redis until the owner explicitly selects one.
 const COMPARISON_INDEX_LUA = RETENTION_LUA + `
 if not data or data.ownerId~=ARGV[3] then return nil end

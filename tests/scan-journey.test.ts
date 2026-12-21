@@ -151,3 +151,14 @@ test('zero readable competitor originals is inconclusive in new and stored repor
   const noReturned={...historic,filtering:{...historic.filtering,metadataCheckedCount:0}};
   assert.equal(reviewCandidateCoverage(noReturned),noReturned);
 });
+
+test('reopened private reports offer a separate share action and never present the private address as a share link',()=>{
+  const privateReportId='private123';
+  const report={...fixture,sharedRetention:{reportId:privateReportId,createdAt:Date.now(),expiresAt:Date.now()+120000}};
+  const html=renderToStaticMarkup(React.createElement(ShareButton,{report,privateReportId}));
+  const view=load(html);
+  assert.equal(view('button').text(),'공유 링크 따로 만들기');
+  assert.equal(view('a').length,0);
+  assert.match(view('p').text(),/비공개 원본은 유지/);
+  assert.ok(!html.includes(privateReportId));
+});

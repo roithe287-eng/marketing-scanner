@@ -4,6 +4,7 @@ import {readJson,privateJson,failure,AccessError} from '@/lib/security/request';
 import { NextRequest, NextResponse } from "next/server";
 import {
   saveSharedReport,
+  privateShareSource,
   isShareStoreAvailable,
   getSharedReport,
   updateSharedReportCompetitor,
@@ -37,9 +38,19 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await readJson(req,2_000_000);
-    const parsed = MarketingReportSchema.safeParse(body?.report);
-    if (!parsed.success) return NextResponse.json({message:"분석 결과 형식이 올바르지 않습니다."},{status:400});
-    const report = parsed.data;
+    let report;
+    if (body && Object.hasOwn(body,'privateReportId')) {
+      if (typeof body.privateReportId !== 'string' || Object.keys(body).length !== 1)
+        throw new AccessError(400,'보관한 보고서 하나를 선택해 주세요.');
+      // Read the author's real snapshot server-side. The private ID stays private
+      // and saveSharedReport carries the original deadline over to the new link.
+      report = await privateShareSource(body.privateReportId, principal);
+      if (!report) throw new AccessError(410,'보관 기한이 지났거나 공유할 수 없는 결과입니다.');
+    } else {
+      const parsed = MarketingReportSchema.safeParse(body?.report);
+      if (!parsed.success) throw new AccessError(400,'분석 결과 형식이 올바르지 않습니다.');
+      report = parsed.data;
+    }
 
     const id = await saveSharedReport(report,principal);
     if (!id) {
