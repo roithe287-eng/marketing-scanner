@@ -55,7 +55,8 @@
 .local-directory .ld-meta {font-size: .9375rem; margin: .35rem 0 .8rem}
 .local-directory .ld-meta>div {grid-template-columns: 4.6em minmax(0,1fr)}
 .local-directory .ld-meta dd a {color: #165994; text-decoration: underline; text-underline-offset: .2em}
-.local-directory .ld-meta dd small {display: block; font-size: .8125rem; text-wrap: pretty}
+.local-directory .ld-meta dd small {display: block; font-size: .8125rem; text-wrap: balance}
+.local-directory .ld-meta time {display:inline-block;max-width:100%;font-variant-numeric:tabular-nums}
 .local-directory .ld-body li .ld-use-url {
   margin-top: auto;
   min-height: 44px;
@@ -367,10 +368,10 @@
     #report-area .local-place .lp-stats strong {flex:0 1 auto}
   }
 }
-.local-place .lp-guide-pairs .lp-target {
+#report-area .local-place .lp-guide-pairs .lp-target {
   display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.2rem .65rem;
-  align-items:center; margin-top:auto; border-radius:.6rem; padding:.85rem 1rem;
-  color:#135b53;background:#eff7f5;line-height:1.55;text-align:start;
+  align-items:center; margin-block:auto 0; border-radius:.6rem; padding:1rem;
+  color:#135b53;background:#eff7f5;line-height:1.55;text-align:start;text-decoration:none;
 }
 .local-place .lp-target>span:first-child {font-size:.875rem;font-weight:650}
 .local-place .lp-target>bdi {

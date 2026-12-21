@@ -46,7 +46,15 @@
   #report-area .report-hero-main .report-domain {
     word-break:normal;overflow-wrap:anywhere;white-space:normal;text-wrap:pretty;
   }
-  #report-area .report-hero-main .report-origin-time {text-align:center;text-wrap:balance}
+  #report-area .report-hero-main .report-origin-time {
+    display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:.1rem .55rem;
+    text-align:center;word-break:keep-all;
+  }
+  #report-area .report-origin-time time {max-width:100%;font-variant-numeric:tabular-nums}
+  #report-area .report-hero-summary .report-summary-term {
+    display:inline-block;max-width:100%;vertical-align:baseline;font:inherit;color:inherit;
+    word-break:keep-all;overflow-wrap:anywhere;
+  }
   #report-area .report-hero-main .report-hero-conclusion {
     text-align:center;border-inline:1px solid #d8e2ee;
   }
