@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import iconv from "iconv-lite";
 import { extractWebsite } from "../lib/extractWebsite";
+import { AccessError, failure } from "../lib/security/request";
 import { analyzeNaverOptimization } from "../lib/analyzeNaverOptimization";
 import { analyzeKeywordFrequency } from "../lib/analyzeKeywordFreq";
 import {capturePageEvidence} from '../lib/pageEvidence';
@@ -61,4 +62,56 @@ test("robots total exclusion prevents fetching page content", async (t) => {
   });
   await assert.rejects(() => extractWebsite("https://fixture.example"), /robots.txt/);
   assert.deepEqual(requests, ["https://fixture.example/robots.txt"]);
+});
+
+const connectionLimit = "Connect Error: User 'private_user' has exceeded the 'max_user_connections' resource (current value: 20)";
+const site = 'https://fixture.example/';
+const robots = () => new Response("User-agent: *\nAllow: /");
+const page = (body: string) => new Response(body, {headers: {'content-type': 'text/html; charset=utf-8'}});
+
+test('a transient HTTP 200 connection-limit page retries the final URL once and discards its contents', async t => {
+  const calls: string[] = [];
+  t.mock.method(globalThis, 'fetch', async (input: string | URL | Request) => {
+    const url = String(input);
+    calls.push(url);
+    if (url.endsWith('/robots.txt')) return robots();
+    if (url === site) return new Response(null, {status: 302, headers: {location: '/home'}});
+    return page(calls.length === 3 ? connectionLimit : html);
+  });
+  const data = await extractWebsite(site);
+  assert.deepEqual(calls, [site + 'robots.txt', site, site + 'home', site + 'home']);
+  assert.equal(data.title, '진짜마케팅 광고 분석과 상담 서비스');
+  assert.equal(data.finalUrl, site + 'home');
+  assert.equal(data.pageSizeBytes, Buffer.byteLength(html));
+  assert.doesNotMatch(JSON.stringify(data), /private_user|max_user_connections/);
+});
+
+test('persistent database saturation stops extraction with a neutral retry response', async t => {
+  const calls: string[] = [];
+  t.mock.method(globalThis, 'fetch', async (input: string | URL | Request) => {
+    const url = String(input);
+    calls.push(url);
+    return url.endsWith('/robots.txt') ? robots() : page(`<html><body><br>${connectionLimit.replaceAll("'", "&#39;")}</body></html>`);
+  });
+  await assert.rejects(extractWebsite(site), (error: unknown) => {
+    assert.ok(error instanceof AccessError);
+    const response = failure(error);
+    assert.equal(response.status, 503);
+    assert.match(error.message, /잠시 후 다시/);
+    assert.doesNotMatch(error.message, /private_user|max_user_connections/);
+    return true;
+  });
+  assert.deepEqual(calls, [site + 'robots.txt', site, site]);
+});
+
+test('a troubleshooting article quoting a database error remains analyzable', async t => {
+  const calls: string[] = [];
+  t.mock.method(globalThis, 'fetch', async (input: string | URL | Request) => {
+    const url = String(input);
+    calls.push(url);
+    return url.endsWith('/robots.txt') ? robots() : page(`<article><h1>데이터베이스 접속 문제 해결</h1><pre>${connectionLimit}</pre></article>`);
+  });
+  const data = await extractWebsite(site);
+  assert.equal(data.h1[0], '데이터베이스 접속 문제 해결');
+  assert.deepEqual(calls, [site + 'robots.txt', site]);
 });

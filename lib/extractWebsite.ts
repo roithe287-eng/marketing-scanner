@@ -1,6 +1,9 @@
 import {readWebsiteSchema} from './websiteSchema';
 import {restoreStreamedHtml} from './streamedHtml';
 import {websiteHttp} from './security/safeFetch';
+import {AccessError} from './security/request';
+import {budgetSignal, remainingBudget} from './runtime/budget';
+import {setTimeout as pause} from 'node:timers/promises';
 import { blocksAllCrawling, evaluateRobots, type RobotsObservation } from "./robotsRules";
 import {collectOfficialSeoEvidence,type OfficialSeoEvidence} from './officialSeoEvidence';
 import {observeRobots} from "./observeRobots";
@@ -303,6 +306,24 @@ export function decodeHtml(
   return { html, encoding: charset };
 }
 
+// Some origins return a bare connection-limit message (including an account
+// identifier) as a successful HTML document. Never turn that response into
+// evidence. Require the entire body to match, so articles can quote the error.
+function isConnectionLimitPage(html: string) {
+  if (!/max_user_connections/i.test(html)) return false;
+  const $ = cheerio.load(html);
+  const body = $('body');
+  body.find('script, style, noscript').remove();
+  const text = body.text().replace(/\s+/g, ' ').trim();
+  return /^Connect Error\s*:\s*User .{1,256}? has exceeded the ['"]?max_user_connections['"]? resource \(current value:\s*\d+\)\.?$/i.test(text);
+}
+
+async function readPage(response: Response) {
+  const buffer = await response.arrayBuffer();
+  const contentTypeHeader = response.headers.get('content-type');
+  return { ...decodeHtml(buffer, contentTypeHeader), pageSizeBytes: buffer.byteLength, contentTypeHeader };
+}
+
 export async function extractWebsite(
   url: string
 ): Promise<ExtractedWebsiteData> {
@@ -411,19 +432,35 @@ export async function extractWebsite(
 
   // 인코딩 자동 감지하여 디코딩 (EUC-KR/CP949/UTF-8 지원)
   // 요청 시작부터 HTML 수신까지의 단일 관측. TTFB·브라우저 로딩 시간과 다릅니다.
-  const tBuf = Date.now();
-  const buffer = await res.arrayBuffer();
+  let tBuf = Date.now();
+  let page = await readPage(res);
+  if (isConnectionLimitPage(page.html)) {
+    const busy = new AccessError(503, '입력한 사이트의 서버가 일시적으로 응답하지 못했습니다. 잠시 후 다시 시도해 주세요.', 30);
+    if (res.headers.has('retry-after') || remainingBudget() < 1500) throw busy;
+    // Retry only the confirmed final URL. No new redirect chain or host fallback.
+    await pause(500, undefined, { signal: budgetSignal() });
+    tBuf = Date.now();
+    try {
+      res = await websiteHttp.fetch(fetchedUrl, {
+        headers: BROWSER_HEADERS, cache: 'no-store', redirect: 'manual', signal: AbortSignal.timeout(4000),
+      });
+    } catch {
+      throw busy;
+    }
+    await rejectRestrictedResponse(res);
+    if (!res.ok) {
+      await res.body?.cancel();
+      throw busy;
+    }
+    page = await readPage(res);
+    if (isConnectionLimitPage(page.html)) throw busy;
+    fetchMs = 0;
+  }
   const responseTimeMs = fetchMs + (Date.now() - tBuf);
-  const pageSizeBytes = buffer.byteLength;
-  const contentTypeHeader = res.headers.get("content-type");
+  const {html, encoding: detectedEncoding, pageSizeBytes, contentTypeHeader} = page;
   const contentTypeOk =
     !!contentTypeHeader &&
     /text\/html|application\/xhtml/i.test(contentTypeHeader);
-  const { html, encoding: detectedEncoding } = decodeHtml(
-    buffer,
-    contentTypeHeader
-  );
-
   if (!html.trim()) {
     throw new Error(
       "사이트가 빈 페이지를 반환했습니다. JavaScript로만 렌더링되는 SPA 사이트일 가능성이 높습니다."
