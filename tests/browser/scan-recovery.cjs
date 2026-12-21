@@ -114,16 +114,31 @@ async function scanJourney(browser,origin,errors){
   const retrySummary=page.locator('.scanner-retry>summary');
   await retrySummary.click();await checkFormDisclosure(page);await retrySummary.click();
   const preview=page.locator('#report-search .section-reading > summary .reading-preview').first();
-  for(const width of [390,1024]){
+  for(const width of [320,390,430,431,710,1024]){
     await page.setViewportSize({width,height:900});
     const aligned=await preview.evaluate(label=>{
       const summary=label.closest('summary').getBoundingClientRect(),copy=label.getBoundingClientRect();
       const nav=label.closest('[data-chapter]').querySelector('.report-section-nav');
-      const rows=new Set([...nav.children].map(link=>Math.round(link.getBoundingClientRect().top)));
+      const rows=new Map();
+      for(const link of nav.children){
+        const box=link.getBoundingClientRect(),top=Math.round(box.top);
+        if(!rows.has(top))rows.set(top,[]);
+        rows.get(top).push(box);
+        if(box.height<43.9||link.scrollWidth>link.clientWidth+1)return false;
+      }
+      if(nav.scrollWidth>nav.clientWidth+1)return false;
+      if(window.innerWidth<720){
+        const count=window.innerWidth<=430?2:3;
+        if(rows.size!==Math.ceil(nav.children.length/count))return false;
+        const first=[...rows.values()][0];
+        for(const row of rows.values()){
+          if(Math.abs(row[0].left-first[0].left)>1||Math.abs(row.at(-1).right-first.at(-1).right)>1)return false;
+        }
+      }
       return getComputedStyle(label).textAlign==='center'&&
-        Math.abs(copy.left+copy.right-summary.left-summary.right)<3&&rows.size===1;
+        Math.abs(copy.left+copy.right-summary.left-summary.right)<3;
     });
-    assert.ok(aligned,'centered section descriptions and single-line chapter index at '+width);
+    assert.ok(aligned,'centered descriptions and complete chapter rows at '+width);
   }
   // Opening the second topic must also expand the first, which now occupies its own row.
   const firstTopic=page.locator('#report-view-search-platforms');

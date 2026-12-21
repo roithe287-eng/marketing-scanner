@@ -167,9 +167,12 @@
   position:relative;display:grid;align-content:start;justify-items:center;gap:.45rem;padding:.35rem;
   background:transparent;border:0;
 }
-.diagram-readout[data-chart=timeline] .readout-rows>li:not(:last-child)::before {
-  content:'';position:absolute;inset-inline-start:50%;top:1.22rem;width:100%;border-block-start:2px solid var(--chapter-line);
+/* Keep each segment inside its own cell, even when the page is zoomed. */
+.diagram-readout[data-chart=timeline] .readout-rows>li::before {
+  content:'';position:absolute;inset-inline:0;top:1.22rem;border-block-start:2px solid var(--chapter-line);
 }
+.diagram-readout[data-chart=timeline] .readout-rows>li:first-child::before {inset-inline-start:50%}
+.diagram-readout[data-chart=timeline] .readout-rows>li:last-child::before {inset-inline-end:50%}
 .diagram-readout[data-chart=timeline] .readout-symbol {position:relative;background:white;border-radius:50%}
 .diagram-readout[data-chart=timeline] .readout-cell {width:100%}
 .diagram-readout[data-chart=timeline] .readout-plot {width:min(100%,5.25rem);height:.3rem}
@@ -248,6 +251,19 @@
   .diagram-readout[data-chart=inventory] .readout-cell {flex:1;display:flex;align-items:center;justify-content:space-between}
 }
 @container diagram-body (max-width:25rem) {
+  .diagram-readout[data-chart=timeline] .readout-rows {grid-template-columns:minmax(0,1fr)}
+  .diagram-readout[data-chart=timeline] .readout-rows>li {
+    grid-template-columns:1.85rem minmax(0,1fr) minmax(0,min(45%,8rem));
+    align-items:center;justify-items:start;gap:.6rem;padding:.6rem 0;
+  }
+  .diagram-readout[data-chart=timeline] .readout-rows>li::before {
+    inset-block:0;inset-inline-start:calc(.925rem - 1px);inset-inline-end:auto;
+    border-block-start:0;border-inline-start:2px solid var(--chapter-line);
+  }
+  .diagram-readout[data-chart=timeline] .readout-rows>li:first-child::before {inset-block-start:50%;inset-inline-start:calc(.925rem - 1px)}
+  .diagram-readout[data-chart=timeline] .readout-rows>li:last-child::before {inset-block-end:50%;inset-inline-end:auto}
+  .diagram-readout[data-chart=timeline] .readout-cell {justify-items:start;text-align:start}
+  .diagram-readout[data-chart=timeline] .readout-link {min-width:0;max-width:8rem;word-break:keep-all}
   .diagram-readout[data-chart=distribution] .readout-rows,.diagram-readout[data-chart=contrast] .readout-rows {grid-template-columns:minmax(0,1fr)}
   .diagram-readout:is([data-chart=distribution],[data-chart=contrast]) .readout-cell {flex:1;display:flex;align-items:center;justify-content:space-between;text-align:start;gap:.5rem}
   .diagram-readout[data-chart=contrast] .readout-rows>li+li {border-inline-start:0;border-block-start:1px solid var(--reading-rule)}

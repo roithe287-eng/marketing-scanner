@@ -78,6 +78,13 @@ export default function LiveReportTools({ report }: { report: MarketingReport })
           const items = Array.from(e.currentTarget.querySelectorAll('button'));
           const pos = items.indexOf(e.target as HTMLButtonElement);
           if (pos < 0) return;
+          if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+            // On mobile the six tools form two rows, one button above the other.
+            if (items[0].offsetTop === items[3].offsetTop) return;
+            e.preventDefault();
+            items[(pos + 3) % items.length].focus();
+            return;
+          }
           const next =
             e.key === 'Home'
               ? 0

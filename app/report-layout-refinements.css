@@ -4,6 +4,7 @@
 .report-journey li:not(:last-child)::after { display:none; }
 .position-chart-grid { display:grid; grid-template-columns:34px minmax(0,1fr); grid-template-rows:auto 26px; gap:10px 8px; }
 .position-chart-grid .position-plot { grid-column:2; grid-row:1; min-width:0; }
+.position-plot .position-dot { left:var(--point-x); top:var(--point-y); }
 .position-y-scale { grid-column:1; grid-row:1; position:relative; font-size:14px; color:#526174; }
 .position-y-scale span { position:absolute; right:0; transform:translateY(-50%); line-height:1.4; }
 .position-y-scale span:nth-child(1) { top:22%; }
@@ -25,6 +26,44 @@
  .position-quadrant-key>span { padding:9px 12px; }
 }
 @media(max-width:359px) { .report-axis-title { min-height:0; } }
+
+/* A score takes one of five positions on each axis. Fit the circles and their
+   legend to the nested card, keeping a separate full-size control per site. */
+@media screen {
+  .competitor-landscape { container:landscape / inline-size; }
+  @container landscape (max-width:40rem) {
+    .position-chart-grid { grid-template-columns:24px minmax(0,1fr); column-gap:4px; }
+    .position-plot { height:clamp(240px,100cqi,370px); }
+    .position-plot :is(.position-grid-lines,.position-quadrants) { inset:0; }
+    .position-x-scale span:first-child { left:10%; }
+    .position-x-scale span:last-child { left:90%; }
+    .position-y-scale span:first-child { top:10%; }
+    .position-y-scale span:last-child { top:90%; }
+    .position-plot .position-dot {
+      left:var(--compact-x); top:var(--compact-y); padding:0; white-space:nowrap;
+      font-size:clamp(12px,4.8cqi,15px); line-height:1; border-width:1px;
+    }
+    .position-plot .position-dot:is(.is-active,:focus-visible) { outline-width:2px; outline-offset:0; }
+    /* Subtract one fifth of the axis, gap and border (30px), plus a 6px gutter. */
+    .competitor-landscape :is(.position-dot,.position-size-samples i) {
+      --diameter:min(var(--bubble-mobile-size), (20cqi - 12px) * var(--bubble-ratio));
+      width:var(--diameter); height:var(--diameter);
+    }
+    .report-v2 .competitor-landscape .position-size-guide { grid-template-columns:minmax(0,1fr); padding:12px; gap:12px; }
+    .report-v2 .competitor-landscape .position-size-samples { justify-content:space-evenly; gap:4px; }
+    .position-size-samples>div { gap:8px; min-width:0; text-align:center; }
+    .position-site-list { grid-template-columns:minmax(0,1fr); }
+    .position-site-list button { grid-template-columns:40px minmax(0,1fr); min-height:64px; }
+    .position-site-list button small { grid-column:2; }
+  }
+  @container landscape (max-width:15rem) {
+    .position-chart-grid { margin-inline:-8px; }
+    .position-y-scale,.position-x-scale { font-size:12px; }
+    .competitor-landscape :is(.position-dot,.position-size-samples i) {
+      --diameter:min(20cqi - 8px, 24px + (var(--bubble-mobile-size) - 44px) * .2);
+    }
+  }
+}
 
 /* Carry the landing palette, chart geometry and reading hierarchy into every report. */
 .report-v2 { --report-line:#cbd8ed; --report-inset:26px; --report-gap:22px; }

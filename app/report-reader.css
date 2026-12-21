@@ -169,7 +169,13 @@
   #report-area .reader-dock .reader-return button {width:auto;min-width:2.75rem;justify-content:center;padding:.32rem .6rem}
   .reader-return .map-back+.map-forward {border-top:0;border-left:1px solid #dce4ec}
   #report-area.report-focused .report-nav {position:static}
-  #report-area.report-focused :is([data-report-panel],.report-chapter,[id^=report-question-check-],.report-item-panel,.report-ending) {scroll-margin-top:calc(9.8rem + var(--scanner-safe-top))}
+  /* The sticky reading toolbar sits below the brand header on smaller screens. */
+  #report-area.report-focused {--reader-offset:calc(9.8rem + var(--scanner-safe-top))}
+  #report-area.report-focused :is([data-report-panel],.report-chapter,[id^=report-question-check-],.report-item-panel,.report-ending),
+  #report-area.report-focused :is(#report-top,#report-header,#report-tools,#report-toc),
+  #report-area #report-tools :is(.sv-trend,.rv-hero,.rv-detail,.sv-five.sv-hero,.adx-lab) {
+    scroll-margin-top:var(--reader-offset);
+  }
 }
 @media screen and (min-width:48rem) and (max-width:99rem) {
   /* Anchor each drop-down to its own trigger, including when history controls appear. */
@@ -186,7 +192,7 @@
   #report-area .reader-dock .reader-return button {padding:.42rem;min-width:2.75rem;justify-content:center}
   .reader-dock .map-toggle>svg:last-child {display:none}
   .reader-dock .map-toggle>span:first-of-type {grid-template-columns: minmax(0,1fr)}
-  #report-area.report-focused :is([data-report-panel],.report-chapter,[id^=report-question-check-],.report-item-panel,.report-ending) {scroll-margin-top:calc(8.55rem + var(--scanner-safe-top))}
+  #report-area.report-focused {--reader-offset:calc(8.55rem + var(--scanner-safe-top))}
 }
 @media screen and (max-width:36rem) {
   .reader-dock .map-toggle>svg:first-child,.reader-return .map-back>b {display:none}

@@ -128,3 +128,66 @@
     font-size: 14px;
   }
 }
+
+/* Only the controls inside a saved or newly generated report. */
+@media screen and (max-width: 600px) {
+  #report-tools .ms-hubnav button {
+    min-width: 0;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+  #report-tools .rv-picks .ml-chip {
+    width: 100%;
+    min-height: 44px;
+    justify-content: flex-start;
+    text-align: left;
+  }
+  #report-tools .rv-picks .ml-chip span {
+    white-space: normal;
+    min-width: 0;
+    overflow: visible;
+    overflow-wrap: anywhere;
+  }
+  #report-tools :is(.sd-search, .ml-switch, .sv-five-cues, .sv-five-top, .adx-capture header,
+      .sv-trend-switch, .bmd-columns, .bmd-presets, .bmd-nav) button,
+  #report-tools .bmd-reset {
+    min-height: 44px;
+  }
+  #report-tools :is(.sv-five-cues b, .sv-five-transcript, .adx-capture dd, .bmd-label) {
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+}
+@media screen and (max-width: 500px) {
+  #report-tools .sv-trend-label,
+  #report-tools .bmd-own-grid button > span:first-child {
+    min-block-size: 2.7em;
+    line-height: 1.35;
+    align-items: flex-start;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+  #report-tools .sv-trend-spark { margin-top: auto; }
+  #report-tools .sv-trend-value :is(b, span) { white-space: nowrap; }
+  #report-tools .bmd-own-grid button {
+    grid-template-rows: 1fr auto auto;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media screen and (max-width: 430px) {
+  #report-tools .ml-compose[data-paired=true] .ml-uploads,
+  #report-tools .adx-capture dl > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #report-tools .adx-capture dl > div { gap: 3px; }
+}
+
+/* Pause only decorative motion. Keep selected positions and directional arrows. */
+html:has(#report-tools[data-motion='off']) { scroll-behavior: auto; }
+#report-tools[data-motion='off'] .sv-block button:active:enabled { translate: none; }
+#report-tools[data-motion='off'] :is(.sd-hero button:active, .sd-review button:active,
+  .sd-next:hover svg, .ms-hubnav button:hover svg, .bmd-nav button:active, .bmd-reset:active,
+  .bmd-reset:hover svg, .sv-five-card:hover, .sv-five-choices button:active,
+  .adx-lab button:active, .adx-next:hover svg, .adx-all:hover svg) { transform: none; }
+#report-tools[data-motion='off'] :is(.sv-five-timer, .sv-five-clock) .sv-five-dial svg { display: none; }

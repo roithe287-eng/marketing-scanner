@@ -424,10 +424,6 @@
   .report-v2.report-focused #report-toc {scroll-margin-top:calc(64px + var(--scanner-safe-top))}
   .report-v2.report-focused .report-opening-links .work-link {flex:1 1 8rem}
 }
-@media(max-width:430px) {
-  .report-v2.report-focused .report-section-nav {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-  .report-v2.report-focused .report-section-nav>a:last-child:nth-child(odd) {grid-column:1 / -1}
-}
 @media print {
   .report-v2.report-focused .report-opening-links {display:none}
 }

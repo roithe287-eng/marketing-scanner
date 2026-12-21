@@ -66,6 +66,15 @@ export function ProductCollection({context,defaultOpen=true}:{context?:OwnProduc
   </div></details>;
 }
 
+function bubbleStyle(count:number) {
+  const mobile=positionDiameter(count,true);
+  return {
+    '--bubble-size':positionDiameter(count)+'px',
+    '--bubble-mobile-size':mobile+'px',
+    '--bubble-ratio':mobile/positionDiameter(8,true)
+  } as CSSProperties;
+}
+
 export default function CompetitorLandscape({report,productContextInScope,linkToCandidateCards=false}:{report:MarketingReport;productContextInScope?:OwnProductContext;linkToCandidateCards?:boolean}) {
   const [selected,setSelected]=useState('own'),[status,setStatus]=useState(''),[fallback,setFallback]=useState('');const id=useId();
   const [industry,setIndustry]=useState<PositionCategory|undefined>();
@@ -112,20 +121,30 @@ export default function CompetitorLandscape({report,productContextInScope,linkTo
     <div className="position-map-heading"><p className="report-eyebrow">MESSAGE POSITIONING</p><h4>업종에 맞춰 비교하는 설명과 근거</h4><CompactText text={POSITION_NOTE} summary="제목·설명에 나타난 정보 단서의 비교입니다. 성과·가격·품질 점수가 아닙니다."/></div>
     <div className="position-industry"><label>도표에서 비교할 업종<select value={model.profile.id} onChange={e=>{setIndustry(e.target.value as PositionCategory);choose('own');}}>{Object.entries(POSITION_INDUSTRIES).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label><p>{model.industryBasis}. 모든 업체에 같은 업종 기준을 적용합니다. 업종 선택은 이 화면에만 반영되며 PDF·공유에는 기본 업종을 사용합니다.</p></div>
     <div className="position-axis-cards"><article><span>가로축 · 어떤 상품·서비스인가요?</span><h5>{model.profile.criteria.slice(0,2).map(c=>c.label).join(' · ')}</h5><p>오른쪽에 있는 사이트일수록 제공 내용과 이용 조건을 설명하는 표현이 많습니다.</p></article><article><span>세로축 · 무엇을 확인하고 이용하나요?</span><h5>{model.profile.criteria.slice(2).map(c=>c.label).join(' · ')}</h5><p>위쪽에 있는 사이트일수록 선택 근거와 이용 방법을 설명하는 표현이 많습니다.</p></article></div>
-    <div className="position-size-guide"><div><span className="report-eyebrow">BUBBLE SIZE</span><h5>원이 클수록 선택에 도움이 되는 표현이 많습니다</h5><CompactText text={POSITION_SIZE_NOTE}/></div><div className="position-size-samples" aria-label="버블 크기 예시">{[0,4,8].map(n=><div key={n}><i aria-hidden="true" style={{'--bubble-size':`${positionDiameter(n)}px`,'--bubble-mobile-size':`${positionDiameter(n,true)}px`} as CSSProperties}/><span>{n}개{n===8?' 이상':''}</span></div>)}</div></div>
+    <div className="position-size-guide"><div><span className="report-eyebrow">BUBBLE SIZE</span><h5>원이 클수록 선택에 도움이 되는 표현이 많습니다</h5><CompactText text={POSITION_SIZE_NOTE}/></div><div className="position-size-samples" aria-label="버블 크기 예시">{[0,4,8].map(n=><div key={n}><i aria-hidden="true" style={bubbleStyle(n)}/><span>{n}개{n===8?' 이상':''}</span></div>)}</div></div>
     <figure className="position-figure"><div className="position-y-caption"><strong>Y · {POSITION_AXES.y}</strong><span>상단: 근거·이용 단서가 더 많음</span></div>
       <div className="position-chart-grid">
       <div className="position-y-scale" aria-hidden="true"><span>100</span><span>50</span><span>0</span></div>
       <div className="position-plot" aria-label="검색 메시지 비교 도표">
         <div className="position-quadrants" aria-hidden="true"><div/><div/><div/><div/></div>
         <div className="position-grid-lines" aria-hidden="true"/>
-        {groups.map(g=>{const point=positionCoordinates(g.x,g.y);return <button type="button" key={`${g.x}:${g.y}`} className={`position-dot ${g.rows.some(r=>r.own)?'is-own':''} ${g.rows.some(r=>r.id===active.id)?'is-active':''}`} style={{left:`${point.left}%`,top:`${point.top}%`,'--bubble-size':`${positionDiameter(g.signalCount)}px`,'--bubble-mobile-size':`${positionDiameter(g.signalCount,true)}px`} as CSSProperties} aria-pressed={g.rows.some(r=>r.id===active.id)} aria-controls={`${id}-evidence`} aria-label={`${g.rows.map(r=>r.own?'자사':r.name).join(', ')} · X ${g.x} · Y ${g.y} · 선택 정보 단서 ${g.signalCount.toFixed(1)}개${g.rows.length>1?' · 같은 위치, 아래 목록에서 개별 선택':''}`} onClick={()=>choose(g.rows[0].id)}>{g.rows.length>1?`${g.rows.length}곳`:g.rows[0].own?'자사':g.rows[0].id.split('-')[1]}</button>;})}
+        {groups.map(g=>{
+          const point=positionCoordinates(g.x,g.y);
+          const index=g.rows.findIndex(row=>row.id===active.id);
+          const next=g.rows[(index+1)%g.rows.length];
+          return <button type="button" key={`${g.x}:${g.y}`} className={`position-dot ${g.rows.some(r=>r.own)?'is-own':''} ${index>=0?'is-active':''}`}
+            style={{...bubbleStyle(g.signalCount),'--point-x':point.left+'%','--point-y':point.top+'%',
+              '--compact-x':(10+.8*g.x)+'%','--compact-y':(90-.8*g.y)+'%'} as CSSProperties}
+            aria-pressed={index>=0} aria-controls={`${id}-evidence`}
+            aria-label={`${g.rows.map(r=>r.own?'자사':r.name).join(', ')} · X ${g.x} · Y ${g.y} · 선택 정보 단서 ${g.signalCount.toFixed(1)}개${g.rows.length>1?` · 같은 위치, 누르면 ${next.own?'자사':next.name} 선택`:''}`}
+            onClick={()=>choose(next.id)}>{g.rows.length>1?`${g.rows.length}곳`:g.rows[0].own?'자사':g.rows[0].id.split('-')[1]}</button>;
+        })}
         {!groups.length&&<p className="position-empty">같은 기준으로 비교할 원문이 없어<br/>좌표를 표시하지 않습니다.</p>}
       </div>
       <div className="position-x-scale" aria-hidden="true"><span>0</span><span>50</span><span>100</span></div>
       </div><div className="position-x-caption"><strong>X · {POSITION_AXES.x}</strong><span>오른쪽: 제공 정보·조건 단서가 더 많음</span></div>
       <div className="position-quadrant-key" aria-label="도표의 영역 안내"><span>왼쪽 위 · 제공 내용 보완</span><span>오른쪽 위 · 설명·근거 함께 확인</span><span>왼쪽 아래 · 설명·근거 함께 보완</span><span>오른쪽 아래 · 선택·이용 근거 보완</span></div>
-      <figcaption>도표의 원이나 업체명을 선택하면 해당 위치와 크기를 정한 원문 근거를 볼 수 있습니다.</figcaption>
+      <figcaption>도표의 원이나 아래 업체명을 누르면 원문 근거를 볼 수 있습니다.{groups.some(g=>g.rows.length>1)&&' 같은 위치의 원을 다시 누르면 다음 업체로 바뀝니다.'}</figcaption>
     </figure>
     <div className="position-site-list" role="group" aria-label="도표에서 근거를 확인할 사이트">{rows.map((r,i)=><button type="button" key={r.id} aria-pressed={active.id===r.id} aria-controls={`${id}-evidence`} onClick={()=>choose(r.id)}><span className={r.own?'is-own':''}>{r.own?'자사':i}</span><strong>{r.name}</strong><small>{r.x===null?'판정 보류':`X ${r.x} · Y ${r.y} · 단서 ${r.signalCount}`}</small></button>)}</div>
     <article id={`${id}-evidence`} className="position-evidence"><div className="position-evidence-heading"><div><span>{active.own?'자사 원문 확인':'비교 후보 원문 확인'}</span><h4 aria-live="polite">{active.name}</h4></div><strong>{active.x===null?'판정 보류':`X ${active.x} / Y ${active.y}`}</strong></div>
