@@ -41,6 +41,23 @@ test('six industries each expose 182 individually addressed observations in six 
   assert.ok(filterResults(all, '배송비', 'all', 'all').length);
   assert.equal(filterResults(all, '____unmatched____', 'all', 'all').length, 0);
 });
+test('commerce and non-commerce filters split the index, including queries with unformatted prices', () => {
+  const rows = caseIds.flatMap(caseResults);
+  for (const [kind, label] of [
+    ['commerce', '커머스'],
+    ['service', '비커머스'],
+  ] as const) {
+    const matches = filterResults(rows, '', 'all', kind);
+    assert.equal(matches.length, 546);
+    assert.deepEqual(filterResults(rows, label, 'all', 'all'), matches);
+    assert.equal(new Set(matches.map((r) => r.id)).size, 3);
+  }
+  const prices = filterResults(rows, '침구 59000원', 'all', 'commerce');
+  assert.ok(prices.length);
+  assert.deepEqual(prices, filterResults(rows, '59,000원', 'all', 'bedding'));
+  assert.deepEqual(filterResults(rows, '침구 59000원', 'all', 'service'), []);
+  assert.match(rows.find((r) => r.key === 'property/health/3-firstView')!.note, /직전 대비 \+2점/);
+});
 test('all 36 links load the selected case and tool without changing legacy or free-test addresses', (t) => {
   const prev = (globalThis as typeof globalThis & { React?: typeof React }).React;
   Object.assign(globalThis, { React });

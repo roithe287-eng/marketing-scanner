@@ -264,7 +264,7 @@ export default function CaseBoard({
       </nav>
       <header className="cs-lead sv-intro" aria-live="polite" key={address}>
         <h1>
-          {lead} <em>{focus}</em>
+          <span>{lead}</span> <em>{focus}</em>
         </h1>
         <p>{note}</p>
       </header>

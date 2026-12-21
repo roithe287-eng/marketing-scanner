@@ -4,7 +4,7 @@ import { diagnosisAxes } from '@/lib/diagnosisVisuals';
 import { caseComparison } from './comparison';
 import { caseRecall, caseExercise } from './recall';
 import { caseChecks } from './checks';
-import { caseHistory } from './trends';
+import { caseHistory, caseNotes } from './trends';
 import { caseBenchmark } from './benchmarks';
 import { caseMatch } from './ads';
 
@@ -110,7 +110,9 @@ export function caseResults(id: CaseId) {
       row.status === 'found' ? 'ok' : 'review',
     );
   });
-  caseHistory(id).forEach((r, i) =>
+  const history = caseHistory(id),
+    notes = caseNotes(id);
+  history.forEach((r, i) =>
     diagnosisAxes.forEach((a) => {
       add(
         'health',
@@ -118,7 +120,9 @@ export function caseResults(id: CaseId) {
         stamp(r.at) + ' · ' + (i + 1) + '회차',
         a.label,
         r.scores[a.key] + '점',
-        '같은 기준으로 본 가상 진단 점수',
+        (i ? '직전 대비 ' + signed(r.scores[a.key] - history[i - 1].scores[a.key]) + '점' : '첫 진단') +
+          ' · 당시 기록 · ' +
+          notes[i],
       );
     }),
   );
@@ -142,16 +146,23 @@ export function caseResults(id: CaseId) {
   return entries;
 }
 
-export function filterResults(rows: ResultRow[], keyword: string, target: Scene | 'all', id: CaseId | 'all') {
-  const q = keyword.trim().toLowerCase().split(/\s+/).filter(Boolean);
+export type CaseFilter = CaseId | 'all' | 'commerce' | 'service';
+export function filterResults(rows: ResultRow[], keyword: string, target: Scene | 'all', id: CaseFilter) {
+  const clean = (text: string) => text.toLowerCase().replace(/(\d),(?=\d{3})/g, '$1');
+  const q = clean(keyword.trim()).split(/\s+/).filter(Boolean);
   return rows.filter((row) => {
-    if ((id !== 'all' && row.id !== id) || (target !== 'all' && row.scene !== target)) return false;
+    if (target !== 'all' && row.scene !== target) return false;
+    if (id !== 'all' && row.id !== id && caseInfo[row.id].kind !== id) return false;
     if (!q.length) return true;
     const item = caseInfo[row.id];
-    const content = [item.name, item.label, sceneName(row.scene), row.title, row.value, row.scope, row.note]
-      .join(' ')
-      .toLowerCase();
-    return q.every((word) => content.includes(word));
+    const content = clean(
+      [item.name, item.label, sceneName(row.scene), row.title, row.value, row.scope, row.note].join(' '),
+    );
+    return q.every((word) => {
+      if (word === '커머스' || word === '비커머스')
+        return item.kind === (word === '커머스' ? 'commerce' : 'service');
+      return content.includes(word);
+    });
   });
 }
 

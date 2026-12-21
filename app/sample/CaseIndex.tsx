@@ -2,14 +2,14 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { caseIds, caseInfo, type CaseId } from '@/lib/resultCases';
 import ScannerIcon from '@/components/report/ScannerIcon';
-import { caseResults, sceneName, scenes, filterResults, type Scene } from './cases/results';
+import { caseResults, sceneName, scenes, filterResults, type CaseFilter, type Scene } from './cases/results';
 
 const perPage = 8;
 export default function CaseIndex({ id, close }: { id: CaseId; close: () => void }) {
   const box = useRef<HTMLDialogElement>(null);
   const heading = useId();
   const [query, search] = useState('');
-  const [site, choose] = useState<CaseId | 'all'>(id);
+  const [site, choose] = useState<CaseFilter>(id);
   const [tool, select] = useState<Scene | 'all'>('all');
   const [page, turn] = useState(0);
   const list = useRef<HTMLDivElement>(null);
@@ -64,12 +64,14 @@ export default function CaseIndex({ id, close }: { id: CaseId; close: () => void
           <select
             value={site}
             onChange={(e) => {
-              choose(e.target.value as CaseId | 'all');
+              choose(e.target.value as CaseFilter);
               reset();
             }}
             aria-label="결과 업종"
           >
             <option value="all">전체 업종</option>
+            <option value="commerce">커머스</option>
+            <option value="service">비커머스</option>
             {caseIds.map((k) => (
               <option key={k} value={k}>
                 {caseInfo[k].label}
@@ -81,7 +83,7 @@ export default function CaseIndex({ id, close }: { id: CaseId; close: () => void
             <input
               type="search"
               aria-label="결과 검색"
-              placeholder="예) 제목, 배송비, 예약"
+              placeholder="예) 배송비"
               value={query}
               onChange={(e) => {
                 search(e.target.value);
