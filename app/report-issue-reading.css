@@ -88,7 +88,7 @@
   }
   .report-v2.report-focused details:is(.lp-fold,.hp-disclosure,.official-seo-guide)>summary>span:first-child,
   .report-v2.report-focused details.medical-topic>summary>strong,
-  .report-v2.report-focused details.naver-check>summary>.naver-check-main,
+  .report-v2.report-focused details.naver-check>summary>:is(strong,.naver-check-main),
   .report-v2.report-focused details.growth-action>summary>span:nth-child(2),
   .report-v2.report-focused details>summary.report-caption-fold>span:first-child {
     grid-area:1/2;min-width:0;justify-self:stretch;text-align:center;margin:0;
@@ -103,7 +103,7 @@
   }
   .report-v2.report-focused details:is(.lp-fold,.hp-disclosure)>summary::after,
   .report-v2.report-focused details.medical-topic>summary>.reading-toggle,
-  .report-v2.report-focused details.naver-check>summary>.naver-expand,
+  .report-v2.report-focused details.naver-check>summary>span[aria-hidden="true"]:last-child,
   .report-v2.report-focused details>summary.report-caption-fold>span:last-child {
     grid-area:1/3;align-self:center;justify-self:center;margin:0;
   }
