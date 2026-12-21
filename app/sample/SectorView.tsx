@@ -4,7 +4,7 @@ import React, {useMemo, useState} from 'react';
 import ScannerIcon from '@/components/report/ScannerIcon';
 import type {MarketingReport} from '@/lib/reportSchema';
 import {liveSector, sectorBrief, type LiveSector} from '@/lib/liveSector';
-import {SectorEditor, SectorMeter, SectorPhone} from './SectorDemo';
+import {SectorEditor, SectorPhone, SectorReview} from './SectorDemo';
 
 function PathPreview({data}: {data: LiveSector}) {
   const [choice, choose] = useState(0);
@@ -37,75 +37,17 @@ function PathPreview({data}: {data: LiveSector}) {
   );
 }
 
-const labels = {check: '보완 후보', seen: '단서 확인', manual: '직접 확인'} as const;
-
-function LiveMeter({data}: {data: LiveSector}) {
-  const [metric, set] = useState<keyof typeof labels>(data.totals.check ? 'check' : data.totals.manual ? 'manual' : 'seen');
-  if (!data.checks.length) return (
-    <div className="sd-settings sd-unavailable">
-      <h3>세부 점검 근거 부족</h3>
-      <p>이 보고서에는 항목별 점검에 필요한 기록이 부족합니다. 원문과 제안을 실제 화면에서 대조해 주세요.</p>
-    </div>
-  );
-  const items = data.checks.filter(c => c.state === metric);
-  const source = data.checks[0].group === 'HTML 기본 항목' ? 'HTML 기본 ' : '진단 당시 ';
-  return (
-    <div className="sd-source">
-      <SectorMeter now={data.totals} metric={metric} set={set} heading={source + data.checks.length + '개 항목'}>
-        <div>보완<b>{data.totals.check}개</b></div>
-        <div>단서<b>{data.totals.seen}개</b></div>
-        <div>직접 확인<b>{data.totals.manual}개</b></div>
-      </SectorMeter>
-      {items.length > 0 ? (
-        <details className="sd-checks">
-          <summary>{labels[metric]} {items.length}개 근거 보기</summary>
-          <ol>
-            {items.map(item => <li key={item.group + item.id}>
-              <strong>{item.group} · {item.title}</strong>
-              <span>{item.fact}</span>
-              <span>{item.action}</span>
-            </li>)}
-          </ol>
-        </details>
-      ) : <p className="sd-empty" role="status">{labels[metric]} 항목이 없습니다.</p>}
-    </div>
-  );
-}
-
-function Handoff({text}: {text: string}) {
-  const [status, setStatus] = useState('');
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(text);
-      setStatus('검토 문구를 복사했습니다.');
-    } catch {
-      setStatus('위 문구를 선택해 직접 복사해 주세요.');
-    }
-  }
-  return (
-    <details className="sd-checks">
-      <summary>담당자에게 전달할 문구</summary>
-      <textarea readOnly rows={6} aria-label="수정 검토 문구" value={text} onFocus={event => event.currentTarget.select()}/>
-      <button type="button" className="sd-more" onClick={copy}>
-        <ScannerIcon name="copy" size={16}/>검토 문구 복사
-      </button>
-      <span role="status">{status}</span>
-    </details>
-  );
-}
-
 function LiveStage({data}: {data: LiveSector}) {
   const [mask, update] = useState(0);
   const [step, select] = useState(0);
-  const total = data.rows.length;
-  const all = (1 << total) - 1;
-  const count = data.rows.filter((_, i) => mask & (1 << i)).length;
   const current = data.rows[step];
+  const edits = data.rows.map(row => row.edit);
+  const source = data.checks[0]?.group === 'HTML 기본 항목' ? 'HTML 기본' : '진단 당시';
   return (
     <div className="sd-live">
       <div className="sv-hero sd-hero">
         {current ? <div className="sd-layout">
-          <SectorEditor edits={data.rows.map(row => row.edit)} editorId="report" heading={data.heading}
+          <SectorEditor edits={edits} editorId="report" heading={data.heading}
             badge="미리보기" {...{step, mask, select, update}}/>
           <SectorPhone {...{mask, step, select}} rows={data.rows}
             brand={<><ScannerIcon name="scan" size={18}/>{data.site}</>}
@@ -120,24 +62,9 @@ function LiveStage({data}: {data: LiveSector}) {
           <p>원문과 비교할 새 문구가 없어요. {data.checks.length > 0 && '아래에서 진단 당시의 근거를 확인해 주세요.'}</p>
         </div>}
       </div>
-      <div className="sd-review">
-        <LiveMeter data={data}/>
-        {current && <div className="sd-settings">
-          <h3>제안 적용 전 확인할 점<small role="status">{count}/{total}개 미리보기</small></h3>
-          <div className="sd-progress" aria-hidden="true">
-            {data.rows.map(({slot}, i) => <i key={slot} data-on={!!(mask & (1 << i))}/>)}
-          </div>
-          <p key={step}>{current.edit[1] ? current.source + ' · ' : ''}{current.edit[4]}</p>
-          <div className="sd-links">
-            <button type="button" className="sd-all" onClick={() => update(mask === all ? 0 : all)}>
-              <ScannerIcon name={mask === all ? 'reset' : 'check'} size={16}/>
-              {mask === all ? '원본으로 복원' : '수정안 전체 적용'}
-            </button>
-          </div>
-          <small>이 화면에서만 바뀝니다. 실제 페이지와 진단 결과는 그대로 유지됩니다.</small>
-          {!!mask && <Handoff key={mask} text={sectorBrief(data.rows, mask)}/>}
-        </div>}
-      </div>
+      <SectorReview checks={data.checks} totals={data.totals} source={source}
+        {...{edits, mask, update, step}} brief={mask ? sectorBrief(data.rows, mask) : ''}
+        editSource={current?.edit[1] ? current.source : undefined}/>
     </div>
   );
 }

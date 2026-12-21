@@ -4,6 +4,8 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import ScannerIcon from '@/components/report/ScannerIcon';
 import { diagnosisAxes } from '@/lib/diagnosisVisuals';
 import { groupReadings, signed, stamp, type Reading } from '@/lib/lab';
+import type { CaseId } from '@/lib/resultCases';
+import { caseHistory, caseNotes } from './cases/trends';
 import { history as sampleHistory } from '../lab/examples';
 import './trend-demo.css';
 
@@ -132,6 +134,10 @@ export default function TrendDemo() {
   return <Timeline rows={sampleHistory} demo />;
 }
 
+export function CaseTrend({ id }: { id: CaseId }) {
+  return <Timeline key={id} rows={caseHistory(id)} notes={caseNotes(id)} />;
+}
+
 export function TrendView({ group }: { group: Reading[] }) {
   // Archive data can contain older records. Never fill absent scores with a sample or a zero.
   const valid = group.filter(
@@ -152,7 +158,128 @@ export function TrendView({ group }: { group: Reading[] }) {
   return <Timeline rows={rows} key={rows[0].group + ':' + rows.map((r) => r.at).join(',')} />;
 }
 
-function Timeline({ rows, demo = false }: { rows: Reading[]; demo?: boolean }) {
+type Dates = ReturnType<typeof dateLabels>;
+
+// Each cell directly controls both the timeline's day and its focused axis.
+// Small screens keep the labels fixed while the score columns scroll together.
+function ScoreMap({
+  series,
+  dates,
+  day,
+  axis,
+  choose,
+}: {
+  series: Series;
+  dates: Dates;
+  day: number;
+  axis: Axis['key'];
+  choose: (key: Axis['key'], index: number) => void;
+}) {
+  const viewport = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const container = viewport.current;
+    const selected = container?.querySelector<HTMLElement>('button[aria-pressed=true]');
+    if (!container || !selected || container.scrollWidth <= container.clientWidth) return;
+    const fixed = container.querySelector('th')?.getBoundingClientRect().width || 0;
+    const bounds = container.getBoundingClientRect(),
+      cell = selected.getBoundingClientRect();
+    if (cell.left < bounds.left + fixed || cell.right > bounds.right)
+      container.scrollLeft += cell.left - bounds.left - (bounds.width + fixed - cell.width) / 2;
+  }, [day, axis]);
+  function move(e: React.KeyboardEvent<HTMLButtonElement>, row: number, col: number) {
+    const next: Record<string, [number, number]> = {
+      ArrowLeft: [row, col - 1],
+      ArrowRight: [row, col + 1],
+      ArrowUp: [row - 1, col],
+      ArrowDown: [row + 1, col],
+      Home: [row, 0],
+      End: [row, dates.length - 1],
+    };
+    const target = next[e.key];
+    if (!target || e.ctrlKey || e.altKey || e.shiftKey || e.metaKey) return;
+    e.preventDefault();
+    const [i, j] = target;
+    if (!series[i] || !dates[j]) return;
+    // Update focus after order-by-score has reordered the rows.
+    const key = series[i].key;
+    choose(key, j);
+    requestAnimationFrame(() =>
+      viewport.current
+        ?.querySelector<HTMLButtonElement>('button[aria-pressed=true]')
+        ?.focus({ preventScroll: true }),
+    );
+  }
+  return (
+    <div className="sv-score-map">
+      <p>
+        점수를 눌러 추이와 점검 방법을 확인하세요. 화살표는 직전 대비 방향, 진한 색은 항목별 최대 변화를
+        뜻합니다.
+      </p>
+      <div className="sv-score-scroll" ref={viewport}>
+        <table style={{ minWidth: 78 + dates.length * (dates.some((d) => d.clock) ? 76 : 48) }}>
+          <caption className="sr-only">진단 시점과 항목별 점수</caption>
+          <thead>
+            <tr>
+              <th scope="col">진단 항목</th>
+              {dates.map((d, j) => (
+                <th key={j} scope="col" data-current={j === day}>
+                  {d.date}
+                  {d.clock && <span>{d.clock}</span>}
+                  {d.sameMinute && <span>{j + 1}회차</span>}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {series.map((entry, i) => (
+              <tr key={entry.key} data-focus={axis === entry.key}>
+                <th scope="row">{entry.label}</th>
+                {entry.scores.map((value, j) => {
+                  const step = entry.steps[j],
+                    current = axis === entry.key && day === j;
+                  const title = [
+                    dates[j].text,
+                    entry.label,
+                    value + '점',
+                    j ? '직전 대비 ' + change(step) : '첫 진단',
+                  ].join(' · ');
+                  return (
+                    <td key={j}>
+                      <button
+                        type="button"
+                        aria-pressed={current}
+                        tabIndex={current ? 0 : -1}
+                        data-sign={trend(step)}
+                        data-emphasis={!!step && Math.abs(step) === Math.abs(entry.steps[entry.peak])}
+                        onClick={() => choose(entry.key, j)}
+                        onKeyDown={(e) => move(e, i, j)}
+                        aria-label={title}
+                        title={title}
+                      >
+                        <span aria-hidden="true">{step > 0 ? '↑' : step < 0 ? '↓' : j ? '–' : ''}</span>
+                        {value}
+                      </button>
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+function Timeline({
+  rows,
+  demo = false,
+  notes,
+}: {
+  rows: Reading[];
+  demo?: boolean;
+  notes?: readonly string[];
+}) {
   const dates = dateLabels(rows);
   const totals = rows.map((row) => points(row.total));
   const last = rows.length - 1;
@@ -166,6 +293,7 @@ function Timeline({ rows, demo = false }: { rows: Reading[]; demo?: boolean }) {
   const [day, setDay] = useState(last);
   const [baseline, compare] = useState<'first' | 'previous' | number>('first');
   const [playing, play] = useState(false);
+  const [matrix, showMatrix] = useState(!!notes);
   const [order, reorder] = useState('default');
   const root = useRef<HTMLDivElement>(null);
   const datesRef = useRef<HTMLDivElement>(null);
@@ -190,6 +318,12 @@ function Timeline({ rows, demo = false }: { rows: Reading[]; demo?: boolean }) {
   if (order === 'lowest') ordered.sort((a, b) => a.scores[day] - b.scores[day]);
   if (order === 'change')
     ordered.sort((a, b) => a.scores[day] - a.scores[base] - (b.scores[day] - b.scores[base]));
+  const highlight = day
+    ? [...series].sort(
+        (a, b) => Math.abs(b.steps[day]) - Math.abs(a.steps[day]) || a.steps[day] - b.steps[day],
+      )[0]
+    : [...series].sort((a, b) => a.scores[day] - b.scores[day])[0];
+  const shift = highlight.steps[day];
   const rises = series.filter((a) => a.scores[day] > a.scores[base]).length;
   const dips = series.filter((a) => a.scores[day] < a.scores[base]).length;
 
@@ -198,13 +332,21 @@ function Timeline({ rows, demo = false }: { rows: Reading[]; demo?: boolean }) {
     const motion = root.current?.closest('[data-motion]');
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
     const pause = () => {
-      if (document.hidden || reduce.matches || motion?.getAttribute('data-motion') === 'off') play(false);
+      if (
+        document.hidden ||
+        root.current?.closest('[hidden]') ||
+        reduce.matches ||
+        motion?.getAttribute('data-motion') === 'off'
+      )
+        play(false);
     };
     const stop = (event: KeyboardEvent) => {
       if (event.key === 'Escape') play(false);
     };
     const observer = new MutationObserver(pause);
-    if (motion) observer.observe(motion, { attributes: true, attributeFilter: ['data-motion'] });
+    // A report can keep this tool mounted while another tool is open.
+    for (let el: HTMLElement | null = root.current; el; el = el.parentElement)
+      observer.observe(el, { attributes: true, attributeFilter: ['hidden', 'data-motion'] });
     document.addEventListener('visibilitychange', pause);
     document.addEventListener('keydown', stop);
     reduce.addEventListener('change', pause);
@@ -434,6 +576,26 @@ function Timeline({ rows, demo = false }: { rows: Reading[]; demo?: boolean }) {
               ))}
             </div>
           </div>
+          <div className="sv-trend-moment" key={rows[day].at}>
+            {day > 0 && !shift ? (
+              <span>직전 진단과 8개 항목의 점수가 모두 같아요.</span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  play(false);
+                  select(highlight.key);
+                  if (day) compare('previous');
+                }}
+              >
+                <span>{day ? '직전 대비 가장 큰 변화' : '가장 낮은 점수'}</span>
+                <strong data-sign={trend(shift)}>
+                  {highlight.label} · {day ? change(shift) : highlight.scores[day] + '점'}{' '}
+                  <ScannerIcon name="arrow" size={15} />
+                </strong>
+              </button>
+            )}
+          </div>
           {rows.length > 4 && (
             <div className="sv-trend-navigation">
               <button type="button" disabled={!day} onClick={() => chooseDay(day - 1)}>
@@ -450,6 +612,14 @@ function Timeline({ rows, demo = false }: { rows: Reading[]; demo?: boolean }) {
         </div>
       </div>
 
+      {notes?.[day] && (
+        <div className="sv-trend-log">
+          <div>
+            <ScannerIcon name="clock" size={17} /> {dates[day].date} · 가상 화면 기록
+          </div>
+          <p key={day}>{notes[day]}</p>
+        </div>
+      )}
       <section className="sv-paper sv-trend-board" aria-label="항목별 진단 변화">
         <div className="sv-trend-toolbar">
           <div className="sv-trend-title">
@@ -458,18 +628,48 @@ function Timeline({ rows, demo = false }: { rows: Reading[]; demo?: boolean }) {
               {dates[day].text} · {day ? comparison : last ? '첫 진단' : '이번 진단'}
             </span>
           </div>
-          <select
-            aria-label="진단 항목 정렬"
-            value={order}
-            onChange={(e) => {
-              play(false);
-              reorder(e.target.value);
-            }}
-          >
-            <option value="default">기본 순서</option>
-            <option value="lowest">낮은 점수순</option>
-            {last > 0 && <option value="change">하락 우선</option>}
-          </select>
+          <div className="sv-trend-tools">
+            {last > 0 && (
+              <div className="sv-trend-switch" role="group" aria-label="점수 표시 방식">
+                <button
+                  type="button"
+                  aria-pressed={!matrix}
+                  onClick={() => {
+                    play(false);
+                    showMatrix(false);
+                  }}
+                >
+                  <ScannerIcon name="chart" size={16} />
+                  추이
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={matrix}
+                  onClick={() => {
+                    play(false);
+                    showMatrix(true);
+                  }}
+                >
+                  <svg aria-hidden="true" width="16" height="16" viewBox="0 0 18 18" fill="currentColor">
+                    <path d="M2 2h6v6H2zm8 0h6v6h-6zM2 10h6v6H2zm8 0h6v6h-6z" />
+                  </svg>
+                  점수표
+                </button>
+              </div>
+            )}
+            <select
+              aria-label="진단 항목 정렬"
+              value={order}
+              onChange={(e) => {
+                play(false);
+                reorder(e.target.value);
+              }}
+            >
+              <option value="default">기본 순서</option>
+              <option value="lowest">낮은 점수순</option>
+              {last > 0 && <option value="change">하락 우선</option>}
+            </select>
+          </div>
         </div>
         {last > 0 && (
           <div className="sv-trend-balance">
@@ -490,33 +690,48 @@ function Timeline({ rows, demo = false }: { rows: Reading[]; demo?: boolean }) {
             </div>
           </div>
         )}
-        <div className="sv-trend-grid" role="group" aria-label="항목을 선택해 그래프와 점검 방법 확인">
-          {ordered.map((axis) => {
-            const diff = points(axis.scores[day] - axis.scores[base]);
-            return (
-              <button
-                key={axis.key}
-                type="button"
-                aria-pressed={key === axis.key}
-                data-sign={trend(diff)}
-                onClick={() => {
-                  play(false);
-                  select(axis.key);
-                }}
-              >
-                <span className="sv-trend-label">
-                  {axis.label}
-                  {key === axis.key && <ScannerIcon name="check" size={17} />}
-                </span>
-                <span className="sv-trend-value">
-                  <b>{axis.scores[day]}점</b>
-                  <span>{!day ? last ? '첫 진단' : '이번 진단' : diff ? signed(diff) + '점' : '유지'}</span>
-                </span>
-                <Spark scores={axis.scores} day={day} />
-              </button>
-            );
-          })}
-        </div>
+        {matrix && last > 0 ? (
+          <ScoreMap
+            series={ordered}
+            dates={dates}
+            axis={key}
+            day={day}
+            choose={(axis, index) => {
+              select(axis);
+              chooseDay(index);
+            }}
+          />
+        ) : (
+          <div className="sv-trend-grid" role="group" aria-label="항목을 선택해 그래프와 점검 방법 확인">
+            {ordered.map((axis) => {
+              const diff = points(axis.scores[day] - axis.scores[base]);
+              return (
+                <button
+                  key={axis.key}
+                  type="button"
+                  aria-pressed={key === axis.key}
+                  data-sign={trend(diff)}
+                  onClick={() => {
+                    play(false);
+                    select(axis.key);
+                  }}
+                >
+                  <span className="sv-trend-label">
+                    {axis.label}
+                    {key === axis.key && <ScannerIcon name="check" size={17} />}
+                  </span>
+                  <span className="sv-trend-value">
+                    <b>{axis.scores[day]}점</b>
+                    <span>
+                      {!day ? (last ? '첫 진단' : '이번 진단') : diff ? signed(diff) + '점' : '유지'}
+                    </span>
+                  </span>
+                  <Spark scores={axis.scores} day={day} />
+                </button>
+              );
+            })}
+          </div>
+        )}
         <div className="sv-trend-detail" key={key} data-jump={peak > 0}>
           <div className="sv-trend-action">
             <strong>

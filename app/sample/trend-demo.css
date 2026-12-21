@@ -363,3 +363,129 @@
 [data-motion='off'] .sv-trend-grid button:hover, [data-motion='off'] .sv-trend-jump:hover svg {
   transform: none;
 }
+
+/* Pick the most consequential interval without having to check all eight series. */
+.sv-trend-moment {
+  margin-top:9px;
+  border-top:1px solid #b8e4ff30;
+  padding-top:8px;
+  color:#c5dcfa;
+  font-size:14px;
+  font-weight:600;
+}
+.sv-trend-moment > span { display:block; padding:8px; }
+.sv-trend-moment button {
+  display:flex;
+  width:100%;
+  justify-content:space-between;
+  align-items:center;
+  flex-wrap:wrap;
+  text-align:left;
+  min-height:42px;
+  padding:7px 10px;
+  gap:4px 10px;
+  border-radius:10px;
+  background:#a4cfff13;
+}
+.sv-trend-moment button:hover {background:#a4cfff25}
+.sv-trend-moment strong {display:inline-flex;align-items:center;gap:6px;color:#fff;}
+.sv-trend-moment [data-sign=up] {color:#97fbe5}
+.sv-trend-moment [data-sign=down] {color:#ffd5cc}
+.sv-trend-log {
+  margin-top:12px;
+  display:flex;
+  align-items:center;
+  gap:8px 18px;
+  border:1px solid #dce6f5;
+  box-shadow:0 4px 18px #17396c04;
+  border-radius:16px;
+  padding:16px 20px;
+  background:linear-gradient(100deg,#edf5ff 0%, #f9fcff 70%);
+}
+.sv-trend-log > div {display:flex; align-items:center; gap:7px; color:#154897; font-weight:740; font-size:14px; flex:none}
+.sv-trend-log p {font-size:15px;color:#264669}
+.sv-trend-tools,.sv-trend-switch,.sv-trend-switch button {display:flex;align-items:center;gap:7px;}
+.sv-trend-tools {flex-wrap:wrap}
+.sv-trend-switch {gap:3px;background:#eaf1fa;border-radius:11px;padding:4px}
+.sv-trend-switch button {gap:5px;justify-content:center;border-radius:8px;font-size:14px;font-weight:680;min-height:34px;padding:4px 10px;color:#486389}
+.sv-trend-switch button[aria-pressed=true] {background:white;color:#154aac;box-shadow:0 2px 6px #112f6918}
+.sv-trend-switch button[aria-pressed=false]:hover {color:#113975;background:#f6faff}
+.sv-score-map > p {margin:14px 0 9px; font-size:14px;color:#516985}
+.sv-score-scroll {overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:thin;scrollbar-color:#b3c7e0 #f1f6fd}
+.sv-score-map table {
+  border-collapse:separate;
+  border-spacing:0;
+  width:100%;
+  table-layout:fixed;
+  font-variant-numeric:tabular-nums;
+}
+.sv-score-map th {
+  color:#465f83;
+  font-size:14px;
+  font-weight:680;
+  line-height:1.3;
+  text-align:center;
+  padding:8px 3px;
+}
+.sv-score-map th:first-child {
+  position:sticky; left:0;
+  background:white;
+  z-index:1;
+  text-align:left;
+  width:126px;
+  padding:7px 5px 7px 0;
+}
+.sv-score-map th span {display:block;font-size:12px}
+.sv-score-map [data-focus=true] th,.sv-score-map th[data-current=true] {color:#134bad;font-weight:820}
+.sv-score-map td {padding:3px}
+.sv-score-map td button {
+  position:relative;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  gap:4px;
+  width:100%;
+  white-space:nowrap;
+  border-radius:9px;
+  min-height:41px;
+  font-size:16px;
+  line-height:1.2;
+  font-weight:740;
+  color:#475f82;
+  background:#f0f4fa;
+  border:1px solid transparent;
+}
+.sv-score-map td button span {font-size:13px; font-weight:800}
+.sv-score-map button[data-sign=up] {color:#087064;background:#e4f7f0}
+.sv-score-map button[data-sign=up]:where([data-emphasis=true]) {background:#bdefe2;color:#035952}
+.sv-score-map button[data-sign=down] {color:#ab413f;background:#ffefec}
+.sv-score-map button[data-sign=down]:where([data-emphasis=true]) {background:#ffd7ce;color:#90302a}
+.sv-score-map td button:hover {border-color:#406fba}
+.sv-score-map td button[aria-pressed=true] {color:white;background:#12376b;border-color:#12376b;box-shadow:0 3px 8px #0d2f5e2e;}
+.sv-score-map td button:focus-visible {outline-offset:-3px}
+.sv-score-map td button[aria-pressed=true]:focus-visible {outline-color:#99ecff}
+@media(prefers-reduced-motion:no-preference){
+  .sv-trend-moment,.sv-trend-log p,.sv-score-map tbody {animation:sv-trend-enter .29s ease-out}
+  .sv-score-map td button,.sv-trend-moment button {transition:background-color .18s,color .18s,box-shadow .18s}
+  .sv-trend-moment svg {transition:transform .2s}
+  .sv-trend-moment button:hover svg {transform:translateX(3px)}
+}
+[data-motion=off] .sv-trend-moment button:hover svg {transform:none}
+@media(max-width:750px){
+  .sv-trend-log {align-items:flex-start;flex-direction:column;padding:14px 16px}
+  .sv-trend-moment {font-size:13px}
+  .sv-trend-tools {gap:6px}
+  .sv-trend-switch button {min-height:35px; padding:4px 7px}
+  .sv-score-map th:first-child {width:94px;}
+  .sv-score-map th {font-size:13px;}
+  .sv-score-map td {padding:2px;}
+  .sv-score-map td button {font-size:15px; gap:2px;}
+}
+@media(max-width:500px){
+  .sv-trend-tools {width:100%;justify-content:space-between}
+  .sv-trend-toolbar .sv-trend-tools select {min-height:42px}
+  .sv-score-map th:first-child {width:78px}
+  .sv-score-map th {padding:5px 1px}
+  .sv-score-map td button {font-size:14px;gap:1px;border-radius:8px}
+  .sv-score-map td button span {font-size:12px}
+}

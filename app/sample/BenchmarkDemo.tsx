@@ -6,9 +6,12 @@ import { diagnosisAxes } from '@/lib/diagnosisVisuals';
 import type { Reading } from '@/lib/lab';
 import type { IndustryBenchmark, IndustryMetric as Metric } from '@/lib/reportSchema';
 import { history } from '../lab/examples';
+import {caseInfo,type CaseId} from '@/lib/resultCases';
+import { caseBenchmark, caseBenchmarkGuides } from './cases/benchmarks';
 import './benchmark-demo.css';
 
-type Reference = 'average' | 'topTen';
+const references = ['average','topTen'] as const;
+type Reference = typeof references[number];
 type Props = { benchmark?: IndustryBenchmark | null; guides?: Reading['guides'] };
 const orders = { improve: '보완 먼저', strength: '강점 먼저', page: '진단 순서' } as const;
 type Order = keyof typeof orders;
@@ -135,6 +138,11 @@ export default function BenchmarkDemo() {
   return <Dashboard benchmark={demo} metrics={demo.metrics!} demo />;
 }
 
+export function CaseBenchmark({id}: {id: CaseId}) {
+  const example = caseBenchmark(id);
+  return <Dashboard key={id} benchmark={example} metrics={example.metrics!} guides={caseBenchmarkGuides(id)} caseName={caseInfo[id].name}/>;
+}
+
 function Missing({title, message, count}: {title: string; message: string; count?: number}) {
   return (
     <div className="sv-hero bmd-empty" role="status">
@@ -178,8 +186,8 @@ export function BenchmarkView({benchmark, guides}: Props) {
   return <Dashboard key={signature} benchmark={data} metrics={metrics} guides={guides} />;
 }
 
-function Dashboard({benchmark, metrics, guides, demo = false}: {
-  benchmark: IndustryBenchmark; metrics: Metric[]; guides?: Reading['guides']; demo?: boolean;
+function Dashboard({benchmark, metrics, guides, demo = false,caseName}: {
+  benchmark: IndustryBenchmark; metrics: Metric[]; guides?: Reading['guides']; demo?: boolean; caseName?:string;
 }) {
   const criteria = demo ? { average:'업종 평균', topTen:'상위 10% 진입선' } : { average:'표본 평균', topTen:'표본 90백분위' };
   const gapScale = Math.ceil(Math.max(...metrics.flatMap(m => [Math.abs(gap(m, 'average')), Math.abs(gap(m, 'topTen'))])) / 5) * 5 || 5;
@@ -190,6 +198,9 @@ function Dashboard({benchmark, metrics, guides, demo = false}: {
   const [id, select] = useState(ranked[0].key);
   const [targets, setTargets] = useState<Record<string, number>>({});
   const slider = useRef<HTMLInputElement>(null);
+  const groupId=useId();
+  const viewId=groupId+'-guide';
+  const board = useRef<HTMLDivElement>(null);
   const index = rows.findIndex(m => m.key === id);
   const metric = rows[index];
   const delta = gap(metric, against);
@@ -204,13 +215,28 @@ function Dashboard({benchmark, metrics, guides, demo = false}: {
   const defaultGoal = metric[against] > metric.ours ? metric[against] : Math.max(metric.ours, metric.topTen);
   const goal = targets[planKey] ?? defaultGoal;
   const distance = rounded(goal - metric[against]);
+  const alternate=against==='average'?'topTen':'average';
+  const nearby=ranked.filter(m=>gap(m,against)<0).at(-1);
+  const widest=ranked[0];
+  const best=ranked.at(-1)!;
+  // Give a short path from the largest gap to a realistic next target.
+  const quick = [
+    ...(gap(widest,against)<0 ? [{item:widest,note:'가장 큰 부족분'}] : []),
+    ...(nearby && nearby.key!==widest.key ? [{item:nearby,note:'기준에 가장 가까운 보완점'}]:[]),
+    ...(gap(best,against)>=0 ? [{item:best,note:gap(best,against)>0?'가장 앞선 영역':'기준 도달'}]:[])
+  ];
+  const focusRow=(next:number)=>{
+    const i=(next+rows.length)%rows.length;
+    select(rows[i].key);
+    board.current?.querySelectorAll<HTMLButtonElement>('.bmd-row')[i]?.focus();
+  };
   const missing = ranked.filter(m => gap(m, against) < 0).length;
   const updateGoal = (value: number) => setTargets(current => ({ ...current, [planKey]: value }));
   const cycle = (step: number) => select(rows[(index + step + rows.length) % rows.length].key);
   const perfect = metric.ours === 100;
   const step = [metric.ours, metric.average, metric.topTen].some(n => rounded(n * 10) % 1 !== 0) ? 0.01 : 0.1;
   return (
-    <div className="bmd-shell" data-live={!demo}>
+    <div className="bmd-shell" data-live={!demo && !caseName} data-reference={against}>
       <div className="sv-hero bmd-hero">
         <div className="bmd-head">
           <div className="sv-kicker bmd-source">
@@ -218,17 +244,20 @@ function Dashboard({benchmark, metrics, guides, demo = false}: {
               <rect x="1" y="8" width="3" height="7" rx="1" /><rect x="6.5" y="4" width="3" height="11" rx="1" />
               <rect x="12" y="1" width="3" height="14" rx="1" />
             </svg>
+            {caseName && <span className="bmd-fiction">가상 사례</span>}
             {benchmark.categoryLabel} {benchmark.sampleSize}곳 · {criteria[against]} 대비
           </div>
           <div className="sv-stat bmd-title" aria-live="polite" aria-atomic="true">
             <span className="bmd-reader">{criteria[against]} 대비 </span>{metric.label} <em key={planKey}>{signed(delta)}</em>
           </div>
-          <p className="sv-text bmd-hint">{hint}</p>
+          <p className="sv-text bmd-hint">{caseName ? action : hint}</p>
           <div className="sv-tabs bmd-choices" role="group" aria-label="벤치마크 비교 기준">
             {(['average', 'topTen'] as const).map(key => (
               <button type="button" key={key} aria-pressed={against === key} onClick={() => setAgainst(key)}
-                aria-label={criteria[key] + ' ' + metric[key] + '점'}>
-                <i data-marker={key} aria-hidden="true" />{key === 'average' ? criteria.average : demo ? '상위 10%' : '90백분위'} <b>{metric[key]}점</b>
+                aria-label={criteria[key] + ' ' + metric[key] + '점'} aria-describedby={groupId+'-'+key}>
+                <span id={groupId+'-'+key} className="bmd-reader">현재 차이 {signed(gap(metric,key))}</span>
+                <span className="bmd-ref-label"><i data-marker={key} aria-hidden="true" />{key === 'average' ? criteria.average : demo ? '상위 10%' : '90백분위'} <b>{metric[key]}점</b></span>
+                <span key={id} className="bmd-ref-difference" data-gap={key}>{signed(gap(metric,key))}</span>
               </button>
             ))}
           </div>
@@ -261,6 +290,15 @@ function Dashboard({benchmark, metrics, guides, demo = false}: {
                 </svg>
               </button>
             </div>
+            <div className="bmd-presets" role="group" aria-label="목표 점수 바로 설정">
+              <button type="button" aria-pressed={goal===metric.ours} onClick={()=>updateGoal(metric.ours)}>현재 점수</button>
+              {references.filter(key=>metric[key]>metric.ours && !(key==='topTen' && metric.topTen===metric.average)).map(key=>
+                <button key={key} type="button" aria-pressed={metric[key]===goal} onClick={()=>updateGoal(metric[key])}>
+                  {key==='average'?'평균':demo?'상위 10%':'90백분위'} {metric[key]}점
+                </button>
+              )}
+              {Math.max(metric.topTen,metric.average)<=metric.ours && <button type="button" aria-pressed={goal===100} onClick={()=>updateGoal(100)}>만점 100점</button>}
+            </div>
             <div className="bmd-caption"><b>{goal > metric.ours ? '현재 대비 ' + signed(goal - metric.ours) : '현재 점수 유지'}</b> · {demo ? '목표를 직접 조절해 보세요.' : '목표를 조절해도 진단 점수는 바뀌지 않습니다.'}</div>
           </>}
         </div>
@@ -274,40 +312,78 @@ function Dashboard({benchmark, metrics, guides, demo = false}: {
             </select>
           </div>
           <p className="bmd-summary" aria-live="polite">{criteria[against]}보다 낮은 영역 <b>{missing}개</b> · 기준 이상 <b>{rows.length - missing}개</b></p>
-          <div className="bmd-columns" aria-hidden="true">
-            <span>영역</span><span>우리</span><span>기준</span>
-            <span className="bmd-scale"><span>−{gapScale}</span><span>0</span><span>+{gapScale}</span></span><span>차이</span>
+          {rows.length>1 && quick.length>0 && <div className="bmd-quick" role="group" aria-label="우선 살펴볼 격차">
+            {quick.map(({item,note})=>(
+              <button key={item.key} type="button" onClick={()=>select(item.key)} aria-pressed={item.key===id} data-ahead={gap(item,against)>=0}>
+                <span>{note}</span>
+                <b>{item.label}</b><em>{signed(gap(item,against))}</em>
+              </button>
+            ))}
+          </div>}
+          <div className="bmd-columns">
+            <span>영역</span><span>우리</span>
+            <span className="bmd-scale" aria-hidden="true"><span>−{gapScale}</span><span>0</span><span>+{gapScale}</span></span>
+            {references.map(key=>
+              <button key={key} type="button" aria-pressed={key===against} onClick={()=>setAgainst(key)}
+                aria-label={criteria[key]+' 대비 차이 강조'}>{key==='average'?'평균':demo?'상위 10%':'90백분위'}</button>
+            )}
           </div>
-          <div role="group" aria-label={demo ? '영역을 선택해 수정 예시 보기' : '영역을 선택해 점검 방법 보기'} className="bmd-rows">
-            {rows.map(m => {
+          <div role="group" aria-label={demo ? '영역을 선택해 수정 예시 보기' : '영역을 선택해 점검 방법 보기'} className="bmd-rows" ref={board}>
+            {rows.map((m,pos) => {
               const diff = gap(m, against);
               return (
                 <button type="button" className="bmd-row" key={m.key} aria-pressed={m.key === id}
                   data-ahead={diff >= 0} onClick={() => select(m.key)}
+                  onKeyDown={e=>{
+                    const next=e.key==='ArrowUp'?pos-1:e.key==='ArrowDown'?pos+1:e.key==='Home'?0:e.key==='End'?rows.length-1:null;
+                    if(next===null || e.metaKey || e.altKey || e.ctrlKey || e.shiftKey) return;
+                    e.preventDefault();focusRow(next);
+                  }}
+                  aria-controls={viewId} aria-describedby={groupId+'-ref-'+pos}
                   aria-label={m.label + ' 우리 ' + m.ours + '점, ' + criteria[against] + ' ' + m[against] + '점, 차이 ' + signed(diff)}>
-                  <span className="bmd-label">{m.label}</span><b>{m.ours}</b><span>{m[against]}</span>
+                  <span className="bmd-label">{m.label}</span><b>{m.ours}</b>
                   <span className="bmd-axis" aria-hidden="true">
-                    <i style={{ width: Math.abs(diff) * 50 / gapScale + '%' }} />
+                    {references.map(key=>(
+                      <span key={key} data-level={key} data-active={key===against}>
+                        <i data-ahead={gap(m,key)>=0} style={{width:Math.abs(gap(m,key))*50/gapScale+'%'}}/>
+                      </span>
+                    ))}
                   </span>
-                  <strong>{signed(diff)}</strong>
+                  {references.map(key=>(
+                    <span key={key} className="bmd-cell" data-gap={key} data-ahead={gap(m,key)>=0} data-active={key===against}>
+                      {key===against?<strong>{signed(gap(m,key))}</strong>:signed(gap(m,key))}
+                    </span>
+                  ))}
+                  <span className="bmd-reader" id={groupId+'-ref-'+pos}>{criteria[alternate]} {m[alternate]}점, 차이 {signed(gap(m,alternate))}</span>
                 </button>
               );
             })}
           </div>
         </div>
-        <div className="bmd-case">
+        <div className="bmd-case" id={viewId}>
           <div className="bmd-case-header">
             <span>{example ? '수정 예시' : '점검 방법'}</span>
             {!perfect && <button type="button" onClick={() => slider.current?.focus()}>목표 {goal}점 조정 ↑</button>}
           </div>
-          <div className="bmd-story" data-ahead={delta >= 0} key={id}>
+          <div className="bmd-story" data-ahead={delta >= 0} key={planKey} aria-live="polite">
             <h3>{metric.label} <span>{signed(delta)}</span></h3>
             <p>{hint}</p>
+            <div className="bmd-ruler" role="group" aria-label={metric.label+' 절대 점수 비교'}>
+              {(['ours', ...references] as const).map(key=>(
+                <div key={key} data-line={key} data-active={key===against}>
+                  <span>{key==='ours'?'우리':key==='average'?'평균':demo?'상위 10%':'90백분위'}</span>
+                  <span className="bmd-line" aria-hidden="true"><i style={{width:metric[key]+'%'}}/></span>
+                  <b>{metric[key]}점</b>
+                </div>
+              ))}
+            </div>
             {example ? <>
               <div className="bmd-old"><span>수정 전</span>{example[1]}</div>
               <div className="bmd-new"><span>수정 후</span>{example[2]}</div>
             </> : <>
-              <div className="bmd-old"><span>진단 결과</span>우리 {metric.ours}점 · {criteria[against]} {metric[against]}점</div>
+              <div className="bmd-old"><span>목표를 달성하면</span>
+                {distance===0? criteria[against]+' 도달':distance>0?criteria[against]+'보다 '+distance+'점 높음': criteria[against]+'까지 '+Math.abs(distance)+'점 남음'}
+              </div>
               <div className="bmd-new"><span>권장 작업{guide?.owner ? ' · ' + guide.owner : ''}</span>{action}</div>
             </>}
             <div className="bmd-check">
@@ -319,7 +395,7 @@ function Dashboard({benchmark, metrics, guides, demo = false}: {
           </div>
         </div>
       </div>
-      {!demo && <div className="bmd-method">
+      {caseName ? <p className="bmd-method">{caseName}의 점수와 비교 표본은 체험용 가상 데이터입니다. 90백분위는 표본을 낮은 점수부터 나열했을 때 90% 위치의 값입니다.</p> : !demo && <div className="bmd-method">
         {metrics.length !== benchmark.metrics?.length && <p>점수와 비교 기준을 확인할 수 있는 {metrics.length}개 항목만 표시합니다.</p>}
         <p>{benchmark.windowDays ? '진단일 기준 최근 ' + benchmark.windowDays + '일 동안 ' : ''}같은 업종과 진단 방식으로 수집한 표본에서 자사를 제외했습니다. 90백분위는 표본 점수를 낮은 순으로 정렬했을 때 90% 위치의 값입니다. 동점이 있을 수 있으며 매출이나 업계 순위는 판단할 수 없습니다.</p>
       </div>}

@@ -158,6 +158,123 @@ function Standings({
   );
 }
 
+// Preview the outcome of the next batch against the selected competitor, without
+// changing the measured ranking or implying anything about conversion.
+function GapPreview({
+  original,
+  total,
+  batch,
+  sites,
+  peer,
+  maximum,
+}: {
+  original: number[];
+  total: number;
+  batch: Fact[];
+  sites: SiteScore[];
+  peer: number;
+  maximum: number;
+}) {
+  const next = total + batch.length;
+  const competitor = peer || original.indexOf(Math.max(...original.slice(1)), 1);
+  const target = original[competitor];
+  const gap = next - target;
+  const lead = gap > 0 ? gap + '개 앞섬' : gap < 0 ? -gap + '개 뒤짐' : '동률';
+  const baseline = original[0];
+  const offset = (n: number) => (n / maximum) * 100 + '%';
+  return (
+    <div className="rv-forecast">
+      <div className="rv-prediction">
+        <span>
+          {batch.length
+            ? '다음 ' + batch.length + '개 보완 시'
+            : total > baseline
+              ? '모두 보완한 경우'
+              : '자사 확인 수'}
+        </span>
+        <strong>
+          {total}개
+          {batch.length > 0 && (
+            <>
+              <ScannerIcon name="arrow" size={17} />
+              <em key={next}>{next}개</em>
+            </>
+          )}
+        </strong>
+      </div>
+      <div className="rv-forecast-chart" aria-hidden="true">
+        <div className="rv-forecast-label">
+          <span>원본 {baseline}개</span>
+          {total > baseline && <span data-stage="present">가정 +{total - baseline}</span>}
+          {!!batch.length && <span data-stage="next">다음 +{batch.length}</span>}
+        </div>
+        <div className="rv-forecast-track">
+          <i style={{ width: offset(baseline) }} />
+          <i style={{ width: offset(total - baseline) }} />
+          <i style={{ width: offset(batch.length) }} />
+          <b style={{ left: offset(target) }} />
+        </div>
+      </div>
+      <div className="rv-forecast-peer">
+        <span title={sites[competitor].name}>
+          {sites[competitor].name} · {target}개
+        </span>
+        <strong>{lead}</strong>
+      </div>
+    </div>
+  );
+}
+
+function SourceTable({
+  sites,
+  rows,
+  peer,
+  inspect,
+}: {
+  sites: SiteScore[];
+  rows: Fact[];
+  peer: number;
+  inspect: (row: Fact) => void;
+}) {
+  return (
+    <div className="rv-source">
+      <p>보완 전 원문 기준입니다. 항목 이름을 누르면 해당 근거와 점검 방법으로 이동합니다.</p>
+      <table>
+        <caption className="sr-only">사이트별 원본 확인 내역</caption>
+        <thead>
+          <tr>
+            <th scope="col">점검 항목</th>
+            {sites.map(({ name }, i) => (
+              <th data-active={i === peer} key={i} scope="col">
+                {name}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.id}>
+              <th scope="row">
+                <button type="button" onClick={() => inspect(row)}>
+                  <span>{section(row.axis)}</span>
+                  {row.label}
+                  <ScannerIcon name="arrow" size={14} />
+                </button>
+              </th>
+              {row.values.map((v, i) => (
+                <td key={i} data-active={i === peer} data-ok={v.found}>
+                  <b aria-hidden="true">{sites[i].name}</b>
+                  <span>{v.found ? v.value || '확인' : '미확인'}</span>
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 export default function RivalDemo() {
   return <RivalView data={comparison} demo />;
 }
@@ -191,6 +308,7 @@ function RivalBoard({ sites, facts, demo, tasks }: Comparison & { facts: Fact[];
   const [peer, choosePeer] = useState(0);
   const [changes, setChanges] = useState<string[][]>([]);
   const [onlyGaps, filter] = useState(false);
+  const [showTable, setTable] = useState(false);
   const [selected, select] = useState('');
   const inspector = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -252,7 +370,12 @@ function RivalBoard({ sites, facts, demo, tasks }: Comparison & { facts: Fact[];
             : '모든 비교 항목에서 단서를 확인했습니다. 실제 화면에서도 동작을 확인하세요.';
   function inspect(f: Fact, reveal = false) {
     select(f.id);
-    if (reveal) requestAnimationFrame(() => inspector.current?.scrollIntoView({ block: 'nearest' }));
+    setTable(false);
+    if (reveal)
+      requestAnimationFrame(() => {
+        if (showTable) inspector.current?.focus({ preventScroll: true });
+        inspector.current?.scrollIntoView({ block: 'nearest' });
+      });
   }
   function changeScope(i: number) {
     choosePeer(i);
@@ -261,6 +384,7 @@ function RivalBoard({ sites, facts, demo, tasks }: Comparison & { facts: Fact[];
   }
   function reset() {
     setChanges([]);
+    setTable(false);
     select('');
     filter(false);
   }
@@ -385,10 +509,20 @@ function RivalBoard({ sites, facts, demo, tasks }: Comparison & { facts: Fact[];
           </div>
           <Standings total={total} peer={peer} sites={sites} original={original} facts={facts} />
         </div>
+        <GapPreview {...{ total, peer, sites, original, batch }} maximum={facts.length} />
       </div>
       <section className="rv-panel" aria-label="항목별 확인 근거와 수정 시뮬레이션">
         <div className="rv-between rv-heading">
           <h3>어떤 항목에서 갈렸을까요?</h3>
+          <button
+            type="button"
+            className="rv-table-toggle"
+            aria-pressed={showTable}
+            onClick={() => setTable(!showTable)}
+          >
+            <ScannerIcon name={showTable ? 'edit' : 'compare'} size={16} />
+            {showTable ? '항목별 점검으로' : '원문 비교표 보기'}
+          </button>
           <div className="rv-switch" role="group" aria-label="원본에서 살펴볼 항목">
             <button type="button" aria-pressed={!onlyGaps} onClick={() => filter(false)}>
               전체 {facts.length}
@@ -406,105 +540,141 @@ function RivalBoard({ sites, facts, demo, tasks }: Comparison & { facts: Fact[];
             </button>
           </div>
         </div>
-        <div className="rv-workspace">
-          <div className="rv-grid">
-            <div className="rv-key">
-              <b title={source}>{source}</b>
-              {['확인', '미확인', simulated].map((s, i) => (
-                <span key={s}>
-                  <i data-status={s}>{['✓', '−', '+'][i]}</i>
-                  {s}
-                </span>
-              ))}
-            </div>
-            {sites[0].axes.map((_, a) => {
-              const axis = section(a);
-              const row = visible.filter((f) => f.axis === a);
-              if (!row.length) return null;
-              return (
-                <div className="rv-dimension" key={axis} role="group" aria-label={axis}>
-                  <b>
-                    <ScannerIcon name={axisIcons[a] ?? 'scan'} size={16} />
-                    {axis}
-                  </b>
-                  {row.map((f) => (
-                    <button
-                      type="button"
-                      key={f.id}
-                      aria-pressed={f === item}
-                      aria-label={f.label + ' · ' + status(f)}
-                      onKeyDown={(event) => navigate(event, f)}
-                      onClick={() => inspect(f, true)}
-                      data-status={status(f)}
-                    >
-                      <i key={status(f)} data-status={status(f)}>
-                        {f.values[0].found ? '✓' : added.includes(f.id) ? '+' : '−'}
-                      </i>
-                      {short[f.label] ?? f.label}
-                    </button>
-                  ))}
-                </div>
-              );
-            })}
-          </div>
-          <div className="rv-detail" ref={inspector}>
-            <div className="rv-between">
-              <div>
-                <div className="rv-axis">{section(item.axis)}</div>
-                <h4 aria-live="polite">{item.label}</h4>
+        {showTable ? (
+          <SourceTable rows={visible} sites={sites} peer={peer} inspect={(f) => inspect(f, true)} />
+        ) : (
+          <div className="rv-workspace">
+            <div className="rv-grid">
+              <div className="rv-key">
+                <b title={source}>{source}</b>
+                {['확인', '미확인', simulated].map((s, i) => (
+                  <span key={s}>
+                    <i data-status={s}>{['✓', '−', '+'][i]}</i>
+                    {s}
+                  </span>
+                ))}
               </div>
-              <div className="rv-turn">
-                <button type="button" aria-label="이전 항목" onClick={() => step(-1)}>
-                  <ScannerIcon name="arrow" size={16} />
-                </button>
-                <span>
-                  {index + 1} / {visible.length}
-                </span>
-                <button type="button" aria-label="다음 항목" onClick={() => step(1)}>
-                  <ScannerIcon name="arrow" size={16} />
-                </button>
+              <div className="rv-sites">
+                {sites.map((site, i) => (
+                  <span data-who={i} key={i} title={site.name}>
+                    <i aria-hidden="true" />
+                    {site.name}
+                  </span>
+                ))}
               </div>
-            </div>
-            <div key={item.id} className="rv-evidence">
-              {sites.map(({ name }, i) => {
-                const fact = item.values[i];
-                const value =
-                  !i && applied && correction ? correction[0] : fact.found ? fact.value || '확인' : '';
+              {sites[0].axes.map((_, a) => {
+                const axis = section(a);
+                const row = visible.filter((f) => f.axis === a);
+                if (!row.length) return null;
                 return (
-                  <div key={i} data-peer={peer === i && i > 0} data-added={!i && applied}>
-                    <b title={name}>{name}</b>
-                    <span data-empty={!value}>{value || '원본에서 미확인'}</span>
+                  <div className="rv-dimension" key={axis} role="group" aria-label={axis}>
+                    <b>
+                      <ScannerIcon name={axisIcons[a] ?? 'scan'} size={16} />
+                      {axis}
+                    </b>
+                    {row.map((f) => (
+                      <button
+                        type="button"
+                        key={f.id}
+                        aria-pressed={f === item}
+                        aria-label={
+                          f.label +
+                          ' · ' +
+                          status(f) +
+                          f.values
+                            .slice(1)
+                            .map((v, i) => ' · ' + sites[i + 1].name + ' ' + (v.found ? '확인' : '미확인'))
+                            .join('')
+                        }
+                        onKeyDown={(event) => navigate(event, f)}
+                        onClick={() => inspect(f, true)}
+                        data-status={status(f)}
+                      >
+                        <span className="rv-chip">
+                          <i key={status(f)} data-status={status(f)}>
+                            {f.values[0].found ? '✓' : added.includes(f.id) ? '+' : '−'}
+                          </i>
+                          {short[f.label] ?? f.label}
+                        </span>
+                        <span className="rv-mini" aria-hidden="true">
+                          {f.values.map((value, c) => (
+                            <span
+                              key={c}
+                              data-who={c}
+                              data-found={value.found}
+                              data-simulated={c === 0 && added.includes(f.id)}
+                              title={sites[c].name + ' · ' + (value.found ? value.value || '확인' : '미확인')}
+                            />
+                          ))}
+                        </span>
+                      </button>
+                    ))}
                   </div>
                 );
               })}
-            </div>
-            {correction ? (
-              <>
-                <p className="rv-tip">
-                  {task && <b>{task.owner} · </b>}
-                  {correction[1]}
-                </p>
-                {task?.check && (
-                  <p className="rv-check">
-                    <b>검수</b> {task.check}
-                  </p>
-                )}
-                <button type="button" className="rv-add" aria-pressed={applied} onClick={toggleItem}>
-                  <ScannerIcon name={applied ? 'reset' : 'edit'} size={17} />
-                  {applied ? '이 수정 되돌리기' : demo ? '예시에 적용하기' : '보완 시뮬레이션'}
-                  <span>
-                    {total} → {total + (applied ? -1 : 1)}개
-                  </span>
-                </button>
-              </>
-            ) : (
-              <p className="rv-keep">
-                <ScannerIcon name="check" size={18} />
-                원본에서 확인한 항목입니다. 표시 내용과 실제 동작도 점검하세요.
+              <p className="rv-map-note">
+                각 칸의 막대는 위의 사이트 순서와 같습니다. 점선은 미확인, 줄무늬는 {simulated}입니다.
               </p>
-            )}
+            </div>
+            <div className="rv-detail" tabIndex={-1} ref={inspector}>
+              <div className="rv-between">
+                <div>
+                  <div className="rv-axis">{section(item.axis)}</div>
+                  <h4 aria-live="polite">{item.label}</h4>
+                </div>
+                <div className="rv-turn">
+                  <button type="button" aria-label="이전 항목" onClick={() => step(-1)}>
+                    <ScannerIcon name="arrow" size={16} />
+                  </button>
+                  <span>
+                    {index + 1} / {visible.length}
+                  </span>
+                  <button type="button" aria-label="다음 항목" onClick={() => step(1)}>
+                    <ScannerIcon name="arrow" size={16} />
+                  </button>
+                </div>
+              </div>
+              <div key={item.id} className="rv-evidence">
+                {sites.map(({ name }, i) => {
+                  const fact = item.values[i];
+                  const value =
+                    !i && applied && correction ? correction[0] : fact.found ? fact.value || '확인' : '';
+                  return (
+                    <div key={i} data-peer={peer === i && i > 0} data-added={!i && applied}>
+                      <b title={name}>{name}</b>
+                      <span data-empty={!value}>{value || '원본에서 미확인'}</span>
+                    </div>
+                  );
+                })}
+              </div>
+              {correction ? (
+                <>
+                  <p className="rv-tip">
+                    {task && <b>{task.owner} · </b>}
+                    {correction[1]}
+                  </p>
+                  {task?.check && (
+                    <p className="rv-check">
+                      <b>검수</b> {task.check}
+                    </p>
+                  )}
+                  <button type="button" className="rv-add" aria-pressed={applied} onClick={toggleItem}>
+                    <ScannerIcon name={applied ? 'reset' : 'edit'} size={17} />
+                    {applied ? '이 수정 되돌리기' : demo ? '예시에 적용하기' : '보완 시뮬레이션'}
+                    <span>
+                      {total} → {total + (applied ? -1 : 1)}개
+                    </span>
+                  </button>
+                </>
+              ) : (
+                <p className="rv-keep">
+                  <ScannerIcon name="check" size={18} />
+                  원본에서 확인한 항목입니다. 표시 내용과 실제 동작도 점검하세요.
+                </p>
+              )}
+            </div>
           </div>
-        </div>
+        )}
         <div className="rv-foot">
           <span role="status">
             {added.length ? simulated + ' ' + added.length + '개' : '원본'} · {source} {total}개 확인 ·{' '}
