@@ -1,4 +1,4 @@
-import {actionText,isSitePrompt} from './observedText';
+import {actionText,isSitePrompt,isCatalogueField} from './observedText';
 import type {MarketingReport} from './reportSchema';
 import type {PageElement,PlatformId} from './siteEditingSchema';
 import {editingEvidence,editingPlatform,editorRoute,PLATFORM_NAMES} from './siteGuidebook';
@@ -46,7 +46,9 @@ export function buildPlatformApplication(report:MarketingReport){
  const descriptionComplete=page&&!page.metadataTruncated?.description&&page.description.length<1600?clean(page.description):'';
  const hasTopicAndBrand=titleComplete&&groundedKeyword&&brand&&titleComplete.includes(groundedKeyword)&&titleComplete.includes(brand);
  const seoTitle=hasTopicAndBrand?titleComplete:groundedKeyword&&brand&&!hasUnfilledFacts(brand)?(groundedKeyword.includes(brand)?groundedKeyword:`${groundedKeyword} | ${brand}`):titleComplete;
- const introSource=elements.find(e=>e.kind==='text'&&!e.truncated&&!['nav','header','footer'].includes(e.region||'')&&!isSitePrompt(e.text)&&e.text.length>=20&&e.text.length<=300);
+ const paragraphs=elements.filter(e=>e.kind==='text'&&!e.truncated&&!['nav','header','footer'].includes(e.region||'')&&
+  e.text.length>=20&&e.text.length<=300&&!isSitePrompt(e.text)&&!isCatalogueField(e.text));
+ const introSource=paragraphs.find(e=>clean(e.text)===descriptionComplete)||paragraphs[0];
  const ctas=elements.filter(e=>e.kind==='cta'&&!e.truncated&&e.region!=='footer'&&!/로그인|회원가입|개인정보|이용약관|마이페이지|log.?in|sign.?in/i.test(e.text));
  const intent=intendedAction(report.exampleCopy.ctaText)||intendedAction(report.sitePurpose?.goal.label||'');
  const matchingCtas=intent?ctas.filter(e=>intent.test(actionText(e.text))):[];

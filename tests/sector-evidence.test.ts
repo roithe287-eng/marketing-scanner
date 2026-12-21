@@ -62,7 +62,7 @@ test('country selection and a category ending in 청결제 are not introductory 
   const report=recorded(), page=report.pageEvidence!;
   const prompt='PLEASE SELECT THE DESTINATION COUNTRY AND LANGUAGE :';
   const intro='신선한 로즈마리와 식물 성분을 활용한 헤어 케어를 소개합니다.';
-  page.siteEditing=captureSiteEditing(load('<main><p>'+prompt+'</p><p>'+intro+'</p><a href="/category">여성청결제│미스트</a></main>'),report.url,new Headers());
+  page.siteEditing=captureSiteEditing(load('<main><p>'+prompt+'</p><p>영문상품명 : Herbal Shampoo &amp; Refill</p><p>'+intro+'</p><a href="/category">여성청결제│미스트</a></main>'),report.url,new Headers());
   page.ctaButtons=['여성청결제│미스트','장바구니 담기'];
   report.exampleCopy.ctaText='바로 구매하기';
   const model=liveSector(report);
@@ -70,4 +70,15 @@ test('country selection and a category ending in 청결제 are not introductory 
   assert.equal(model.rows.find(row=>row.slot===1)?.edit[1],intro);
   assert.equal(model.button,'장바구니 담기');
   assert.doesNotMatch(JSON.stringify(model.observed),/청결제|PLEASE SELECT/);
+});
+test('a matching introduction in visible text outranks unrelated long copy and cannot be invented from metadata',()=>{
+  const report=recorded(),p=report.pageEvidence!;
+  const intro='한빛 스튜디오는 도자기 수업과 물레 체험을 운영합니다.';
+  p.description=intro;
+  const field='<p>영문상품명 : 도예 물레 수업 상품 도구 세트 모음</p>';
+  p.siteEditing=captureSiteEditing(load('<main>'+field+'</main>'),report.url,new Headers());
+  const getText=()=>{const model=liveSector(report); assert.ok(!('missing' in model));return model.rows.find(row=>row.slot===1)?.edit[1]};
+  assert.equal(getText(),'');
+  p.siteEditing=captureSiteEditing(load('<main>'+field+'<p>이번 주말에만 모든 온라인 구매 고객에게 배송비를 지원합니다.</p><p>'+intro+'</p></main>'),report.url,new Headers());
+  assert.equal(getText(),intro);
 });

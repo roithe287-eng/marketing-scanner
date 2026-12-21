@@ -1,5 +1,8 @@
 // Trim field captions without changing product names, variants, units or prices.
-export const productLabel=(name:string)=>name.replace(/^\s*(?:상품명|제품명|product name)\s*[:：]\s*/i,'').trim();
+export const productLabel=(name:string)=>name.replace(/^\s*(?:(?:영문|국문)?\s*(?:상품명|제품명)|product name)\s*[:：]\s*/i,'').trim();
+
+// A catalogue value can identify a product, but is not the introduction of the shop.
+export const isCatalogueField=(text:string)=>/^(?:(?:영문|국문)?\s*(?:상품명|제품명|상품\s*요약설명|상품\s*간략설명)|product name|판매가|소비자가|할인판매가|회원가|적립금|배송비|원산지|제조사|상품코드|상품색상|옵션|브랜드)\s*[:：]/i.test(text.trim());
 
 // Language pickers and consent prompts are page controls, not descriptions.
 export function isSitePrompt(text:string) {
