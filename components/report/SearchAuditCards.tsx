@@ -31,7 +31,7 @@ export function InternalLinkAuditCard({audit,titles=[]}:{audit?:InternalLinkAudi
             <th scope="row"><a href={row.source} {...hrefProps}>{addressLabel(row.source)} ↗</a></th>
             <DiagnosticCell label="클릭 문구">{row.anchor||'문구 미감지'}</DiagnosticCell>
             <DiagnosticCell label="연결 주소·응답"><strong>{linkStatus[row.status]}{row.http?' · HTTP '+row.http:''}</strong><small>{addressLabel(row.target)}</small>
-              {row.redirects.length>0&&<small>이동 {row.redirects.map(addressLabel).join(' → ')} → {row.final?addressLabel(row.final):row.final}</small>}
+              {row.redirects.length>0&&<small>이동 {row.redirects.join(' → ')} → {addressLabel(row.final)}</small>}
               {row.canonical&&<small>대표 주소 선언 · {addressLabel(row.canonical)}</small>}
             </DiagnosticCell>
             <DiagnosticCell label="수정할 일">{row.status==='broken'?'해당 링크의 주소를 실제 제공 중인 대체 페이지로 수정':
