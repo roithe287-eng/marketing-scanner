@@ -13,6 +13,8 @@ import SampleExperience from './SampleExperience';
 import '../../components/report/scanner-frame.css';
 import '../lab/lab.css';
 import './hub.css';
+import SampleImpact, {demoIntro} from './SampleImpact';
+import './impact.css';
 
 const sampleNames: Record<Tool, string> = {
   compare: '해온치과 · 치과 3곳 비교',
@@ -72,8 +74,8 @@ export default function SampleHub(props: React.ComponentProps<typeof SampleExper
       {active && (
         <div className="sf-main ml ms-stage" key={active}>
           <header className="ml-intro">
-            <h1>{tools[active].prompt}</h1>
-            <p>{tools[active].hint}</p>
+            <h1>{live ? tools[active].prompt : demoIntro[active][0]}</h1>
+            <p>{live ? tools[active].hint : demoIntro[active][1]}</p>
             {active === 'recall' && (
               <div className="ml-switch">
                 <a href="#tool-recall" aria-current={!live ? 'page' : undefined}>
@@ -92,7 +94,11 @@ export default function SampleHub(props: React.ComponentProps<typeof SampleExper
               <span>가상 사례</span>
             </div>
           )}
-          <div className="ml-content" key={String(live)}>
+          {!live && <>
+            <SampleImpact tool={active}/>
+            <h2 className="sv-evidence">{tools[active].name} · 원본 분석 결과</h2>
+          </>}
+          <div className="ml-content" data-demo={live ? undefined : active} key={String(live)}>
             {active === 'compare' ? (
               <Compare demo />
             ) : active === 'match' ? (

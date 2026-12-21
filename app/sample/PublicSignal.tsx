@@ -70,8 +70,9 @@ function Credit({kind}:{kind:PublicKind}){
   </div>;
 }
 
-type Props={data:PublicSample;paused:boolean;toggle:()=>void;go:(target:string)=>void;onExample:(id:'clinic'|'education')=>void};
-export default function PublicSignal({data,paused,toggle,go,onExample}:Props){
+type Props={embedded?:boolean;data:PublicSample;paused:boolean;toggle:()=>void;go:(target:string)=>void;onExample:(id:'clinic'|'education')=>void};
+export default function PublicSignal({embedded=false,data,paused,toggle,go,onExample}:Props){
+  const Heading=embedded?'h2':'h1';
   const [kind,setKind]=useState<PublicKind>('hira');
   const [mode,setMode]=useState<MatchMode>('same');
   const [details,setDetails]=useState(false);
@@ -122,7 +123,7 @@ export default function PublicSignal({data,paused,toggle,go,onExample}:Props){
           </svg>{paused?'모션 재생':'모션 정지'}
         </button>
       </div>
-      <h1 id="mp-title">홈페이지 정보가 <br className="mp-mobile"/><em>공공데이터</em>와 일치할까요?</h1>
+      <Heading id="mp-title">홈페이지 정보가 <br className="mp-mobile"/><em>공공데이터</em>와 일치할까요?</Heading>
       <p className="mp-lead">실제 진단은 업종과 주소에 따라 <br className="mp-mobile"/>심평원·소진공·행안부 자료를 대조합니다.</p>
       <div className="mp-machine">
         <div className="mp-sources" role="group" aria-label="대조할 공공데이터 선택">

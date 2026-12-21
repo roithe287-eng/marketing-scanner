@@ -25,8 +25,8 @@
 .mp-crown button {min-width:48px;font-size:13px;color:#d9eaff;justify-self:end}
 .mp-crown button:hover,.mp-crown button:focus-visible {color:var(--mint)}
 .mp-crown .mp-skip {justify-self:start}
-.mp-hero h1 {font-size:clamp(28px,3.45vw,40px);letter-spacing:-.048em;font-weight:810;line-height:1.32;margin:4px 0 8px;color:white}
-.mp-hero h1 em {color:var(--mint);font-style:normal}
+.mp-hero #mp-title {font-size:clamp(28px,3.45vw,40px);letter-spacing:-.048em;font-weight:810;line-height:1.32;margin:4px 0 8px;color:white}
+.mp-hero #mp-title em {color:var(--mint);font-style:normal}
 .mp-mobile {display:none}
 .mp-lead {font-size:16px;line-height:1.58;color:#d6e7ff}
 .mp-machine {
@@ -234,7 +234,7 @@
   .mp-crown span {font-size:13px;gap:5px}
   .mp-crown button {font-size:12px;gap:3px}
   .mp-crown button svg {width:14px}
-  .mp-hero h1 {font-size:clamp(24px,6.5vw,30px);margin:8px 0;line-height:1.33}
+  .mp-hero #mp-title {font-size:clamp(24px,6.5vw,30px);margin:8px 0;line-height:1.33}
   .mp-mobile {display:block}
   .mp-lead {font-size:14px}
   .mp-machine {grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;gap:9px;margin:18px 0 12px}
@@ -331,7 +331,7 @@
   .mp-hub {width:68px}
   .mp-result-title {padding-left:53px}
   .mp-result-title strong {font-size:15px}
-  .mp-hero h1 {font-size:22px}
+  .mp-hero #mp-title {font-size:22px}
   .mp-lead {font-size:13px}
   .mp-control button,.mp-readout {font-size:13px}
   .mp-tour button {font-size:12px}
