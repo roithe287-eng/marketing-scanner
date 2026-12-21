@@ -2,12 +2,12 @@ import React from 'react';
 import {ReadingToggle} from './ReadingDisclosure';
 
 const features = [
-  {kind:'search',title:'검색·AI 노출',description:<>네이버·구글 검색과 AI 답변에 필요한 <strong>페이지 구조</strong>, 키워드 연결과 <strong>콘텐츠 준비도</strong>를 살펴봅니다.</>},
-  {kind:'citation',title:'브랜드 언급·출처',description:<><strong>브랜드 언급과 출처 인용</strong>을 구분하고, 고객 질문별 답변과 <strong>연결된 페이지</strong>를 대조합니다.</>},
-  {kind:'competition',title:'경쟁사 비교',description:<>같은 검색어에서 찾은 후보의 <strong>위치와 메시지</strong>를 비교하고, 자사에 <strong>보완할 정보</strong>를 찾습니다.</>},
-  {kind:'rewrite',title:'문구 개선',description:<>반복 표현과 추상적인 주장을 <strong>실제 URL의 근거</strong>에 맞춰 다듬습니다. <strong>수정 위치와 실행 방법</strong>도 함께 확인합니다.</>},
-  {kind:'action',title:'실행 우선순위',description:<><strong>우선순위·실행 일정</strong>을 정하고, 적용 후 확인할 <strong>KPI와 재진단 결과</strong>를 연결합니다.</>},
-  {kind:'diagnosis',title:'전환 흐름·UX',description:<>첫인상·CTA·카피·신뢰·전환·광고·모바일·SEO의 <strong>8개 기본 영역</strong>을 함께 점검합니다.</>},
+  {kind:'search',title:'검색·AI 노출',description:<>검색엔진과 AI가 읽을 수 있는 <strong>페이지 구조</strong>인지, 고객이 찾는 <strong>키워드</strong>가 담겼는지 봅니다.</>},
+  {kind:'citation',title:'브랜드 언급·출처',description:<>AI 답변에 <strong>브랜드 이름</strong>이 나오는지, 우리 페이지가 <strong>출처</strong>로 연결되는지 구분합니다.</>},
+  {kind:'competition',title:'경쟁사 비교',description:<>같은 검색어에 노출된 경쟁사의 <strong>위치와 메시지</strong>를 비교해 우리 페이지에 빠진 정보를 찾습니다.</>},
+  {kind:'rewrite',title:'문구 개선',description:<>현재 페이지에서 모호한 표현을 찾아 <strong>어디를 어떻게 바꿀지</strong> 구체적인 문장으로 제안합니다.</>},
+  {kind:'action',title:'실행 우선순위',description:<><strong>먼저 할 일</strong>과 일정을 정리하고, 수정 후 어떤 지표로 <strong>변화</strong>를 확인할지 안내합니다.</>},
+  {kind:'diagnosis',title:'전환 흐름·UX',description:<>첫인상부터 문의·구매까지, 고객의 행동을 가로막는 요소를 <strong>8개 영역</strong>에서 점검합니다.</>},
 ] as const;
 
 /** Scalable diagrams stay legible in the compact two-column mobile grid. */
@@ -37,8 +37,8 @@ export default function LandingReportFeatures() {
   return <section id="scanner-report-features" className="scanner-report-features scanner-common-examples" aria-labelledby="scanner-features-heading">
     <div className="scanner-features-heading"><h2 id="scanner-features-heading" className="scanner-example-title"><span>진단 항목</span></h2></div>
     <div className="scanner-feature-grid">{features.map(feature=><article key={feature.kind} id={`scanner-feature-${feature.kind}`} tabIndex={-1} className="scanner-feature-card" data-kind={feature.kind}>
-      <FeatureGraphic kind={feature.kind}/><h3><span>{feature.title}</span></h3>
-      <details open className="reading-fold feature-reading"><summary className="reading-summary"><span className="sr-only">{feature.title} 설명</span><ReadingToggle/></summary>
+      <FeatureGraphic kind={feature.kind}/>
+      <details open className="reading-fold feature-reading"><summary className="reading-summary"><h3>{feature.title}<ReadingToggle/></h3></summary>
         <p className="scanner-feature-description">{feature.description}</p>
       </details>
     </article>)}</div>

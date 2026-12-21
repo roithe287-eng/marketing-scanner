@@ -1,0 +1,80 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import React from 'react';
+import {renderToStaticMarkup} from 'react-dom/server';
+import {load} from 'cheerio';
+import LandingHero from '../components/LandingHero';
+import LabLinks from '../components/LabLinks';
+import {labIds, tools} from '../lib/lab';
+import {formatWon, scannerPlans} from '../lib/pricing';
+
+Object.assign(globalThis,{React});
+const render = (props:Partial<React.ComponentProps<typeof LandingHero>>={}) =>
+  load(renderToStaticMarkup(React.createElement(LandingHero, {loading:false, onSubmit:()=>assert.fail('unexpected scan'), ...props})));
+
+test('home aligns all entry paths with the same report, tools, ledger and pricing sections',()=>{
+  for (const props of [{}, {checking:true}, {allowed:true}, {allowed:true,singleUse:true}]) {
+    const $=render(props);
+    const rail=$('.scanner-landing--gate > .jm-container');
+    assert.equal(rail.length,1);
+    for (const selector of ['.scanner-gate-hero','.home-tools','.scanner-live-grid','.scanner-gate-details'])
+      assert.equal(rail.children(selector).length,1,selector);
+    assert.equal($('.scanner-gate-entry + .scan-notice').length,1);
+    assert.equal($('.scanner-gate-stage + .scanner-gate-capabilities>li>a').length,3);
+    assert.equal($('.scanner-gate-details > .scanner-report-features + .scanner-pricing-summary').length,1);
+    assert.deepEqual($('.home-rates strong').toArray().map(el=>$(el).text()), [0,2].map(i=>formatWon(scannerPlans[i].price)+'원'));
+    assert.equal($('#scanner-start a[href="/sample"]').length,props.allowed||props.checking?0:1);
+  }
+});
+
+test('tools distinguish previews and runs, preserve order and keep free actions separate',()=>{
+  for (const props of [{}, {allowed:true,singleUse:true}, {allowed:true}]) {
+    const $=render(props);
+    const run=props.allowed&&!props.singleUse;
+    assert.equal($('.home-tools h2').text(),run?'진단 도구':'진단 도구 미리보기');
+    const items=$('.home-tools>div>a');
+    assert.equal(items.length,labIds.length);
+    labIds.forEach((id,i)=>{
+      const item=items.eq(i);
+      assert.equal(item.find('b').text(),tools[id].name);
+      assert.equal(item.attr('href'),run?'/lab#'+id+'/run':'/sample#case-'+(id==='compare'?'clinic':'beauty')+'/'+id);
+      assert.equal(item.find('svg[aria-hidden=true]').length,1);
+      assert.ok(item.find('span').text());
+    });
+    assert.equal($('.home-tools a[href="/sample#tool-recall/run"]').length,1);
+    assert.equal($('.home-tools a[href="/lab/industry"]').length,1);
+  }
+  const legacy=load(renderToStaticMarkup(React.createElement(LabLinks,{})));
+  assert.equal(legacy('.ml-links>div>a').length,5);
+  assert.equal(legacy('.home-tools').length,0);
+});
+
+test('every jump points to a named expandable illustration, with all six descriptions available',()=>{
+  const $=render({allowed:true});
+  const cards=$('.scanner-feature-grid article');
+  assert.equal(cards.length,6);
+  cards.each((_,el)=>{
+    const card=$(el);
+    assert.equal(card.attr('tabindex'),'-1');
+    assert.equal(card.find('.scanner-common-graphic[aria-hidden=true] svg').length,1);
+    assert.equal(card.find('details[open] > summary h3 .reading-toggle[aria-hidden=true]').length,1);
+    assert.ok(card.find('summary h3').clone().children().remove().end().text().trim());
+    assert.ok(card.find('.scanner-feature-description').text().trim());
+  });
+  $('.scanner-capability-link').each((_,el)=>assert.equal($($(el).attr('href')!).find('summary h3').length,1));
+});
+
+test('store limits, loading and retry keep their own controls',()=>{
+  const submittedUrl='https://smartstore.naver.com/example';
+  for (const singleUse of [false,true]) {
+    const $=render({allowed:true,singleUse,submittedUrl});
+    assert.equal($('#scanner-url').val(),submittedUrl);
+    assert.equal($('#smartstore-url-notice[role=status]').length,1);
+    assert.equal($('.scanner-submit:disabled').length,singleUse?1:0);
+  }
+  const loading=render({allowed:true,loading:true});
+  assert.equal(loading('.home-tools,.local-directory').length,0);
+  const retry=render({allowed:true,compact:true});
+  assert.equal(retry('.home-tools,.scanner-url-row>.ms-icon,.scanner-gate-details').length,0);
+  assert.equal(retry('#geo-questions').length,1);
+});
