@@ -121,3 +121,28 @@ test('incomplete collection shows its status and keeps the editable form availab
   assert.equal($('input[name=site]:enabled').length, 3);
   assert.match($('.rv-saved-empty details').text(), /어학연수 상담/);
 });
+
+test('saved comparison shows attempted, readable and eligible counts without inventing a rival', () => {
+  const r = saved();
+  const analysis = r.competitorAnalysis!;
+  const dropped = { link: 'https://irrelevant.example/?hidden=yes', domain: 'irrelevant.example', title: '', reason: '비교 조건 불일치' };
+  analysis.filtering = { policyVersion: 3, reviewedCount: 3, metadataCheckedCount: 3,
+    excluded: [dropped, { ...dropped, link: 'https://other.example/' }, { ...dropped, reason: '조회 실패' }] };
+  analysis.research = {
+    version: 2, capturedAt: new Date().toISOString(), provider: 'public_web', requestedCount: 3,
+    returnedCount: 3, apiStart: 1, totalDocuments: null, searchVolumeStatus: 'not_measured',
+    keywordReason: '', keywordEvidence: [], alternatives: [], attemptedKeywords: [], eligibleCount: 3,
+    budgetDeferredCount: 0, successfulPages: 2, selectedCount: 0, selectionStatus: 'no_relevant_candidates',
+  };
+  const $ = render(r);
+  assert.deepEqual($('.rv-coverage ol strong').map((_, e) => $(e).text()).get(), ['3곳', '2곳', '0곳']);
+  assert.match($('.rv-coverage p').text(), /나머지 1곳은 원문 미확인/);
+  assert.deepEqual($('.rv-coverage ul b').map((_, e) => $(e).text()).get(), ['2건', '1건']);
+  assert.equal($('.rv-coverage a').attr('href'), '#report-view-competition-map');
+  assert.doesNotMatch($('.rv-coverage').html() ?? '', /irrelevant\.example/);
+  analysis.research.successfulPages = 0;
+  const missing = render(r);
+  assert.equal(missing('.rv-coverage ol strong').last().text(), '판정 보류');
+  r.competitorStatus = { status: 'pending', message: '조회 중' };
+  assert.equal(render(r)('.rv-coverage').length, 0);
+});

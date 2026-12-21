@@ -5,6 +5,8 @@ import { message, postLab } from '@/lib/labClient';
 import { sameSite, siteIdentity } from '@/lib/siteIdentity';
 import { canonicalPage, matchesReportPage } from '@/lib/geoComparison';
 import { metadataCoverage, type MetadataTruncation } from '@/lib/metadataCoverage';
+import { competitorDisplay } from '@/lib/competitorDisplay';
+import ReportJumpLink from '@/components/report/ReportJumpLink';
 import { reportCandidates } from '@/lib/reportTools';
 import type { MarketingReport } from '@/lib/reportSchema';
 import { ShareCard } from './Share';
@@ -291,6 +293,41 @@ function savedSites(report: MarketingReport) {
   }
   return sites;
 }
+function SavedCoverage({ report }: { report: MarketingReport }) {
+  if (!report.competitorAnalysis || report.competitorStatus?.status === 'pending') return null;
+  const analysis = competitorDisplay(report.competitorAnalysis);
+  const { filtering, research } = analysis;
+  if (!filtering || !research) return null;
+  const incomplete = ['error', 'timeout', 'unavailable'].includes(report.competitorStatus?.status ?? '') ||
+    research.selectionStatus === 'lookup_unavailable' || research.selectionStatus === 'insufficient_source';
+  const steps = [
+    ['조회 시도', filtering.metadataCheckedCount + '곳'],
+    ['원문 확인', research.successfulPages + '곳'],
+    ['비교 후보', incomplete ? '판정 보류' : analysis.competitors.length + '곳'],
+  ];
+  const reasons = new Map<string, number>();
+  for (const { reason } of filtering.excluded) reasons.set(reason, (reasons.get(reason) ?? 0) + 1);
+  return (
+    <section className="rv-coverage" aria-label="진단 당시 경쟁사 선정 과정">
+      <h3>경쟁사 후보 확인 결과</h3>
+      <ol>
+        {steps.map(([label, value]) => (
+          <li key={label}><span>{label}</span><strong>{value}</strong></li>
+        ))}
+      </ol>
+      {research.selectionMessage && !analysis.competitors.length && <p>{research.selectionMessage}</p>}
+      {reasons.size > 0 && (
+        <ul aria-label="제외 사유">
+          {Array.from(reasons, ([reason, count]) => (
+            <li key={reason}><span>{reason}</span><b>{count}건</b></li>
+          ))}
+        </ul>
+      )}
+      <ReportJumpLink className="rv-research-link" id="report-view-competition-map">본문에서 선정 근거 보기</ReportJumpLink>
+    </section>
+  );
+}
+
 function SavedComparison({
   report,
   sites,
@@ -317,6 +354,7 @@ function SavedComparison({
             : '보고서에 비교 가능한 경쟁사 원문이 없습니다.';
     return (
       <div className="ml-tip rv-saved-empty">
+        <SavedCoverage report={report} />
         <p role="status">{reason} 주소를 직접 입력해 비교할 수 있습니다.</p>
         {rows.some((r) => r.values[0].text) && (
           <details>

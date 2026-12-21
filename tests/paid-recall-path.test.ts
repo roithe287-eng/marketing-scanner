@@ -57,6 +57,35 @@ test('a live report offers traceable copy as opt-in cues without auto-upload or 
   assert.doesNotMatch($.html(), /separate\.example|추천 문구로만 사용|온결|수분 크림|가상 사례/);
 });
 
+test('product cues skip duplicate brand names and use only distinct, complete source text', () => {
+  for (const brand of ['NUBIZIO', '롯데건설', '현대위아']) {
+    const report = source();
+    report.meta.siteName = brand;
+    report.pageEvidence.h1 = [brand.toLowerCase(), brand.split('').join(' ')];
+    report.pageEvidence.title = brand;
+    const empty = panel(report);
+    assert.equal(empty('.sv-five-cues b').eq(1).text(), '직접 입력');
+    assert.equal(empty('.sv-five-cues > div').eq(1).find('button').length, 0);
+    report.pageEvidence.title = brand + ' | 제품 소개';
+    assert.equal(panel(report)('.sv-five-cues b').eq(1).text(), '제품 소개');
+    report.pageEvidence.metadataTruncated = { title: true, description: false };
+    assert.equal(panel(report)('.sv-five-cues b').eq(1).text(), '직접 입력');
+    report.pageEvidence.h1.push('다음 대표 제목');
+    assert.equal(panel(report)('.sv-five-cues b').eq(1).text(), '다음 대표 제목');
+  }
+});
+
+test('customer service and order menus are not benefits, but concrete offers remain available', () => {
+  const report = source();
+  report.pageEvidence.h2 = ['고객 상담 센터/주문배송 문의', '주문·배송 안내', '고객지원', '쿠폰함', '배송 조회'];
+  report.pageEvidence.description = '배송 안내 및 교환 문의';
+  assert.equal(panel(report)('.sv-five-cues b').eq(2).text(), '직접 입력');
+  for (const offer of ['무료배송', '오늘 주문 당일 배송', '첫 구매 쿠폰', '회원 10% 할인', '구매 시 2% 적립']) {
+    report.pageEvidence.description = offer;
+    assert.equal(panel(report)('.sv-five-cues b').eq(2).text(), offer);
+  }
+});
+
 test('unrelated captures and invalid phrases never become keywords, and suspended creation is unavailable', () => {
   const foreign = source();
   foreign.pageEvidence.requestedUrl = 'https://unrelated.example.org/';

@@ -455,3 +455,9 @@
 .sd-evidence .sd-rows li > div > span { font-size: 12px; font-weight: 600; color: #536a87; }
 .sd-evidence .sd-rows li > div > strong { flex-basis: 100%; }
 .sd-live .sd-evidence .sd-search input:focus-visible { outline: none; }
+
+/* An expanded source follows the mobile page scroll, including its last line. */
+@media (max-width: 760px) {
+  .sd-diff .sd-full-copy summary { min-height: 44px; }
+  .sd-diff .sd-full-copy p { max-height: none; overflow: visible; overflow-wrap: anywhere; }
+}

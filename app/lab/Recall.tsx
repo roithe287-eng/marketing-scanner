@@ -159,27 +159,34 @@ function reportCues(report: MarketingReport) {
   const page = report.pageEvidence,
     url = canonicalPage(report.url);
   if (!url || (page && canonicalPage(page.requestedUrl) !== url)) return [];
+  const parts = /[\n|·]|[.!?]\s/;
+  const clean = (value: string) => value.normalize('NFKC').toLowerCase().replace(/[^가-힣a-z0-9%]/g, '');
   function phrase(...texts: (string | undefined)[]) {
     for (const text of texts) {
-      const candidate = text
-        ?.split(/[\n|·]|[.!?]\s/)[0]
-        .trim()
-        .replace(/\s+/g, ' ');
+      const candidate = text?.split(parts)[0].trim().replace(/\s+/g, ' ');
       if (!candidate || candidate.length > 80 || /[,，@]|https?:\/\/|미감지|미확인/.test(candidate)) continue;
-      if (candidate.normalize('NFKC').replace(/[^가-힣a-zA-Z0-9%]/g, '').length >= 2) return candidate;
+      if (clean(candidate).length >= 2) return candidate;
     }
     return '';
   }
-  const headline = phrase(...(page?.h1 ?? []));
+  const brand = phrase(report.meta?.siteName);
+  const distinctTitle = (texts: string[]) => texts.flatMap((text) => text.split(parts))
+    .map((part) => phrase(part))
+    .find((text) => text && clean(text) !== clean(brand) && !/^(home|메인|공식홈페이지|공식몰)$/.test(clean(text)));
+  const headline = distinctTitle(page?.h1 ?? []);
   const clipped = metadataCoverage(page?.title, page?.description, page?.metadataTruncated);
-  const benefit = (value: string) =>
-    /무료|할인|혜택|지원|보장|배송|증정|체험|적립|당일|무상|제공|\d+%/.test(value);
+  const product = headline || (!clipped.title && page?.title && distinctTitle([page.title])) || '';
+  const benefit = (text: string) => {
+    const value = clean(text);
+    if (/문의|고객(?:상담|지원|센터)|쿠폰(?:함|등록|조회|내역)|^(?:쿠폰|할인|적립금)$/.test(value)) return false;
+    return /무료|당일(?:배송|출고|발송)|쿠폰|할인|증정|무상|(?:포인트|원|%|배)적립|\d+%off/.test(value);
+  };
   const details = [...(page?.h2 ?? []), clipped.description ? '' : page?.description ?? '']
     .map((text) => phrase(text))
     .find(benefit);
   return [
-    { source: '사이트 이름', text: phrase(report.meta?.siteName) },
-    { source: headline ? '대표 제목' : '페이지 제목', text: headline || (clipped.title ? '' : phrase(page?.title)) },
+    { source: '사이트 이름', text: brand },
+    { source: headline ? '대표 제목' : '페이지 제목', text: product },
     { source: '부제목·설명', text: details || '' },
     { source: '버튼', text: phrase(...(page?.ctaButtons ?? [])) },
   ];
