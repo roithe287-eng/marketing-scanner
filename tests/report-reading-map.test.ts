@@ -9,6 +9,7 @@ import {buildExecutionPlan} from '../lib/reportExecution';
 import {reportForPresentation} from '../lib/reportPresentation';
 import {MANUAL_SEO_TOPICS,OFFICIAL_SEO_VERSION} from '../lib/officialSeoKnowledge';
 import {TodayWork} from '../components/report/ExecutionWorkflow';
+import {reportTextChanged} from '../components/report/ReportNameAccent';
 import AnswerContentPanel from '../components/report/AnswerContentPanel';
 import {answerPlan} from './fixtures/answer-content';
 import {serviceReviewReport} from './fixtures/service-review-report';
@@ -24,6 +25,15 @@ test('business names include the location-free variant and per-scan storage is o
   assert.deepEqual(companyTerms(['남천 예시한방병원','남천 예시한방병원','병원',undefined]),['남천 예시한방병원','예시한방병원']);
   assert.notEqual(visitKey('clinic.example.org|one'),visitKey('clinic.example.org|two'));
   assert.ok(!visitKey('clinic.example.org|one').includes('clinic.example.org'));
+});
+test('PDF progress skips company name rescans while concurrent report edits still refresh highlights',()=>{
+  const $=load('<div class="report-toolbar"><div class="report-download"><p role="status"></p></div></div><nav class="reader-dock"><b></b></nav><article><h2></h2></article>');
+  const element=(selector:string)=>({nodeType:1,closest:(rule:string)=>$(selector).closest(rule).get(0)}) as unknown as Element;
+  const text=(selector:string)=>({target:{nodeType:3,parentElement:element(selector)} as Text});
+  const progress=[{target:element('.report-download')},text('[role=status]'),text('.reader-dock b')];
+  assert.equal(reportTextChanged(progress),false);
+  assert.equal(reportTextChanged([...progress,text('article h2')]),true);
+  assert.equal(reportTextChanged([{target:element('article')}]),true);
 });
 test('the first selected citation contains its own text, named source and link, or an explicit gap',()=>{
   const plan=answerPlan(),q=plan.questions[0];
