@@ -18,3 +18,15 @@ export function websiteDisplay(address: URL, ...names: (string | undefined)[]) {
   }
   return fallback;
 }
+
+/** Replace only a round-tripped IDN host in the visible label. Never reserialize the path. */
+export function diagnosticAddress(raw:string,titles:readonly (string|undefined)[]){
+  const match=/^(https?:\/\/)((?:www\.)?xn--[^/?#@]+)(.*)$/i.exec(raw);
+  if(!match)return raw;
+  try {
+    const address=new URL(raw);
+    if(address.host!==match[2])return raw;
+    const {host,name}=websiteDisplay(address,...titles);
+    return name?match[1]+host+match[3]:raw;
+  } catch {return raw;}
+}
