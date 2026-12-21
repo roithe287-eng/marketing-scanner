@@ -49,7 +49,10 @@ test('content explanations are traceable to literal source words and do not turn
  for(const facet of facets){for(const evidence of facet.evidence){assert.ok(library.groups.some(g=>g.text===evidence.text));assert.ok(evidence.text.includes(evidence.excerpt.replace(/^…|…$/g,'')));}if(facet.count)assert.match(facet.why,/원문/);}
  assert.ok(facets.find(f=>f.id==='proof')!.evidence.some(e=>/후기|경력/.test(e.text)));
  const $=load(renderToStaticMarkup(React.createElement(SiteContentOverview,{report})));
- assert.equal($('.content-facet-tabs button').length,6);assert.match($.text(),/외부에서 검증한 결과는 아닙니다/);
+ assert.equal($('.content-facet-tabs button').length,6);
+ const scope=$('.content-evidence-scope').text();
+ assert.match(scope,/자사 페이지에 표시된 내용/);
+ assert.match(scope,/사실 여부는 별도 확인이 필요합니다/);
  const empty=buildContentFacets(buildSourceLibrary({...fixture,pageEvidence:undefined}));assert.ok(empty.every(f=>f.count===0&&f.evidence.length===0));
 });
 

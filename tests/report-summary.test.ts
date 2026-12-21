@@ -8,7 +8,8 @@ import {buildReportSummaryPage} from '../lib/reportSummaryPdf';
 import type {PdfTextStyle} from '../lib/pdfLayout';
 import type {MarketingReport} from '../lib/reportSchema';
 import KeywordRewritePanel from '../components/report/KeywordRewritePanel';
-import {buildKeywordRewrites} from '../lib/keywordRewrite';
+import RewriteExecutionGuide from '../components/report/RewriteExecutionGuide';
+import {buildExecutableRewrites} from '../lib/keywordExecution';
 const measure=(s:string,t:PdfTextStyle)=>Array.from(s).reduce((n,c)=>n+(/[ -~]/.test(c)?.55:1)*t.size*(t.weight>=600?1.06:1),0);
 const frequency={totalTokens:400,uniqueSingles:4,uniquePhrases:0,singles:['운영','함께','광고','지원'].map(keyword=>({keyword,count:12,density:3,inTitle:false,inMetaDescription:false})),phrases:[]};
 test('one-page brief keeps all eight scores and prioritizes the lowest without altering the snapshot',()=>{
@@ -32,9 +33,21 @@ test('brief names missing word data without inventing TO-BE suggestions',()=>{
 test('template highlighting retains literal wording without a duplicate generic placement map',()=>{
  const r={...fixture,keywordFrequency:frequency},html=renderToStaticMarkup(React.createElement(KeywordRewritePanel,{report:r}));
  const $=load(html);
- assert.ok($('.report-rewrite-template strong.report-input-needed').toArray().some(el=>$(el).text()==='[운영 대상]'));assert.doesNotMatch(html,/문구 적용 위치 선택/);
- assert.equal((html.match(/class="report-wirezone report-wirezone-/g)||[]).length,0);
- const text=html.replace(/<[^>]+>/g,'');for(const p of buildKeywordRewrites(frequency).singles)assert.ok(text.includes(p.template));
+ assert.doesNotMatch(html,/문구 적용 위치 선택/);
+ assert.equal($('.report-wirezone,.report-rewrite-template,.report-draft-preview').length,0);
+ const plans=buildExecutableRewrites(r).singles;
+ assert.equal($('.keyword-rewrite-details').length,frequency.singles.length);
+ assert.ok(plans.some(p=>p.item.keyword==='운영'&&!p.reviewOnly));
+ for(const plan of plans){
+  const row=$('.keyword-rewrite-row').filter((_,el)=>$(el).find('.keyword-rewrite-term').text()===plan.item.keyword);
+  assert.equal(row.find('.keyword-rewrite-details>summary').text(),plan.item.keyword+' '+(plan.reviewOnly?'원문 근거':'원문과 수정안'));
+  if(plan.reviewOnly)continue;
+  // The editable draft is mounted when the reader opens the keyword details.
+  const guide=load(renderToStaticMarkup(React.createElement(RewriteExecutionGuide,{plan,values:{},onChange:()=>{}})));
+  const draft=guide('.report-draft-preview>p');
+  assert.equal(draft.text(),plan.template);
+  if(plan.item.keyword==='운영')assert.ok(draft.find('strong.report-input-needed').toArray().some(el=>guide(el).text()==='[운영 대상]'));
+ }
 });
 
 test('a long input page URL remains a clickable original in the one-page PDF',()=>{

@@ -87,7 +87,14 @@ test('missing H1 explains why a comparison cannot be displayed and what to check
  const prior=(globalThis as typeof globalThis & {React?:typeof React}).React;Object.assign(globalThis,{React});t.after(()=>Object.assign(globalThis,{React:prior}));
  const r:MarketingReport={...fixture,pageEvidence:{version:1,requestedUrl:fixture.url,finalUrl:fixture.url,capturedAt:'2026-10-13T05:00:00Z',h1:[],h2:[],title:'',description:'',ctaButtons:[],bodyText:'상품 안내',bodyTruncated:false}};
  const $=load(renderToStaticMarkup(React.createElement(PageEditPreview,{report:r})));
- assert.match($('.work-before-after').text(),/비교할 원문이 확보되지 않아/);assert.match($('.work-before-after').text(),/스크립트·이미지/);assert.match($('.work-before-after').text(),/HTML의 H1을 함께 확인/);
+ const comparison=$('.work-before-after');
+ const current=comparison.find('[data-report-role="current"]').text();
+ const proposal=comparison.find('[data-report-role="proposal"]').text();
+ assert.match(current,/원문 미확인/);
+ assert.match(current,/정적 HTML에서 H1을 확인하지 못했습니다/);
+ assert.match(proposal,/변경 후 · 제안/);
+ assert.match(proposal,/이미지·스크립트로 표시한 제목과 H1을 대조하세요/);
+ assert.equal(comparison.find('mark').length,0,'no word-level diff without a captured H1');
 });
 
 test('AI answers are stored in the question detail once and keep evidence links from the review and source views',async t=>{
