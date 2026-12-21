@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { issued, issueBadge, revokeBadge } from '@/lib/saas/labBadge';
 import { growthEvents } from '@/lib/labGrowth';
 import { labIds } from '@/lib/lab';
-import { compareClaims, compareSites, distinct } from '@/lib/labReview';
+import { checkPage, compareClaims, compareSites, distinct } from '@/lib/labReview';
 import {
   allowLab,
   countLab,
@@ -177,24 +177,39 @@ export async function POST(req: NextRequest) {
     await allowLab(body.action, req.headers, principal);
     if (body.action === 'compare')
       finish = await reserve(principal, 'competitor', { headers: req.headers, url: urls[0] });
+    const labels = ['우리 사이트', '경쟁사 A', '경쟁사 B'];
+    const pending = new Set(urls.keys());
+    // A redirect can require two robots checks (5s each) around a 20s page fetch.
+    // Keep a single deadline across all sites, below the client's 45s timeout.
     const pages = await withBudget(
-      22000,
+      body.action === 'compare' ? 32_000 : 22_000,
       () =>
         Promise.all(
           urls.map(async (link, i) => {
             try {
-              return await extractWebsite(link);
+              const page = await extractWebsite(link);
+              if (body.action === 'compare') checkPage(page);
+              pending.delete(i);
+              return page;
             } catch {
               throw new AccessError(
                 422,
-                (i ? '경쟁사 ' + (i === 1 ? 'A' : 'B') : '우리 사이트') +
-                  '의 공개 본문을 읽지 못했습니다. 접근 가능한 주소를 확인하세요.'
+                labels[i] + '의 공개 본문을 읽지 못했습니다. 접근 가능한 주소를 확인하세요.'
               );
             }
           })
         ),
       req.signal
-    );
+    ).catch((error: unknown) => {
+      if (body.action === 'compare' && error instanceof AccessError && error.status === 504 && pending.size) {
+        const waiting = Array.from(pending, (i) => labels[i]).join(' · ');
+        throw new AccessError(
+          504,
+          waiting + '의 응답 시간이 초과되었습니다. 최종 페이지 주소를 확인한 뒤 다시 시도해 주세요.'
+        );
+      }
+      throw error;
+    });
     const result =
       body.action === 'compare' ? compareSites(pages) : compareClaims(pages[0], [...new Set(body.claims)]);
     if (finish) await finish();

@@ -39,6 +39,20 @@ export const WebsitePurposeSchema=z.object({
 export type WebsitePurpose=z.infer<typeof WebsitePurposeSchema>;
 export type PurposeKind=WebsitePurpose['kind'];
 type PurposeInput=Pick<ExtractedWebsiteData,'url'|'finalUrl'|'title'|'description'|'h1'|'h2'|'bodyText'> & Partial<Pick<ExtractedWebsiteData,'industryDecision'|'communityContext'|'medicalAudit'|'ogDescription'|'siteEditing'|'buttons'|'ctaButtons'|'productContext'|'productDiscovery'|'seoEvidence'|'schemaTypes'|'jsonLdSchemas'|'businessDocuments'|'diagnosticSeed'>> & {localPlaceEvidence?:LocalPlaceEvidence};
+
+// Retail home pages often put checkout on detail pages and a bulk enquiry
+// link on the home page. A catalogue can set the goal, never prove a click.
+function retailCatalogueGoal(data:PurposeInput){
+  if(/도매|납품\s*전문|사업자\s*전용|기업\s*전용|견적\s*전문|b2b|wholesale/iu.test([data.title,...(data.h1||[]),data.description].join(' ')))return false;
+  if(verifiedRetailCollection(data))return true;
+  // A confirmed shop may not expose order history in the captured navigation.
+  if(data.industryDecision?.status!=='matched'||data.industryDecision.category!=='ecommerce')return false;
+  const url=data.finalUrl||data.url;
+  const offers=(data.productDiscovery?.sources||[]).filter(item=>item.kind==='catalog_product'&&
+    item.url!==url&&sameSite(item.url,url)&&/\d[\d,]{2,}\s*원/u.test(item.name));
+  return new Set(offers.map(item=>item.url)).size>=2&&new Set(offers.map(item=>item.name)).size>=2;
+}
+
 const labels:Record<PurposeKind,string>={commerce:'상품 판매형',service:'서비스·상담형',organization:'기업·기관 소개형',education:'교육·프로그램형',content:'정보·콘텐츠형',public_service:'공공·지원 안내형',mixed:'판매·비커머스 혼합형',unknown:'목적 확인 필요'};
 const patterns={
   public_service:/지원사업|공공\s*서비스|행정\s*민원|복지\s*(?:서비스|사업|지원|급여|시설)|보조금|(?:정부|지자체|공공).{0,12}지원|public service/i,
@@ -276,8 +290,10 @@ export function analyzeWebsitePurpose(data:PurposeInput):WebsitePurpose{
     if((kind==='commerce'||kind==='mixed')&&(key==='purchase'||!key&&business?.goalKey==='purchase')&&/불가|구매\s*후기|구매\s*가이드|구매\s*내역|장바구니\s*(?:비우기|삭제)|sold out/iu.test(text))return false;
     return (goalPattern||key&&actionPatterns[key])?.test(text)||fortuneTools.some(tool=>short(tool.text)===text);
   };
-  const action=retail?(actions.some(a=>matchesGoal(a.text,'purchase'))?'purchase':undefined):signal?.kind==='education'&&actions.some(a=>/상담\s*신청|상담\s*문의/.test(a.text))&&!actions.some(a=>/수강\s*신청/.test(a.text))?'contact':business?(actions.some(a=>matchesGoal(a.text))?business.goalKey:undefined):provider?(actions.some(a=>actionPatterns.contact.test(a.text))?'contact':undefined):preferred[kind].find(k=>actions.some(a=>matchesGoal(a.text,k)));
+  const selectedAction=retail?(actions.some(a=>matchesGoal(a.text,'purchase'))?'purchase':undefined):signal?.kind==='education'&&actions.some(a=>/상담\s*신청|상담\s*문의/.test(a.text))&&!actions.some(a=>/수강\s*신청/.test(a.text))?'contact':business?(actions.some(a=>matchesGoal(a.text))?business.goalKey:undefined):provider?(actions.some(a=>actionPatterns.contact.test(a.text))?'contact':undefined):preferred[kind].find(k=>actions.some(a=>matchesGoal(a.text,k)));
   const catalogGoal=kind==='commerce'&&(collection||data.industryDecision?.status==='matched'&&data.industryDecision.category==='ecommerce');
+  const secondaryContact=catalogGoal&&selectedAction==='contact'&&!business&&!directTrade&&retailCatalogueGoal(data);
+  const action=secondaryContact?undefined:selectedAction;
   const goalKey=(franchise||trade?'contact':undefined)||business?.goalKey||(provider?'contact':action)||(catalogGoal?'purchase':undefined)||(['content','organization','education','public_service'].includes(kind)?'read':'unknown');
   const goalLabel=franchise?(action?'가맹 상담 문의':'가맹 상담 경로 점검'):trade?(action?'납품·거래 문의':'납품·거래 문의 경로 점검'):business?.goalLabel||(!action&&catalogGoal&&goalKey==='purchase'?'상품 상세·구매 경로 점검':undefined)||(fortuneOverview&&goalKey==='read'?'운세 안내 열람':actionLabels[goalKey]);
   const evidence=(signal?[{text:short(signal.text),locator:signal.url}]:business?business.evidence:structuredKind&&(articleTypes.length||courseTypes.length)?[{text:'@type: '+[...articleTypes,...courseTypes].join(', '),locator:'script[type="application/ld+json"] · @type'},...units]:sector?sector.evidence:candidate?(matched[candidate].length?matched[candidate]:place?[{text:short(place.identity),locator:'입력 페이지 업체 정보'}]:units):units).slice(0,commerce?6:8).map(original);

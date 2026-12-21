@@ -5,6 +5,7 @@ import { NextRequest } from 'next/server';
 import sharp from 'sharp';
 import { startRedisBridge } from './helpers/redisBridge';
 import { websiteHttp } from '../lib/security/safeFetch';
+import { budgetSignal } from '../lib/runtime/budget';
 import { defaults } from '../lib/lab';
 import { GET, POST } from '../app/api/lab/route';
 import { POST as recall } from '../app/api/lab/recall/route';
@@ -85,6 +86,7 @@ test('compare full HTML on three sites, issue tasks, refund incomplete extractio
   assert.equal(Number((await usage(account.id, account)).competitor), 1);
   const bad = await POST(req({ action: 'compare', urls: [urls[0], 'https://empty.example'] }, customer));
   assert.equal(bad.status, 422);
+  assert.match((await bad.json()).message, /^경쟁사 A의 공개 본문/);
   assert.equal(Number((await usage(account.id, account)).competitor), 1);
   const ad = await POST(
     req({ action: 'match', url: urls[0], claims: ['무료배송', '수분 크림', '당일 발송'] }, customer)
@@ -97,6 +99,56 @@ test('compare full HTML on three sites, issue tasks, refund incomplete extractio
   );
   assert.equal(m.score, 33);
   assert.ok(m.proposals.length >= 3);
+});
+test('compare names only unfinished sites, refunds a timeout and accepts a slow subsequent comparison', async (t) => {
+  const urls = ['https://home.example/', 'https://first.example/', 'https://slow.example/?private=1'];
+  const used = async () => Number((await usage(account.id, account)).competitor ?? 0);
+  const before = await used();
+  const stages = [0, 1].map(() => ({
+    started: Promise.withResolvers<AbortSignal>(),
+    release: Promise.withResolvers<void>(),
+  }));
+  let attempts = 0;
+  t.mock.method(websiteHttp, 'fetch', async (input: string | URL) => {
+    const url = new URL(input);
+    if (url.pathname === '/robots.txt') return new Response('User-agent: *\nAllow: /');
+    if (url.hostname === 'slow.example') {
+      const stage = stages[attempts++];
+      const signal = budgetSignal()!;
+      stage.started.resolve(signal);
+      signal.addEventListener('abort', () => stage.release.reject(signal.reason), { once: true });
+      await stage.release.promise;
+    }
+    return new Response(
+      '<html><head><title>침구</title></head><body><main>소재와 크기별로 이불을 고르세요. 색상, 구성품, 세탁 방법과 배송 일정은 상품 상세에서 확인할 수 있습니다.</main></body></html>',
+      { headers: { 'content-type': 'text/html; charset=utf-8' } }
+    );
+  });
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const submit = () => POST(req({ action: 'compare', urls }, customer));
+  const first = submit();
+  const stalled = await stages[0].started.promise;
+  // Let the other two pages finish parsing before moving the deadline.
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  t.mock.timers.tick(32_001);
+  assert.equal(stalled.aborted, true);
+  const failure = await first;
+  assert.equal(failure.status, 504);
+  const { message } = await failure.json();
+  assert.match(message, /^경쟁사 B의 응답 시간이 초과/);
+  assert.doesNotMatch(message, /우리 사이트|경쟁사 A|slow\.example|private/);
+  assert.equal(await used(), before);
+
+  const retry = submit();
+  const delayed = await stages[1].started.promise;
+  t.mock.timers.tick(23_000);
+  assert.equal(delayed.aborted, false);
+  stages[1].release.resolve();
+  const result = await retry;
+  assert.equal(result.status, 200);
+  assert.equal((await result.json()).sites.length, 3);
+  assert.equal(await used(), before + 1);
+  assert.equal(attempts, 2);
 });
 test('image transcription requires consent and uses a metered, isolated provider response', async (t) => {
   const oldKey = process.env.OPENAI_API_KEY;
