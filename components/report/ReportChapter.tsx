@@ -1,14 +1,59 @@
 'use client';
-import React from 'react';
+import React,{createContext,useLayoutEffect,useRef,useState} from 'react';
 import DiagnosisIcon from './DiagnosisIcon';
 
 export const REPORT_CHAPTERS=[['overview','핵심 요약'],['geo','AI 답변'],['search','검색·홈페이지'],['competition','경쟁사 비교'],['actions','실행 계획']] as const;
 export type ReportChapterId=typeof REPORT_CHAPTERS[number][0];
+
+// A comparison view for just this chapter. Keep the current filters, document page
+// and selected item intact, and restore each disclosure when leaving this view.
+export const ChapterExpanded=createContext(false);
+
+function ChapterContents({id,label,children}:{id:ReportChapterId;label:string;children:React.ReactNode}){
+  const [expanded,setExpanded]=useState(false);
+  const container=useRef<HTMLDivElement>(null);
+  useLayoutEffect(()=>{
+    const root=container.current;
+    if(!expanded||!root)return;
+    const previous=new WeakMap<HTMLDetailsElement,boolean>();
+    const open=(detail:HTMLDetailsElement)=>{
+      if(previous.has(detail))return;
+      previous.set(detail,detail.open);
+      detail.open=true;
+    };
+    root.querySelectorAll('details').forEach(open);
+    // Filters and document pagination may mount new disclosures.
+    const observer=new MutationObserver(changes=>{
+      for(const change of changes)for(const node of change.addedNodes){
+        if(node instanceof HTMLDetailsElement)open(node);
+        if(node instanceof Element)node.querySelectorAll('details').forEach(open);
+      }
+    });
+    observer.observe(root,{childList:true,subtree:true});
+    return ()=>{
+      observer.disconnect();
+      root.querySelectorAll('details').forEach(detail=>{
+        const wasOpen=previous.get(detail);
+        if(wasOpen!==undefined)detail.open=wasOpen;
+      });
+    };
+  },[expanded]);
+  const action=expanded?'이전 보기로 돌아가기':'이 장 모두 펼치기';
+  return <>
+    <button className="chapter-expand" type="button" aria-label={label+' '+action}
+      aria-expanded={expanded} aria-controls={'chapter-content-'+id} onClick={()=>setExpanded(value=>!value)}>
+      {action}<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M3 3l5 4 5-4M3 9l5 4 5-4"/></svg>
+    </button>
+    <div className="report-stack" ref={container} id={'chapter-content-'+id} data-expanded={expanded||undefined}>
+      <ChapterExpanded.Provider value={expanded}>{children}</ChapterExpanded.Provider>
+    </div>
+  </>;
+}
 
 export function ReportChapter({id,number,title,note,children}:{id:ReportChapterId;number:string;title:string;note:string;children:React.ReactNode}) {
   const chapterLabel=REPORT_CHAPTERS.find(([key])=>key===id)?.[1];
   const emphasis={overview:'무엇부터',geo:'AI가',search:'바로 다듬기',competition:'차이',actions:'실행으로'}[id];
   const emphasisAt=title.indexOf(emphasis);
   const icons={overview:'firstView',geo:'conversionFlow',search:'seo',competition:'adLanding',actions:'cta'} as const;
-  return <section id={`report-${id}`} className="report-chapter" data-chapter={id} aria-labelledby={`report-title-${id}`}><div className="report-chapter-heading" data-long-note={note.length>=44||undefined}><span className="report-chapter-symbol" aria-hidden="true"><DiagnosisIcon axis={icons[id]}/><small>{number}</small></span><div><p className="report-chapter-label">{chapterLabel}</p><h2 id={`report-title-${id}`}>{emphasisAt<0?title:<>{title.slice(0,emphasisAt)}<span className="report-type-highlight">{emphasis}</span>{title.slice(emphasisAt+emphasis.length)}</>}</h2><p>{note}</p></div></div><div className="report-stack">{children}</div></section>;
+  return <section id={`report-${id}`} className="report-chapter" data-chapter={id} aria-labelledby={`report-title-${id}`}><div className="report-chapter-heading" data-long-note={note.length>=44||undefined}><span className="report-chapter-symbol" aria-hidden="true"><DiagnosisIcon axis={icons[id]}/><small>{number}</small></span><div><p className="report-chapter-label">{chapterLabel}</p><h2 id={`report-title-${id}`}>{emphasisAt<0?title:<>{title.slice(0,emphasisAt)}<span className="report-type-highlight">{emphasis}</span>{title.slice(emphasisAt+emphasis.length)}</>}</h2><p>{note}</p></div></div><ChapterContents id={id} label={chapterLabel||title}>{children}</ChapterContents></section>;
 }
