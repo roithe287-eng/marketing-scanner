@@ -38,10 +38,10 @@ function ChapterContents({id,label,children}:{id:ReportChapterId;label:string;ch
       });
     };
   },[expanded]);
-  const action=expanded?'이전 보기로 돌아가기':'이 장 모두 펼치기';
+  const action=expanded?'이전 보기로 돌아가기':'현재 항목 모두 펼치기';
   return <>
     <button className="chapter-expand" type="button" aria-label={label+' '+action}
-      aria-expanded={expanded} aria-controls={'chapter-content-'+id} onClick={()=>setExpanded(value=>!value)}>
+      data-expanded={expanded} aria-controls={'chapter-content-'+id} onClick={()=>setExpanded(value=>!value)}>
       {action}<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M3 3l5 4 5-4M3 9l5 4 5-4"/></svg>
     </button>
     <div className="report-stack" ref={container} id={'chapter-content-'+id} data-expanded={expanded||undefined}>
