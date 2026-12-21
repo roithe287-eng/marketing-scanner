@@ -64,7 +64,7 @@ function describe(
   totals: number[],
 ) {
   if (totals.length === 1)
-    return '비교 가능한 진단이 한 건이에요. 7일 안에 같은 주소와 방식의 기록이 더 쌓이면 변화를 볼 수 있어요.';
+    return '지금은 한 건의 점수를 보여드려요. 최근 7일 안에 같은 주소를 같은 방식으로 두 번 이상 진단하면 변화를 비교할 수 있어요.';
   if (day === 0) return '첫 진단에서 출발해요. 다음 시점을 누르면 어떤 항목이 달라졌는지 볼 수 있어요.';
   const first = item.scores[base];
   const reference = base === 0 ? '첫 진단' : base === day - 1 ? '직전 진단' : dates[base].text;

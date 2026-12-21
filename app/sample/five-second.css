@@ -310,3 +310,44 @@
   .sv-five-dialog .sv-five-photo {width:28%}
   .sv-five-cell {padding:8px}
 }
+
+/* Before sharing, keep the copy source and local rehearsal visually separate from measured responses. */
+.sv-five-prep {
+  display:grid;grid-template-columns:minmax(0,.93fr) minmax(0,1.07fr);
+  gap:clamp(18px,4vw,42px);align-items:center
+}
+.sv-five-prep>div:only-child {grid-column:1/-1}
+.sv-five-prep>div:first-child>h3 {margin:6px 0 8px;color:#fff;font-size:clamp(22px,2.6vw,31px)}
+.sv-five-prep>div:first-child>p {color:#e3f1ff;font-size:15px}
+.sv-five-prep>div:first-child>small {margin-top:10px;color:#c4d8f5;font-size:13px}
+.sv-five.sv-five-prep .sv-five-start {width:fit-content;display:inline-flex;margin:16px 8px 0 0;min-height:44px;font-size:15px}
+.sv-five-cues {background:white;color:#133364;padding:4px 18px;border-radius:16px;text-align:left}
+.sv-five-cues>div {display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0}
+.sv-five-cues>div+div {border-top:1px solid #dce6f2}
+.sv-five-cues span {min-width:0}
+.sv-five-cues small {color:#506787;font-size:13px;font-weight:650}
+.sv-five-cues b {font-size:16px}
+.sv-five-cues button {flex:none;color:#1648bf;background:#ebf3ff;min-height:39px;min-width:62px;font-size:14px;font-weight:730;border-radius:9px}
+.sv-five-cues button:hover:enabled {background:#d5e6ff}
+.sv-five-draft .sv-five-cues button:disabled {opacity:1;color:#0c6b5d;background:#dbf8ee}
+.sv-five-transcript {margin:8px 0 16px;text-align:left;background:#f3f7fc;border-radius:16px;padding:clamp(15px,3vw,28px)}
+.sv-five-transcript>span {color:#364f70;font-weight:700}
+.sv-five-transcript>strong {display:block;margin:5px 0;font-size:clamp(21px,3vw,29px);line-height:1.35;letter-spacing:-.04em}
+.sv-five-transcript>b {display:inline-block;margin-top:15px;padding:9px 16px;border-radius:10px;color:white;background:#1745d1}
+.sv-five-review>p {color:#374f72;margin:8px 0 20px}
+.sv-five-wait {display:flex;gap:8px;align-items:stretch;list-style:none;margin:12px 0}
+.sv-five-wait li {
+  display:flex;align-items:center;justify-content:center;flex:1;gap:6px;
+  border:1px solid #dce7f4;border-radius:12px;padding:10px;color:#496581;font-size:14px
+}
+.sv-five-wait li[aria-current] {color:#075c54;border-color:#88d4c8;background:#e6fcf7;font-weight:700}
+@media (prefers-reduced-motion:no-preference) {
+  .sv-five-cues button {transition:background-color .2s ease}
+  .sv-five-review,.sv-five-wait {animation:sv-five-up .28s ease-out}
+}
+@media (max-width:740px) {
+  .sv-five-prep {grid-template-columns:minmax(0,1fr);gap:16px}
+  .sv-five-cues {padding:3px 13px}
+  .sv-five-wait {flex-direction:column;gap:5px}
+  .sv-five-wait li {justify-content:flex-start;padding:8px 10px}
+}

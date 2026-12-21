@@ -54,9 +54,12 @@ function guideFor({ claim, evidence, status, task }: MatchRow) {
   const focus = status === 'found' ? [claim] : markers.slice(0, 6);
   // The server keeps only the last 42 characters before each matching claim.
   const at = quote.indexOf(claim);
+  const suffix = quote.slice(at + claim.length).trimStart();
   const partialNumber =
     (/^\d/.test(claim) && /[\d,.]/.test(quote.charAt(at - 1))) ||
-    (/\d$/.test(claim) && /[\d,.]/.test(quote.charAt(at + claim.length)));
+    (/\d$/.test(claim) && /[\d,.]/.test(quote.charAt(at + claim.length))) ||
+    (/\d\s*개$/.test(claim) && /^[월입]/.test(suffix)) ||
+    (/\d\s*시$/.test(claim) && /^간/.test(suffix));
   const qualified =
     status === 'review' &&
     at >= 0 &&
@@ -66,7 +69,9 @@ function guideFor({ claim, evidence, status, task }: MatchRow) {
     quote !== claim &&
     quote.length <= 110 &&
     markers.some((word) => !claim.includes(word)) &&
-    !/[\n\r<>…]|\.{3}|불가|아님|없습|아닙|종료|미제공|제공하지/.test(quote);
+    !/[\n\r<>…]|\.{3}|불가|아님|없습|아닙|종료|미제공|제공하지|않|제외|미적용|안(?:함|됨|돼|됩|해|합)|중단|품절|마감/.test(
+      quote.replace(/[ \t]/g, ''),
+    );
   if (status === 'found') {
     return {
       label: '표현 일치',
@@ -187,7 +192,7 @@ export function CaseAds({ id }: { id: CaseId }) {
   return <AdEditor key={id} data={caseMatch(id)} caseId={id} />;
 }
 
-type AdProps = { data: Match; image?: string };
+type AdProps = { data: Match; image?: string; trial?: boolean };
 const segments = [
   { status: 'found', label: '일치', color: '#76f4d9' },
   { status: 'review', label: '조건 검토', color: '#ffd48c' },
@@ -238,7 +243,7 @@ function MatchDial({ data, filter }: { data: Match; filter: Filter }) {
   );
 }
 
-export function AdView({ data, image }: AdProps) {
+export function AdView({ data, image, trial }: AdProps) {
   if (!data.rows.length) {
     return (
       <div className="sv-hero adx-hero" role="status">
@@ -250,16 +255,24 @@ export function AdView({ data, image }: AdProps) {
     <AdEditor
       key={JSON.stringify(data)}
       data={data}
-      image={image?.startsWith('data:image/jpeg;base64,') ? image : undefined}
+      trial={trial}
+      image={!trial && image?.startsWith('data:image/jpeg;base64,') ? image : undefined}
     />
   );
 }
 
-function AdEditor({ data, image, sample = false, caseId }: AdProps & { sample?: boolean; caseId?: CaseId }) {
+function AdEditor({
+  data,
+  image,
+  sample = false,
+  caseId,
+  trial,
+}: AdProps & { sample?: boolean; caseId?: CaseId }) {
   const [filter, setFilter] = useState<Filter>('all');
   const editor = useRef<HTMLDivElement>(null);
   const [compareMode, compare] = useState(false);
   const [drafts, setDrafts] = useState<Record<number, string>>({});
+  const source = trial ? '테스트' : '광고';
   const rows = data.rows.map((row, id) => {
     const guide = sample ? guidance[id] : guideFor(row);
     const draft =
@@ -344,7 +357,7 @@ function AdEditor({ data, image, sample = false, caseId }: AdProps & { sample?: 
                   )
                 ) : (
                   <>
-                    {caseId ? '가상 광고 · ' : ''}
+                    {caseId ? '가상 광고 · ' : trial ? '테스트 문구 · ' : ''}
                     {data.name || '도착 페이지'}
                     <span className="sr-only"> · 원문 표현 일치율 {data.score}%</span>
                   </>
@@ -358,7 +371,7 @@ function AdEditor({ data, image, sample = false, caseId }: AdProps & { sample?: 
                 ) : !changes.length ? (
                   <em>문구 {rows.length}개 모두 일치</em>
                 ) : (
-                  <em>{sample ? '광고 수정안 완성' : copy ? '광고 초안 검토' : '모든 문구 제외'}</em>
+                  <em>{sample ? '광고 수정안 완성' : copy ? source + ' 초안 검토' : '모든 문구 제외'}</em>
                 )}
               </div>
             </div>
@@ -438,7 +451,7 @@ function AdEditor({ data, image, sample = false, caseId }: AdProps & { sample?: 
         <div className="adx-grid adx-columns" aria-hidden="true">
           <div className="adx-brand">
             {sample ? <span className="mss-photo" data-site="beauty" /> : <Icon name="edit" />}
-            {applied.length ? '광고 수정안' : '광고 원문'}
+            {source} {applied.length ? '수정안' : '원문'}
           </div>
           <span className="adx-link-title">대조 결과</span>
           <div className="adx-source">
@@ -446,7 +459,7 @@ function AdEditor({ data, image, sample = false, caseId }: AdProps & { sample?: 
             {sample ? '상품' : '도착'} 페이지 근거
           </div>
         </div>
-        <div className="adx-links" role="group" aria-label="광고 문구별 페이지 근거와 수정안">
+        <div className="adx-links" role="group" aria-label={source + ' 문구별 페이지 근거와 수정안'}>
           {visible.map((r) => {
             const changed = applied.includes(r.id);
             const removed = changed && !r.replacement;
@@ -559,15 +572,15 @@ function AdEditor({ data, image, sample = false, caseId }: AdProps & { sample?: 
                 <Icon name="edit" />
                 {numberOf(active)} · {selected.label}
               </div>
-              <h3>{selected.question}</h3>
+              <h3>{trial ? '테스트 문구가 현재 페이지와 일치하나요?' : selected.question}</h3>
               <div className="adx-quote">
                 <span>{selected.status === 'missing' ? '수집 결과' : selected.where}</span>
                 <span>
                   <Highlight text={selected.evidence} words={selected.focus} />
                 </span>
               </div>
-              <p>{selected.reason}</p>
-              {!sample && selected.task?.check && (
+              <p>{trial ? '현재 페이지에서 수집한 표현과 적용 조건을 확인해 보세요.' : selected.reason}</p>
+              {!sample && !trial && selected.task?.check && (
                 <p className="adx-check">
                   <b>검수</b> {selected.task.check}
                 </p>
@@ -590,7 +603,7 @@ function AdEditor({ data, image, sample = false, caseId }: AdProps & { sample?: 
           {!sample && selected.status !== 'found' && (
             <div className="adx-editor">
               <label>
-                광고 문구 초안
+                {source} 문구 초안
                 <input
                   type="text"
                   autoComplete="off"
@@ -648,7 +661,7 @@ function AdEditor({ data, image, sample = false, caseId }: AdProps & { sample?: 
           <div className="adx-preview-head">
             <b>{sample ? '광고 미리보기' : '문구 미리보기'}</b>
             {applied.length > 0 && (
-              <div role="group" className="adx-toggle" aria-label="광고 미리보기 버전">
+              <div role="group" className="adx-toggle" aria-label={source + ' 미리보기 버전'}>
                 <button
                   type="button"
                   aria-pressed={!compareMode && original}
@@ -720,7 +733,9 @@ function AdEditor({ data, image, sample = false, caseId }: AdProps & { sample?: 
               <div className="adx-content" aria-live="polite">
                 {data.headline && <b>{data.headline}</b>}
                 {!showBefore && !copy && (
-                  <p className="adx-empty">남은 광고 문구가 없습니다. 조건을 확인하고 초안을 입력하세요.</p>
+                  <p className="adx-empty">
+                    남은 {source} 문구가 없습니다. 조건을 확인하고 초안을 입력하세요.
+                  </p>
                 )}
                 {rows.map(({ id, claim }) => {
                   const line = showBefore ? claim : revised[id];
@@ -786,7 +801,9 @@ function AdEditor({ data, image, sample = false, caseId }: AdProps & { sample?: 
                 <AdCopy
                   key={copy}
                   text={copy}
-                  label={sample ? '수정한 문구 복사' : applied.length ? '광고 초안 복사' : '광고 원문 복사'}
+                  label={
+                    sample ? '수정한 문구 복사' : source + (applied.length ? ' 초안 복사' : ' 원문 복사')
+                  }
                 />
               )
             )}

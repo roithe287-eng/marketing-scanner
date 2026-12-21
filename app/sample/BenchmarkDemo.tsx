@@ -12,7 +12,7 @@ import './benchmark-demo.css';
 
 const references = ['average','topTen'] as const;
 type Reference = typeof references[number];
-type Props = { benchmark?: IndustryBenchmark | null; guides?: Reading['guides'] };
+type Props = { benchmark?: IndustryBenchmark | null; guides?: Reading['guides']; scores?: Reading['scores'] };
 const orders = { improve: '보완 먼저', strength: '강점 먼저', page: '진단 순서' } as const;
 type Order = keyof typeof orders;
 
@@ -159,26 +159,70 @@ function Missing({title, message, count}: {title: string; message: string; count
   );
 }
 
-export function BenchmarkView({benchmark, guides}: Props) {
-  const data = presentBenchmark(benchmark);
-  if (!data) return <Missing title="비교 자료가 없습니다" message="같은 업종으로 분류된 새 진단에서 표본이 확보되면 비교할 수 있습니다." />;
-  if (data.methodVersion !== 2) return <Missing title="새 진단이 필요합니다" message={data.summary} />;
-  if (!data.category || data.category === 'etc' || typeof data.categoryLabel !== 'string' || !data.categoryLabel.trim()) {
-    return <Missing title="업종을 확인할 수 없습니다" message="주요 제품이나 서비스가 분명하게 드러나는 상세 페이지로 다시 진단해 보세요." />;
-  }
-  if (Number.isInteger(data.sampleSize) && data.sampleSize >= 0 && data.sampleSize < 10) {
-    return <Missing title={data.categoryLabel + ' 표본 수집 중'} count={data.sampleSize}
-      message="진단 당시 자사를 제외한 표본입니다. 같은 업종과 진단 방식의 표본이 10곳 이상 쌓이면 새 진단에서 비교할 수 있습니다." />;
-  }
+// An unavailable reference sample should never become zero, a case study, or
+// the last successful measurement from another visit. Keep only this site's scores.
+function OwnScores({scores, guides}: Pick<Props, 'scores' | 'guides'>) {
+  const [focus, select] = useState<string>();
+  if (!scores) return null;
+  const axes = diagnosisAxes.filter(a => validScore(scores[a.key]));
+  if (!axes.length) return null;
+  const axis = axes.find(a => a.key === focus)
+    ?? axes.reduce((a,b) => scores[a.key] <= scores[b.key] ? a : b);
+  const guide = guides?.[axis.key];
+  return (
+    <section className="sv-paper bmd-own" aria-label="이번 진단의 점수">
+      <h3>내 사이트 점수 <span>100점 기준</span></h3>
+      <p>업종 비교 없이 이번 진단만 표시합니다. 항목을 선택해 점검 방법을 확인하세요.</p>
+      <div className="bmd-own-grid" role="group" aria-label="점검할 항목">
+        {axes.map(a => (
+          <button key={a.key} type="button" aria-pressed={a.key===axis.key}
+            aria-label={a.label+' '+scores[a.key]+'점'} onClick={()=>select(a.key)}>
+            <span>{a.label}</span><strong>{scores[a.key]}점</strong>
+            <span className="bmd-own-track" aria-hidden="true"><i style={{width:scores[a.key]+'%'}}/></span>
+          </button>
+        ))}
+      </div>
+      <div className="bmd-own-guide" aria-live="polite" aria-atomic="true">
+        <strong>{axis.label} · {scores[axis.key]}점</strong>
+        <p>{guide?.edit || axis.action}</p>
+        <p><b>{guide?.owner && guide.owner+' '}검수</b> · {guide?.check || axis.check+'?'}</p>
+      </div>
+    </section>
+  );
+}
+
+// Share the validation with the expandable original table as well.
+export function benchmarkMetrics(data: IndustryBenchmark, scores?: Reading['scores']) {
   const keys = new Set<string>();
-  const metrics = (Array.isArray(data.metrics) ? data.metrics : []).filter(m => {
+  return (Array.isArray(data.metrics) ? data.metrics : []).filter(m => {
     if (typeof m?.key !== 'string' || !m.key.trim() || typeof m.label !== 'string' || !m.label.trim()) return false;
     if (keys.has(m.key) || ![m.ours, m.average, m.topTen].every(validScore)) return false;
+    if (scores && !diagnosisAxes.some(a => a.key === m.key && scores[a.key] === m.ours)) return false;
     keys.add(m.key);
     return true;
   });
+}
+
+export function BenchmarkView({benchmark, guides, scores}: Props) {
+  const data = presentBenchmark(benchmark);
+  const missing = (title: string, message: string, count?: number) => (
+    <>
+      <Missing title={title} message={message} count={count}/>
+      <OwnScores scores={scores} guides={guides}/>
+    </>
+  );
+  if (!data) return missing('비교 자료가 없습니다', '이번 진단에는 업종 표본이 저장되지 않았어요. 비교 자료가 있는 진단에서 평균과의 차이를 볼 수 있습니다.');
+  if (data.methodVersion !== 2) return missing('새 진단이 필요합니다', data.summary);
+  if (!data.category || data.category === 'etc' || typeof data.categoryLabel !== 'string' || !data.categoryLabel.trim()) {
+    return missing('업종을 확인할 수 없습니다', '주요 제품이나 서비스가 분명하게 드러나는 상세 페이지로 다시 진단해 보세요.');
+  }
+  if (Number.isInteger(data.sampleSize) && data.sampleSize >= 0 && data.sampleSize < 10) {
+    return missing(data.categoryLabel + ' 표본 수집 중',
+      '진단 당시 자사를 제외한 표본입니다. 같은 업종과 진단 방식의 표본이 10곳 이상 쌓이면 새 진단에서 비교할 수 있습니다.', data.sampleSize);
+  }
+  const metrics = benchmarkMetrics(data, scores);
   if (data.hasSufficientSample !== true || !Number.isInteger(data.sampleSize) || data.sampleSize < 10 || !metrics.length) {
-    return <Missing title="비교 수치를 확인할 수 없습니다" message="같은 방식으로 측정한 점수와 표본 기준이 확인된 진단에서 격차를 표시합니다." />;
+    return missing('비교 수치를 확인할 수 없습니다', '이번 진단의 점수와 일치하고 표본 기준이 확인된 항목만 비교할 수 있습니다.');
   }
   // A new result must not inherit another site's simulated targets.
   const signature = JSON.stringify([data.category, data.categoryLabel, data.sampleSize,
@@ -250,7 +294,7 @@ function Dashboard({benchmark, metrics, guides, demo = false,caseName}: {
           <div className="sv-stat bmd-title" aria-live="polite" aria-atomic="true">
             <span className="bmd-reader">{criteria[against]} 대비 </span>{metric.label} <em key={planKey}>{signed(delta)}</em>
           </div>
-          <p className="sv-text bmd-hint">{caseName ? action : hint}</p>
+          <p className="sv-text bmd-hint">{caseName || guide?.edit ? action : hint}</p>
           <div className="sv-tabs bmd-choices" role="group" aria-label="벤치마크 비교 기준">
             {(['average', 'topTen'] as const).map(key => (
               <button type="button" key={key} aria-pressed={against === key} onClick={() => setAgainst(key)}
@@ -396,7 +440,7 @@ function Dashboard({benchmark, metrics, guides, demo = false,caseName}: {
         </div>
       </div>
       {caseName ? <p className="bmd-method">{caseName}의 점수와 비교 표본은 체험용 가상 데이터입니다. 90백분위는 표본을 낮은 점수부터 나열했을 때 90% 위치의 값입니다.</p> : !demo && <div className="bmd-method">
-        {metrics.length !== benchmark.metrics?.length && <p>점수와 비교 기준을 확인할 수 있는 {metrics.length}개 항목만 표시합니다.</p>}
+        {metrics.length !== benchmark.metrics?.length && <p>이번 진단의 점수와 비교 기준을 확인할 수 있는 {metrics.length}개 항목만 표시합니다.</p>}
         <p>{benchmark.windowDays ? '진단일 기준 최근 ' + benchmark.windowDays + '일 동안 ' : ''}같은 업종과 진단 방식으로 수집한 표본에서 자사를 제외했습니다. 90백분위는 표본 점수를 낮은 순으로 정렬했을 때 90% 위치의 값입니다. 동점이 있을 수 있으며 매출이나 업계 순위는 판단할 수 없습니다.</p>
       </div>}
     </div>

@@ -13,6 +13,7 @@ import { Recall } from './Recall';
 
 import type { MarketingReport } from '@/lib/reportSchema';
 import { reportCandidates } from '@/lib/reportTools';
+import { nextChecks } from '@/lib/nextChecks';
 import { SampleScene } from '../sample/SampleImpact';
 import { BenchmarkView } from '../sample/BenchmarkDemo';
 import ResultStage from './ResultStage';
@@ -55,21 +56,25 @@ export function ToolPanel({
       <Compare
         demo={demo}
         initialUrl={report?.url}
+        report={report}
         suggestions={report ? reportCandidates(report) : undefined}
       />
     ) : active === 'match' ? (
-      <Match demo={demo} initialUrl={report?.url} ocr={!!(internal || flags?.deepdive)} />
+      <Match demo={demo} report={report} initialUrl={report?.url} ocr={!!(internal || flags?.deepdive)} />
     ) : active === 'recall' ? (
-      <Recall demo={demo} />
+      <Recall demo={demo} report={report} disabled={disabled} />
     ) : report && active === 'bench' ? (
       <ResultStage tool="bench">
-        <BenchmarkView benchmark={report.industryBenchmark} />
+        <BenchmarkView benchmark={report.industryBenchmark} guides={nextChecks()} scores={report.diagnosis} />
       </ResultStage>
     ) : (
       <History benchmark={active === 'bench'} demo={demo} report={report} />
     );
   return (
-    <div key={active + String(live) + String(access.account?.id || '')} className="ml-content">
+    <div
+      key={active + String(live) + (active === 'recall' ? '' : String(access.account?.id || ''))}
+      className="ml-content"
+    >
       {live && disabled && active !== 'recall' ? (
         <p className="ml-tip">도구를 점검 중입니다. 예시 보기는 계속 이용할 수 있습니다.</p>
       ) : live && active !== 'recall' && waiting ? (

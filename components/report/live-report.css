@@ -51,3 +51,70 @@
     transition: none !important;
   }
 }
+
+/* Leave the shared charts in control of their own spacing and animation. */
+.ms-report-tools.ms-hub .ms-hubnav {
+  margin-block-end: 13px;
+}
+.ms-report-tools .ms-live-line,
+.ms-report-tools .ms-live-line > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+.ms-report-tools .ms-live-line {
+  justify-content: space-between;
+  margin: 0 0 14px;
+}
+.ms-live-line > div {
+  flex: 1 1 125px;
+}
+.ms-live-line b {
+  font-size: 16px;
+  color: #133c70;
+  font-weight: 760;
+}
+.ms-live-line span {
+  font-size: 14px;
+  color: #526984;
+  overflow-wrap: anywhere;
+}
+.ms-report-tools.ms-hub .ms-live-line .ms-motion {
+  position: static;
+  margin: 0;
+  flex: none;
+  min-height: 40px;
+  font-size: 13px;
+}
+.ms-report-tools .ms-live-line .ms-motion:disabled {
+  opacity: 1;
+  color: #475f7e;
+}
+.ms-report-tools .ms-report-intro {
+  margin: 14px auto 20px;
+}
+.ms-report-tools .ms-report-intro h2 {
+  font-size: clamp(22px, 2.6vw, 30px);
+  font-weight: 805;
+  letter-spacing: -0.041em;
+}
+.ms-report-tools .ms-report-intro p {
+  font-size: 15px;
+}
+@media (max-width: 540px) {
+  .ms-report-tools .ms-live-line > div {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0;
+  }
+  .ms-live-line span {
+    font-size: 12px;
+  }
+  .ms-live-line b {
+    font-size: 15px;
+  }
+  .ms-report-tools .ms-report-intro p {
+    font-size: 14px;
+  }
+}

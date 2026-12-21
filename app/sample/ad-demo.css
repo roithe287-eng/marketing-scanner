@@ -352,3 +352,45 @@
 @media (forced-colors:active){
   .adx-filters button[aria-pressed=true],.adx-pick button[aria-pressed=true],.adx-deltas button[aria-pressed=true] {outline:2px solid Highlight}
 }
+
+/* The paid form keeps a page-text test separate from supplied ad creative. */
+.ml .adx-capture {
+  padding:20px;
+  margin-bottom:22px;
+  border:1px solid #d1e2f4;
+  border-radius:16px;
+  background:linear-gradient(115deg,#f0f6ff,#f5fcfc);
+}
+.adx-capture header,.adx-capture header h3,.adx-trial-result,.adx-capture header button,.adx-trial-result button {
+  display:flex;align-items:center;gap:8px
+}
+.ml .adx-capture header,.adx-trial-result {justify-content:space-between;flex-wrap:wrap;gap:14px}
+.ml .adx-capture h3 {font-size:17px;color:#123765}
+.adx-capture header h3 svg {color:#2452c6;flex-shrink:0}
+.adx-capture header button,.adx-trial-result button {
+  min-height:42px;padding:9px 15px;justify-content:center;border-radius:11px;color:#fff;background:#163c77;
+  font-size:14px;line-height:1.45;font-weight:710;transition:background-color .2s
+}
+.adx-capture header button:hover,.adx-trial-result button:hover {background:#194ac5}
+.adx-capture header button[aria-pressed=true] {background:#087166}
+.adx-capture dl {
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));
+  margin:14px 0;gap:8px;
+}
+.adx-capture dl>div {padding:12px 14px;background:#fff;border:1px solid #dce7f5;border-radius:11px;min-width:0}
+.adx-capture dt {color:#546c8a;font-size:13px;font-weight:630}
+.adx-capture dd {margin:3px 0 0;color:#113564;font-size:16px;line-height:1.45;font-weight:720;overflow-wrap:anywhere}
+.adx-capture p,.adx-trial-result {font-size:14px;line-height:1.55;color:#405d80}
+.adx-trial-result {border:1px solid #ade2db;background:#effcf8;padding:16px 19px;border-radius:15px;margin-bottom:12px}
+.adx-trial-result span {flex:1 1 260px}
+.adx-trial-result b {display:block;color:#02675d;margin-bottom:3px;font-size:16px}
+@media(max-width:600px) {
+  .ml .adx-capture {padding:14px}
+  .adx-capture dl {grid-template-columns:1fr}
+  .adx-capture dl>div {display:grid;grid-template-columns:66px minmax(0,1fr);gap:6px;align-items:center;padding:10px 12px}
+  .adx-capture dd {margin:0;font-size:15px}
+  .adx-capture header button,.adx-trial-result button {width:100%}
+}
+@media(prefers-reduced-motion:reduce) {
+  .adx-capture header button,.adx-trial-result button {transition:none}
+}

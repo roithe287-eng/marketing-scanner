@@ -108,7 +108,9 @@ function evaluate(p: Page) {
         '문의·구매 경로',
         p.hasForm ||
           p.anchorHrefs.some((h) =>
-            /^(tel:|mailto:)|inquiry|contact|reserve|booking|order|cart|checkout|kakao\.com|channel\.io/i.test(h)
+            /^(tel:|mailto:)|inquiry|contact|reserve|booking|order|cart|checkout|kakao\.com|channel\.io/i.test(
+              h
+            )
           ),
         '문의·구매 버튼과 접수 화면을 직접 연결하세요.',
         '모바일에서 접수 직전까지 끊김이 없는지 확인하세요.'
@@ -207,34 +209,68 @@ const compact = (s: string) =>
     .normalize('NFKC')
     .toLowerCase()
     .replace(/[\s,·!]/g, '');
-const amount = /\d+(?:\.\d+)?(?:%|원|만원|천원|일|개|시|시간|명|회|개월|년|배|개입|장|ml|g)/gi;
-function hasText(raw: string, claim: string) {
-  const text = compact(raw),
-    wanted = compact(claim);
-  if (!wanted) return false;
+// Long units come first. A partial numeric overlap such as 1개 in 1개월
+// is a reason to review the terms, never an exact match.
+const amount = /\d+(?:\.\d+)?(?:%|만원|천원|원|일|개월|개입|개|시간|시|분|명|회|년|배|장|ml|kg|g)/gi;
+function position(text: string, wanted: string) {
+  if (!wanted) return -1;
   let k = text.indexOf(wanted);
   while (k !== -1) {
     if (
       !(/^\d/.test(wanted) && /[\d.]/.test(text[k - 1] || '')) &&
       !(/\d$/.test(wanted) && /[\d.]/.test(text[k + wanted.length] || ''))
     )
-      return true;
+      return k;
     k = text.indexOf(wanted, k + 1);
   }
-  return false;
+  return -1;
+}
+
+// The comparison ignores ordinary separators. Restore the original offset for
+// excerpts instead of showing the start of a long, unrelated paragraph.
+function excerpt(raw: string, offset: number) {
+  let start = 0;
+  for (const char of raw) {
+    if (offset <= 0) break;
+    offset -= compact(char).length;
+    start += char.length;
+  }
+  return trim(raw.slice(Math.max(0, start - 42)), 160);
 }
 const condition =
-  /(?:이상|이하|초과|미만|부터|한정|제외|일부|최대|선착순|조건|구매시|시만|회원만|신규|쿠폰적용|별도|불가|종료|아님|아닙|없습|제공하지|유료|까지|평일)/g;
+  /(?:이상|이하|초과|미만|부터|한정|제외|일부|최대|선착순|조건|구매시|시만|회원만|전용|에한해|신규|쿠폰적용|별도|불가|종료|아님|아닙|없습|제공하지|유료|까지|평일|않|미적용|미제공|중단|품절|마감|안(?:함|됨|돼|됩|해|합)|원상당|원~)/g;
+// Only join a short, explicit qualification to a benefit statement. Adjacent
+// products, navigation items and unrelated prices remain separate evidence.
+const qualifier =
+  /^(?:[※*]+)?(?:[\d.]+(?:만원|천원|원|개|장)(?:이상|초과|미만|이하)(?:구매시|결제시|주문시)?|(?:신규|유료|기존)?회원(?:만|전용))[.!]?$/;
+function bodyLines(body: string) {
+  const lines = body
+    .split(/\n+|(?<=[.!?])\s+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  return lines.map((line, i) => {
+    if (!/무료|할인|증정|적립|쿠폰|환급|혜택/.test(line)) return line;
+    const prev = lines[i - 1],
+      next = lines[i + 1];
+    return [
+      prev && qualifier.test(compact(prev)) ? prev : '',
+      line,
+      next && qualifier.test(compact(next)) ? next : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+  });
+}
 export function compareClaims(p: Page, claims: string[]): Match {
   checkPage(p);
   const areas = [
     ['대표 제목', ...p.h1],
     ['소제목', ...p.h2, ...p.h3],
     ['버튼', ...p.buttons],
-    ['본문', ...p.bodyText.split(/\n+|(?<=[.!?])\s+/)],
+    ['본문', ...bodyLines(p.bodyText)],
   ];
   const parts = areas.flatMap(([where, ...lines]) =>
-    lines.filter(Boolean).map((raw) => ({ where, raw: raw.trim() }))
+    lines.filter(Boolean).map((raw) => ({ where, raw: raw.trim(), text: compact(raw) }))
   );
   const rows = claims.map((claim): MatchRow => {
     const query = compact(claim);
@@ -242,10 +278,17 @@ export function compareClaims(p: Page, claims: string[]): Match {
     const prices = query.match(amount) || [];
     const hits = parts
       .map((item) => {
-        const direct = hasText(item.raw, claim);
-        const matched = tokens.filter((t) => hasText(item.raw, t)).length;
-        const numeric = prices.filter((t) => hasText(item.raw, t)).length;
-        return { ...item, direct, rank: (direct ? 100 : 0) + matched * 3 + numeric * 2 };
+        const at = position(item.text, query);
+        const direct = at >= 0;
+        const matched = tokens.filter((t) => position(item.text, t) >= 0);
+        const numeric = prices.filter((t) => position(item.text, t) >= 0);
+        const offset = direct ? at : position(item.text, numeric[0] || matched[0] || '');
+        return {
+          ...item,
+          direct,
+          offset,
+          rank: (direct ? 100 : 0) + matched.length * 3 + numeric.length * 2,
+        };
       })
       .filter((h) => h.rank > 0)
       .sort((a, b) => b.rank - a.rank);
@@ -253,15 +296,12 @@ export function compareClaims(p: Page, claims: string[]): Match {
     const guarded = hits.find(
       (h) =>
         h.direct &&
-        ((compact(h.raw).match(condition) || []).some((t) => !query.includes(t)) ||
-          (compact(h.raw).match(amount) || []).some((n) => !hasText(query, n)))
+        ((h.text.match(condition) || []).some((t) => !query.includes(t)) ||
+          (h.text.match(amount) || []).some((n) => position(query, n) < 0))
     );
     const best = guarded || hit;
     const status = !best ? 'missing' : best.direct && !guarded ? 'found' : 'review';
-    const i = best ? Math.max(0, best.raw.toLowerCase().indexOf(claim.toLowerCase())) : 0;
-    const evidence = best
-      ? trim(best.raw.slice(Math.max(0, i - 42)), 160)
-      : '수집한 본문에서 관련 표현을 찾지 못했습니다.';
+    const evidence = best ? excerpt(best.raw, best.offset) : '수집한 본문에서 관련 표현을 찾지 못했습니다.';
     const task =
       status === 'found'
         ? {

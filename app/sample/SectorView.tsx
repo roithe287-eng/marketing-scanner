@@ -4,7 +4,7 @@ import React, {useMemo, useState} from 'react';
 import ScannerIcon from '@/components/report/ScannerIcon';
 import type {MarketingReport} from '@/lib/reportSchema';
 import {liveSector, sectorBrief, type LiveSector} from '@/lib/liveSector';
-import {SectorEditor, SectorPhone, SectorReview} from './SectorDemo';
+import {inlineCopy, SectorEditor, SectorPhone, SectorReview} from './SectorDemo';
 
 function PathPreview({data}: {data: LiveSector}) {
   const [choice, choose] = useState(0);
@@ -25,7 +25,7 @@ function PathPreview({data}: {data: LiveSector}) {
       <div className="sd-choices" role="group" aria-label="확인할 단계">
         {options.map(({title, value}, i) => (
           <button key={title} type="button" aria-pressed={choice === i} onClick={() => choose(i)}>
-            <b>{title}</b><span>{value}</span>
+            <b>{title}</b><span title={value}>{inlineCopy(value)}</span>
           </button>
         ))}
       </div>
@@ -50,7 +50,7 @@ function LiveStage({data}: {data: LiveSector}) {
           <SectorEditor edits={edits} editorId="report" heading={data.heading}
             badge="미리보기" {...{step, mask, select, update}}/>
           <SectorPhone {...{mask, step, select}} rows={data.rows}
-            brand={<><ScannerIcon name="scan" size={18}/>{data.site}</>}
+            brand={<><ScannerIcon name="scan" size={18}/><span title={data.site}>{inlineCopy(data.site)}</span></>}
             cover={<div className="sd-picture sd-score">
               {data.score ? <><strong>{data.score.value}</strong><small>{data.score.label}</small></> :
                 <ScannerIcon name="edit" size={26}/>}

@@ -268,3 +268,36 @@
 .bmd-story[data-ahead=true] h3 span { color: #007563 }
 .bmd-reader { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
 .bmd-hero .bmd-control input { touch-action: pan-y; scroll-margin-block: 120px }
+
+/* A separate, absolute scale for an owned report without a usable cohort. */
+.sv-paper.bmd-own {
+  margin-top: 16px;
+  border: 1px solid #dce6f5;
+  box-shadow: 0 8px 22px #142d5008;
+}
+.bmd-own h3 { font-size: 21px; font-weight: 780 }
+.bmd-own h3 span { padding-left: 6px; font-size: 14px; color: #536885; font-weight: 600 }
+.bmd-own > p { color: #526785; font-size: 14px; margin: 4px 0 16px }
+.bmd-own-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,180px),1fr)); gap: 8px }
+.bmd-own-grid button {
+  display: grid; align-items: center; grid-template-columns: minmax(0,1fr) auto;
+  gap: 8px; padding: 13px; background: #f3f7fc; border: 1px solid #e2ebf6;
+  color: #23476f; border-radius: 12px; font-size: 15px; font-weight: 650; text-align: left;
+}
+.bmd-own-grid button:hover { border-color: #6396de }
+.bmd-own-grid button[aria-pressed=true] { color: white; background: #133766; border-color: #133766 }
+.bmd-own-track { grid-column: 1 / -1; height: 5px; border-radius: 4px; background: #a4bddd4f }
+.bmd-own-track i { display: block; height: 100%; border-radius: inherit; background: #4679db }
+.bmd-own-grid button[aria-pressed=true] i { background: #6af3db }
+.bmd-own-guide { margin-top: 14px; padding: 16px; color: #153962; background: #effaf9; border-radius: 12px }
+.bmd-own-guide p { margin-top: 5px; font-size: 15px }
+.bmd-own-guide b { color: #076f65 }
+@media (prefers-reduced-motion:no-preference) {
+  .bmd-own-track i { transform-origin:left; animation:bmd-grow .5s ease-out }
+  .bmd-own-grid button { transition:background-color .2s, color .2s, border-color .2s }
+}
+@media (max-width:500px) {
+  .bmd-own-grid { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  .bmd-own-grid button { grid-template-columns: 1fr; font-size: 14px; gap: 3px; padding: 10px }
+  .bmd-own-grid button strong { font-size: 18px }
+}

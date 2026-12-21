@@ -3,11 +3,13 @@ import React, { useState, useEffect } from 'react';
 import { diagnosisAxes } from '@/lib/diagnosisVisuals';
 import { groupReadings, stamp, signed, type Reading } from '@/lib/lab';
 import { postLab, message } from '@/lib/labClient';
+import { RequestError } from '@/lib/client/request';
+import { nextChecks } from '@/lib/nextChecks';
 import { Empty, Locked, Track, Tasks } from './Parts';
 import { Badge, Reminder, ShareCard, type Emblem } from './Share';
 import { history } from './examples';
 import { TrendView } from '../sample/TrendDemo';
-import { BenchmarkView } from '../sample/BenchmarkDemo';
+import { BenchmarkView, benchmarkMetrics } from '../sample/BenchmarkDemo';
 import ResultStage from './ResultStage';
 import type { MarketingReport } from '@/lib/reportSchema';
 import { reportHistory } from '@/lib/reportTools';
@@ -200,7 +202,10 @@ function Bench({ row, demo }: { row: Reading; demo: boolean }) {
       </section>
     );
   const metrics = b.metrics
-    .map((m) => ({ ...m, ref: top ? m.topTen : m.average, gap: top ? m.gapVsTopTen : m.gapVsAverage }))
+    .map((m) => {
+      const ref = top ? m.topTen : m.average;
+      return { ...m, ref, gap: m.ours - ref };
+    })
     .sort((a, b) => a.gap - b.gap);
   const best = metrics[metrics.length - 1],
     weak = metrics[0],
@@ -275,6 +280,63 @@ function Bench({ row, demo }: { row: Reading; demo: boolean }) {
     </>
   );
 }
+// This panel is mounted only after ToolPanel grants access. While a saved
+// history is absent, the current report is the only source of score values.
+export function HistoryNotice({
+  report,
+  error,
+  loading,
+  retry,
+}: {
+  report?: MarketingReport;
+  error?: Error;
+  loading: boolean;
+  retry: () => void;
+}) {
+  const at = Date.parse(report?.pageEvidence?.capturedAt || '');
+  const transient =
+    error instanceof RequestError && (error.status === 0 || error.status === 408 || error.status >= 500);
+  const snapshot: Reading | undefined =
+    report && Number.isFinite(at) && (!error || transient)
+      ? {
+          group: 'snapshot',
+          label: '현재 보고서',
+          at,
+          total: report.overallScore,
+          scores: report.diagnosis,
+          guides: nextChecks(),
+        }
+      : undefined;
+  return (
+    <div className="ml-stack">
+      {error ? (
+        <div className="ml-tip" role="alert">
+          {message(error)} {snapshot && '이력 조회가 지연되어 현재 보고서의 점수만 표시합니다. '}
+          <button type="button" className="sf-btn" onClick={retry}>
+            이력 다시 확인
+          </button>
+        </div>
+      ) : loading ? (
+        <p role="status" className="ml-tip">
+          보관된 진단을 확인하고 있습니다.{snapshot && ' 현재 보고서의 점수를 먼저 확인하세요.'}
+        </p>
+      ) : (
+        <p className="ml-tip" role="status">
+          {snapshot
+            ? '일치하는 보관 이력이 없어 이 보고서의 AI 참고 점수만 표시합니다.'
+            : '최근 7일 동안 같은 주소와 진단 방식으로 저장된 기록을 찾지 못했어요.'}{' '}
+          <a href="/lab#health/run">보관된 진단에서 찾기 →</a>
+        </p>
+      )}
+      {snapshot && (
+        <ResultStage tool="health">
+          <TrendView group={[snapshot]} />
+        </ResultStage>
+      )}
+    </div>
+  );
+}
+
 export default function History({
   demo,
   benchmark,
@@ -286,13 +348,13 @@ export default function History({
 }) {
   const [badges, refresh] = useState<Emblem[] | null>(null);
   const [rows, set] = useState<Reading[] | null>(demo ? history : null),
-    [error, fail] = useState(''),
+    [error, fail] = useState<Error>(),
     [groupId, select] = useState(''),
     [rev, retry] = useState(0);
   useEffect(() => {
     if (demo) return;
     let live = true;
-    fail('');
+    fail(undefined);
     const t = setTimeout(
       () =>
         void postLab<{ rows: Reading[]; badges?: Emblem[]; guides: Reading['guides'] }>({
@@ -301,11 +363,13 @@ export default function History({
         })
           .then(async (data) => {
             const scoped = report ? await reportHistory(data.rows, report) : data.rows;
-            if (live) refresh(data.badges ?? null);
-            if (live) set(scoped.map((row) => ({ ...row, guides: data.guides })));
+            if (!live) return;
+            const guides = data.guides ?? nextChecks();
+            refresh(data.badges ?? null);
+            set(scoped.map((row) => ({ ...row, guides })));
           })
           .catch((e) => {
-            if (live) fail(message(e));
+            if (live) fail(e instanceof Error ? e : new Error(message(e)));
           }),
       0,
     );
@@ -314,56 +378,15 @@ export default function History({
       clearTimeout(t);
     };
   }, [rev, demo, benchmark]);
-  if (error)
+  if (error || !rows || (report && !rows.length))
     return (
-      <div className="ml-tip" role="alert">
-        {error}{' '}
-        <button className="sf-btn" onClick={() => retry((r) => r + 1)}>
-          다시 확인
-        </button>
-      </div>
+      <HistoryNotice
+        report={benchmark ? undefined : report}
+        loading={!rows}
+        error={error}
+        retry={() => retry((r) => r + 1)}
+      />
     );
-  if (!rows)
-    return (
-      <p role="status" className="ml-tip">
-        보관된 진단을 확인하고 있습니다.
-      </p>
-    );
-  const selected = report ? rows : null;
-  if (report && selected && !selected.length) {
-    const at = Date.parse(report.pageEvidence?.capturedAt || '');
-    if (Number.isFinite(at))
-      return (
-        <div className="ml-stack">
-          <p className="ml-tip">
-            일치하는 보관 이력이 없어 이 보고서의 AI 참고 점수만 표시합니다.{' '}
-            <a href="/lab#health/run">보관된 진단에서 찾기 →</a>
-          </p>
-          <ResultStage tool="health">
-            <TrendView
-              group={[
-                {
-                  group: 'snapshot',
-                  label: '현재 보고서',
-                  at,
-                  total: report.overallScore,
-                  scores: report.diagnosis,
-                },
-              ]}
-            />
-          </ResultStage>
-        </div>
-      );
-    return (
-      <div className="ml-blank sf-panel">
-        <h3>이 페이지의 비교 기록을 찾지 못했어요</h3>
-        <p>최근 7일 동안 같은 주소와 진단 방식으로 저장된 기록만 연결합니다.</p>
-        <a className="sf-btn" href="/lab#health/run">
-          보관된 진단에서 찾기
-        </a>
-      </div>
-    );
-  }
   if (!rows.length)
     return (
       <div className="ml-stack">
@@ -379,9 +402,22 @@ export default function History({
         )}
       </div>
     );
-  const groups = selected ? [selected] : groupReadings(rows),
+  const groups = report ? [rows] : groupReadings(rows),
     group = groups.find((g) => g[0].group === groupId) || groups[0];
   const current = group[group.length - 1];
+  const source = current.bench;
+  const completeBenchmark =
+    benchmark &&
+    source?.methodVersion === 2 &&
+    source.hasSufficientSample === true &&
+    Number.isInteger(source.sampleSize) &&
+    source.sampleSize >= 10 &&
+    !!source.category &&
+    source.category !== 'etc' &&
+    typeof source.categoryLabel === 'string' &&
+    !!source.categoryLabel.trim() &&
+    source.metrics?.length === diagnosisAxes.length &&
+    benchmarkMetrics(source, current.scores).length === diagnosisAxes.length;
   return (
     <div className="ml-stack">
       <div className="ml-history">
@@ -414,13 +450,9 @@ export default function History({
           <ResultStage
             tool="bench"
             key={current.group}
-            original={
-              current.bench?.hasSufficientSample && current.bench.metrics?.length === 8 ? (
-                <Bench row={current} demo={false} />
-              ) : undefined
-            }
+            original={completeBenchmark ? <Bench row={current} demo={false} /> : undefined}
           >
-            <BenchmarkView benchmark={current.bench} guides={current.guides} />
+            <BenchmarkView benchmark={current.bench} guides={current.guides} scores={current.scores} />
           </ResultStage>
         )
       ) : (

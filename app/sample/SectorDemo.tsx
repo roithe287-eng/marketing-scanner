@@ -92,6 +92,24 @@ export function TryNext({site}: {site: SampleId | 'bedding'}) {
   );
 }
 
+// Only shorten the inline rendering. The editor retains the full original and
+// suggestion, and exports are always derived from the unabridged sources.
+export function inlineCopy(value: string) {
+  if (Array.from(value).length <= 72 && value.split(/\r\n?|\n/).length <= 3) return value;
+  const text = value.replace(/\s+/g, ' ').trim();
+  const chars = Array.from(text);
+  return chars.length > 72 ? chars.slice(0, 71).join('').trimEnd() + '…' : text;
+}
+
+function FullCopy({title, text}: {title: string; text: string}) {
+  return (
+    <details className="sd-full-copy">
+      <summary>{title} 전체 보기</summary>
+      <p tabIndex={0} aria-label={title + ' 전체 문구'}>{text}</p>
+    </details>
+  );
+}
+
 export function SectorPhone({mask, step, select, rows, brand, cover, heading, next, action, badges}:
   Pick<Props, 'mask' | 'step' | 'select'> & {
     rows: {edit: Sample['edits'][number]; slot: number}[];
@@ -106,11 +124,14 @@ export function SectorPhone({mask, step, select, rows, brand, cover, heading, ne
   // Comparing all suggestions is local to this preview, independent of accepted edits.
   const [layer, change] = useState<'before'|'draft'|'after'>('draft');
   const shown = layer === 'before' ? 0 : layer === 'after' ? (1 << rows.length)-1 : mask;
+  // Paid reports may only have a CTA or introduction. Slots describe the page
+  // layout, but selection and acceptance bits always use the compact row index.
+  const title = rows.findIndex(row => row.slot === 0);
   useEffect(() => { show(false); change('draft'); }, [step, mask]);
   function pin(i: number) {
     const {edit: [label, original, revision], slot} = rows[i];
     const done = !!(shown & (1 << i));
-    const value = done ? revision : original || label + ' 원문 미확인';
+    const value = inlineCopy(done ? revision : original || label + ' 원문 미확인');
     return (
       <button
         type="button"
@@ -151,10 +172,10 @@ export function SectorPhone({mask, step, select, rows, brand, cover, heading, ne
               {cover}
               <div className="sd-title">
                 <small>{heading}</small>
-                {pin(0)}
+                {title >= 0 ? pin(title) : <strong>{rows.map(row => row.edit[0]).join(' · ')}</strong>}
               </div>
             </div>
-            {rows.slice(1).map((_, i) => pin(i + 1))}
+            {rows.map((_, i) => i !== title && pin(i))}
           </div>
         )}
         {!preview && <div className="sd-layers" role="group" aria-label="원문과 제안 비교">
@@ -254,6 +275,8 @@ export function SectorEditor({edits, editorId, heading, badge, step, mask, selec
     edits: Sample['edits']; editorId: string; heading: string; badge: string;
   }) {
   const [label, before, after, why, check] = edits[step];
+  const original = inlineCopy(before);
+  const proposal = inlineCopy(after);
   const total = edits.length;
   const applied = !!(mask & (1 << step));
   const next = edits.map((_, i) => (step + i + 1) % total)
@@ -276,8 +299,10 @@ export function SectorEditor({edits, editorId, heading, badge, step, mask, selec
         })}
       </div>
       <div className="sd-diff" key={editorId + step}>
-        <div className="sd-old"><span>수정 전</span>{before ? <del>{before}</del> : <em>수집 원문 미확인</em>}</div>
-        <div className="sd-new"><ScannerIcon name="arrow" size={23} /><strong>{after}</strong></div>
+        <div className="sd-old"><span>수정 전</span>{before ? <del>{original}</del> : <em>수집 원문 미확인</em>}</div>
+        {original !== before && <FullCopy title="원문" text={before} />}
+        <div className="sd-new"><ScannerIcon name="arrow" size={23} /><strong>{proposal}</strong></div>
+        {proposal !== after && <FullCopy title="수정안" text={after} />}
         <div className="sd-length">
           <span>{applied?'미리보기 반영':'수정 제안'}</span>
           {before && <><b>{Array.from(before).length}자</b><ScannerIcon name="arrow" size={13}/></>}
@@ -317,7 +342,9 @@ export default function SectorDemo({sample, analysis, step, mask, select, update
         </div>
       </div>
       <div className="sd-review">
-        <ScanMeter key={sample.id} now={active} original={analysis.versions[0].totals} full={analysis.versions[all].totals} />
+        <div className="sd-source">
+          <ScanMeter key={sample.id} now={active} original={analysis.versions[0].totals} full={analysis.versions[all].totals} />
+        </div>
         <div className="sd-settings">
           <h3>
             <span>문구와 함께 바뀌는 설정</span>

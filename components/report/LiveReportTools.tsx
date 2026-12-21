@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { tools, labIds, type Tool } from '@/lib/lab';
 import type { MarketingReport } from '@/lib/reportSchema';
 import { ToolPanel, useLabAccess } from '@/app/lab/Lab';
-import ResultStage from '@/app/lab/ResultStage';
+import ResultStage, { ReportMotion, MotionControl, useResultMotion } from '@/app/lab/ResultStage';
 import SectorView from '@/app/sample/SectorView';
 import ScannerIcon from './ScannerIcon';
 import './scanner-frame.css';
@@ -39,6 +39,15 @@ export default function LiveReportTools({ report }: { report: MarketingReport })
   const [active, set] = useState<Scene>('report');
   const [visited, remember] = useState<Tool[]>([]);
   const index = choices.indexOf(active);
+  const motion = useResultMotion();
+  const host = React.useMemo(() => {
+    try {
+      return new URL(report.url).hostname.replace(/^www\./i, '');
+    } catch {
+      return '';
+    }
+  }, [report.url]);
+
   const show = (id: Scene) => {
     if (id !== 'report') remember((old) => (old.includes(id) ? old : [...old, id]));
     set(id);
@@ -46,7 +55,9 @@ export default function LiveReportTools({ report }: { report: MarketingReport })
   return (
     <section
       id="report-tools"
-      className="ms-report-tools sf-main ml ms-stage"
+      className="ms-report-tools sf-main ml ms-stage ms-hub"
+      data-motion={motion.paused ? 'off' : 'on'}
+      data-active={active}
       data-hide-on-export=""
       aria-label="내 진단 도구"
     >
@@ -93,12 +104,21 @@ export default function LiveReportTools({ report }: { report: MarketingReport })
           </button>
         ))}
       </nav>
-      <div hidden={active !== 'report'}>
-        <ResultStage tool="report">
-          <SectorView report={report} />
-        </ResultStage>
+      <div className="ms-live-line">
+        <div aria-live="polite">
+          <b>{label(active)}</b>
+          {host && <span>{host}</span>}
+        </div>
+        <MotionControl {...motion} />
       </div>
-      {visited.length > 0 && <OpenTools active={active} visited={visited} report={report} />}
+      <ReportMotion.Provider value={motion.paused}>
+        <div hidden={active !== 'report'}>
+          <ResultStage tool="report">
+            <SectorView report={report} />
+          </ResultStage>
+        </div>
+        {visited.length > 0 && <OpenTools active={active} visited={visited} report={report} />}
+      </ReportMotion.Provider>
     </section>
   );
 }
