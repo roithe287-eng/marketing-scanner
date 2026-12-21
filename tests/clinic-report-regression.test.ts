@@ -79,3 +79,25 @@ test('veterinary care and actual medical suppliers keep their own categories',as
   assert.equal(supplier.category,'manufacturing');
   assert.equal(supplier.label,'의료기기·진단 장비');
 });
+
+test('a clinic search title needs one explicit operator name at the same address',async t=>{
+  const address='부산광역시 서구 구덕로 179';
+  const title='부산서구 다온의원';
+  const disclosure=(name:string,road=address)=>`<p><span>${name} &nbsp; 대표자 : 홍길동</span> 주소 : ${road}</p>`;
+  const page=(footer:string,extra='')=>`<head><title>${title}</title></head>
+    <body><h1>다온의원</h1><p>진료시간과 진료과목, 입원치료 및 예약을 안내합니다.</p>
+    <address>${address}</address>${extra}<div id="footer">${footer}</div></body>`;
+  const fetch=t.mock.method(websiteHttp,'fetch',mockPage(page(disclosure('다온의원'))));
+  const read=async()=> (await extractWebsite(url)).diagnosticSeed?.page.localPlaceEvidence;
+  const clinic=await read();
+  assert.equal(clinic?.name,'다온의원');
+  assert.equal(clinic?.address,address);
+  for(const html of [
+    page(''),page(disclosure('다온의원','부산광역시 서구 구덕로 180')),
+    page(disclosure('새빛의원')),page(disclosure('다온의원')+disclosure('새빛의원')),
+    page('<div hidden>'+disclosure('다온의원')+'</div>'),page('',disclosure('다온의원')),
+  ]){
+    fetch.mock.mockImplementation(mockPage(html));
+    assert.equal((await read())?.name,title);
+  }
+});
