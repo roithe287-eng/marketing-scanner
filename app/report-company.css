@@ -1,0 +1,105 @@
+/* Keep the chapter action near its title, out of the section navigation. */
+@media screen {
+  #report-area .report-chapter-band {
+    display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center;
+    gap:.9rem; padding:1rem 1.2rem; margin:0 0 .85rem;
+    background:linear-gradient(115deg,var(--chapter-surface,#eff6ff),white 85%);
+    border:1px solid var(--chapter-line,#d3e0e8); border-inline-start:4px solid var(--chapter-color,#17685d);
+    border-radius:.9rem; min-width:0;
+  }
+  #report-area .report-chapter-band .report-chapter-heading {
+    border:0; background:none; box-shadow:none; padding:0; min-width:0; margin:0;
+  }
+  #report-area .report-chapter-band .report-chapter-heading>div {min-width:0}
+  #report-area .report-chapter-band .report-chapter-heading h2 {margin-block:.2rem;line-height:1.38;word-break:keep-all;overflow-wrap:anywhere}
+  #report-area .report-chapter-band .report-chapter-heading p:last-child {
+    margin-block:.24rem 0; line-height:1.58; font-size:.94rem; font-weight:510;
+    color:#455b70; letter-spacing:-.006em; overflow-wrap:anywhere; word-break:keep-all; text-wrap:pretty;
+  }
+  #report-area .report-chapter-band .chapter-expand {
+    white-space:nowrap; margin:0; min-height:44px; min-width:8.1rem;
+    padding:.62rem .95rem; border-color:var(--chapter-line,#bcd8d2); background:#fff;
+    color:var(--chapter-color,#145d54); font-weight:720; line-height:1.38; gap:.55rem;
+  }
+  #report-area .report-chapter-band .chapter-expand:is(:hover,[data-expanded=true]){
+    color:#fff; background:var(--chapter-color,#155e57);border-color:var(--chapter-color,#155e57);
+  }
+  #report-area .report-chapter-band .chapter-expand:focus-visible {outline-offset:3px}
+  #report-area .report-chapter-band .chapter-expand svg {flex:none}
+  #report-area .report-section-nav {gap:.42rem;padding:.55rem}
+  #report-area .report-section-nav>a {min-height:44px;line-height:1.48;letter-spacing:-.01em;word-break:keep-all;overflow-wrap:anywhere}
+  #report-area .report-company-facts {
+    min-width:0; margin:0 0 1.1rem; padding:1rem 1.1rem; background:#f5f9fc;
+    border:1px solid #d9e5ed; border-radius:.8rem; container:company-facts / inline-size;
+  }
+  #report-area .report-company-facts h4 {
+    margin:0 0 .55rem; font-size:1.05rem; color:#172f48; line-height:1.5;
+    letter-spacing:-.015em; text-align:start; overflow-wrap:anywhere;
+  }
+  #report-area .report-company-facts dl {margin:0;display:grid;gap:0}
+  #report-area .report-company-facts dl>div {
+    display:grid;grid-template-columns:8.5rem minmax(0,1fr);gap:.85rem;
+    align-items:center; padding:.65rem 0; border-top:1px solid #dce7ee;
+  }
+  #report-area .report-company-facts dl>div:last-child {padding-bottom:0}
+  #report-area .report-company-facts dt {
+    font-size:.9rem;color:#3e5871;font-weight:720;line-height:1.55;letter-spacing:0;text-align:start;
+  }
+  #report-area .report-company-facts dd {
+    margin:0;min-width:0;display:flex;flex-wrap:wrap;gap:.45rem;align-items:center;
+    font-size:.975rem;font-weight:510;color:#233950;line-height:1.68;letter-spacing:-.006em;
+    text-align:start;word-break:keep-all;overflow-wrap:anywhere;
+  }
+  #report-area .report-company-facts dd>a {
+    display:inline-flex;align-items:center;justify-content:center;gap:.45rem;max-width:100%;min-width:0;
+    padding:.55rem .78rem;min-height:44px;background:white;border:1px solid #cedee8;
+    color:#1d5279;font-size:.92rem;font-weight:650;line-height:1.5;letter-spacing:-.006em;
+    border-radius:.6rem;text-decoration:none;white-space:normal;text-align:center;
+  }
+  #report-area .report-company-facts dd>a:is(:focus-visible,:hover){background:#e5f1fc;border-color:#6696b9}
+  #report-area .report-company-facts dd>a>span[aria-hidden=true] {flex:none}
+  #report-area .site-content-overview .source-facet-caption {display:flex;align-items:center;gap:.55rem;flex-wrap:wrap}
+  #report-area .site-content-overview .source-facet-caption [role=group] {display:flex;flex-wrap:wrap;gap:.4rem}
+  #report-area .site-content-overview .source-facet-caption button {min-height:44px;line-height:1.4;letter-spacing:0}
+  #report-area .site-content-overview .content-evidence-quotes blockquote p {
+    margin:.65rem 0;line-height:1.73; letter-spacing:-.005em;word-break:keep-all;overflow-wrap:anywhere;
+  }
+  #report-area .site-content-overview .content-evidence-quotes blockquote>a {
+    display:inline-flex;align-items:center;min-height:44px;line-height:1.45;
+  }
+  #report-area .content-evidence-footer {gap:.65rem; align-items:center;flex-wrap:wrap}
+  #report-area .content-evidence-footer :is(a,button){min-height:44px;white-space:normal;line-height:1.48;text-align:center}
+  #report-area .own-product-sources :is(.product-option-link,li>p>a) {
+    min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:.35rem;
+    white-space:normal;line-height:1.48;overflow-wrap:anywhere;
+  }
+  @container company-facts (max-width:34rem) {
+    #report-area .report-company-facts dl>div {grid-template-columns:minmax(0,1fr);gap:.25rem}
+    #report-area .report-company-facts dd>a {width:100%}
+  }
+  @media(max-width:1023px){
+    #report-area .position-method .own-product-sources {
+      display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));
+      gap:.75rem; padding:0; margin:.85rem 0 0; list-style:none;
+    }
+    #report-area .own-product-sources>li {
+      display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;
+      gap:.65rem;margin:0;min-width:0; padding:.8rem; border:1px solid #d5e2ec;
+      background:#fff; border-radius:.7rem; line-height:1.62; word-break:keep-all; overflow-wrap:anywhere;
+    }
+    #report-area .own-product-sources>li>p {margin:0}
+    #report-area .own-product-sources>li>p>a {
+      width:100%; padding:.5rem; text-decoration:none; background:#f3f8fc;
+      border-radius:.55rem;border:1px solid #d3e4f0; color:#1b507b;
+    }
+    #report-area .own-product-sources .own-product-category {display:block;margin:.38rem 0 0;color:#4b6174;font-size:.875rem}
+  }
+  @media(max-width:48rem){
+    #report-area .report-chapter-band {grid-template-columns:minmax(0,1fr);gap:.8rem;padding:.95rem}
+    #report-area .report-chapter-band .chapter-expand {width:100%}
+    #report-area .report-company-facts {padding:.85rem}
+    #report-area .content-evidence-footer {display:grid;grid-template-columns:minmax(0,1fr)}
+    #report-area .content-evidence-footer :is(a,button) {display:flex;width:100%;align-items:center;justify-content:center}
+    #report-area .content-evidence-heading {flex-wrap:wrap;row-gap:.45rem}
+  }
+}

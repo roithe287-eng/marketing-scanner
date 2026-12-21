@@ -8,6 +8,7 @@ import { interfaceActions } from '@/lib/interfaceActions';
 import ScannerIcon from './ScannerIcon';
 import { launchReview } from '@/lib/launchReview';
 import { reportBriefs } from '@/lib/scannerBrief';
+import { sourceBrief, taskReference, taskSource } from '@/lib/taskSource';
 import BriefEditor, { type BriefDrafts } from './BriefEditor';
 import ReportChanges from './ReportChanges';
 
@@ -48,12 +49,19 @@ const ReportFollowUp = forwardRef<FollowUpHandle, Props>(function ReportFollowUp
   const head = useRef<HTMLDivElement>(null);
   const id = useId();
   const checks = useMemo(() => [...pageActions(report), ...interfaceActions(report)], [report]);
-  const stages = useMemo(() => launchReview(checks), [checks]);
+  const source = useMemo(() => taskSource(report), [report]);
+  const stages = useMemo(() => launchReview(checks).map(stage => ({
+    ...stage,
+    reference: stage.item && taskReference(source,'page-'+stage.item.id,stage.item.title,stage.item.fact),
+  })), [checks, source]);
   const items = useMemo(
     () => (Object.keys(visited).length ? reportBriefs(plan, edits, checks) : []),
     [visited, plan, edits, checks]
   );
+  const editorItems = useMemo(() => visited.brief ? items.map(row=>sourceBrief(row,source)) : items,
+    [items, source, visited.brief]);
   const active = items.find((i) => i.id === selected) ?? items[0];
+  const reference = active && taskReference(source,active.id,active.title,active.evidence);
   const action = active && shareText(drafts[active.id]?.action ?? active.action);
   const stored = access && report.sharedRetention;
   const receipt = saved || (stored ? { id: stored.reportId, expiresAt: stored.expiresAt } : undefined);
@@ -119,7 +127,7 @@ const ReportFollowUp = forwardRef<FollowUpHandle, Props>(function ReportFollowUp
         <div className="studio-heading" ref={head}>
           <div>
             <ScannerIcon name="scan" size={18} />
-            진단 후 할 일
+            {source?.name ? source.name + ' · 진단 후 할 일' : '진단 후 할 일'}
           </div>
           <h3>어디를 어떻게 바꿀까요?</h3>
           <p>
@@ -172,13 +180,14 @@ const ReportFollowUp = forwardRef<FollowUpHandle, Props>(function ReportFollowUp
         <div className="studio-pane" id={id + 'impact'} hidden={panel !== 'impact'}>
           {visited.impact && <Impact />}
         </div>
-        <div className="studio-pane" id={id + 'brief'} hidden={panel !== 'brief'}>
+        <div className="studio-pane studio-brief-pane" id={id + 'brief'} hidden={panel !== 'brief'}>
           {panel === 'brief' &&
             (active ? (
               <>
                 {picker('전달할 작업')}
                 <Handoff
-                  key={active.id + action}
+                  key={active.id}
+                  reference={reference}
                   item={{ ...active, action: action || '' }}
                   pin={shot.marks[active.id]}
                   review={(i) => {
@@ -187,11 +196,11 @@ const ReportFollowUp = forwardRef<FollowUpHandle, Props>(function ReportFollowUp
                   }}
                 />
                 <details className="studio-fold">
-                  <summary>수정 요청서 만들기 · 문구 편집과 전달 카드</summary>
+                  <summary><span>수정 요청서 편집·전달 카드</span></summary>
                   <BriefEditor
                     drafts={drafts}
                     setDrafts={setDrafts}
-                    items={items}
+                    items={editorItems}
                     selected={active.id}
                     onSelect={setSelected}
                   />
@@ -250,13 +259,13 @@ const ReportFollowUp = forwardRef<FollowUpHandle, Props>(function ReportFollowUp
       </div>
       {stages.length > 0 && (
         <section className="ad-review" aria-label="광고 집행 전 점검">
-          <h4>광고를 켜기 전에 확인할 세 가지</h4>
-          <p>수집한 페이지에서 단계별로 먼저 볼 항목을 골랐습니다. 실제 클릭과 접수 결과는 직접 확인해 주세요.</p>
+          <h4>{source?.name ? source.name + ' · 광고 집행 전 점검' : '광고 집행 전 점검'}</h4>
+          <p>실제 클릭과 완료 여부는 직접 확인하세요.</p>
           <ol>
             {stages.map((s, i) => (
               <li key={s.title}>
                 <span className="ad-stage">
-                  0{i + 1}　{s.title}
+                  <b>0{i + 1}</b>{s.title}
                 </span>
                 <span className="ad-status" data-review={s.item?.state || 'seen'}>
                   {s.count
@@ -269,10 +278,12 @@ const ReportFollowUp = forwardRef<FollowUpHandle, Props>(function ReportFollowUp
                   <>
                     <strong>{s.item.title}</strong>
                     <p>{s.item.fact}</p>
+                    {s.reference && <div className="ad-reference">
+                      <span>{s.reference.label}</span><q>{s.reference.text}</q>
+                    </div>}
                     <details>
-                      <summary>수정 방법과 기대효과</summary>
+                      <summary><span>수정 방법</span></summary>
                       <p>{s.item.action}</p>
-                      <p>{s.effect}</p>
                     </details>
                     <button
                       type="button"

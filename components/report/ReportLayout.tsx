@@ -77,6 +77,7 @@ import KeywordRankCard from '@/components/KeywordRankCard';
 import IndustryBenchmarkCard from '@/components/IndustryBenchmarkCard';
 import Disclaimer from '@/components/Disclaimer';
 import GrowthPlanPanel from './GrowthPlanPanel';
+import {reportNotes} from '@/lib/reportCompany';
 import GrowthKpiPanel from './GrowthKpiPanel';
 import {REPORT_CHAPTERS as chapters,ReportChapter as Chapter} from './ReportChapter';
 export default function ReportLayout({report:storedReport,interactive=false,followUpAccess,actions,allowAiBrief=false,canDeepDive=false,clinicWebAllowed=true,searchEvidenceAllowed=false,competitorLoading=false,onRetry}:{report:MarketingReport;interactive?:boolean;followUpAccess?:FollowUpAccess;actions?:React.ReactNode;allowAiBrief?:boolean;canDeepDive?:boolean;clinicWebAllowed?:boolean;searchEvidenceAllowed?:boolean;competitorLoading?:boolean;onRetry?:()=>void}) {
@@ -106,6 +107,7 @@ export default function ReportLayout({report:storedReport,interactive=false,foll
   const pageEdits=useMemo(()=>buildPageEdits(report),[report]);
   const issues=useMemo(()=>groupIssues(report.criticalIssues),[report]);
   const issueTasks=new Map(execution.tasks.filter(task=>task.group==='핵심 개선').map(task=>[task.id,task.anchor]));
+  const notes=reportNotes(report,data,siteLabel,execution.first[0]?.title);
   const searchTarget=report.pageEvidence?.finalUrl||report.url;
   const productPages=report.siteDiagnostics?.pages.filter(page=>page.productOffer).slice(0,3)||[];
   if(expired)return <section className="report-card" role="status"><h2 className="text-xl font-bold">보고서 보관 기간이 만료되었습니다</h2><p className="mt-3">새 진단으로 현재 상태를 확인해 주세요.</p><a className="jm-button mt-4" href="/">새로 진단하기</a></section>;
@@ -132,7 +134,7 @@ export default function ReportLayout({report:storedReport,interactive=false,foll
     {(followUpAccess||allowAiBrief)&&<ReportFollowUp ref={followUp} report={storedReport} access={followUpAccess} plan={execution} edits={pageEdits} pending={competitorLoading}/>}
     <ReportNavigation chapters={chapters}/>
     <div className="report-reading-tools"><ReportReadingKey/><ReportSectionFinder report={report}/></div>
-    <Chapter id="overview" number="01" title="진단 결과와 우선 작업" note={execution.first[0]?`먼저 확인할 항목 · ${execution.first[0].title}`:'진단 근거와 고객의 이용 동선을 확인하세요.'}>
+    <Chapter id="overview" number="01" title="진단 결과와 우선 작업" note={notes.overview}>
       <ReportSections chapter="overview" diagrams={diagrams} briefs={briefs} facts={facts} items={[
         {id:'overview-priority',defaultOpen:true,label:'우선 할 일',children:<TodayWork plan={execution} onRequest={followUpAccess ? id=>followUp.current?.openTask(id) : undefined} reportUrl={allowAiBrief?report.url:undefined}/>},
         {id:'overview-main',label:'홈페이지 내용',defaultOpen:!!wigPurpose,embedded:!!wigPurpose,children:<>{wigPurpose&&<WigPurchaseJourney purpose={wigPurpose}/>}<SiteContentOverview report={report} sources={sources} content={facets}/></>},
@@ -142,7 +144,7 @@ export default function ReportLayout({report:storedReport,interactive=false,foll
         {id:'overview-observations',label:'영역별 근거',children:<>{report.evidenceReview&&<EvidenceReviewPanel review={report.evidenceReview}/>}<ConversionPath data={data}/></>},
       ]}/>
     </Chapter>
-    <Chapter id="geo" number="02" title="AI가 답한 내용과 연결한 출처" note="질문별 답변과 실제 출처를 볼 수 있습니다. 답변 속 업체명과 서비스 안내가 우리 정보와 일치하는지도 확인하세요.">
+    <Chapter id="geo" number="02" title="AI가 답한 내용과 연결한 출처" note={notes.geo}>
       <ReportSections chapter="geo" diagrams={diagrams} briefs={briefs} facts={facts} items={[
         ...(report.serviceStrategy?.briefing?[{id:'geo-logistics-briefing',label:'네이버 AI 브리핑 대응',children:<LogisticsBriefingPanel plan={report.serviceStrategy.briefing}/>}]:[]),
         ...(report.serviceStrategy?.briefingPlan?[{id:'geo-noncommerce-briefing',label:'업종별 AI 브리핑 대응',children:<NonCommerceBriefingPanel plan={report.serviceStrategy.briefingPlan}/>}]:[]),
@@ -153,7 +155,7 @@ export default function ReportLayout({report:storedReport,interactive=false,foll
         {id:'geo-readiness',label:'페이지 정보 준비도',children:<>{report.discoverability?<DiscoverabilityPanel discoverability={report.discoverability} observedOnly={!!report.evidenceReview}/>:<p className="report-empty">저장된 콘텐츠 준비도 점검이 없습니다.</p>}<GeoIntroduction/></>},
       ]}/>
     </Chapter>
-    <Chapter id="search" number="03" title="검색 결과와 홈페이지 바로 다듬기" note="바꾸려는 문구를 원문과 비교하세요. 검색엔진 기준, 제작 도구의 수정 위치, 직접 점검할 항목도 확인할 수 있습니다.">
+    <Chapter id="search" number="03" title="검색 결과와 홈페이지 바로 다듬기" note={notes.search}>
       <ReportSections chapter="search" diagrams={diagrams} briefs={briefs} facts={facts} items={[
         {id:'search-platforms',label:'플랫폼별 적용',children:<PlatformApplicationPanel report={report}/>},
         {id:'search-edits',label:'페이지 문구 수정',children:<PageEditPreview key={`edits:${report.url}:${report.pageEvidence?.capturedAt||'legacy'}`} report={report}/>},
@@ -167,7 +169,7 @@ export default function ReportLayout({report:storedReport,interactive=false,foll
         ...(report.checklist?.length?[{id:'search-checklist',label:'기본 체크리스트',children:<DiagnosisChecklist checklist={report.checklist} issues={report.criticalIssues}/>}]:[]),
       ]}/>
     </Chapter>
-    <Chapter id="competition" number="04" title="비교 후보와 우리 페이지의 차이" note="먼저 같은 고객을 대상으로 하는지 확인하세요. 그다음 제목·설명·첫 화면을 비교하세요.">
+    <Chapter id="competition" number="04" title="비교 후보와 우리 페이지의 차이" note={notes.competition}>
       <ReportSections chapter="competition" diagrams={diagrams} briefs={briefs} facts={facts} items={[
         {id:'competition-map',label:wigPurpose?'가발·헤어피스 경쟁사':'경쟁사 URL과 선정 근거',defaultOpen:!!wigPurpose||verifiedUrlView,embedded:verifiedUrlView,children:<>
           {(competitorLoading||report.competitorStatus?.status==='pending')&&<p className="report-empty" role="status">후보 URL에서 같은 상품·서비스를 제공하는지 확인하고 있습니다.</p>}
@@ -180,7 +182,7 @@ export default function ReportLayout({report:storedReport,interactive=false,foll
         ...(!report.evidenceReview&&report.industryBenchmark?[{id:'competition-benchmark',label:'업종 표본',children:<IndustryBenchmarkCard benchmark={report.industryBenchmark}/>}]:[]),
       ]}/>
     </Chapter>
-    <Chapter id="actions" number="05" title="진단에서 실행으로 옮기기" note="핵심 이슈에서 무엇을 바꾸면 좋을지 살펴보세요. 이어서 담당자와 수정 위치를 정하고, 실행 일정에서 완료 기준을 확인하세요.">
+    <Chapter id="actions" number="05" title="진단에서 실행으로 옮기기" note={notes.actions}>
       <ReportSections chapter="actions" diagrams={diagrams} briefs={briefs} facts={facts} items={[
         {id:'actions-issues',label:'핵심 이슈',children:report.criticalIssues.length?<><StrategyReadingTools scopeId="report-issue-list"/><div className="report-stack" id="report-issue-list">{issues.map(({issue,index,aliases},order)=><DiagnosisCard fold={issues.length>1} issue={issue} index={index} number={order+1} aliases={aliases} taskAnchor={issueTasks.get(`critical-${index}`)} key={`${issue.title}-${index}`}/>)}</div></>:<p className="report-empty">저장된 핵심 이슈가 없습니다. ‘영역별 근거’에서 실제 수집 범위를 확인할 수 있습니다.</p>},
         {id:'actions-board',label:'담당자별 작업',children:<><ExecutionBoard report={report} plan={execution} linkIssueDetails/><PageWorkMap plan={execution}/></>},

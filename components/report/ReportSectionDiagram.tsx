@@ -35,7 +35,6 @@ export default function ReportSectionDiagram({diagram,id}:{diagram:ReportDiagram
    {n.target&&<ReportJumpLink id={n.target.id} className="report-diagram-link">{n.target.label}</ReportJumpLink>}
    {i+1<diagram.nodes.length&&ordered&&<Connector kind={diagram.kind} index={i}/>}
   </li>)}</List>}
-  {diagram.example&&<p className="report-diagram-example"><strong>계산 예시</strong><span>{diagram.example}</span></p>}
   <p id={footnoteId} className="report-diagram-note"><svg viewBox="0 0 18 18" width="16" height="16" fill="none" aria-hidden="true"><circle cx="9" cy="9" r="7" stroke="currentColor"/><path d="M9 8v5m0-8v1" stroke="currentColor" strokeWidth="1.6"/></svg>{diagram.note}</p>
  </figure>;
 }

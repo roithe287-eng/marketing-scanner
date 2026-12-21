@@ -6,6 +6,7 @@ import {pageActions, type PageAction} from './pageActions';
 import {interfaceActions, type InterfaceAction} from './interfaceActions';
 import {applicationTextReady, buildPlatformApplication} from './platformApplication';
 import {shareText} from './briefText';
+import {websiteDisplay} from './websiteDisplay';
 
 type Check = PageAction | InterfaceAction | (Omit<PageAction, 'group'> & {group: 'HTML 기본 항목'});
 const fields = {
@@ -32,6 +33,38 @@ function missingReport(report: MarketingReport) {
     return '업종을 확인한 페이지와 이 보고서의 주소가 달라 비교를 보류했어요. 진단한 페이지 주소를 확인해 주세요.';
 }
 
+// Select excerpts only after the original capture and its navigation have been verified.
+function capturedCopy(report:MarketingReport) {
+  const page=report.pageEvidence!;
+  const clean=(value:string)=>value.replace(/\s+/g,' ').trim();
+  const excerpt=(value:string)=>Array.from(value).length>94?Array.from(value).slice(0,93).join('').trimEnd()+'…':value;
+  const navigation=/^(?:홈|메인|메뉴|팝업레이어 알림|공지사항|메뉴 열기|바로가기|더보기|자세히 보기|로그인|회원가입|검색|닫기|본문 바로가기|홈페이지|마이페이지|개인정보처리방침|이용약관|home|more|menu|login|close|skip to content)$/i;
+  const collect=(values:string[])=>Array.from(new Set(values.map(clean).filter(v=>v&&!navigation.test(v)&&!/(?:https?:\/\/|[?&](?:key|token|code)=)/i.test(v))));
+  const title=page.metadataTruncated?.title?'':collect([page.title])[0];
+  const description=page.metadataTruncated?.description?'':collect([page.description])[0];
+  const buttons=collect(page.ctaButtons);
+  const actions=buttons.filter(s=>/예약|문의|상담|신청|구매|장바구니|견적|주문|상품|결제|접수|체험|다운로드|contact|book|shop|buy/i.test(s));
+  const sections=collect(page.h2).filter(v=>v!==title);
+  const products=report.productContext?.status==='observed'
+    ?collect(report.productContext.sources.filter(p=>sameSite(p.url,page.finalUrl)).map(p=>p.name)):[];
+  const sourceText=[title,description,...page.h1,...page.h2,page.bodyText].join(' ');
+  const services=report.industryDecision?.status==='matched'
+    ?collect(report.industryDecision.serviceSpecialties||[]).filter(term=>sourceText.includes(term)):[];
+  const list=(values:string[])=>excerpt(values.slice(0,3).join(' · '));
+  const notes:{label:string;text:string}[]=[];
+  const add=(label:string,value?:string)=>{
+    if(value&&!notes.some(note=>note.text===excerpt(value)))notes.push({label,text:excerpt(value)});
+  };
+  add('검색 제목',title);
+  if(products.length)add('자사 상품 원문',list(products));
+  else if(services.length)add('원문에 나온 서비스',list(services));
+  else if(sections.length)add('본문 소제목',list(sections));
+  else add('검색 설명',description);
+  add('수집한 버튼',list(actions.length?actions:buttons));
+  if(notes.length<3)add('검색 설명',description);
+  return {notes,title,description,buttons,sections,excerpt,list,headings:collect(page.h1)};
+}
+
 // Only frozen observations contribute to the meter. A draft is never a new crawl.
 export function liveSector(report: MarketingReport) {
   const missing = missingReport(report);
@@ -41,6 +74,7 @@ export function liveSector(report: MarketingReport) {
   const scoped = {...report, sitePurpose: purpose};
   const application = buildPlatformApplication(scoped);
   if (!application.hasEvidence) return {missing: '요청한 페이지와 저장된 원문을 대조할 수 없어요. 주소를 확인하고 다시 진단해 주세요.'} as const;
+  const copy=capturedCopy(scoped);
   const sector = decision ? decision.status === 'review' ? '업종 확인 필요' : decision.label : purpose?.label || '페이지 진단';
   const goal = purpose?.goal && purpose.goal.key !== 'unknown' ? purpose.goal : undefined;
   const review = report.evidenceReview && matchesReportPage(report, report.evidenceReview.sourceUrl) ? report.evidenceReview : undefined;
@@ -62,6 +96,15 @@ export function liveSector(report: MarketingReport) {
       });
     }
   }
+  // Pair the measurement with its own page text. Keep counts, states and scores unchanged.
+  const quotes:Record<string,string|undefined>={
+    title:copy.title, description:copy.description, heading:copy.list(copy.headings),
+    subheads:copy.list(copy.sections), labels:copy.list(copy.buttons),
+  };
+  for(const row of checks){
+    const quote=Object.hasOwn(quotes,row.id)?quotes[row.id]:undefined;
+    if(quote&&!row.fact.includes(quote))row.fact+=' · “'+copy.excerpt(quote)+'”';
+  }
   const totals = {check: 0, seen: 0, manual: 0};
   for (const row of checks) totals[row.state]++;
   const rows: LiveEdit[] = [];
@@ -74,18 +117,23 @@ export function liveSector(report: MarketingReport) {
     const before = field.before.trim(), after = field.value.trim();
     if (!applicationTextReady(after) || before.replace(/\s+/g, ' ') === after.replace(/\s+/g, ' ')) continue;
     const match = checks.find(item => item.id === key);
-    const reason = !before ? label + ' 원문을 특정하지 못했어요. 실제 화면과 대조한 뒤 제안을 검토하세요.'
+    const reason = !before && field.id==='hero' && copy.title
+      ? 'H1 원문 미확인 · 검색 제목과 첫 화면의 실제 문구를 대조하세요.'
+      : !before ? label + ' 원문 미확인 · 화면에서 먼저 확인하세요.'
       : field.id === 'hero' && p.h1.length > 1 ? '여러 제목이 수집됐어요. 첫 화면에서 바꿀 제목 하나를 먼저 확인하세요.'
-      : field.id === 'intro' ? '본문에서 찾은 소개 후보입니다. 첫 화면의 실제 문장과 제공 조건을 대조해 보세요.'
+      : field.id === 'intro' ? '본문에서 찾은 문구입니다. 첫 화면과 대조하세요.'
       : match ? match.fact + ' · ' + match.action : field.check;
-    rows.push({slot, source, edit: [label, before, after, reason, field.check]});
+    const check=field.id==='hero'&&!before
+      ?'첫 화면에 이미 제목이 있는지 확인한 뒤, 검증한 문구만 반영하세요.':field.check;
+    rows.push({slot, source, edit: [label, before, after, reason, check]});
   }
   // A URL in the site's fallback label or CTA is displayed as a host only.
   const name = reportSiteLabel(report);
   const site = /^https?:\/\//i.test(name) || report.url.replace(/^https?:\/\//i, '').replace(/\/$/, '') === name ? new URL(p.finalUrl).hostname : name;
-  const host = application.ctaUrl ? new URL(application.ctaUrl).hostname : '';
+  const host = application.ctaUrl ? websiteDisplay(new URL(application.ctaUrl), p.title,site).host : '';
+  const button = application.fields.find(field=>field.id==='cta')?.before.trim();
   return {
-    site,
+    site, button, observed:copy.notes,
     heading: [sector, goal && (goal.label + (goal.observed ? '' : ' 확인 필요'))].filter(Boolean).join(' · '),
     goal: goal?.label, host,
     score: review ? review.assessed ? {label: 'HTML 충족', value: review.passed + '/' + review.assessed} : undefined :

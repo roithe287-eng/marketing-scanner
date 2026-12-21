@@ -1,0 +1,116 @@
+/* Hand-off and launch review use the same reading column as the report. */
+@media screen {
+  #report-area .studio .studio-brief-pane {
+    max-width:62rem; width:100%; margin-inline:auto; gap:1.1rem;
+  }
+  #report-area .studio .studio-brief-pane .studio-picker {
+    max-width:none; min-width:0; letter-spacing:-.01em; line-height:1.5;
+  }
+  #report-area .studio .studio-brief-pane .studio-picker select {margin-block-start:.5rem;padding-inline:.8rem}
+  #report-area .studio .studio-handoff .studio-tools {
+    display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1.1rem;
+  }
+  #report-area .studio .studio-handoff .studio-choices {
+    display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.35rem;
+    border:1px solid var(--ms-line); background:var(--soft); border-radius:.82rem; padding:.32rem;
+  }
+  #report-area .studio .studio-handoff .studio-choice {
+    line-height:1.45; padding:.52rem .3rem; border-radius:.56rem; letter-spacing:-.01em;
+  }
+  #report-area .studio .studio-handoff .studio-choice:not([aria-pressed=true]):not(:hover) {
+    background:transparent; border-color:transparent;
+  }
+  #report-area .studio .studio-task {padding:1.15rem clamp(.8rem,2.5cqi,1.45rem) .5rem}
+  #report-area .studio .studio-task > strong {
+    display:block; font-size:1.13rem; line-height:1.5; letter-spacing:-.02em; text-wrap:balance;
+  }
+  #report-area .studio .studio-task > span {margin:.32rem 0 1rem; line-height:1.5}
+  #report-area .studio .studio-task dl {display:grid;gap:0;margin:0;padding:0}
+  #report-area .studio .studio-task dl > div {
+    grid-template-columns:clamp(6rem,15cqi,9rem) minmax(0,1fr);
+    gap:.85rem; padding:.86rem .75rem; line-height:1.65; text-align:start;
+  }
+  #report-area .studio .studio-task dt {font-size:.94rem; line-height:1.55; letter-spacing:-.01em}
+  #report-area .studio .studio-task dd {
+    font-size:1rem; line-height:1.7; letter-spacing:-.005em; text-align:start;
+  }
+  #report-area .studio .studio-task [data-field="대조할 원문"] {
+    background:var(--soft); border-radius:.6rem; border-color:transparent;
+  }
+  #report-area .studio .studio-task [data-field="제안"] {
+    background:#edf8f4; color:#145a50; border-radius:.6rem; border-color:transparent;
+    margin-block:.3rem; font-weight:650;
+  }
+  #report-area .studio .studio-task [data-field="제안"] dt {color:inherit}
+  #report-area .studio .studio-task [data-field="제안"]+div {border-top-color:transparent}
+  #report-area .studio .studio-handoff > .studio-copy-note {
+    font-size:.88rem; letter-spacing:0; line-height:1.6; margin:0; text-align:center;
+  }
+  #report-area .studio .studio-handoff > .msb-buttons {
+    display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.62rem;
+  }
+  #report-area .studio .studio-handoff > .msb-buttons .msb-btn {line-height:1.45;padding:.75rem .55rem}
+  #report-area .studio .studio-fold {
+    min-width:0; padding:0; border-radius:.85rem; overflow-wrap:anywhere;
+  }
+  #report-area .studio .studio-fold[open] {padding:0 clamp(.65rem,2cqi,1.15rem) 1rem}
+  #report-area .studio .studio-fold[open] > summary {
+    margin-inline:calc(-1 * clamp(.65rem,2cqi,1.15rem)); border-bottom:1px solid var(--ms-line);
+    border-radius:.85rem .85rem 0 0;
+  }
+  #report-area .msb-tools :is(.studio-fold,.ad-review details,.msb-details) > summary {
+    display:grid; grid-template-columns:1.15rem minmax(0,1fr) 1.15rem; gap:.48rem; align-items:center;
+    min-height:48px; list-style:none; text-align:center; cursor:pointer; margin-block:0;
+    padding:.78rem .95rem; line-height:1.5; letter-spacing:-.01em; border-radius:.8rem;
+  }
+  #report-area .msb-tools :is(.studio-fold,.ad-review details,.msb-details)>summary::-webkit-details-marker {display:none}
+  /* Equal edges keep the title centered for both text-only and wrapped summaries. */
+  #report-area .msb-tools :is(.studio-fold,.ad-review details,.msb-details)>summary::before {content:"";width:1.15rem}
+  #report-area .msb-tools :is(.studio-fold,.ad-review details,.msb-details)>summary::after {
+    content:""; justify-self:center; width:.57rem; height:.57rem; border:solid currentColor;
+    border-width:0 2px 2px 0; transform:translateY(-.12rem) rotate(45deg);
+  }
+  #report-area .msb-tools :is(.studio-fold,.ad-review details,.msb-details)[open]>summary::after {
+    transform:translateY(.12rem) rotate(225deg);
+  }
+  #report-area .msb-tools :is(.studio-fold,.ad-review details,.msb-details)>summary:focus-visible {
+    outline:2px solid #126f68; outline-offset:-3px;
+  }
+  #report-area .studio .studio-brief-pane .msb-editor {gap:clamp(.9rem,2.5cqi,1.6rem)}
+  #report-area .studio .studio-brief-pane .msb-role {margin-block:.6rem .9rem}
+  #report-area .studio .studio-brief-pane :is(.msb-source,.msb-check) {background:white; border:1px solid var(--ms-line)}
+  #report-area .studio .studio-brief-pane .msb-check {background:#edf8f4;border-color:#cde5dc}
+  #report-area .studio .studio-brief-pane :is(.msb-source,.msb-check) p {margin-top:.35rem;line-height:1.7}
+  #report-area .studio .studio-brief-pane .msb-hint {margin-top:.65rem;line-height:1.6;font-size:.89rem}
+  #report-area .studio .studio-brief-pane .msb-edit textarea {line-height:1.65;letter-spacing:0}
+  #report-area .studio .studio-brief-pane .msb-full {
+    white-space:pre-line; line-height:1.72; letter-spacing:0; padding:1rem; text-align:start;
+    background:#fff; border:1px solid var(--ms-line);
+  }
+  #report-area .ad-review .ad-stage {display:flex;gap:.55rem;align-items:baseline;justify-content:center}
+  #report-area .ad-review .ad-stage b {font-variant-numeric:tabular-nums}
+  #report-area .ad-review .ad-reference {
+    display:grid; gap:.3rem; width:100%; padding:.75rem; border-radius:.65rem; color:#203f61;
+    background:white; border:1px solid #dbe6f2; line-height:1.65; letter-spacing:0;
+  }
+  #report-area .ad-review .ad-reference span {font-size:.85rem;font-weight:700;color:#46617e}
+  #report-area .ad-review .ad-reference q {overflow-wrap:anywhere;word-break:keep-all;font-size:.95rem;quotes:"“" "”"}
+  #report-area .ad-review details[open] p {padding:.6rem .25rem .75rem;border-top:1px solid #dae4ee;text-align:start}
+  @container studio (max-width:48rem) {
+    #report-area .studio .studio-handoff .studio-tools {grid-template-columns:minmax(0,1fr);gap:.65rem}
+    #report-area .studio .studio-brief-pane .msb-editor {grid-template-columns:minmax(0,1fr)}
+  }
+  @container studio (max-width:39rem) {
+    #report-area .studio .studio-task {padding:.95rem .72rem .35rem}
+    #report-area .studio .studio-task dl>div {
+      grid-template-columns:minmax(0,1fr); gap:.35rem; padding:.8rem .58rem;
+    }
+    #report-area .studio .studio-task dt {text-align:start;color:#426487;font-size:.9rem}
+    #report-area .studio .studio-handoff > .msb-buttons {grid-template-columns:minmax(0,1fr)}
+    #report-area .studio .studio-handoff .studio-choice {font-size:.9rem; padding-inline:.17rem; min-height:44px}
+    #report-area .studio .studio-handoff .studio-choices {gap:.2rem;padding:.25rem}
+    #report-area .studio .studio-brief-pane .msb-field-row {grid-template-columns:minmax(0,1fr)}
+    #report-area .studio .studio-brief-pane :is(.msb-source,.msb-check) {padding:.8rem}
+    #report-area .studio .studio-fold > summary {padding-inline:.65rem}
+  }
+}

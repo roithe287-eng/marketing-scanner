@@ -1,5 +1,6 @@
 import { shareText, type ScannerBrief } from './briefText';
 import type { MarketingReport } from './reportSchema';
+import type { TaskQuote } from './taskSource';
 
 export const roles = ['마케터', '디자이너', '개발자'] as const;
 export const phases = ['수정 요청', '오류 재현', '배포 검수'] as const;
@@ -316,7 +317,7 @@ export const recipes: Record<string, readonly [string, string, string, string]> 
     '개별 페이지 설명이 없을 때',
   ],
 };
-export function ticket(row: ScannerBrief, role: number, phase: number, pin?: Pin) {
+export function ticket(row: ScannerBrief, role: number, phase: number, pin?: Pin, reference?: TaskQuote) {
   const key = row.id.replace(/^page-/, '').replace(/^(visitor|topic)-.+/, '$1');
   const group = gateFor(row.id);
   const guide = Object.hasOwn(recipes, key)
@@ -366,10 +367,25 @@ export function ticket(row: ScannerBrief, role: number, phase: number, pin?: Pin
       '완료 처리나 이동이 한 번만 발생하는지',
     ],
   ][phase][role];
+  const specific=reference&&[
+    [
+      reference.label+'과 제안을 비교해 실제로 제공하는 내용만 문구에 반영하세요.',
+      reference.label+'을 넣은 시안에서 긴 문장과 짧은 문장의 줄바꿈을 비교하세요.',
+      reference.label+'이 출력되는 위치를 찾고 이 페이지와 공통 템플릿의 변경 범위를 구분하세요.',
+    ],[
+      '유입 경로가 달라지면 위 원문이나 제공 조건이 달라지는지 기록하세요.',
+      '위 원문이 잘리거나 겹치는 화면 너비와 배율을 기록하세요.',
+      '위 원문을 기준으로 초기 HTML과 화면을 불러온 뒤의 표시를 대조하세요.',
+    ],[
+      '수집 원문에서 바꾼 내용이 승인안과 일치하는지 배포본에서 대조하세요.',
+      '원문과 수정안의 줄 수, 여백, 주변 버튼 위치를 두 기기에서 비교하세요.',
+      '수정한 페이지와 같은 템플릿을 쓰는 다른 페이지의 표시와 동작을 비교하세요.',
+    ],
+  ][phase][role];
   const fields = [
-    [mode, focus + ' · ' + job],
+    [mode, focus + ' · ' + (specific||job)],
     ['예외 확인', edge + ' · ' + check + ' 확인해 주세요.'],
-    ['회신 자료', focus + ' 관련 ' + proof],
+    ['회신 자료', reference?proof:focus + ' 관련 ' + proof],
   ];
   const pos = pin
     ? ' · 화면 왼쪽에서 ' +
@@ -383,6 +399,7 @@ export function ticket(row: ScannerBrief, role: number, phase: number, pin?: Pin
   const rows = [
     ['위치', row.location + pos],
     ['진단 근거', row.evidence],
+    ...(reference ? [['대조할 원문', reference.label+' · “'+shareText(reference.text)+'”']] : []),
     ['제안', row.action],
     ...fields,
     ['완료 기준', row.completion],
