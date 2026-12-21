@@ -1,0 +1,27 @@
+.ms-results {
+  min-width: 0;
+  text-align: left;
+}
+.ms-results .ms-result-tools {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 0 0 12px;
+}
+.ms-result-tools strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #183965;
+  font-size: 16px;
+  font-weight: 750;
+}
+.ms-results .ms-result-tools .ms-motion {
+  position: static;
+  margin: 0;
+}
+.ms-results .ms-original {
+  margin-top: 16px;
+}

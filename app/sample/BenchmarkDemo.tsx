@@ -1,14 +1,15 @@
 'use client';
 
 import React, { useId, useRef, useState } from 'react';
+import { presentBenchmark } from '@/lib/benchmarkPresentation';
+import { diagnosisAxes } from '@/lib/diagnosisVisuals';
+import type { Reading } from '@/lib/lab';
+import type { IndustryBenchmark, IndustryMetric as Metric } from '@/lib/reportSchema';
 import { history } from '../lab/examples';
 import './benchmark-demo.css';
 
-const sample = history.at(-1)!.bench!;
-const metrics = sample.metrics!;
-type Metric = (typeof metrics)[number];
-const criteria = { average: '업종 평균', topTen: '상위 10% 진입선' } as const;
-type Reference = keyof typeof criteria;
+type Reference = 'average' | 'topTen';
+type Props = { benchmark?: IndustryBenchmark | null; guides?: Reading['guides'] };
 const orders = { improve: '보완 먼저', strength: '강점 먼저', page: '진단 순서' } as const;
 type Order = keyof typeof orders;
 
@@ -64,12 +65,15 @@ const edits: Record<string, [string, string, string, string]> = {
   ],
 };
 
-const gap = (metric: Metric, ref: Reference) => metric.ours - metric[ref];
-const signed = (value: number) => (value > 0 ? '+' : '') + value + '점';
+// Scores are supplied in points. Subtract only after validation, excluding incomplete
+// measurements instead of assigning zero or using the example as a fallback.
+const validScore = (n: number) => Number.isFinite(n) && n >= 0 && n <= 100;
+const rounded = (n: number) => Number(n.toFixed(2));
+const gap = (metric: Metric, ref: Reference) => rounded(metric.ours - metric[ref]);
+const signed = (value: number) => (value > 0 ? '+' : '') + rounded(value) + '점';
 const rotation = (value: number) => 'rotate(' + (value * 2.52 - 126) + 'deg)';
 const arc = 'M88.58 224.42 A113 113 0 1 1 271.42 224.42';
 const ticks = Array.from({ length: 51 }, (_, i) => i * 2);
-const gapScale = Math.ceil(Math.max(...metrics.flatMap(m => [Math.abs(gap(m, 'average')), Math.abs(gap(m, 'topTen'))])) / 5) * 5 || 5;
 
 function Dial({ metric, against, goal }: { metric: Metric; against: Reference; goal: number }) {
   const paint = useId();
@@ -94,7 +98,9 @@ function Dial({ metric, against, goal }: { metric: Metric; against: Reference; g
           stroke={'url(#' + paint + ')'} />
       </g>
       {(['average', 'topTen'] as const).map(key => (
-        <g key={key} className="bmd-pin" data-active={key === against} style={{ transform: rotation(metric[key]) }}>
+        <g key={key} className="bmd-pin" data-active={key === against}
+          visibility={metric.average === metric.topTen && key !== against ? 'hidden' : undefined}
+          style={{ transform: rotation(metric[key]) }}>
           {key === 'average' ? <path d="M173 7h14l-7 12z" /> : <path d="M180 3l7 8-7 8-7-8z" />}
         </g>
       ))}
@@ -109,7 +115,7 @@ function Dial({ metric, against, goal }: { metric: Metric; against: Reference; g
       )}
       <g textAnchor="middle">
         <text x="180" y="119" className="bmd-dial-title">우리 점수</text>
-        <text key={metric.key} x="180" y="185" className="bmd-figure">{metric.ours}</text>
+        <text key={metric.key} x="180" y="185" className="bmd-figure" data-compact={String(metric.ours).length > 3}>{metric.ours}</text>
         <text x="180" y="215" className="bmd-denom">100점 만점</text>
         <text x="57" y="246" className="bmd-end">0</text>
         <text x="303" y="246" className="bmd-end">100</text>
@@ -125,6 +131,58 @@ function Arrow({ back = false }: { back?: boolean }) {
 }
 
 export default function BenchmarkDemo() {
+  const demo = history.at(-1)!.bench!;
+  return <Dashboard benchmark={demo} metrics={demo.metrics!} demo />;
+}
+
+function Missing({title, message, count}: {title: string; message: string; count?: number}) {
+  return (
+    <div className="sv-hero bmd-empty" role="status">
+      <div className="sv-kicker">업종 벤치마크</div>
+      <div className="sv-stat">{title}</div>
+      {count !== undefined && (
+        <div className="bmd-progress">
+          <progress max={10} value={count} aria-label="비교 표본 확보 현황" />
+          <b>{count} / 10곳</b>
+        </div>
+      )}
+      <p className="sv-text">{message}</p>
+    </div>
+  );
+}
+
+export function BenchmarkView({benchmark, guides}: Props) {
+  const data = presentBenchmark(benchmark);
+  if (!data) return <Missing title="비교 자료가 없습니다" message="같은 업종으로 분류된 새 진단에서 표본이 확보되면 비교할 수 있습니다." />;
+  if (data.methodVersion !== 2) return <Missing title="새 진단이 필요합니다" message={data.summary} />;
+  if (!data.category || data.category === 'etc' || typeof data.categoryLabel !== 'string' || !data.categoryLabel.trim()) {
+    return <Missing title="업종을 확인할 수 없습니다" message="주요 제품이나 서비스가 분명하게 드러나는 상세 페이지로 다시 진단해 보세요." />;
+  }
+  if (Number.isInteger(data.sampleSize) && data.sampleSize >= 0 && data.sampleSize < 10) {
+    return <Missing title={data.categoryLabel + ' 표본 수집 중'} count={data.sampleSize}
+      message="진단 당시 자사를 제외한 표본입니다. 같은 업종과 진단 방식의 표본이 10곳 이상 쌓이면 새 진단에서 비교할 수 있습니다." />;
+  }
+  const keys = new Set<string>();
+  const metrics = (Array.isArray(data.metrics) ? data.metrics : []).filter(m => {
+    if (typeof m?.key !== 'string' || !m.key.trim() || typeof m.label !== 'string' || !m.label.trim()) return false;
+    if (keys.has(m.key) || ![m.ours, m.average, m.topTen].every(validScore)) return false;
+    keys.add(m.key);
+    return true;
+  });
+  if (data.hasSufficientSample !== true || !Number.isInteger(data.sampleSize) || data.sampleSize < 10 || !metrics.length) {
+    return <Missing title="비교 수치를 확인할 수 없습니다" message="같은 방식으로 측정한 점수와 표본 기준이 확인된 진단에서 격차를 표시합니다." />;
+  }
+  // A new result must not inherit another site's simulated targets.
+  const signature = JSON.stringify([data.category, data.categoryLabel, data.sampleSize,
+    metrics.map(m => [m.key, m.ours, m.average, m.topTen])]);
+  return <Dashboard key={signature} benchmark={data} metrics={metrics} guides={guides} />;
+}
+
+function Dashboard({benchmark, metrics, guides, demo = false}: {
+  benchmark: IndustryBenchmark; metrics: Metric[]; guides?: Reading['guides']; demo?: boolean;
+}) {
+  const criteria = demo ? { average:'업종 평균', topTen:'상위 10% 진입선' } : { average:'표본 평균', topTen:'표본 90백분위' };
+  const gapScale = Math.ceil(Math.max(...metrics.flatMap(m => [Math.abs(gap(m, 'average')), Math.abs(gap(m, 'topTen'))])) / 5) * 5 || 5;
   const [against, setAgainst] = useState<Reference>('average');
   const [order, setOrder] = useState<Order>('improve');
   const ranked = [...metrics].sort((a, b) => gap(a, against) - gap(b, against));
@@ -135,16 +193,24 @@ export default function BenchmarkDemo() {
   const index = rows.findIndex(m => m.key === id);
   const metric = rows[index];
   const delta = gap(metric, against);
-  const [hint, before, after, check] = edits[id];
+  const example = demo ? edits[id] : undefined;
+  const axis = diagnosisAxes.find(a => a.key === id);
+  const guide = guides?.[id];
+  const hint = example?.[0] ?? (delta === 0 ? '비교 기준과 같은 점수입니다.'
+    : criteria[against] + '보다 ' + Math.abs(delta) + '점 ' + (delta > 0 ? '높습니다.' : '낮습니다.'));
+  const check = example?.[3] || guide?.check || (axis && axis.check + '?') || '같은 주소를 다시 진단해 이 항목의 점수 변화를 비교하세요.';
+  const action = guide?.edit || axis?.action || '해당 영역의 진단 근거를 확인하고 변경한 부분을 기록하세요.';
   const planKey = id + '-' + against;
   const defaultGoal = metric[against] > metric.ours ? metric[against] : Math.max(metric.ours, metric.topTen);
   const goal = targets[planKey] ?? defaultGoal;
-  const distance = goal - metric[against];
+  const distance = rounded(goal - metric[against]);
   const missing = ranked.filter(m => gap(m, against) < 0).length;
   const updateGoal = (value: number) => setTargets(current => ({ ...current, [planKey]: value }));
   const cycle = (step: number) => select(rows[(index + step + rows.length) % rows.length].key);
+  const perfect = metric.ours === 100;
+  const step = [metric.ours, metric.average, metric.topTen].some(n => rounded(n * 10) % 1 !== 0) ? 0.01 : 0.1;
   return (
-    <>
+    <div className="bmd-shell" data-live={!demo}>
       <div className="sv-hero bmd-hero">
         <div className="bmd-head">
           <div className="sv-kicker bmd-source">
@@ -152,7 +218,7 @@ export default function BenchmarkDemo() {
               <rect x="1" y="8" width="3" height="7" rx="1" /><rect x="6.5" y="4" width="3" height="11" rx="1" />
               <rect x="12" y="1" width="3" height="14" rx="1" />
             </svg>
-            {sample.categoryLabel} {sample.sampleSize}곳 · {criteria[against]} 대비
+            {benchmark.categoryLabel} {benchmark.sampleSize}곳 · {criteria[against]} 대비
           </div>
           <div className="sv-stat bmd-title" aria-live="polite" aria-atomic="true">
             <span className="bmd-reader">{criteria[against]} 대비 </span>{metric.label} <em key={planKey}>{signed(delta)}</em>
@@ -162,7 +228,7 @@ export default function BenchmarkDemo() {
             {(['average', 'topTen'] as const).map(key => (
               <button type="button" key={key} aria-pressed={against === key} onClick={() => setAgainst(key)}
                 aria-label={criteria[key] + ' ' + metric[key] + '점'}>
-                <i data-marker={key} aria-hidden="true" />{key === 'average' ? '업종 평균' : '상위 10%'} <b>{metric[key]}점</b>
+                <i data-marker={key} aria-hidden="true" />{key === 'average' ? criteria.average : demo ? '상위 10%' : '90백분위'} <b>{metric[key]}점</b>
               </button>
             ))}
           </div>
@@ -170,31 +236,33 @@ export default function BenchmarkDemo() {
         <div className="bmd-instrument">
           <Dial metric={metric} against={against} goal={goal} />
           <div className="bmd-nav" role="group" aria-label="영역 넘기기">
-            <button type="button" aria-label="이전 영역" onClick={() => cycle(-1)}><Arrow back /></button>
+            <button type="button" aria-label="이전 영역" disabled={rows.length === 1} onClick={() => cycle(-1)}><Arrow back /></button>
             <span><b>{index + 1}</b> / {rows.length}</span>
-            <button type="button" aria-label="다음 영역" onClick={() => cycle(1)}><Arrow /></button>
+            <button type="button" aria-label="다음 영역" disabled={rows.length === 1} onClick={() => cycle(1)}><Arrow /></button>
           </div>
         </div>
         <div className="bmd-simulator">
           <div className="bmd-goal">
             <span>목표 <strong>{goal}점</strong></span>
-            <span className="bmd-status">{distance === 0 ? criteria[against] + '과 같은 점수' :
+            <span className="bmd-status">{distance === 0 ? criteria[against] + (against === 'topTen' && !demo ? '와' : '과') + ' 같은 점수' :
               criteria[against] + '보다 ' + Math.abs(distance) + '점 ' + (distance < 0 ? '낮음' : '높음')}</span>
           </div>
-          <div className="bmd-control">
-            <input ref={slider} type="range" min={metric.ours} max={100} step={1} value={goal}
-              aria-label={metric.label + ' 목표 점수 조정'}
-              aria-valuetext={goal === metric.ours ? goal + '점, 현재 점수 유지' : goal + '점, 현재보다 ' + (goal - metric.ours) + '점 높은 목표'}
-              style={{ '--bmd-progress': ((goal - metric.ours) / (100 - metric.ours || 1)) * 100 + '%' } as React.CSSProperties}
-              onChange={e => updateGoal(Number(e.target.value))} />
-            <button type="button" onClick={() => updateGoal(defaultGoal)} className="bmd-reset"
-              aria-label="추천 목표로 되돌리기" title="추천 목표로 되돌리기" disabled={goal === defaultGoal}>
-              <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M3 8a7 7 0 1 1 .7 6M3 3v5h5" />
-              </svg>
-            </button>
-          </div>
-          <div className="bmd-caption"><b>{goal > metric.ours ? '현재 대비 ' + signed(goal - metric.ours) : '현재 점수 유지'}</b> · 목표를 직접 조절해 보세요.</div>
+          {perfect ? <div className="bmd-ceiling">100점 만점입니다. 다음 진단에서 유지되는지 확인하세요.</div> : <>
+            <div className="bmd-control">
+              <input ref={slider} type="range" min={metric.ours} max={100} step={demo ? 1 : step} value={goal}
+                aria-label={metric.label + ' 목표 점수 조정'}
+                aria-valuetext={goal === metric.ours ? goal + '점, 현재 점수 유지' : goal + '점, 현재보다 ' + rounded(goal - metric.ours) + '점 높은 목표'}
+                style={{ '--bmd-progress': ((goal - metric.ours) / (100 - metric.ours)) * 100 + '%' } as React.CSSProperties}
+                onChange={e => updateGoal(Number(e.target.value))} />
+              <button type="button" onClick={() => updateGoal(defaultGoal)} className="bmd-reset"
+                aria-label="추천 목표로 되돌리기" title="추천 목표로 되돌리기" disabled={goal === defaultGoal}>
+                <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M3 8a7 7 0 1 1 .7 6M3 3v5h5" />
+                </svg>
+              </button>
+            </div>
+            <div className="bmd-caption"><b>{goal > metric.ours ? '현재 대비 ' + signed(goal - metric.ours) : '현재 점수 유지'}</b> · {demo ? '목표를 직접 조절해 보세요.' : '목표를 조절해도 진단 점수는 바뀌지 않습니다.'}</div>
+          </>}
         </div>
       </div>
       <div className="bmd-board">
@@ -210,7 +278,7 @@ export default function BenchmarkDemo() {
             <span>영역</span><span>우리</span><span>기준</span>
             <span className="bmd-scale"><span>−{gapScale}</span><span>0</span><span>+{gapScale}</span></span><span>차이</span>
           </div>
-          <div role="group" aria-label="영역을 선택해 수정 예시 보기" className="bmd-rows">
+          <div role="group" aria-label={demo ? '영역을 선택해 수정 예시 보기' : '영역을 선택해 점검 방법 보기'} className="bmd-rows">
             {rows.map(m => {
               const diff = gap(m, against);
               return (
@@ -229,14 +297,19 @@ export default function BenchmarkDemo() {
         </div>
         <div className="bmd-case">
           <div className="bmd-case-header">
-            <span>수정 예시</span>
-            <button type="button" onClick={() => slider.current?.focus()}>목표 {goal}점 조정 ↑</button>
+            <span>{example ? '수정 예시' : '점검 방법'}</span>
+            {!perfect && <button type="button" onClick={() => slider.current?.focus()}>목표 {goal}점 조정 ↑</button>}
           </div>
           <div className="bmd-story" data-ahead={delta >= 0} key={id}>
             <h3>{metric.label} <span>{signed(delta)}</span></h3>
             <p>{hint}</p>
-            <div className="bmd-old"><span>수정 전</span>{before}</div>
-            <div className="bmd-new"><span>수정 후</span>{after}</div>
+            {example ? <>
+              <div className="bmd-old"><span>수정 전</span>{example[1]}</div>
+              <div className="bmd-new"><span>수정 후</span>{example[2]}</div>
+            </> : <>
+              <div className="bmd-old"><span>진단 결과</span>우리 {metric.ours}점 · {criteria[against]} {metric[against]}점</div>
+              <div className="bmd-new"><span>권장 작업{guide?.owner ? ' · ' + guide.owner : ''}</span>{action}</div>
+            </>}
             <div className="bmd-check">
               <svg width="19" height="19" viewBox="0 0 20 20" fill="none" aria-hidden="true">
                 <circle cx="10" cy="10" r="9" stroke="currentColor" strokeWidth="1.6" />
@@ -246,6 +319,10 @@ export default function BenchmarkDemo() {
           </div>
         </div>
       </div>
-    </>
+      {!demo && <div className="bmd-method">
+        {metrics.length !== benchmark.metrics?.length && <p>점수와 비교 기준을 확인할 수 있는 {metrics.length}개 항목만 표시합니다.</p>}
+        <p>{benchmark.windowDays ? '진단일 기준 최근 ' + benchmark.windowDays + '일 동안 ' : ''}같은 업종과 진단 방식으로 수집한 표본에서 자사를 제외했습니다. 90백분위는 표본 점수를 낮은 순으로 정렬했을 때 90% 위치의 값입니다. 동점이 있을 수 있으며 매출이나 업계 순위는 판단할 수 없습니다.</p>
+      </div>}
+    </div>
   );
 }

@@ -193,7 +193,7 @@ export default function HomePage() {
           <div
             className="report-page-content"
           >
-            <ReportLayout report={report} followUpAccess={followUpAccess} allowAiBrief={allowed} canDeepDive={access.kind==='internal'||!!access.account?.features.deepdive} searchEvidenceAllowed={allowed} clinicWebAllowed={canReadClinicWebsite(access)} competitorLoading={competitorLoading} onRetry={competitorRequest.current?()=>{
+            <ReportLayout report={report} interactive={allowed} followUpAccess={followUpAccess} allowAiBrief={allowed} canDeepDive={access.kind==='internal'||!!access.account?.features.deepdive} searchEvidenceAllowed={allowed} clinicWebAllowed={canReadClinicWebsite(access)} competitorLoading={competitorLoading} onRetry={competitorRequest.current?()=>{
               const request=competitorRequest.current;
               if(request && !competitorLoading) void fetchCompetitor(request.url,request.hints,request.run);
             }:undefined} actions={<>{allowed&&plan!=='single'&&<DownloadReportButton targetId="report-area" report={report} pending={competitorLoading} direct/>}{followUpAccess&&<ShareButton report={report} competitorLoading={competitorLoading} onShareCreated={saved=>{if(displayedRun.current===reportKey)setReport(saved);}}/>}</>}/>

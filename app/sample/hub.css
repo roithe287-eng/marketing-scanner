@@ -33,7 +33,7 @@
   pointer-events: none;
   transform: translateX(calc(var(--ms-active) * (100% + 4px)));
 }
-.ms-hubnav a {
+.ms-hubnav :is(a, button) {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -49,7 +49,7 @@
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
-.ms-hubnav a:not([aria-current]):hover {
+.ms-hubnav :is(a, button):not([aria-current]):hover {
   background: #eef4ff;
   color: var(--ms-blue);
 }
@@ -62,7 +62,7 @@
 }
 .ms-hub
   :is(
-    .ms-hubnav a,
+    .ms-hubnav :is(a, button),
     .ms-stage :is(button, a, select, summary, textarea, input),
     .ms-pager a,
     .sv-intro button
@@ -338,12 +338,12 @@
   .ms-hubnav:before {
     transition: transform 0.28s cubic-bezier(0.22, 0.78, 0.2, 1);
   }
-  .ms-hubnav a {
+  .ms-hubnav :is(a, button) {
     transition:
       color 0.16s,
       background-color 0.18s;
   }
-  .ms-hubnav a:hover svg {
+  .ms-hubnav :is(a, button):hover svg {
     transform: translateY(-1px);
   }
   .ms-hub :is(.ml-intro, .sv-intro) h1 em:after {
@@ -351,7 +351,7 @@
   }
   .ms-hub .ms-original summary svg:last-child,
   .ms-apply a svg,
-  .ms-hubnav a svg {
+  .ms-hubnav :is(a, button) svg {
     transition: transform 0.2s;
   }
   .ms-apply a:hover svg {
@@ -371,7 +371,7 @@
     width: calc((100% - 18px) / 3);
     transform: translate(calc(var(--ms-col) * (100% + 4px)), calc(var(--ms-row) * (100% + 4px)));
   }
-  .ms-hubnav a {
+  .ms-hubnav :is(a, button) {
     font-size: 14px;
   }
   .ms-hub .ms-motion {
@@ -467,7 +467,7 @@
   }
 }
 @media (max-width: 540px) {
-  .ms-hubnav a {
+  .ms-hubnav :is(a, button) {
     font-size: 13px;
     gap: 4px;
   }
@@ -498,7 +498,7 @@
   .ms-hubnav svg {
     display: none;
   }
-  .ms-hubnav a {
+  .ms-hubnav :is(a, button) {
     font-size: 13px;
   }
   .ms-context .mss-photo {

@@ -87,21 +87,28 @@ function TryNext({site}: {site: SampleId}) {
   );
 }
 
-function PagePreview({sample, mask, step, select}: Pick<Props, 'sample' | 'mask' | 'step' | 'select'>) {
-  const profile = profiles[sample.id];
+export function SectorPhone({mask, step, select, rows, brand, cover, heading, next, action, badges}:
+  Pick<Props, 'mask' | 'step' | 'select'> & {
+    rows: {edit: Sample['edits'][number]; slot: number}[];
+    brand: React.ReactNode;
+    cover: React.ReactNode;
+    heading: string;
+    next: React.ReactNode;
+    action: string;
+    badges: [string, string, string];
+  }) {
   const [preview, show] = useState(false);
-  const trial = trials[sample.id];
   useEffect(() => { show(false); }, [step, mask]);
   function pin(i: number) {
-    const [label, original, revision] = sample.edits[i];
+    const {edit: [label, original, revision], slot} = rows[i];
     const done = !!(mask & (1 << i));
-    const value = done ? revision : original;
+    const value = done ? revision : original || label + ' 원문 미확인';
     return (
       <button
         type="button"
         key={label}
         className="sd-target"
-        data-field={i}
+        data-field={slot}
         data-edited={done}
         aria-pressed={step === i}
         aria-label={label + ' 수정 위치 보기 · ' + value}
@@ -111,7 +118,7 @@ function PagePreview({sample, mask, step, select}: Pick<Props, 'sample' | 'mask'
           {done ? <ScannerIcon name="check" size={14} /> : i + 1}
         </span>
         <span className="sd-value" key={value}>{value}</span>
-        {i === 2 && <ScannerIcon name="arrow" size={17} />}
+        {slot === 2 && <ScannerIcon name="arrow" size={17} />}
       </button>
     );
   }
@@ -122,25 +129,24 @@ function PagePreview({sample, mask, step, select}: Pick<Props, 'sample' | 'mask'
           <ScannerIcon name="edit" size={15} />수정 위치
         </button>
         <button type="button" aria-pressed={preview} onClick={() => show(true)}>
-          수정 후 {trial.action} 체험<ScannerIcon name="arrow" size={15} />
+          {action}<ScannerIcon name="arrow" size={15} />
         </button>
       </div>
       <div className="sd-mobile">
         <div className="sd-brand">
-          <b><ScannerIcon name={sample.id} size={18} />{profile.name}</b>
-          <span data-applied={preview || !!mask}>{preview ? '체험용' : mask ? '수정본' : '원본'}</span>
+          <b>{brand}</b>
+          <span data-applied={preview || !!mask}>{badges[preview ? 2 : mask ? 1 : 0]}</span>
         </div>
-        {preview ? <TryNext site={sample.id} /> : (
+        {preview ? next : (
           <div className="sd-site">
             <div className="sd-cover">
-              <span className="mss-photo sd-picture" role="img" aria-label={profile.alt} />
+              {cover}
               <div className="sd-title">
-                <small>{profile.hero}</small>
+                <small>{heading}</small>
                 {pin(0)}
               </div>
             </div>
-            {pin(1)}
-            {pin(2)}
+            {rows.slice(1).map((_, i) => pin(i + 1))}
           </div>
         )}
       </div>
@@ -148,13 +154,38 @@ function PagePreview({sample, mask, step, select}: Pick<Props, 'sample' | 'mask'
   );
 }
 
+function PagePreview({sample, mask, step, select}: Pick<Props, 'sample' | 'mask' | 'step' | 'select'>) {
+  const profile = profiles[sample.id];
+  return (
+    <SectorPhone {...{mask, step, select}} rows={sample.edits.map((edit, slot) => ({edit, slot}))}
+      brand={<><ScannerIcon name={sample.id} size={18} />{profile.name}</>}
+      cover={<span className="mss-photo sd-picture" role="img" aria-label={profile.alt} />}
+      heading={profile.hero} next={<TryNext site={sample.id} />} action={'수정 후 ' + trials[sample.id].action + ' 체험'}
+      badges={['원본', '수정본', '체험용']} />
+  );
+}
+
 const types = [
   ['check', '보완 후보'], ['seen', '단서 확인'], ['manual', '직접 확인'],
 ] as const;
 
-function ScanMeter({now, original, full}: {now: SampleTotals; original: SampleTotals; full: SampleTotals}) {
-  const [metric, set] = useState<keyof SampleTotals>('check');
+// Sparse legacy reports use one arc per observation, preserving the true denominator.
+function meterPath(total: number) {
+  if (total > 10 || !total) return 'M60 5v10';
+  const half = Math.PI / total - 0.125;
+  const dx = 50 * Math.sin(half), y = 60 - 50 * Math.cos(half);
+  return `M${60 - dx} ${y} A50 50 0 ${total === 1 ? 1 : 0} 1 ${60 + dx} ${y}`;
+}
+
+export function SectorMeter({now, metric, set, heading, children}: {
+  now: SampleTotals;
+  metric: keyof SampleTotals;
+  set: (key: keyof SampleTotals) => void;
+  heading: string;
+  children: React.ReactNode;
+}) {
   const total = now.seen + now.check + now.manual;
+  const path = meterPath(total);
   const cells = types.flatMap(([key]) => Array<keyof SampleTotals>(now[key]).fill(key));
   const title = types.find(([key]) => key === metric)![1];
   return (
@@ -163,9 +194,9 @@ function ScanMeter({now, original, full}: {now: SampleTotals; original: SampleTo
         <svg viewBox="0 0 120 120" aria-hidden="true">
           {cells.map((type, i) => (
             <path
-              key={i} d="M60 5v10" transform={'rotate(' + (i * 360 / total) + ' 60 60)'}
+              key={i} d={path} transform={'rotate(' + (i * 360 / total) + ' 60 60)'}
               data-type={type} data-lit={metric === type}
-              style={{animationDelay: (i * 14) + 'ms'}}
+              style={{animationDelay: (i * 14) + 'ms', strokeWidth: total <= 10 ? 9 : undefined}}
             />
           ))}
         </svg>
@@ -175,7 +206,7 @@ function ScanMeter({now, original, full}: {now: SampleTotals; original: SampleTo
         </div>
       </div>
       <div className="sd-summary">
-        <h3><ScannerIcon name="scan" size={18} />{total}개 항목 재점검</h3>
+        <h3><ScannerIcon name="scan" size={18} />{heading}</h3>
         <div className="sd-legend" role="group" aria-label="비교할 진단 기준">
           {types.map(([key, label]) => (
             <button key={key} type="button" data-type={key} aria-pressed={metric === key} onClick={() => set(key)}>
@@ -185,63 +216,83 @@ function ScanMeter({now, original, full}: {now: SampleTotals; original: SampleTo
         </div>
         <div className="sd-values" aria-live="polite" aria-atomic="true">
           <span className="sd-sr">{title}</span>
-          <div>원본<b>{original[metric]}개</b></div>
-          <div>현재<b key={metric + now[metric]}>{now[metric]}개</b></div>
-          <div>전체 적용 시<b>{full[metric]}개</b></div>
+          {children}
         </div>
       </div>
     </div>
   );
 }
 
+function ScanMeter({now, original, full}: {now: SampleTotals; original: SampleTotals; full: SampleTotals}) {
+  const [metric, set] = useState<keyof SampleTotals>('check');
+  return (
+    <SectorMeter now={now} metric={metric} set={set} heading={now.seen + now.check + now.manual + '개 항목 재점검'}>
+      <div>원본<b>{original[metric]}개</b></div>
+      <div>현재<b key={metric + now[metric]}>{now[metric]}개</b></div>
+      <div>전체 적용 시<b>{full[metric]}개</b></div>
+    </SectorMeter>
+  );
+}
+
+export function SectorEditor({edits, editorId, heading, badge, step, mask, select, update}:
+  Pick<Props, 'step' | 'mask' | 'select' | 'update'> & {
+    edits: Sample['edits']; editorId: string; heading: string; badge: string;
+  }) {
+  const [label, before, after, why, check] = edits[step];
+  const total = edits.length;
+  const applied = !!(mask & (1 << step));
+  const next = edits.map((_, i) => (step + i + 1) % total)
+    .find(i => i !== step && !(mask & (1 << i))) ?? (step + 1) % total;
+  return (
+    <div className="sd-editor">
+      <div className="sv-kicker sd-kicker">
+        <ScannerIcon name="scan" size={18} />{heading}
+        <span>{badge}</span>
+      </div>
+      <div className="sd-tabs" role="group" aria-label="수정할 위치">
+        {edits.map(([name], i) => {
+          const done = !!(mask & (1 << i));
+          return (
+            <button key={name} type="button" aria-pressed={step === i} data-done={done}
+              aria-label={name + (done ? ' · 적용됨' : ' · 미적용')} onClick={() => select(i)}>
+              <span>{done ? <ScannerIcon name="check" size={14} /> : i + 1}</span>{name}
+            </button>
+          );
+        })}
+      </div>
+      <div className="sd-diff" key={editorId + step}>
+        <div className="sd-old"><span>수정 전</span>{before ? <del>{before}</del> : <em>수집 원문 미확인</em>}</div>
+        <div className="sd-new"><ScannerIcon name="arrow" size={23} /><strong>{after}</strong></div>
+      </div>
+      <p className="sd-reason" aria-live="polite">
+        <span key={editorId + '-' + step + applied}>{applied ? check : why}</span>
+      </p>
+      <div className="sd-actions">
+        <button type="button" className="sv-primary sd-apply" aria-pressed={applied}
+          aria-label={label + (applied ? ' 수정 되돌리기' : ' 수정안 적용하기')}
+          onClick={() => update(mask ^ (1 << step))}>
+          <ScannerIcon name={applied ? 'reset' : 'edit'} size={17} />
+          {applied ? '이 수정 되돌리기' : '이 수정안 적용하기'}
+        </button>
+        {total > 1 && <button type="button" className="sd-next" onClick={() => select(next)}>
+          다음 위치<ScannerIcon name="arrow" size={17} />
+        </button>}
+      </div>
+    </div>
+  );
+}
+
 export default function SectorDemo({sample, analysis, step, mask, select, update, go}: Props) {
-  const [label, before, after, why, check] = sample.edits[step];
   const total = sample.edits.length;
   const all = (1 << total) - 1;
   const count = sample.edits.filter((_, i) => mask & (1 << i)).length;
-  const applied = !!(mask & (1 << step));
-  const next = sample.edits.map((_, i) => (step + i + 1) % total)
-    .find(i => i !== step && !(mask & (1 << i))) ?? (step + 1) % total;
   const active = analysis.versions[mask].totals;
   return (
     <>
       <div className="sv-hero sd-hero" data-site={sample.id}>
         <div className="sd-layout">
-          <div className="sd-editor">
-            <div className="sv-kicker sd-kicker">
-              <ScannerIcon name="scan" size={18} />{sample.sector} · {sample.goal}
-              <span>가상 사례</span>
-            </div>
-            <div className="sd-tabs" role="group" aria-label="수정할 위치">
-              {sample.edits.map(([name], i) => {
-                const done = !!(mask & (1 << i));
-                return (
-                  <button key={name} type="button" aria-pressed={step === i} data-done={done}
-                    aria-label={name + (done ? ' · 적용됨' : ' · 미적용')} onClick={() => select(i)}>
-                    <span>{done ? <ScannerIcon name="check" size={14} /> : i + 1}</span>{name}
-                  </button>
-                );
-              })}
-            </div>
-            <div className="sd-diff" key={sample.id + step}>
-              <div className="sd-old"><span>수정 전</span><del>{before}</del></div>
-              <div className="sd-new"><ScannerIcon name="arrow" size={23} /><strong>{after}</strong></div>
-            </div>
-            <p className="sd-reason" aria-live="polite">
-              <span key={sample.id + '-' + step + applied}>{applied ? check : why}</span>
-            </p>
-            <div className="sd-actions">
-              <button type="button" className="sv-primary sd-apply" aria-pressed={applied}
-                aria-label={label + (applied ? ' 수정 되돌리기' : ' 수정안 적용하기')}
-                onClick={() => update(mask ^ (1 << step))}>
-                <ScannerIcon name={applied ? 'reset' : 'edit'} size={17} />
-                {applied ? '이 수정 되돌리기' : '이 수정안 적용하기'}
-              </button>
-              <button type="button" className="sd-next" onClick={() => select(next)}>
-                다음 위치<ScannerIcon name="arrow" size={17} />
-              </button>
-            </div>
-          </div>
+          <SectorEditor edits={sample.edits} editorId={sample.id} heading={sample.sector + ' · ' + sample.goal}
+            badge="가상 사례" {...{step, mask, select, update}} />
           <PagePreview key={sample.id} {...{sample, step, mask, select}} />
         </div>
       </div>

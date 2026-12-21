@@ -6,6 +6,11 @@ import { postLab, message } from '@/lib/labClient';
 import { Empty, Locked, Track, Tasks } from './Parts';
 import { Badge, Reminder, ShareCard, type Emblem } from './Share';
 import { history } from './examples';
+import { TrendView } from '../sample/TrendDemo';
+import { BenchmarkView } from '../sample/BenchmarkDemo';
+import ResultStage from './ResultStage';
+import type { MarketingReport } from '@/lib/reportSchema';
+import { reportHistory } from '@/lib/reportTools';
 function FollowUp({ row, keys }: { row: Reading; keys: string[] }) {
   const items = keys.flatMap((key) => {
     const task = row.guides?.[key];
@@ -160,7 +165,7 @@ function Health({ group, demo }: { group: Reading[]; demo: boolean }) {
                 if (current.rescan)
                   sessionStorage.setItem(
                     'ms:lab:rescan',
-                    JSON.stringify({ url: current.rescan, until: Date.now() + 60000 })
+                    JSON.stringify({ url: current.rescan, until: Date.now() + 60000 }),
                   );
               } catch {}
             }}
@@ -270,7 +275,15 @@ function Bench({ row, demo }: { row: Reading; demo: boolean }) {
     </>
   );
 }
-export default function History({ demo, benchmark }: { demo: boolean; benchmark: boolean }) {
+export default function History({
+  demo,
+  benchmark,
+  report,
+}: {
+  demo: boolean;
+  benchmark: boolean;
+  report?: MarketingReport;
+}) {
   const [badges, refresh] = useState<Emblem[] | null>(null);
   const [rows, set] = useState<Reading[] | null>(demo ? history : null),
     [error, fail] = useState(''),
@@ -286,14 +299,15 @@ export default function History({ demo, benchmark }: { demo: boolean; benchmark:
           action: 'history',
           tool: benchmark ? 'bench' : 'health',
         })
-          .then((data) => {
+          .then(async (data) => {
+            const scoped = report ? await reportHistory(data.rows, report) : data.rows;
             if (live) refresh(data.badges ?? null);
-            if (live) set(data.rows.map((row) => ({ ...row, guides: data.guides })));
+            if (live) set(scoped.map((row) => ({ ...row, guides: data.guides })));
           })
           .catch((e) => {
             if (live) fail(message(e));
           }),
-      0
+      0,
     );
     return () => {
       live = false;
@@ -315,6 +329,17 @@ export default function History({ demo, benchmark }: { demo: boolean; benchmark:
         보관된 진단을 확인하고 있습니다.
       </p>
     );
+  const selected = report ? rows : null;
+  if (selected && !selected.length)
+    return (
+      <div className="ml-blank sf-panel">
+        <h3>이 페이지의 비교 기록을 찾지 못했어요</h3>
+        <p>최근 7일 동안 같은 주소와 진단 방식으로 저장된 기록만 연결합니다.</p>
+        <a className="sf-btn" href="/lab#health/run">
+          보관된 진단에서 찾기
+        </a>
+      </div>
+    );
   if (!rows.length)
     return (
       <div className="ml-stack">
@@ -330,7 +355,7 @@ export default function History({ demo, benchmark }: { demo: boolean; benchmark:
         )}
       </div>
     );
-  const groups = groupReadings(rows),
+  const groups = selected ? [selected] : groupReadings(rows),
     group = groups.find((g) => g[0].group === groupId) || groups[0];
   const current = group[group.length - 1];
   return (
@@ -357,18 +382,47 @@ export default function History({ demo, benchmark }: { demo: boolean; benchmark:
           업종별 공개 리포트 보기 →
         </a>
       )}
+      {!demo && <small>진단 시점의 AI 참고 점수입니다. 실제 유입이나 전환율을 측정한 값은 아닙니다.</small>}
       {benchmark ? (
-        <Bench key={current.group} row={current} demo={demo} />
+        demo ? (
+          <Bench key={current.group} row={current} demo />
+        ) : (
+          <ResultStage
+            tool="bench"
+            key={current.group}
+            original={
+              current.bench?.hasSufficientSample && current.bench.metrics?.length === 8 ? (
+                <Bench row={current} demo={false} />
+              ) : undefined
+            }
+          >
+            <BenchmarkView benchmark={current.bench} guides={current.guides} />
+          </ResultStage>
+        )
       ) : (
         <>
-          <Health key={current.group} group={group} demo={demo} />
+          {demo ? (
+            <Health key={current.group} group={group} demo />
+          ) : (
+            <ResultStage tool="health" key={current.group} original={<Health group={group} demo={false} />}>
+              <TrendView group={group} />
+            </ResultStage>
+          )}
           {!demo && badges && (
             <Badge
               key={current.group}
               group={current.group}
               at={current.at}
               host={current.label.split('/')[0].split(' · ')[0]}
-              issued={badges}
+              issued={
+                report
+                  ? badges.filter(
+                      (b) =>
+                        b.host === current.label.split('/')[0].split(' · ')[0] &&
+                        group.some((r) => r.at === b.at),
+                    )
+                  : badges
+              }
               refresh={refresh}
             />
           )}

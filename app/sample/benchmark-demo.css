@@ -1,3 +1,14 @@
+.bmd-shell { container: bmd / inline-size; min-width: 0; width: 100% }
+.bmd-empty .sv-stat { text-wrap: balance; font-size: clamp(24px,3vw,34px) }
+.bmd-progress { display: flex; align-items: center; gap: 12px; margin: 18px 0; color: #81ffdf }
+.bmd-progress progress { width: min(65%,330px); height: 10px; appearance: none; border: 0; border-radius: 8px; background: #ffffff40; overflow: hidden }
+.bmd-progress progress::-webkit-progress-bar { background: transparent }
+.bmd-progress progress::-webkit-progress-value { background: #81ffdf; border-radius: 8px }
+.bmd-progress progress::-moz-progress-bar { background: #81ffdf; border-radius: 8px }
+.bmd-method { padding: 14px 4px 0; font-size: 14px; color: #4c6281; line-height: 1.6 }
+.bmd-method p + p { margin-top: 6px }
+.bmd-ceiling { margin-top: 12px; font-size: 14px; color: #e0eeff }
+.bmd-figure[data-compact=true] { font-size: 58px }
 .sv-hero.bmd-hero {
   border-radius: 24px;
   display: grid;
@@ -51,14 +62,14 @@
   display: grid; place-items: center; background: #c1deff12;
   transition: background .18s,transform .18s;
 }
-.bmd-nav button:hover,.bmd-reset:enabled:hover { background: #b4edff38 }
-.bmd-nav button:active,.bmd-reset:enabled:active { transform: scale(.93) }
+.bmd-nav button:enabled:hover,.bmd-reset:enabled:hover { background: #b4edff38 }
+.bmd-nav button:enabled:active,.bmd-reset:enabled:active { transform: scale(.93) }
 .bmd-simulator { grid-area: goal; align-self: start; padding-top: 19px }
 .bmd-goal { display: flex; gap: 4px 10px; flex-wrap: wrap; align-items: center; justify-content: space-between; font-size: 14px; font-weight: 700 }
 .bmd-goal strong { font-size: 21px; margin-left: 3px; line-height: 1; color: #8bffe4 }
 .bmd-status { color: #e0eeff; font-size: 13px; font-weight: 550 }
 .bmd-control { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 16px }
-.ms-stage .bmd-control input[type="range"] {
+.bmd-shell .bmd-control input[type="range"] {
   border: 0; padding: 0; min-height: 44px;
   width: 100%; height: 44px; border-radius: 10px; appearance: none; cursor: pointer; touch-action: pan-y;
   background: linear-gradient(90deg,#71e0ff,#79ffe3 var(--bmd-progress),#b1d4ff45 var(--bmd-progress)) center/100% 6px no-repeat;
@@ -142,24 +153,31 @@
 @keyframes bmd-pop { from { opacity: 0; transform: translateY(6px) } }
 @keyframes bmd-grow { from { width: 0 } }
 @keyframes bmd-story-in { from { opacity: 0; transform: translateX(8px) } }
-@media (max-width: 910px) {
+/* Embed in the report column as well as the full-width sample. */
+.bmd-shell[data-live=true] :is(.bmd-columns,.bmd-row) {
+  grid-template-columns: minmax(4.8em,1fr) 3.1em 3.1em minmax(88px,1.6fr) 4.8em;
+}
+.bmd-choices.sv-tabs button { flex-wrap: wrap }
+.bmd-choices b,.bmd-row b,.bmd-row strong,.bmd-row > span:nth-child(3) { white-space: nowrap }
+[data-motion=off] .bmd-shell * { animation: none !important; transition: none !important }
+@container bmd (max-width: 910px) {
   .bmd-board { grid-template-columns: minmax(0,1.36fr) minmax(0,1fr) }
   .bmd-row,.bmd-columns { font-size: 14px; grid-template-columns: 6.5em 2em 2em minmax(0,1fr) 3.3em; gap: 6px; padding-inline: 7px }
   .sv-hero.bmd-hero { padding-inline: 26px }
 }
-@media (max-width: 800px) {
+@container bmd (max-width: 855px) {
   .bmd-board { grid-template-columns: minmax(0,1fr) }
   .bmd-case { padding: 18px }
   .bmd-case-header { margin-bottom: 5px }
 }
-@media (max-width: 740px) {
+@container bmd (max-width: 740px) {
   .sv-hero.bmd-hero {
     grid-template-columns: minmax(0,1fr); grid-template-areas: 'head' 'dial' 'goal';
     text-align: center; padding: 22px 18px; border-radius: 19px;
   }
   .bmd-head,.bmd-simulator { width: min(100%,440px); margin: auto }
   .bmd-source { justify-content: center }
-  .bmd-title.sv-stat { font-size: clamp(26px,7.5vw,33px) }
+  .bmd-title.sv-stat { font-size: clamp(26px,7.5cqw,33px) }
   .bmd-instrument { width: min(100%,286px); margin-top: 10px }
   .bmd-nav { margin-top: -17px }
   .bmd-simulator { text-align: left; padding-top: 16px }
@@ -171,7 +189,16 @@
   .bmd-summary { font-size: 13px }
   .bmd-row { min-height: 44px }
 }
-@media (max-width: 410px) {
+@container bmd (max-width: 465px) {
+  .bmd-shell[data-live=true] :is(.bmd-row,.bmd-columns) {
+    grid-template-columns: minmax(0,1fr) 3em 3em 4.6em;
+    gap: 5px; padding-block: 9px;
+  }
+  .bmd-shell[data-live=true] :is(.bmd-axis,.bmd-scale) { grid-column: 1 / -1; grid-row: 2 }
+  .bmd-shell[data-live=true] .bmd-axis { margin: 3px 0 }
+  .bmd-shell[data-live=true] .bmd-scale span { visibility: visible }
+}
+@container bmd (max-width: 410px) {
   .bmd-nav { margin-top: 0 }
   .sv-hero.bmd-hero { padding: 18px 12px }
   .bmd-board { padding: 14px 10px }
@@ -189,7 +216,7 @@
 @media (forced-colors: active) {
   .bmd-arcs path,.bmd-tick { stroke: CanvasText }
   .bmd-arcs .bmd-actual { stroke: Highlight }
-  .ms-stage .bmd-control input[type="range"] { appearance: auto }
+  .bmd-shell .bmd-control input[type="range"] { appearance: auto }
   .bmd-row[aria-pressed=true] { outline: 2px solid Highlight }
   .bmd-axis i { background: Highlight }
 }

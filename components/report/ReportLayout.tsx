@@ -1,4 +1,5 @@
 "use client";
+import LiveReportTools from './LiveReportTools';
 import ReportReadingMap from './ReportReadingMap';
 import ReportNameAccent from './ReportNameAccent';
 import {reportSiteLabel,readingFocus} from '@/lib/reportReadingFocus';
@@ -78,7 +79,7 @@ import Disclaimer from '@/components/Disclaimer';
 import GrowthPlanPanel from './GrowthPlanPanel';
 import GrowthKpiPanel from './GrowthKpiPanel';
 import {REPORT_CHAPTERS as chapters,ReportChapter as Chapter} from './ReportChapter';
-export default function ReportLayout({report:storedReport,followUpAccess,actions,allowAiBrief=false,canDeepDive=false,clinicWebAllowed=true,searchEvidenceAllowed=false,competitorLoading=false,onRetry}:{report:MarketingReport;followUpAccess?:FollowUpAccess;actions?:React.ReactNode;allowAiBrief?:boolean;canDeepDive?:boolean;clinicWebAllowed?:boolean;searchEvidenceAllowed?:boolean;competitorLoading?:boolean;onRetry?:()=>void}) {
+export default function ReportLayout({report:storedReport,interactive=false,followUpAccess,actions,allowAiBrief=false,canDeepDive=false,clinicWebAllowed=true,searchEvidenceAllowed=false,competitorLoading=false,onRetry}:{report:MarketingReport;interactive?:boolean;followUpAccess?:FollowUpAccess;actions?:React.ReactNode;allowAiBrief?:boolean;canDeepDive?:boolean;clinicWebAllowed?:boolean;searchEvidenceAllowed?:boolean;competitorLoading?:boolean;onRetry?:()=>void}) {
   const report=useMemo(()=>reportForPresentation(storedReport),[storedReport]);
   const followUp=React.useRef<FollowUpHandle>(null);
   const expiry=reportExpiry(report);
@@ -123,10 +124,11 @@ export default function ReportLayout({report:storedReport,followUpAccess,actions
   return <SourceContext.Provider value={sources}><SiteGuideProvider report={report}><ReportWorkspace key={`${report.url}:${report.pageEvidence?.capturedAt||'legacy'}`}><ReportPageModels><div className="report-v2 report-focused report-continuous" id="report-area">
     <ReportReadingMap report={report} checks={reportReviewChecks(report,data,execution.first.length,pageEdits,competitorLoading)}/>
     <div className="report-opening-radar" id="report-top">
-      <nav className="report-opening-links" aria-label="보고서 빠른 이동" data-hide-on-export><ReportJumpLink id="report-toc">보고서 목차로 이동</ReportJumpLink>{execution.first.length>0&&<ReportJumpLink id="report-view-overview-priority">우선 할 일 바로 보기</ReportJumpLink>}</nav>
+      <nav className="report-opening-links" aria-label="보고서 빠른 이동" data-hide-on-export>{interactive&&<ReportJumpLink id="report-tools">진단 도구 6개 보기</ReportJumpLink>}<ReportJumpLink id="report-toc">보고서 목차로 이동</ReportJumpLink>{execution.first.length>0&&<ReportJumpLink id="report-view-overview-priority">우선 할 일 바로 보기</ReportJumpLink>}</nav>
       <ScoreRadar diagnosis={report.diagnosis} plan={execution} review={report.evidenceReview} featured siteName={siteLabel}/>
     </div>
     <ReportHeader report={report} focus={focus} data={data} firstTaskCount={execution.first.length} actions={actions} topAnchor={false}/>
+    {interactive&&<LiveReportTools report={report}/>}
     {(followUpAccess||allowAiBrief)&&<ReportFollowUp ref={followUp} report={storedReport} access={followUpAccess} plan={execution} edits={pageEdits} pending={competitorLoading}/>}
     <ReportNavigation chapters={chapters}/>
     <div className="report-reading-tools"><ReportReadingKey/><ReportSectionFinder report={report}/></div>
