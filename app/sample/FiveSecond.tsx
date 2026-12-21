@@ -5,7 +5,12 @@ import ScannerIcon from '@/components/report/ScannerIcon';
 import { cohorts, rate, recallLabels, questions, type Count, type TestStats } from '@/lib/lab';
 import { memoryChange } from '@/lib/labGrowth';
 import { recall } from '../lab/examples';
+import type { CaseId } from '@/lib/resultCases';
+import { caseRecall, caseExercise } from './cases/recall';
+
 import './five-second.css';
+
+type Exercise = ReturnType<typeof caseExercise>;
 
 const scenes = [
   {
@@ -56,12 +61,30 @@ const quizzes = [
   },
 ];
 
-const correct = (index: number, version: number) => quizzes[index].answer || scenes[version].button;
+const correct = (index: number, version: number, study?: Exercise) =>
+  study?.quiz[index].answer || quizzes[index].answer || scenes[version].button;
 const delta = (gap: number) => (gap > 0 ? '+' : '') + gap + '%p';
 
-function Creative({ version, metric, flip }: { version: number; metric?: number; flip?: () => void }) {
-  const scene = scenes[version];
-  const keyword = metric === undefined ? '' : metric === 3 ? scene.button : recall.keys[metric];
+function Creative({
+  version,
+  metric,
+  flip,
+  study,
+}: {
+  version: number;
+  metric?: number;
+  flip?: () => void;
+  study?: Exercise;
+}) {
+  const scene = study ?? scenes[version];
+  const keyword =
+    metric === undefined
+      ? ''
+      : study
+        ? study.quiz[metric].answer
+        : metric === 3
+          ? scene.button
+          : recall.keys[metric];
   function mark(text: string) {
     if (!keyword || !text.includes(keyword)) return text;
     const [prefix, suffix] = text.split(keyword);
@@ -75,7 +98,23 @@ function Creative({ version, metric, flip }: { version: number; metric?: number;
   }
   return (
     <div className="sv-five-ad" data-version={version}>
-      {flip ? (
+      {study ? (
+        flip ? (
+          <button
+            type="button"
+            className="sv-five-photo"
+            onClick={flip}
+            aria-label={scenes[1 - version].name + ' 시안으로 전환'}
+          >
+            <span className="case-photo" data-case={study.id} aria-hidden="true" />
+            <ScannerIcon name="compare" size={17} />
+          </button>
+        ) : (
+          <span className="sv-five-photo" aria-hidden="true">
+            <span className="case-photo" data-case={study.id} />
+          </span>
+        )
+      ) : flip ? (
         <button
           className="mss-photo sv-five-photo"
           data-site="beauty"
@@ -90,6 +129,7 @@ function Creative({ version, metric, flip }: { version: number; metric?: number;
         <span className="mss-photo sv-five-photo" data-site="beauty" role="img" aria-label="흰색 크림 용기" />
       )}
       <div key={version} className="sv-five-copy">
+        {study && <small className="sv-five-brand">{mark(study.brand)}</small>}
         <strong>{mark(scene.title)}</strong>
         <span>{mark(scene.line)}</span>
         <b>{mark(scene.button)}</b>
@@ -121,6 +161,7 @@ type TrialProps = {
   version: number;
   change: (index: number) => void;
   live?: { images: string[]; keys: string[] };
+  study?: Exercise;
 };
 
 const normalize = (text: string) =>
@@ -129,7 +170,8 @@ const normalize = (text: string) =>
     .toLowerCase()
     .replace(/[^가-힣a-z0-9%]/g, '');
 
-function Trial({ version, change, live }: TrialProps) {
+function Trial({ version, change, live, study }: TrialProps) {
+  const quizItems = study?.quiz ?? quizzes;
   const [draft, setDraft] = useState('');
   const input = useRef<HTMLInputElement>(null);
   const single = live?.images.length === 1;
@@ -139,11 +181,11 @@ function Trial({ version, change, live }: TrialProps) {
           .split(',')
           .map(normalize)
           .some((keyword) => !!keyword && normalize(answer).includes(keyword))
-      : answer === correct(i, version);
+      : answer === correct(i, version, study);
   const visual = live ? (
     <img className="sv-five-real-image" alt="등록한 첫 화면" src={live.images[version]} />
   ) : (
-    <Creative version={version} />
+    <Creative version={version} study={study} />
   );
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
@@ -153,7 +195,7 @@ function Trial({ version, change, live }: TrialProps) {
   const [index, setIndex] = useState(0);
   const score = answers.filter(matches).length;
   const seconds = Math.ceil(remaining / 1000);
-  const quiz = quizzes[index];
+  const quiz = quizItems[index];
 
   function start(which: number) {
     change(which);
@@ -169,7 +211,7 @@ function Trial({ version, change, live }: TrialProps) {
     const next = answers.slice();
     next[index] = value;
     setAnswers(next);
-    if (index === quizzes.length - 1) setPhase('result');
+    if (index === quizItems.length - 1) setPhase('result');
     else {
       setDraft(next[index + 1] || '');
       setIndex(index + 1);
@@ -268,7 +310,7 @@ function Trial({ version, change, live }: TrialProps) {
               <strong>
                 {index + 1} / {quizzes.length}
               </strong>
-              {quizzes.map((q, i) => (
+              {quizItems.map((q, i) => (
                 <i key={q.label} data-state={i === index ? 'here' : i < index ? 'past' : 'next'} />
               ))}
             </div>
@@ -326,8 +368,8 @@ function Trial({ version, change, live }: TrialProps) {
         {phase === 'result' && (
           <div className="sv-five-result">
             <div className="sv-five-score">
-              <Dial fraction={score / quizzes.length}>
-                {score}/{quizzes.length}
+              <Dial fraction={score / quizItems.length}>
+                {score}/{quizItems.length}
               </Dial>
               <div>
                 <b>내가 맞힌 항목 {score}개</b>
@@ -336,11 +378,11 @@ function Trial({ version, change, live }: TrialProps) {
             </div>
             <div className="sv-five-answers">
               {answers.map((answer, i) => {
-                const target = live ? live.keys[i] : correct(i, version);
+                const target = live ? live.keys[i] : correct(i, version, study);
                 const hit = matches(answer, i);
                 return (
                   <div key={i} data-hit={hit}>
-                    <b>{quizzes[i].label}</b>
+                    <b>{quizItems[i].label}</b>
                     <span>
                       {!hit && <small>내 답변 · {answer || '빈칸'}</small>}
                       {live ? '등록어 · ' + target : hit ? target : '정답 · ' + target}
@@ -385,9 +427,10 @@ type PreviewProps = Pick<ViewProps, 'data' | 'loadImages'> & {
   change: (index: number) => void;
   row: Count;
   sample: boolean;
+  study?: Exercise;
 };
 
-function Preview({ data, metric, version, change, row, sample, loadImages }: PreviewProps) {
+function Preview({ data, metric, version, change, row, sample, loadImages, study }: PreviewProps) {
   const touch = useRef<[number, number] | null>(null);
   const [images, setImages] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
@@ -457,7 +500,7 @@ function Preview({ data, metric, version, change, row, sample, loadImages }: Pre
         }}
       >
         {sample ? (
-          <Creative version={version} metric={metric} flip={() => change(1 - version)} />
+          <Creative version={version} metric={metric} study={study} flip={() => change(1 - version)} />
         ) : images.length ? (
           <img
             key={'version-' + version}
@@ -483,11 +526,16 @@ function Preview({ data, metric, version, change, row, sample, loadImages }: Pre
         )}
         <div className="sv-five-insight" key={metric}>
           <ScannerIcon name="edit" size={16} />
-          {sample ? quizzes[metric].note : questions[metric]}
+          {sample ? (study?.quiz ?? quizzes)[metric].note : questions[metric]}
         </div>
       </div>
       {sample || images.length ? (
-        <Trial version={version} change={change} live={sample ? undefined : { images, keys: data.keys }} />
+        <Trial
+          version={version}
+          change={change}
+          study={study}
+          live={sample ? undefined : { images, keys: data.keys }}
+        />
       ) : (
         loadImages && (
           <>
@@ -550,6 +598,131 @@ function People({ hits, n, version }: { hits: number; n: number; version: number
   );
 }
 
+const shortLabels = ['브랜드', '상품', '혜택', '행동'];
+
+/** The overall row is an aggregate, not a fourth independent audience. */
+function AudienceComparison({
+  data,
+  group,
+  metric,
+  labels,
+  onPick,
+}: {
+  data: TestStats;
+  group: number;
+  metric: number;
+  labels: string[];
+  onPick: (audience: number, field: number) => void;
+}) {
+  const [people, setPeople] = useState(false);
+  if (!data.groups[0]?.n) return null;
+  const paired = !!data.versions;
+  const measures = data.versions ?? [data.groups];
+  const line = (row: Count, field: number) =>
+    !row.n ? '대기' : people ? row.hits[field] + '/' + row.n + '명' : rate(row.hits[field], row.n) + '%';
+  return (
+    <section className="sv-five-audience" aria-label="응답자 그룹별 기억률">
+      <div className="sv-five-top">
+        <h3>누가 무엇을 기억했나요?</h3>
+        <div className="sv-five-unit" role="group" aria-label="그룹별 비교 단위">
+          {['기억률', '응답 인원'].map((name, i) => (
+            <button
+              key={name}
+              type="button"
+              aria-pressed={people === Boolean(i)}
+              onClick={() => setPeople(Boolean(i))}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="sv-five-legend">
+        {paired && <span>수정 전</span>}
+        <span>{paired ? '수정 후' : '첫 화면'}</span>
+        <p>칸을 누르면 해당 그룹의 시안과 결과로 이동해요.</p>
+      </div>
+      <div className="sv-five-map">
+        <div aria-hidden="true" className="sv-five-map-head">
+          <span>응답 그룹</span>
+          {labels.map((name) => (
+            <b key={name}>{name}</b>
+          ))}
+        </div>
+        {cohorts.map((audience, i) => {
+          const n = data.groups[i]?.n ?? 0;
+          const rows = measures.map((set) => set[i] ?? empty);
+          return (
+            <div
+              className="sv-five-audience-line"
+              role="group"
+              aria-label={audience + ' ' + n + '명'}
+              key={audience}
+            >
+              <span>
+                {audience}
+                <small>{n}명</small>
+              </span>
+              {labels.map((label, field) => {
+                const selected = group === i && metric === field;
+                const details = rows
+                  .map(
+                    (row, v) =>
+                      (paired ? scenes[v].name + ' ' : '') +
+                      (row.n
+                        ? row.hits[field] + '/' + row.n + '명, ' + rate(row.hits[field], row.n) + '%'
+                        : '응답 대기'),
+                  )
+                  .join(', ');
+                return (
+                  <button
+                    type="button"
+                    key={field}
+                    disabled={!n}
+                    aria-pressed={selected}
+                    aria-label={audience + ', ' + label + ', ' + details}
+                    title={details}
+                    className="sv-five-cell"
+                    onClick={() => onPick(i, field)}
+                  >
+                    <span className="sv-five-cell-label">{label}</span>
+                    {rows.map((row, version) => (
+                      <span
+                        className="sv-five-cell-value"
+                        key={version}
+                        data-pre={paired && version === 0}
+                        data-empty={!row.n}
+                      >
+                        <span className="sv-five-bar" aria-hidden="true">
+                          {!!row.n && (
+                            <i
+                              style={{
+                                width: (row.hits[field] / row.n) * 100 + '%',
+                                animationDelay: field * 40 + i * 45 + 'ms',
+                              }}
+                            />
+                          )}
+                        </span>
+                        <b>{line(row, field)}</b>
+                      </span>
+                    ))}
+                  </button>
+                );
+              })}
+            </div>
+          );
+        })}
+      </div>
+      <p className="sv-five-caution">
+        전체는 세 그룹을 합산한 수치예요.{' '}
+        {people
+          ? '기억한 인원과 응답 인원을 함께 표시해요. 막대 길이는 기억률을 나타내요.'
+          : '응답이 적은 그룹은 한 사람의 차이로도 기억률이 크게 달라져요.'}
+      </p>
+    </section>
+  );
+}
+
 export default function FiveSecond() {
   return <MemoryAnalysis data={recall} sample />;
 }
@@ -558,26 +731,58 @@ export function RecallView(props: ViewProps) {
   return <MemoryAnalysis key={props.data.expires} {...props} sample={false} />;
 }
 
+export function CaseRecall({ id }: { id: CaseId }) {
+  return <MemoryAnalysis key={id} data={caseRecall(id)} sample caseId={id} />;
+}
+
 function MemoryAnalysis({
   data,
+  caseId,
   sample,
   group: controlledGroup,
   onGroup,
   loadImages,
-}: ViewProps & { sample: boolean }) {
+}: ViewProps & { sample: boolean; caseId?: CaseId }) {
   const paired = !!data.versions;
   const [metric, setMetric] = useState(2);
   const [version, setVersion] = useState(paired ? 1 : 0);
+  const study = caseId ? caseExercise(caseId, version) : undefined;
+  const quizItems = study?.quiz ?? quizzes;
+  const labels = study
+    ? study.quiz.map((q) => q.label)
+    : sample
+      ? shortLabels
+      : ['브랜드', '상품·서비스', '혜택', '행동'];
+  const hero = useRef<HTMLDivElement>(null);
   const [localGroup, setGroup] = useState(0);
   const [sort, setSort] = useState(false);
   const group = controlledGroup ?? localGroup;
+  const changeGroup = (g: number) => {
+    setGroup(g);
+    onGroup?.(g);
+  };
+  function openMetric(g: number, field: number, preferred = version) {
+    changeGroup(g);
+    setMetric(field);
+    if (data.versions) {
+      setVersion(data.versions[preferred][g]?.n ? preferred : 1 - preferred);
+    }
+    const target = hero.current;
+    if (!target) return;
+    target.querySelectorAll<HTMLButtonElement>('.sv-five-tabs button')[field]?.focus({ preventScroll: true });
+    const still =
+      target.closest('[data-motion="off"]') || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    target.scrollIntoView({ behavior: still ? 'instant' : 'smooth', block: 'start' });
+  }
   const cohort = data.groups[group] ?? empty;
   const rows = data.versions?.map((v) => v[group] ?? empty) ?? [cohort];
-  const changes = recallLabels.map((label, i) => ({
-    label,
-    i,
-    ...memoryChange(paired ? rows[0] : empty, rows[rows.length - 1], i),
-  }));
+  const changes = (study ? [study.quiz[0].label, '첫 문장', '안내 문구', '버튼 문구'] : recallLabels).map(
+    (label, i) => ({
+      label,
+      i,
+      ...memoryChange(paired ? rows[0] : empty, rows[rows.length - 1], i),
+    }),
+  );
   const { before, after, gap } = changes[metric];
   const ready = paired ? gap !== null : after !== null;
   const cards =
@@ -586,11 +791,12 @@ function MemoryAnalysis({
       : changes;
   const key = group + '-' + metric;
   const max = Math.max(...changes.map((change) => change.after ?? 0));
+  const weakest = [...changes].sort((a, b) => (a.after ?? 0) - (b.after ?? 0))[0];
   const selected = rows[version];
   const hasScaledRows = rows.some((row) => row.n > 10);
   return (
     <>
-      <div className="sv-hero sv-five">
+      <div className="sv-hero sv-five" ref={hero}>
         <div className="sv-split">
           <div>
             <div className="sv-five-top">
@@ -601,8 +807,7 @@ function MemoryAnalysis({
                   value={group}
                   onChange={(event) => {
                     const next = Number(event.target.value);
-                    setGroup(next);
-                    onGroup?.(next);
+                    changeGroup(next);
                   }}
                 >
                   {cohorts.map((name, i) => (
@@ -652,7 +857,7 @@ function MemoryAnalysis({
               )}
             </div>
             <div className="sv-tabs sv-five-tabs" role="group" aria-label="기억률 비교 항목">
-              {quizzes.map(({ label }, i) => (
+              {labels.map((label, i) => (
                 <button type="button" key={label} aria-pressed={metric === i} onClick={() => setMetric(i)}>
                   {label}
                 </button>
@@ -670,6 +875,7 @@ function MemoryAnalysis({
             data={data}
             row={selected}
             sample={sample}
+            study={study}
             metric={metric}
             version={version}
             change={setVersion}
@@ -731,18 +937,30 @@ function MemoryAnalysis({
             </button>
           ))}
         </div>
+        {ready && weakest.after !== null && weakest.after < max && (
+          <div className="sv-five-peek" key={group}>
+            <span data-low="">
+              <ScannerIcon name="focus" size={17} />
+              {paired ? '수정 후 최저' : '기억률 최저'} · {weakest.label} <b>{percent(weakest.after)}</b>
+            </span>
+            <button type="button" onClick={() => openMetric(group, weakest.i, paired ? 1 : 0)}>
+              {weakest.i === metric ? '시안에서 보기' : '이 항목 확인하기'}
+              <ScannerIcon name="arrow" size={15} />
+            </button>
+          </div>
+        )}
         <div key={key} className="sv-five-detail">
           <div className="sv-five-rewrite">
             {sample ? (
               <>
                 <span>
                   <small>수정 전</small>
-                  {quizzes[metric].edit[0]}
+                  {quizItems[metric].edit[0]}
                 </span>
                 <ScannerIcon name="arrow" size={19} />
                 <span>
                   <small>수정 후</small>
-                  {quizzes[metric].edit[1]}
+                  {quizItems[metric].edit[1]}
                 </span>
               </>
             ) : (
@@ -771,7 +989,7 @@ function MemoryAnalysis({
               <ScannerIcon name="focus" size={17} />
               다음 테스트
             </b>
-            <p>{sample ? quizzes[metric].next : suggestions[metric]}</p>
+            <p>{sample ? quizItems[metric].next : suggestions[metric]}</p>
           </div>
         </div>
         <p className="sv-five-caution">
@@ -787,6 +1005,7 @@ function MemoryAnalysis({
                   '등록한 키워드가 포함된 응답의 비율입니다. 응답 수가 적으면 해석에 주의해 주세요.'}
         </p>
       </section>
+      <AudienceComparison data={data} group={group} metric={metric} labels={labels} onPick={openMetric} />
     </>
   );
 }

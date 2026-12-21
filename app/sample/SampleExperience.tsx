@@ -32,11 +32,11 @@ const steps=[
   ['진단 요약','mss-overview'],['페이지 수정','mss-workshop'],['담당자 요청','sample-brief'],['전후 비교','mss-checks'],
 ] as const;
 
-export default function SampleExperience({reports,examples,publicData,visible=true,paused=false,toggle,motionControl}:{
-  visible?:boolean;reports:SampleReports;examples:MarkupExamples;publicData:PublicSample;
+export default function SampleExperience({reports,examples,publicData,visible=true,paused=false,toggle,motionControl,workshopFor}:{
+  workshopFor?:keyof SampleReports;visible?:boolean;reports:SampleReports;examples:MarkupExamples;publicData:PublicSample;
   paused?:boolean;toggle:()=>void;motionControl:React.ReactNode;
 }) {
-  const [state,setState]=useState(()=>sampleState(clinic));
+  const [state,setState]=useState(()=>sampleState(scannerSamples.find(s=>s.id===workshopFor)??clinic));
   const canvas=useRef<HTMLDivElement>(null);
   useEffect(()=>{
     if(!('IntersectionObserver' in window))return;
@@ -65,8 +65,9 @@ export default function SampleExperience({reports,examples,publicData,visible=tr
   const counts=analysis.versions[0].totals;
   const total=counts.seen+counts.check+counts.manual;
   useEffect(()=>{
+    if(workshopFor)return;
     function read(){
-      if(location.hash==='#report'||location.hash.startsWith('#tool-'))return;
+      if(location.hash==='#report'||location.hash.startsWith('#tool-')||location.hash.startsWith('#case-'))return;
       if (['#scanner-start','#mss-plans','#mss-proof-heading','#mss-checks'].includes(location.hash)||location.hash.startsWith('#public-'))return;
       const parsed=location.hash?parseSampleHash(location.hash):sampleState(clinic);
       memory.current.set(parsed.sample.id,parsed);
@@ -80,7 +81,7 @@ export default function SampleExperience({reports,examples,publicData,visible=tr
     setResolved(true);
     window.addEventListener('hashchange',read);
     return ()=>{window.removeEventListener('hashchange',read);copyId.current++;};
-  },[]);
+  },[workshopFor]);
   // A shared link can also expand the simulated journey above the brief.
   // Wait for the selected state and the Korean font before measuring its position.
   useEffect(()=>{
@@ -113,7 +114,7 @@ export default function SampleExperience({reports,examples,publicData,visible=tr
     copyId.current++;
     setShared('');setState(next);
     const keep=next.sample.id===sample.id&&parseDelivery(location.hash);
-    history.replaceState(history.state,'',keep?deliveryLink(sampleHash(next),choice):sampleHash(next));
+    if(!workshopFor)history.replaceState(history.state,'',keep?deliveryLink(sampleHash(next),choice):sampleHash(next));
   }
   function changeCase(s:typeof sample,goToStart=false) {
     if(s.id!==sample.id){
@@ -134,20 +135,20 @@ export default function SampleExperience({reports,examples,publicData,visible=tr
     catch {if(id===copyId.current)setShared(link);}
   }
   return <div ref={canvas} className="mss-experience" data-site={sample.id} data-motion={paused?'off':'on'}>
-    <header className="mss-intro sv-intro">
+    {!workshopFor && <header className="mss-intro sv-intro">
       <h1>고객이 망설이는 <span><em>한 줄</em>을 바꿔 보세요</span></h1>
       <p>업종을 고르고 고객이 보게 될 다음 화면까지 확인하세요.</p>
       <button className="ms-public-link" type="button" onClick={()=>reveal('mp-source')}>공공데이터 대조하기 →</button>
       {motionControl}
-    </header>
+    </header>}
     <nav className="mss-options" id="mss-options" tabIndex={-1} aria-label="체험 업종">
       {scannerSamples.map(s=><button type="button" key={s.id} aria-pressed={sample.id===s.id}
         onClick={()=>changeCase(s)}>
         <ScannerIcon name={s.id} size={21}/>{s.sector}
       </button>)}
     </nav>
-    <div className="sv-block" data-scene="report"><SectorDemo sample={sample} analysis={analysis} mask={mask} step={step} start={position}
-      go={reveal} select={selectStep} update={mask=>choose({...state,mask})}/></div>
+    {!workshopFor && <div className="sv-block" data-scene="report"><SectorDemo sample={sample} analysis={analysis} mask={mask} step={step} start={position}
+      go={reveal} select={selectStep} update={mask=>choose({...state,mask})}/></div>}
     <section className="mp-tour" aria-labelledby="mp-tour-title">
       <h2 id="mp-tour-title">업종별 진단 리포트</h2>
       <p>가상 페이지를 직접 고쳐 보고, 담당자에게 보낼 작업 요청서까지 만들어 보세요.</p>
@@ -206,7 +207,7 @@ export default function SampleExperience({reports,examples,publicData,visible=tr
     <SampleDelivery sample={sample} step={step} code={examples[sample.id][step]} hash={sampleHash(state)}
       choice={choice} onStep={selectStep} onChoice={next=>{
         setShared('');copyId.current++;setChoice(next);
-        history.replaceState(history.state,'',deliveryLink(sampleHash(state),next));
+        if(!workshopFor)history.replaceState(history.state,'',deliveryLink(sampleHash(state),next));
       }}/>
     <SampleChecks key={sample.id} analysis={analysis} mask={mask} site={sample.id} setMask={v=>choose({...state,mask:v})}
       onEdit={i=>{if(i!==undefined)selectStep(i);reveal('mss-workshop');}} onPlans={()=>reveal('mss-plans')}/>
@@ -219,7 +220,7 @@ export default function SampleExperience({reports,examples,publicData,visible=tr
         {next.sector}<ScannerIcon name="arrow" size={17}/>
       </button>
     </nav>
-    <PublicSignal embedded data={publicData} go={reveal} paused={paused} toggle={toggle}
-      onExample={id=>changeCase(scannerSamples.find(s=>s.id===id)!,true)}/>
+    {!workshopFor && <PublicSignal embedded data={publicData} go={reveal} paused={paused} toggle={toggle}
+      onExample={id=>changeCase(scannerSamples.find(s=>s.id===id)!,true)}/>}
   </div>;
 }

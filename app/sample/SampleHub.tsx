@@ -14,6 +14,8 @@ import '../../components/report/scanner-frame.css';
 import '../lab/lab.css';
 import './hub.css';
 import './impact.css';
+import CaseBoard from './CaseBoard';
+import { caseHref, firstCase, parseCaseHash, type CaseLocation } from './cases/results';
 import SampleImpact, { StoryIntro } from './SampleImpact';
 
 const choices = ['report', ...labIds] as const;
@@ -51,6 +53,7 @@ export default function SampleHub(
 ) {
   const [active, select] = useState<Tool | null>(null),
     [live, mode] = useState(false);
+  const [study, setStudy] = useState<CaseLocation | null>(firstCase);
   const [paused, pause] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const prior = useRef('');
@@ -62,6 +65,7 @@ export default function SampleHub(
     function sync() {
       const h = location.hash,
         tool = h.split('/')[0].slice(6);
+      if (h !== '#mss-plans') setStudy(parseCaseHash(h));
       const next = h.startsWith('#tool-') && isTool(tool) ? tool : null;
       select(next);
       mode(h === '#tool-recall/run');
@@ -85,6 +89,28 @@ export default function SampleHub(
   const next = choices[(index + 1) % choices.length];
   const toggle = () => pause((v) => !v);
   const motion = <Controls paused={paused} toggle={toggle} />;
+  if (study) {
+    return (
+      <div className="ms-hub" ref={root} data-motion={paused ? 'off' : 'on'} data-active={study.scene}>
+        <CaseBoard
+          {...study}
+          paused={paused}
+          toggle={toggle}
+          motion={motion}
+          publicData={props.publicData}
+          workshop={
+            <SampleExperience
+              {...props}
+              paused={paused}
+              toggle={toggle}
+              motionControl={null}
+              workshopFor={study.id === 'bedding' ? 'education' : study.id}
+            />
+          }
+        />
+      </div>
+    );
+  }
   return (
     <div className="ms-hub" ref={root} data-motion={paused ? 'off' : 'on'} data-active={scene}>
       <nav
@@ -131,6 +157,9 @@ export default function SampleHub(
           </a>
         ))}
       </nav>
+      <a className="cs-switch" href={caseHref(active === 'compare' ? 'clinic' : 'beauty', scene)}>
+        커머스·비커머스 6개 업종으로 보기 <ScannerIcon name="arrow" size={15} />
+      </a>
       <div hidden={!!active}>
         <SampleExperience
           {...props}

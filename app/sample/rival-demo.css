@@ -234,3 +234,88 @@
 .rv-picks .ml-chip:disabled{background:#eff3f7;color:#526985}
 .rv-picks .ml-chip span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rv-picks .ml-chip svg,.rv-picks .ml-chip b{flex:none}
+
+/* Model the next batch separately from the current standings. */
+.rv-forecast {
+  display:grid; grid-template-columns:minmax(115px,auto) minmax(0,1fr) minmax(135px,24%);
+  gap:clamp(14px,3vw,35px);align-items:center;margin-top:23px;padding-top:20px;
+  border-top:1px solid #c8e7ff38;color:#d5e6fc;font-size:14px;
+}
+.rv-prediction strong,.rv-forecast-peer strong {
+  display:flex;align-items:center;gap:8px;color:white;font-size:21px;line-height:1.24;margin-top:4px;
+}
+.rv-prediction em {color:#78f0db;font-style:normal;animation:rv-arrive .3s ease-out}
+.rv-forecast-peer {text-align:right;min-width:0}
+.rv-forecast-peer>span {display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rv-forecast-peer strong {justify-content:flex-end}
+.rv-forecast-label {display:flex;align-items:center;flex-wrap:wrap;gap:2px 12px;margin-bottom:9px;font-size:13px}
+.rv-forecast-label span {display:inline-flex;align-items:center;gap:5px}
+.rv-forecast-label span:before {content:'';width:9px;height:9px;border-radius:3px;background:#a0c7ff}
+.rv-forecast-label span[data-stage="present"]:before {background:#78f0db}
+.rv-forecast-label span[data-stage="next"]:before {background:repeating-linear-gradient(120deg,#78f0db 0 2px,#1c6480 2px 4px)}
+.rv-forecast-track {background:#e3ecff1c;border-radius:4px;display:flex;position:relative;height:10px}
+.rv-forecast-track i {background:#a0c7ff;transition:width .48s cubic-bezier(.2,.75,.2,1)}
+.rv-forecast-track i:first-child {border-radius:4px 0 0 4px}
+.rv-forecast-track i:nth-child(2) {background:#78f0db}
+.rv-forecast-track i:nth-child(3) {background:repeating-linear-gradient(120deg,#78f0db 0 4px,#1c6480 4px 8px);border-radius:0 4px 4px 0}
+.rv-forecast-track b {position:absolute;top:-5px;bottom:-5px;margin-left:-1px;width:2px;border-radius:4px;background:white;box-shadow:0 0 0 1px #112f52;transition:left .35s}
+.rv-forecast-track b:before {content:'';position:absolute;top:-1px;left:-2px;width:6px;height:6px;background:white;transform:rotate(45deg)}
+.rv-heading .rv-table-toggle {display:inline-flex;align-items:center;gap:6px;min-height:41px;padding:6px 12px;border:1px solid #c9d9f7;color:#1745d1;border-radius:11px;font-size:14px;font-weight:720}
+.rv-heading .rv-table-toggle:hover,.rv-table-toggle[aria-pressed=true] {background:#eaf2ff}
+.rv-heading h3 {flex:1 1 auto}
+.rv-grid [data-who="0"] {--site-ink:#2253d5}
+.rv-grid [data-who="1"] {--site-ink:#a6611a}
+.rv-grid [data-who="2"] {--site-ink:#6981be}
+.rv-sites {display:flex;gap:12px;align-items:center;margin:7px 0 12px;padding:7px 11px;border-radius:9px;background:#f3f7fd}
+.rv-sites span {display:flex;align-items:center;gap:5px;font-size:12px;line-height:1.35;font-weight:650;min-width:0;overflow-wrap:anywhere;word-break:normal}
+.rv-sites span i {background:var(--site-ink);width:9px;height:9px;border-radius:3px;animation:none}
+.rv-grid .rv-dimension button {flex-direction:column;padding:8px 5px;gap:7px}
+.rv-chip {display:flex;align-items:center;justify-content:center;gap:4px;line-height:1.3;max-width:100%}
+.rv-mini {display:flex;align-items:center;width:80%;max-width:94px;gap:4px}
+.rv-mini>span {height:6px;flex:1;border-radius:2px;border:1px dashed #91a3c1;transition:background-color .22s}
+.rv-mini>[data-found=true] {background-color:var(--site-ink);border-color:transparent}
+.rv-mini>[data-simulated=true] {border-color:transparent;background:repeating-linear-gradient(120deg,#00796b 0 3px,#b9eadf 3px 6px)}
+.rv-map-note,.rv-source p {font-size:13px;color:#546a87;margin-top:12px}
+.rv-detail:focus-visible {outline:3px solid #5589ff;outline-offset:3px}
+.rv-source {animation:rv-arrive .3s ease-out}
+.rv-source table {width:100%;table-layout:fixed;border-collapse:collapse;margin-top:12px;text-align:left;font-size:14px;letter-spacing:-.02em;line-height:1.5}
+.rv-source th,.rv-source td {overflow-wrap:anywhere;border-bottom:1px solid #dce6f4;padding:11px 13px;vertical-align:middle}
+.rv-source thead th {color:#e9f2fe;background:#193d70}
+.rv-source thead th:first-child {width:19%;border-radius:10px 0 0 0}
+.rv-source thead th:last-child {border-radius:0 10px 0 0}
+.rv-source thead th[data-active=true] {color:#78f0db}
+.rv-source tbody th {background:#f6f9fe}
+.rv-source th button {width:100%;text-align:left;min-height:43px;color:#1541ba;font-weight:710}
+.rv-source th button:hover {text-decoration:underline;text-underline-offset:3px}
+.rv-source th button span {display:block;color:#566c86;font-size:12px;margin-bottom:3px}
+.rv-source th button svg {display:inline;vertical-align:middle;margin-left:6px}
+.rv-source td[data-active=true] {background:#eff5ff}
+.rv-source td b {display:none}
+.rv-source td[data-ok=false] {color:#884307}
+.rv-source tbody tr:hover {background:#f7fbff}
+@media(max-width:740px){
+  .rv-forecast {grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:13px;margin-top:16px;padding-top:14px;font-size:13px}
+  .rv-prediction strong,.rv-forecast-peer strong {font-size:18px;gap:4px}
+  .rv-forecast-chart {grid-row:2;grid-column:1/-1;margin:0 4px 6px}
+  .rv-forecast-label {font-size:12px}
+  .rv-source thead {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .rv-source table,.rv-source tbody,.rv-source tbody tr,.rv-source tbody th {display:block;width:100%}
+  .rv-source tbody tr {border:1px solid #dce6f4;border-radius:12px;margin:12px 0;overflow:hidden}
+  .rv-source tbody th {padding:6px 10px}
+  .rv-source th button span {display:inline;margin-right:8px}
+  .rv-source td {display:grid;grid-template-columns:minmax(64px,32%) minmax(0,1fr);gap:10px;padding:10px}
+  .rv-source td:last-child {border-bottom:none}
+  .rv-source td b {display:block;min-width:0;font-size:13px;color:#24466c}
+}
+@media(max-width:540px){
+  .rv-heading .rv-table-toggle {font-size:13px;padding:5px 9px}
+  .rv-grid .rv-dimension button {padding:7px 2px;gap:6px}
+  .rv-sites {gap:7px;padding:7px}
+  .rv-sites span {font-size:12px}
+  .rv-map-note {margin-top:10px}
+}
+@media(max-width:380px) {
+  .rv-prediction strong,.rv-forecast-peer strong {font-size:16px}
+  .rv-sites {flex-wrap:wrap;gap:5px 12px}
+  .rv-heading h3 {flex-basis:100%}
+}

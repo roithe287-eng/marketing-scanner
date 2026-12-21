@@ -14,7 +14,7 @@ export default function LabLinks({
       <h2>{title}</h2>
       <div>
         {labIds.map((id) => (
-          <a key={id} href={run ? '/lab#' + id + '/run' : '/sample#tool-' + id}>
+          <a key={id} href={run ? '/lab#' + id + '/run' : '/sample#case-' + (id === 'compare' ? 'clinic' : 'beauty') + '/' + id}>
             <ScannerIcon name={tools[id].icon} size={23} />
             <b>{tools[id].name}</b>
             <span>{tools[id].short}</span>

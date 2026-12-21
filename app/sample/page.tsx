@@ -9,7 +9,7 @@ import {samplePublicData} from '@/lib/samplePublicData';
 import SampleHub from './SampleHub';
 
 const title = '업종별 진단과 마케팅 도구 무료 체험 | 마케팅스캐너';
-const description = '심평원 병원정보와 상가·인허가 자료의 대조 과정을 체험하세요. 17개 시도 공표 자료와 6개 업종의 가상 사이트에서 수정 전후 40개 항목과 경쟁사 비교, 5초 테스트, 광고 일치도, 건강검진, 업종 벤치마크를 체험하세요.';
+const description = '커머스 3개와 비커머스 3개 가상 사례로 첫 화면 수정, 경쟁사 비교, 5초 테스트, 광고 일치도, 건강검진과 업종 벤치마크를 체험하세요. 17개 시도 공표 자료의 대조 과정도 확인할 수 있습니다.';
 export const metadata:Metadata = {
   title, description, alternates:{canonical:getSiteUrl() + '/sample'},
   openGraph:{title, description, url:getSiteUrl() + '/sample', locale:'ko_KR', type:'website'},

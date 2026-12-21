@@ -1,0 +1,856 @@
+.cs-shell {
+  --cs-line: #d8e4f3;
+  --cs-note: #516a89;
+  color: var(--ms-fg);
+  scroll-margin-block-start: 12px;
+}
+.cs-shell :is(.cs-lead, .cs-toolbar, .cs-index, .cs-recap, .cs-apply, .cs-picker, .cs-more) {
+  letter-spacing: -0.023em;
+  line-height: 1.48;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.cs-shell
+  :is(.cs-picker, .cs-toolbar, .cs-index, .cs-recap, .cs-more)
+  :is(a, button, select, input):focus-visible,
+.cs-list:focus-visible,
+.cs-switch:focus-visible {
+  outline: 3px solid #5182eb;
+  outline-offset: 2px;
+}
+.cs-shell :is(.cs-toolbar, .cs-index, .cs-more) :is(select, button) {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.cs-shell .cs-lead {
+  text-align: center;
+  text-wrap: balance;
+  padding: clamp(18px, 2vw, 27px) 0 15px;
+}
+.case-photo[data-case] {
+  display: block;
+  background: #dae6ec url('/images/sample-sectors.webp') no-repeat;
+  background-size: 303% 202%;
+}
+.case-photo[data-case='food'] {
+  background-position: 0 0;
+}
+.case-photo[data-case='beauty'] {
+  background-position: 50% 0;
+}
+.case-photo[data-case='clinic'] {
+  background-position: 100% 0;
+}
+.case-photo[data-case='property'] {
+  background-position: 0 100%;
+}
+.case-photo[data-case='b2b'] {
+  background-position: 100% 100%;
+}
+.case-photo[data-case='bedding'] {
+  background-image: url('/images/slow-night.webp');
+  background-size: cover;
+  background-position: center;
+}
+.cs-picker {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.cs-set > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  font-size: 13px;
+  font-weight: 740;
+  color: var(--cs-note);
+  margin: 0 0 6px;
+}
+.cs-set > span::before,
+.cs-set > span::after {
+  content: '';
+  height: 1px;
+  background: #d4dfef;
+  flex: 1;
+}
+.cs-set > div {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+.cs-set a {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 9px;
+  position: relative;
+  padding: 9px;
+  background: white;
+  border: 1px solid var(--cs-line);
+  border-radius: 15px;
+  color: #1a375e;
+  box-shadow: 0 2px 6px #183c6204;
+}
+.cs-set a[aria-current] {
+  border-color: #2956cc;
+  box-shadow:
+    inset 0 0 0 1px #2956cc,
+    0 4px 12px #1944b613;
+  color: #1240b4;
+  background: linear-gradient(118deg, #fff, #edf4ff);
+}
+.cs-set a .case-photo {
+  width: clamp(34px, 3.5vw, 44px);
+  aspect-ratio: 1;
+  flex: none;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 1px #102e5810;
+}
+.cs-set a[aria-current] .case-photo::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  right: 5px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #1745d1
+    url("data:image/svg+xml,%3Csvg viewBox='0 0 16 16' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='m4 8 2.6 2.5 5.4-5' fill='none' stroke='white' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center/contain no-repeat;
+}
+.cs-set strong,
+.cs-set small {
+  display: block;
+}
+.cs-set strong {
+  font-size: 15px;
+  font-weight: 770;
+}
+.cs-set small {
+  font-size: 12px;
+  margin-top: 1px;
+  color: var(--cs-note);
+  font-weight: 550;
+}
+.cs-toolbar,
+.cs-toolbar > div,
+.cs-feedback,
+.cs-apply,
+.cs-more,
+.cs-switch,
+.cs-recap > div,
+.cs-recap a span {
+  display: flex;
+  align-items: center;
+}
+.cs-toolbar,
+.cs-apply,
+.cs-recap > div {
+  gap: 9px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.cs-toolbar {
+  margin: 13px 0;
+  scroll-margin-top: 18px;
+}
+.cs-toolbar > div {
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--cs-note);
+  font-size: 14px;
+}
+.cs-toolbar strong {
+  font-size: 15px;
+  font-weight: 750;
+  color: var(--ms-fg);
+}
+.cs-badge {
+  background: #e3ecff;
+  color: #1948ad;
+  font-size: 12px;
+  font-weight: 740;
+  padding: 4px 8px;
+  border-radius: 7px;
+}
+.cs-toolbar button,
+.ms-hub .cs-shell .cs-toolbar button.ms-motion,
+.cs-pages button,
+.cs-empty button,
+.cs-x {
+  position: static;
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: white;
+  border: 1px solid var(--cs-line);
+  min-height: 39px;
+  border-radius: 11px;
+  color: #385575;
+  font-weight: 670;
+  font-size: 13px;
+  padding: 7px 11px;
+}
+.cs-toolbar button.cs-see {
+  border-color: #b9d0fd;
+  color: #133fa9;
+  background: #f9fcff;
+  font-weight: 740;
+}
+.cs-feedback {
+  justify-content: flex-end;
+  color: #1242ad;
+  font-size: 14px;
+  padding-bottom: 10px;
+}
+.cs-feedback input {
+  border: 1px solid #c7d7ed;
+  padding: 5px;
+  border-radius: 6px;
+  width: min(360px, 60vw);
+  font: inherit;
+}
+.cs-showcase {
+  scroll-margin-top: 16px;
+}
+.cs-apply {
+  margin: 16px 0 30px;
+  padding: 17px 20px;
+  background: #e8f0fe;
+  border-radius: 16px;
+  color: #405c7e;
+  font-size: 14px;
+}
+.cs-recap > div {
+  margin: 0 0 11px;
+}
+.cs-recap h2,
+.cs-index h2 {
+  font-weight: 790;
+  letter-spacing: -0.04em;
+  font-size: clamp(20px, 2.1vw, 24px);
+}
+.cs-recap > div > span,
+.cs-index-head p {
+  color: var(--cs-note);
+  font-size: 13px;
+}
+.cs-recap nav {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+.cs-recap a {
+  background: white;
+  display: grid;
+  grid-template-rows: auto 1fr auto auto;
+  text-align: center;
+  padding: 15px 3px;
+  border: 1px solid var(--cs-line);
+  border-radius: 16px;
+}
+.cs-recap a span {
+  color: #214990;
+  justify-content: center;
+  font-weight: 720;
+  font-size: 14px;
+  gap: 5px;
+  margin-bottom: 10px;
+}
+.cs-recap a strong {
+  font-size: clamp(19px, 2vw, 24px);
+  font-weight: 820;
+  letter-spacing: -0.047em;
+  line-height: 1.38;
+  margin: 3px 0;
+}
+.cs-recap a small {
+  color: var(--cs-note);
+  font-size: 12px;
+}
+.cs-recap a[aria-current] {
+  background: linear-gradient(145deg, #133b74, #0d254b);
+  border-color: #163767;
+  color: white;
+}
+.cs-recap a[aria-current] span {
+  color: #7ff0dc;
+}
+.cs-recap a[aria-current] small {
+  color: #d4e4ff;
+}
+.cs-more,
+.cs-switch {
+  justify-content: center;
+  gap: 6px 20px;
+  flex-wrap: wrap;
+  font-size: 14px;
+  font-weight: 690;
+  color: #1749ac;
+  min-height: 42px;
+}
+.cs-more {
+  margin: 16px auto 30px;
+}
+.cs-more > * {
+  display: flex;
+  align-items: center;
+  min-height: 42px;
+  gap: 6px;
+}
+.cs-switch {
+  margin: 8px auto 0;
+  gap: 6px;
+  width: fit-content;
+}
+.cs-index {
+  inset: 0;
+  width: min(720px, 95vw);
+  max-width: none;
+  max-height: 94vh;
+  max-height: 94dvh;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 24px;
+  color: #132e55;
+  background: white;
+  box-shadow: 0 26px 100px #0b1f4c45;
+}
+.cs-index::backdrop {
+  background: #06193799;
+  backdrop-filter: blur(4px);
+}
+.cs-index-inner {
+  padding: 22px 24px 14px;
+  display: grid;
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+  height: min(815px, 90vh);
+  height: min(815px, 90dvh);
+  gap: 12px;
+}
+.cs-index-head,
+.cs-pages,
+.cs-search label,
+.cs-filters {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cs-index-head {
+  justify-content: space-between;
+}
+.cs-x {
+  width: 40px;
+  height: 40px;
+  font-size: 25px;
+  line-height: 1;
+  font-weight: 520;
+}
+.cs-search {
+  display: grid;
+  grid-template-columns: minmax(108px, 24%) minmax(0, 1fr);
+  gap: 8px;
+}
+.cs-search select,
+.cs-search label {
+  background: #f6f9ff;
+  border: 1px solid #cfdeef;
+  border-radius: 12px;
+  padding: 0 12px;
+  font-size: 15px;
+  min-height: 46px;
+  min-width: 0;
+  color: #24466e;
+  font-weight: 650;
+}
+.cs-search label:focus-within {
+  border-color: #3566cf;
+  background: white;
+  box-shadow: 0 0 0 2px #4077ff24;
+}
+.cs-index .cs-search input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  line-height: 1.4;
+  background: none;
+  font-size: 16px;
+  font-weight: 500;
+}
+.cs-filters {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.cs-filters button {
+  background: #edf3fc;
+  color: #33527a;
+  font-size: 13px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  font-weight: 660;
+  min-height: 36px;
+}
+.cs-filters b {
+  font-size: 12px;
+  letter-spacing: 0;
+  margin-left: 2px;
+  color: #134ab4;
+}
+.cs-filters button[aria-pressed='true'] {
+  background: #113565;
+  color: white;
+}
+.cs-filters [aria-pressed='true'] b {
+  color: #86fbe6;
+}
+.cs-list {
+  border-block: 1px solid var(--cs-line);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #c0cfe5 transparent;
+}
+.cs-list a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  border-radius: 7px;
+  padding: 12px 8px;
+}
+.cs-list a + a {
+  border-top: 1px solid #e8eef7;
+}
+.cs-list a span {
+  display: block;
+  font-size: 12px;
+  color: #2456ae;
+  font-weight: 640;
+}
+.cs-list a strong {
+  display: block;
+  font-size: 16px;
+  font-weight: 740;
+  margin-block: 3px;
+}
+.cs-list a p {
+  font-size: 13px;
+  color: var(--cs-note);
+}
+.cs-list a b {
+  padding: 5px 9px;
+  min-width: 57px;
+  border-radius: 9px;
+  font-size: 14px;
+  text-align: center;
+  background: #ebf2ff;
+  color: #1645a6;
+}
+.cs-list b[data-tone='ok'] {
+  background: #def8f2;
+  color: #066858;
+}
+.cs-list b[data-tone='review'] {
+  background: #fff1df;
+  color: #874518;
+}
+.cs-index .cs-list a:focus-visible {
+  outline-offset: -3px;
+}
+.cs-pages {
+  justify-content: flex-end;
+}
+.cs-pages span {
+  font-size: 14px;
+  color: var(--cs-note);
+  margin-right: auto;
+}
+.cs-index .cs-pages button {
+  min-width: 65px;
+}
+.cs-index .cs-pages button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.cs-empty {
+  display: grid;
+  place-items: center;
+  gap: 14px;
+  min-height: 175px;
+  align-content: center;
+}
+@media (hover: hover) {
+  .cs-set a:not([aria-current]):hover,
+  .cs-recap a:not([aria-current]):hover,
+  .cs-toolbar button:hover,
+  .cs-index button:not(:disabled, [aria-pressed='true']):hover,
+  .cs-list a:hover {
+    color: #153fa8;
+    background: #f0f6ff;
+    border-color: #90b3ed;
+  }
+  .cs-more > *:hover,
+  .cs-switch:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ms-hub[data-motion='on'] :is(.cs-set a, .cs-recap a, .cs-toolbar button, .cs-index button) {
+    transition:
+      background-color 0.2s,
+      border-color 0.2s,
+      color 0.2s,
+      transform 0.2s,
+      box-shadow 0.2s;
+  }
+  .ms-hub[data-motion='on'] .cs-index[open] {
+    animation: ms-enter 0.23s ease-out;
+  }
+  .ms-hub[data-motion='on'] .cs-set a[aria-current] .case-photo::after {
+    animation: cs-check 0.27s ease-out;
+  }
+  @media (hover: hover) {
+    .ms-hub[data-motion='on'] :is(.cs-set a, .cs-recap a):hover {
+      transform: translateY(-2px);
+    }
+  }
+}
+@keyframes cs-check {
+  from {
+    transform: scale(0.5);
+    opacity: 0.3;
+  }
+}
+@media (max-width: 1010px) {
+  .cs-picker {
+    gap: 12px;
+  }
+  .cs-set a {
+    padding: 8px 4px;
+    justify-content: center;
+    gap: 6px;
+  }
+  .cs-set small {
+    font-size: 11px;
+  }
+  .cs-recap nav {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 930px) {
+  .cs-set a {
+    flex-direction: column;
+    text-align: center;
+    padding: 7px 2px;
+    gap: 2px;
+  }
+  .cs-set .case-photo[data-case] {
+    width: 36px;
+  }
+  .cs-set small {
+    display: none;
+  }
+  .cs-toolbar {
+    justify-content: center;
+  }
+}
+@media (max-width: 720px) {
+  .cs-picker {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .cs-shell .cs-lead {
+    padding: 17px 0 10px;
+  }
+  .cs-shell .cs-lead em {
+    display: inline-block;
+  }
+  .cs-set > span {
+    font-size: 12px;
+    margin: 0 0 4px;
+  }
+  .cs-set a {
+    flex-direction: row;
+    padding: 6px 4px;
+    min-height: 48px;
+    gap: 6px;
+    border-radius: 12px;
+  }
+  .cs-set .case-photo[data-case] {
+    width: 31px;
+    border-radius: 8px;
+  }
+  .cs-set strong {
+    font-size: 14px;
+  }
+  .cs-set a[aria-current] .case-photo::after {
+    width: 12px;
+    height: 12px;
+    top: 2px;
+    right: 2px;
+  }
+  .cs-toolbar {
+    margin: 10px auto;
+    gap: 7px;
+  }
+  .cs-toolbar > div {
+    justify-content: center;
+    gap: 6px;
+    font-size: 13px;
+    text-align: center;
+  }
+  .cs-toolbar strong {
+    font-size: 14px;
+  }
+  .ms-hub .cs-shell .cs-toolbar button {
+    min-height: 40px;
+    padding: 7px 9px;
+    font-size: 13px;
+    gap: 4px;
+  }
+  .cs-apply {
+    text-align: center;
+    justify-content: center;
+    padding: 15px;
+  }
+  .cs-apply a {
+    width: 100%;
+  }
+  .cs-recap > div {
+    justify-content: center;
+    flex-direction: column;
+    gap: 3px;
+    text-align: center;
+  }
+  .cs-more {
+    gap: 0 14px;
+    margin: 10px 0 18px;
+    font-size: 13px;
+  }
+  .cs-index {
+    border-radius: 18px;
+  }
+  .cs-index-inner {
+    padding: 15px 13px 10px;
+    gap: 9px;
+    height: 93dvh;
+  }
+  .cs-filters {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .cs-filters button {
+    padding: 4px 1px;
+    font-size: 12px;
+    border-radius: 8px;
+    min-height: 40px;
+    line-height: 1.32;
+  }
+  .cs-filters b {
+    display: block;
+    margin: 0;
+  }
+  .cs-list a {
+    gap: 7px;
+    padding: 10px 5px;
+  }
+  .cs-list a > svg {
+    display: none;
+  }
+  .cs-list a {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .cs-list a p {
+    font-size: 12px;
+  }
+  .cs-list a strong {
+    font-size: 15px;
+  }
+  .cs-list a b {
+    font-size: 13px;
+    padding: 4px 6px;
+  }
+  .cs-search select,
+  .cs-search label {
+    padding-inline: 8px;
+  }
+  .cs-pages span {
+    font-size: 13px;
+  }
+}
+@media (max-width: 520px) {
+  .cs-recap nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cs-toolbar button[aria-label='현재 사례 링크 복사'] span {
+    display: none;
+  }
+  .ms-hub .cs-shell .cs-toolbar button[aria-label='현재 사례 링크 복사'] {
+    width: 40px;
+  }
+  .cs-toolbar > div:first-child span:last-child {
+    max-width: 50vw;
+  }
+}
+@media (max-width: 385px) {
+  .cs-set .case-photo[data-case] {
+    width: 25px;
+  }
+  .cs-set strong {
+    font-size: 13px;
+  }
+  .cs-set a {
+    gap: 3px;
+  }
+  .cs-toolbar > div:first-child span:last-child {
+    display: none;
+  }
+  .cs-toolbar > div:last-child {
+    gap: 4px;
+  }
+  .ms-hub .cs-shell .cs-toolbar button {
+    font-size: 12px;
+    padding: 6px;
+  }
+  .cs-search {
+    grid-template-columns: 95px minmax(0, 1fr);
+  }
+  .cs-pages {
+    gap: 5px;
+  }
+  .cs-index .cs-pages button {
+    min-width: 50px;
+  }
+}
+@media (max-height: 525px) {
+  .cs-index-inner {
+    display: block;
+    overflow: auto;
+  }
+  .cs-index-inner > div {
+    margin-bottom: 8px;
+  }
+  .cs-list {
+    overflow: visible;
+  }
+  .cs-pages {
+    position: sticky;
+    bottom: 0;
+    background: white;
+    padding: 5px 0;
+  }
+}
+.cs-selected,
+.cs-workshop {
+  border: 1px solid var(--cs-line);
+  border-radius: 17px;
+  background: white;
+  letter-spacing: -0.025em;
+  line-height: 1.55;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+.cs-workshop {
+  margin-top: 20px;
+  padding: 0 18px;
+}
+.cs-workshop[open] {
+  padding-bottom: 15px;
+}
+.cs-workshop summary,
+.cs-selected {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.cs-workshop summary {
+  cursor: pointer;
+  list-style: none;
+  padding: 18px 0;
+  color: #183e7c;
+  font-size: 16px;
+  font-weight: 740;
+}
+.cs-workshop summary::-webkit-details-marker {
+  display: none;
+}
+.cs-workshop summary span {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.cs-workshop summary svg {
+  flex: none;
+}
+.cs-workshop[open] summary > svg {
+  transform: rotate(180deg);
+}
+.cs-workshop > p {
+  color: var(--cs-note);
+  font-size: 14px;
+  margin-bottom: 14px;
+}
+.cs-selected {
+  padding: 15px 19px;
+  margin-block: 12px;
+  border-color: #aac9f7;
+  scroll-margin-top: 80px;
+}
+.cs-selected span {
+  font-size: 13px;
+  font-weight: 650;
+  color: #214cab;
+}
+.cs-selected strong {
+  display: block;
+  font-size: 18px;
+  margin-block: 4px;
+}
+.cs-selected b {
+  display: inline-block;
+  background: #e5efff;
+  color: #143f9b;
+  font-size: 14px;
+  border-radius: 7px;
+  padding: 3px 8px;
+}
+.cs-selected b[data-tone='review'] {
+  background: #fff1df;
+  color: #874518;
+}
+.cs-selected b[data-tone='ok'] {
+  background: #def8f2;
+  color: #066858;
+}
+.cs-selected .cs-x {
+  align-self: flex-start;
+  flex: none;
+}
+.cs-selected p {
+  color: var(--cs-note);
+}
+.cs-selected a:focus-visible,
+.cs-workshop summary:focus-visible {
+  outline: 3px solid #5182eb;
+}
+@media (max-width: 720px) {
+  .cs-workshop {
+    padding-inline: 9px;
+  }
+  .cs-selected {
+    padding: 12px;
+    gap: 6px;
+  }
+  .cs-workshop summary {
+    font-size: 14px;
+  }
+}
