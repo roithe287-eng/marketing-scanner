@@ -180,3 +180,23 @@ test('access check recovers a transient failure without repeating a diagnosis or
   await assert.rejects(readAccess(false, signal));
   assert.deepEqual(calls, Array(4).fill('/api/access'));
 });
+
+test('monthly reports filter unverified competitors before limiting new comparison choices', () => {
+  const r = radarReviewReport();
+  const site = (host: string) => ({ link: 'https://' + host, h1: '교육 일정' });
+  r.competitorAnalysis = {
+    competitors: [
+      { ...site('review.example'), relevance: 'needs_review' },
+      { ...site('search.example'), relevanceBasis: 'search_snippet' },
+      site('actual.example'),
+      site('more.example'),
+      site('extra.example'),
+    ],
+  } as NonNullable<MarketingReport['competitorAnalysis']>;
+  const $ = panel('compare', 'monthly', true, r);
+  assert.equal($('.rv-saved h3 em').text(), '3곳');
+  assert.deepEqual(
+    $('.rv-picks button span').map((_, el) => $(el).text()).get(),
+    ['actual.example', 'more.example'],
+  );
+});

@@ -161,3 +161,17 @@ test('the evidence retains the matched source after normalization in a long para
   assert.equal(result.score, 100);
   assert.match(result.rows[0].evidence, /첫구매 무료 배송/);
 });
+
+test('saved ad cues choose the first usable heading and distinct button on this landing page', () => {
+  const report = capture();
+  const page = report.pageEvidence!;
+  page.h1 = ['   ', 'x', '가'.repeat(111), '실제 제목', '다음 제목'];
+  page.ctaButtons = ['실제 제목', ' ', '구매하기', '예약하기'];
+  const cues = landingCues(report, url);
+  assert.deepEqual(cues[0], { label: '대표 제목', text: '실제 제목' });
+  assert.deepEqual(cues.at(-1), { label: '행동 버튼', text: '구매하기' });
+  page.h1 = [' '];
+  assert.deepEqual(landingCues(report, url)[0], { label: '검색 제목', text: page.title });
+  page.metadataTruncated = { title: true, description: false };
+  assert.equal(landingCues(report, url).some((c) => c.label.includes('제목')), false);
+});

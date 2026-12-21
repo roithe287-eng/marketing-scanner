@@ -3,6 +3,7 @@ import React, { useRef, useState, useEffect } from 'react';
 import { recallLabels, cohorts, stamp, rate, questions, type TestKey, type TestStats } from '@/lib/lab';
 import type { MarketingReport } from '@/lib/reportSchema';
 import { canonicalPage } from '@/lib/geoComparison';
+import { metadataCoverage } from '@/lib/metadataCoverage';
 import { postLab, message } from '@/lib/labClient';
 import { RequestError } from '@/lib/client/request';
 import ScannerIcon from '@/components/report/ScannerIcon';
@@ -170,12 +171,15 @@ function reportCues(report: MarketingReport) {
     return '';
   }
   const headline = phrase(...(page?.h1 ?? []));
+  const clipped = metadataCoverage(page?.title, page?.description, page?.metadataTruncated);
   const benefit = (value: string) =>
     /무료|할인|혜택|지원|보장|배송|증정|체험|적립|당일|무상|제공|\d+%/.test(value);
-  const details = [...(page?.h2 ?? []), page?.description ?? ''].map((text) => phrase(text)).find(benefit);
+  const details = [...(page?.h2 ?? []), clipped.description ? '' : page?.description ?? '']
+    .map((text) => phrase(text))
+    .find(benefit);
   return [
     { source: '사이트 이름', text: phrase(report.meta?.siteName) },
-    { source: headline ? '대표 제목' : '페이지 제목', text: headline || phrase(page?.title) },
+    { source: headline ? '대표 제목' : '페이지 제목', text: headline || (clipped.title ? '' : phrase(page?.title)) },
     { source: '부제목·설명', text: details || '' },
     { source: '버튼', text: phrase(...(page?.ctaButtons ?? [])) },
   ];

@@ -160,6 +160,57 @@ export function TrendView({ group }: { group: Reading[] }) {
 
 type Dates = ReturnType<typeof dateLabels>;
 
+// One capture has no time series. Use the same 0–100 scale on two separate rows,
+// even when the chosen score and total are identical.
+function ScoreSnapshot({ at, label, score, total }: { at: number; label: string; score: number; total: number }) {
+  const date = stamp(at);
+  return (
+    <div
+      className="sv-trend-chart sv-trend-day sv-trend-snapshot"
+      role="img"
+      aria-label={`한국 시간 ${date} 기준, ${label} ${score}점, 종합 ${total}점, 100점 만점`}
+    >
+      <div className="sv-snapshot-head">
+        <span>{date} 기준 · 한국 시간</span>
+        <span>100점 만점</span>
+      </div>
+      {[{ name: label, value: score }, { name: '종합점수', value: total }].map(({ name, value }, index) => (
+        <div key={index} className="sv-snapshot-row">
+          <div>
+            <span>{name}</span>
+            <strong>{value}점</strong>
+          </div>
+          <span className="sv-snapshot-track">
+            <span style={{ width: value + '%' }} />
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// History may finish loading in a hidden report tab. Recheck its local scroll area
+// when it becomes measurable or the phone rotates, without moving the document.
+export function watchSelectedReading(container?: HTMLElement | null) {
+  if (!container) return;
+  const reveal = () => {
+    if (!container.clientWidth || container.scrollWidth <= container.clientWidth) return;
+    const selected = container.querySelector<HTMLElement>('button[aria-pressed=true]');
+    if (!selected) return;
+    const fixed = container.querySelector('th')?.getBoundingClientRect().width || 0;
+    const bounds = container.getBoundingClientRect();
+    const cell = selected.getBoundingClientRect();
+    if (cell.left < bounds.left + fixed || cell.right > bounds.right)
+      container.scrollLeft += cell.left - bounds.left - (bounds.width + fixed - cell.width) / 2;
+  };
+  reveal();
+  const Observer = container.ownerDocument.defaultView?.ResizeObserver;
+  if (!Observer) return;
+  const observer = new Observer(reveal);
+  observer.observe(container);
+  return () => observer.disconnect();
+}
+
 // Each cell directly controls both the timeline's day and its focused axis.
 // Small screens keep the labels fixed while the score columns scroll together.
 function ScoreMap({
@@ -176,16 +227,7 @@ function ScoreMap({
   choose: (key: Axis['key'], index: number) => void;
 }) {
   const viewport = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const container = viewport.current;
-    const selected = container?.querySelector<HTMLElement>('button[aria-pressed=true]');
-    if (!container || !selected || container.scrollWidth <= container.clientWidth) return;
-    const fixed = container.querySelector('th')?.getBoundingClientRect().width || 0;
-    const bounds = container.getBoundingClientRect(),
-      cell = selected.getBoundingClientRect();
-    if (cell.left < bounds.left + fixed || cell.right > bounds.right)
-      container.scrollLeft += cell.left - bounds.left - (bounds.width + fixed - cell.width) / 2;
-  }, [day, axis]);
+  useEffect(() => watchSelectedReading(viewport.current), [day, axis]);
   function move(e: React.KeyboardEvent<HTMLButtonElement>, row: number, col: number) {
     const next: Record<string, [number, number]> = {
       ArrowLeft: [row, col - 1],
@@ -362,17 +404,7 @@ function Timeline({
 
   useEffect(() => {
     if (day === last) play(false);
-    const plot = datesRef.current;
-    const viewport = plot?.parentElement;
-    const active = plot?.querySelectorAll('button')[day];
-    if (viewport && active && viewport.scrollWidth > viewport.clientWidth) {
-      // Keep the selected reading visible without jumping the document.
-      const left = active.offsetLeft,
-        right = left + active.offsetWidth;
-      if (left < viewport.scrollLeft || right > viewport.scrollLeft + viewport.clientWidth) {
-        viewport.scrollLeft = left - (viewport.clientWidth - active.offsetWidth) / 2;
-      }
-    }
+    return watchSelectedReading(datesRef.current?.parentElement);
   }, [day, last]);
 
   function chooseDay(i: number) {
@@ -414,7 +446,7 @@ function Timeline({
                 strokeLinejoin="round"
               />
             </svg>
-            {item.label} · {dates[day].text} {day || !last ? '진단' : '첫 진단'}
+            {item.label} · {last ? dates[day].text + (day ? ' 진단' : ' 첫 진단') : '이번 진단'}
           </div>
           <div aria-live={playing ? 'off' : 'polite'} aria-atomic="true">
             <div className="sv-stat sv-trend-stat" key={day + key}>
@@ -479,35 +511,35 @@ function Timeline({
             </div>
           )}
         </div>
-        <div className="sv-trend-chart">
-          <div className="sv-trend-head">
-            <div className="sv-trend-legend">
-              <span>{item.short}</span>
-              <span className="sv-trend-ref">종합</span>
-            </div>
-            {last > 0 && (
+        {!last ? (
+          <ScoreSnapshot at={rows[0].at} label={item.label} score={scores[0]} total={totals[0]} />
+        ) : (
+          <div className="sv-trend-chart">
+            <div className="sv-trend-head">
+              <div className="sv-trend-legend">
+                <span>{item.short}</span>
+                <span className="sv-trend-ref">종합</span>
+              </div>
               <button type="button" className="sv-trend-replay" onClick={replay}>
                 <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true">
                   <path d={playing ? 'M2 2h3v10H2zm7 0h3v10H9z' : 'M3 1L13 7L3 13Z'} />
                 </svg>
                 {playing ? '일시정지' : day === last ? '다시 보기' : '재생'}
               </button>
-            )}
-          </div>
-          <div className="sv-trend-scroll">
-            <div
-              ref={datesRef}
-              className="sv-trend-plot"
-              role="group"
-              aria-label="시점별 진단 점수"
-              style={{ minWidth: rows.length * (rows.length > 4 ? 84 : 50) }}
-            >
+            </div>
+            <div className="sv-trend-scroll">
               <div
-                className="sv-trend-cursor"
-                style={{ left: x(day) + '%', width: 84 / rows.length + '%' }}
-                aria-hidden="true"
-              />
-              {last > 0 && (
+                ref={datesRef}
+                className="sv-trend-plot"
+                role="group"
+                aria-label="시점별 진단 점수"
+                style={{ minWidth: rows.length * (rows.length > 4 ? 84 : 50) }}
+              >
+                <div
+                  className="sv-trend-cursor"
+                  style={{ left: x(day) + '%', width: 84 / rows.length + '%' }}
+                  aria-hidden="true"
+                />
                 <svg
                   className="sv-trend-lines"
                   key={key}
@@ -542,74 +574,73 @@ function Timeline({
                     strokeLinejoin="round"
                   />
                 </svg>
-              )}
-              {scores.map((n, i) => (
+                {scores.map((n, i) => (
+                  <button
+                    type="button"
+                    key={rows[i].at}
+                    className="sv-trend-day"
+                    aria-pressed={day === i}
+                    title={stamp(rows[i].at) + ' · ' + (i + 1) + '회차'}
+                    aria-label={`${dates[i].text} ${item.label} ${n}점, 종합 ${totals[i]}점`}
+                    onClick={() => chooseDay(i)}
+                    onKeyDown={(event) => move(event, i)}
+                  >
+                    <span className="sv-trend-track" aria-hidden="true">
+                      <span
+                        className="sv-trend-dot sv-trend-total-dot"
+                        style={{ top: y(totals[i]) + '%' }}
+                        data-top={n < totals[i]}
+                      >
+                        <b>{totals[i]}</b>
+                      </span>
+                      <span className="sv-trend-dot" style={{ top: y(n) + '%' }} data-top={n >= totals[i]}>
+                        <b>{n}</b>
+                      </span>
+                    </span>
+                    <span className="sv-trend-date">
+                      {dates[i].date}
+                      {dates[i].clock && <span>{dates[i].clock}</span>}
+                      {dates[i].sameMinute && <span>{i + 1}회차</span>}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="sv-trend-moment" key={rows[day].at}>
+              {day > 0 && !shift ? (
+                <span>직전 진단과 8개 항목의 점수가 모두 같아요.</span>
+              ) : (
                 <button
                   type="button"
-                  key={rows[i].at}
-                  className="sv-trend-day"
-                  aria-pressed={day === i}
-                  disabled={!last}
-                  title={stamp(rows[i].at) + ' · ' + (i + 1) + '회차'}
-                  aria-label={`${dates[i].text} ${item.label} ${n}점, 종합 ${totals[i]}점`}
-                  onClick={() => chooseDay(i)}
-                  onKeyDown={(event) => move(event, i)}
+                  onClick={() => {
+                    play(false);
+                    select(highlight.key);
+                    if (day) compare('previous');
+                  }}
                 >
-                  <span className="sv-trend-track" aria-hidden="true">
-                    <span
-                      className="sv-trend-dot sv-trend-total-dot"
-                      style={{ top: y(totals[i]) + '%' }}
-                      data-top={n < totals[i]}
-                    >
-                      <b>{totals[i]}</b>
-                    </span>
-                    <span className="sv-trend-dot" style={{ top: y(n) + '%' }} data-top={n >= totals[i]}>
-                      <b>{n}</b>
-                    </span>
-                  </span>
-                  <span className="sv-trend-date">
-                    {dates[i].date}
-                    {dates[i].clock && <span>{dates[i].clock}</span>}
-                    {dates[i].sameMinute && <span>{i + 1}회차</span>}
-                  </span>
+                  <span>{day ? '직전 대비 가장 큰 변화' : '가장 낮은 점수'}</span>
+                  <strong data-sign={trend(shift)}>
+                    {highlight.label} · {day ? change(shift) : highlight.scores[day] + '점'}{' '}
+                    <ScannerIcon name="arrow" size={15} />
+                  </strong>
                 </button>
-              ))}
+              )}
             </div>
-          </div>
-          <div className="sv-trend-moment" key={rows[day].at}>
-            {day > 0 && !shift ? (
-              <span>직전 진단과 8개 항목의 점수가 모두 같아요.</span>
-            ) : (
-              <button
-                type="button"
-                onClick={() => {
-                  play(false);
-                  select(highlight.key);
-                  if (day) compare('previous');
-                }}
-              >
-                <span>{day ? '직전 대비 가장 큰 변화' : '가장 낮은 점수'}</span>
-                <strong data-sign={trend(shift)}>
-                  {highlight.label} · {day ? change(shift) : highlight.scores[day] + '점'}{' '}
-                  <ScannerIcon name="arrow" size={15} />
-                </strong>
-              </button>
+            {rows.length > 4 && (
+              <div className="sv-trend-navigation">
+                <button type="button" disabled={!day} onClick={() => chooseDay(day - 1)}>
+                  ← 이전
+                </button>
+                <span>
+                  {day + 1} / {rows.length}회
+                </span>
+                <button type="button" disabled={day === last} onClick={() => chooseDay(day + 1)}>
+                  다음 →
+                </button>
+              </div>
             )}
           </div>
-          {rows.length > 4 && (
-            <div className="sv-trend-navigation">
-              <button type="button" disabled={!day} onClick={() => chooseDay(day - 1)}>
-                ← 이전
-              </button>
-              <span>
-                {day + 1} / {rows.length}회
-              </span>
-              <button type="button" disabled={day === last} onClick={() => chooseDay(day + 1)}>
-                다음 →
-              </button>
-            </div>
-          )}
-        </div>
+        )}
       </div>
 
       {notes?.[day] && (
@@ -620,12 +651,12 @@ function Timeline({
           <p key={day}>{notes[day]}</p>
         </div>
       )}
-      <section className="sv-paper sv-trend-board" aria-label="항목별 진단 변화">
+      <section className="sv-paper sv-trend-board" aria-label={last ? '항목별 진단 변화' : '항목별 진단 점수'}>
         <div className="sv-trend-toolbar">
           <div className="sv-trend-title">
             <h3>{last ? '항목별 변화' : '항목별 점수'}</h3>
             <span>
-              {dates[day].text} · {day ? comparison : last ? '첫 진단' : '이번 진단'}
+              {last ? dates[day].text + ' · ' + (day ? comparison : '첫 진단') : '항목을 선택해 점검 방법을 확인하세요.'}
             </span>
           </div>
           <div className="sv-trend-tools">
