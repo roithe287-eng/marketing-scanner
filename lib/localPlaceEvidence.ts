@@ -124,7 +124,23 @@ export function captureLocalPlaceEvidence(html:string,url:string):LocalPlaceEvid
   const physical=!!address||!!links.length||!!entity||/오시는\s*길|매장\s*(?:안내|찾기)|방문\s*상담|주차|찾아오시는/.test(text);
   if(!physical&&apparel)return;
   if(!physical&&/쇼핑몰|온라인\s*(?:전용|전문)|인터넷\s*쇼핑/.test(identity+' '+description))return;
-  const name=clean(entity?.name,120)||siteName||pageTitle||clean(h1,120);
+  const declaredName=clean(entity?.name,120);
+  let name=declaredName||siteName||pageTitle||clean(h1,120);
+  // A search title may prefix the clinic name with a district. Use only a
+  // single public business disclosure at this same address, never a guessed
+  // shortening, a review or the name of another branch.
+  if(sector.id==='medical'&&!declaredName&&koreanRoadAddress(address)&&name.includes(' ')){
+    const disclosures=new Set<string>();
+    root.find('footer,#footer,.footer,[role="contentinfo"]').slice(0,8).each((_,el)=>{
+      const footer=$(el).text().slice(0,6000);
+      for(const line of footer.split(/\n+/u)){
+        const clinic=clean(line,500).match(/^([가-힣a-zA-Z0-9·]{2,48}(?:병원|의원|치과|클리닉))\s+대표(?:자|원장)?\s*[:：]/u)?.[1];
+        if(clinic&&koreanRoadAddress(line)===address)disclosures.add(clinic);
+      }
+    });
+    const [clinic]=disclosures;
+    if(disclosures.size===1&&name.endsWith(' '+clinic)&&pageTitle.endsWith(' '+clinic))name=clinic;
+  }
   if(!name)return;
   const legalNames=new Set<string>();
   const legalName=clean(entity?.legalName,120);
