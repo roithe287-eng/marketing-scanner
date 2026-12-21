@@ -2,6 +2,7 @@ import CaptureTime from './CaptureTime';
 import ReportAnchorNavigation from './ReportAnchorNavigation';
 import React from 'react';
 import DiagnosisIcon from './DiagnosisIcon';
+import ScanNotice from '@/components/ScanNotice';
 import {COLLECTION_REASONS,COMMUNITY_REVIEW_AREAS,type RestrictedWebsiteReport} from '@/lib/restrictedWebsite';
 
 export default function RestrictedWebsiteReportView({report}:{report:RestrictedWebsiteReport}){
@@ -36,6 +37,7 @@ export default function RestrictedWebsiteReportView({report}:{report:RestrictedW
       <h2 className="text-xl font-black">전체 진단을 진행하려면</h2>
       <ol className="restricted-next-steps"><li>{report.reason==='rate_limited'?'사이트의 요청 제한이 풀린 뒤 다시 시도하세요.':report.reason==='robots'?'운영자는 robots.txt에서 JinjjaScanner의 접근 규칙을 확인하세요.':'운영자는 호스팅 보안 설정에서 JinjjaScanner가 공개 페이지에 접근할 수 있는지 확인하세요.'}</li><li>원문 페이지가 열리면 같은 주소로 다시 진단하세요.</li></ol>
     </section>
+    <ScanNotice result />
     <ReportAnchorNavigation key={report.url+report.observedAt}/>
   </div>;
 }

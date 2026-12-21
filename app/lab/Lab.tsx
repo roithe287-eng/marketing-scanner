@@ -1,4 +1,5 @@
 'use client';
+import ScanNotice from '@/components/ScanNotice';
 import React, { useState, useEffect, useRef } from 'react';
 import ScannerIcon from '@/components/report/ScannerIcon';
 import { useAccess } from '@/components/access/useAccess';
@@ -191,7 +192,9 @@ export default function Lab() {
           </a>
         </div>
       </header>
+      {live && (active === 'compare' || active === 'match') && <ScanNotice />}
       <ToolPanel active={active} demo={demo} session={session} />
+      {live && active !== 'compare' && active !== 'match' && <ScanNotice result />}
       <div className="ml-actions">
         <a className="sf-btn" href={'/sample#tool-' + active}>
           전체 무료 체험

@@ -21,3 +21,10 @@ test('one-page export retains the entire concise notice and a working full-notic
   assert.ok(text.includes(REPORT_NOTICE_SUMMARY));assert.ok(page.lines.some(l=>l.href===REPORT_NOTICE_URL));
   for(const line of page.lines){assert.ok(line.x+line.width<=742.01);assert.ok(line.y+line.lineHeight<=1039.01);}
 });
+
+test('public notices and exported results separate rights, official retention, and external copies',()=>{
+  const body=buildReportDocument(fixture).map(b=>b.text).join('\n');
+  for(const phrase of ['비방·폄하','본인 계정','열람 기한','정당한 권리자','외부 사본','2차 가공','비로그인','최대 7일','로그인 없이','법정 권리'])
+    assert.ok(body.includes(phrase),phrase);
+  assert.match(REPORT_NOTICE_SUMMARY,/개선 제안.*비방.*열람 기한.*2차 가공.*법정 권리/);
+});

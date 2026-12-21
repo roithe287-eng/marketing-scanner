@@ -2,6 +2,7 @@ import LabLinks from '@/components/LabLinks';
 import Image from 'next/image';
 import type {ReactNode} from 'react';
 import UrlForm from '@/components/UrlForm';
+import ScanNotice from '@/components/ScanNotice';
 import LandingReportFeatures from '@/components/LandingReportFeatures';
 import LandingPricing from '@/components/LandingPricing';
 import LandingActivityPanel from '@/components/LandingActivity';
@@ -49,8 +50,8 @@ export default function LandingHero({ onSubmit, loading, allowed = false, checki
               {feedback}
               <div className="scanner-entry-help"><span>이용 승인을 받으면 URL을 입력해 진단할 수 있습니다.</span>{showOverview && !loading && <a className="mss-start" href="/sample">로그인 없이 6개 업종 진단 체험 <span aria-hidden="true">→</span></a>}<a href="/login">기존 계정 로그인 <span aria-hidden="true">→</span></a></div>
             </div>}
-
           </div>
+          <ScanNotice />
         </div>
         {showOverview && <ol className="scanner-gate-capabilities" aria-label="진단 결과에서 확인할 내용">
           {capabilities.map(item=><li key={item.kind}><a className="scanner-capability-link" href={`#scanner-feature-${item.target}`}>
