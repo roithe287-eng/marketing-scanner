@@ -96,6 +96,20 @@
   #report-area .ad-review .ad-reference span {font-size:.85rem;font-weight:700;color:#46617e}
   #report-area .ad-review .ad-reference q {overflow-wrap:anywhere;word-break:keep-all;font-size:.95rem;quotes:"“" "”"}
   #report-area .ad-review details[open] p {padding:.6rem .25rem .75rem;border-top:1px solid #dae4ee;text-align:start}
+  /* Share row heights across the three cards. Stacked cards keep their own natural height. */
+  @supports (grid-template-rows:subgrid) {
+    @container ad-review (width > 690px) {
+      #report-area .ad-review>ol {row-gap:.55rem}
+      #report-area .ad-review>ol>li {
+        display:grid;grid-row:span 7;grid-template-rows:subgrid;grid-template-columns:minmax(0,1fr);
+        justify-items:center;align-items:center;row-gap:inherit;
+      }
+      #report-area .ad-review>ol>li>.ad-reference {grid-row:5;align-self:stretch;align-content:start}
+      #report-area .ad-review>ol>li>details {grid-row:6;align-self:start}
+      #report-area .ad-review>ol>li>button {grid-row:7;align-self:stretch;margin-top:0}
+      #report-area .ad-review>ol>li>p:only-of-type:last-child {grid-row:3/6}
+    }
+  }
   @container studio (max-width:48rem) {
     #report-area .studio .studio-handoff .studio-tools {grid-template-columns:minmax(0,1fr);gap:.65rem}
     #report-area .studio .studio-brief-pane .msb-editor {grid-template-columns:minmax(0,1fr)}

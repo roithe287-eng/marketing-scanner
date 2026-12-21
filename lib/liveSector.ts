@@ -1,3 +1,4 @@
+import {actionText,isSitePrompt,productLabel} from './observedText';
 import type {MarketingReport} from './reportSchema';
 import {reportSiteLabel} from './reportReadingFocus';
 import {sameSite} from './siteIdentity';
@@ -39,14 +40,14 @@ function capturedCopy(report:MarketingReport) {
   const clean=(value:string)=>value.replace(/\s+/g,' ').trim();
   const excerpt=(value:string)=>Array.from(value).length>94?Array.from(value).slice(0,93).join('').trimEnd()+'…':value;
   const navigation=/^(?:홈|메인|메뉴|팝업레이어 알림|공지사항|메뉴 열기|바로가기|더보기|자세히 보기|로그인|회원가입|검색|닫기|본문 바로가기|홈페이지|마이페이지|개인정보처리방침|이용약관|home|more|menu|login|close|skip to content)$/i;
-  const collect=(values:string[])=>Array.from(new Set(values.map(clean).filter(v=>v&&!navigation.test(v)&&!/(?:https?:\/\/|[?&](?:key|token|code)=)/i.test(v))));
+  const collect=(values:string[])=>Array.from(new Set(values.map(clean).filter(v=>v&&!isSitePrompt(v)&&!navigation.test(v)&&!/(?:https?:\/\/|[?&](?:key|token|code)=)/i.test(v))));
   const title=page.metadataTruncated?.title?'':collect([page.title])[0];
   const description=page.metadataTruncated?.description?'':collect([page.description])[0];
   const buttons=collect(page.ctaButtons);
-  const actions=buttons.filter(s=>/예약|문의|상담|신청|구매|장바구니|견적|주문|상품|결제|접수|체험|다운로드|contact|book|shop|buy/i.test(s));
+  const actions=buttons.filter(s=>/예약|문의|상담|신청|구매|장바구니|견적|주문|상품|결제|접수|체험|다운로드|contact|book|shop|buy/i.test(actionText(s)));
   const sections=collect(page.h2).filter(v=>v!==title);
   const products=report.productContext?.status==='observed'
-    ?collect(report.productContext.sources.filter(p=>sameSite(p.url,page.finalUrl)).map(p=>p.name)):[];
+    ?collect(report.productContext.sources.filter(p=>sameSite(p.url,page.finalUrl)).map(p=>productLabel(p.name))):[];
   const sourceText=[title,description,...page.h1,...page.h2,page.bodyText].join(' ');
   const services=report.industryDecision?.status==='matched'
     ?collect(report.industryDecision.serviceSpecialties||[]).filter(term=>sourceText.includes(term)):[];
@@ -56,7 +57,8 @@ function capturedCopy(report:MarketingReport) {
     if(value&&!notes.some(note=>note.text===excerpt(value)))notes.push({label,text:excerpt(value)});
   };
   add('검색 제목',title);
-  if(products.length)add('자사 상품 원문',list(products));
+  const names=products.slice(0,3).filter(t=>t.length<=94).reduce((a,b)=>!a?b:a.length+b.length+3<=94?a+' · '+b:a,'');
+  if(names)add('자사 상품 원문',names);
   else if(services.length)add('원문에 나온 서비스',list(services));
   else if(sections.length)add('본문 소제목',list(sections));
   else add('검색 설명',description);

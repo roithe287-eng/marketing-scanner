@@ -1,3 +1,4 @@
+import {productLabel,isSitePrompt} from './observedText';
 import {shareText,type ScannerBrief} from './briefText';
 import {reportSiteLabel} from './reportReadingFocus';
 import type {MarketingReport} from './reportSchema';
@@ -9,7 +10,7 @@ const controls=/^(?:메뉴|메뉴 열기|홈|메인|Home|홈페이지|메인화�
 function sourceText(value?:string) {
   const cleaned=shareText(value||'');
   // Keep complete, non-sensitive excerpts. Never cut a price, condition or time limit in half.
-  if(!cleaned||cleaned.length>160||controls.test(cleaned)||/\[[^\]]*제외\]|[<>]|(?:\d[ -]?){10,}/u.test(cleaned))return '';
+  if(!cleaned||cleaned.length>160||isSitePrompt(cleaned)||controls.test(cleaned)||/\[[^\]]*제외\]|[<>]|(?:\d[ -]?){10,}/u.test(cleaned))return '';
   return cleaned;
 }
 function first(values:readonly string[]=[]){
@@ -32,7 +33,7 @@ export function taskSource(report:MarketingReport){
   const heading=first(page.h1);
   const subtitle=first(page.h2);
   const description=page.metadataTruncated?.description?'':sourceText(page.description);
-  const item=product?.status==='observed'?first(product.sources.filter(s=>sameSite(s.url,report.url)).map(s=>s.name)):'';
+  const item=product?.status==='observed'?first(product.sources.filter(s=>sameSite(s.url,report.url)).map(s=>productLabel(s.name))):'';
   const buttons=(page.ctaButtons||[]).map(sourceText).filter(Boolean);
   const button=buttons.find(t=>/예약|신청|구매|주문|장바구니|문의|상담|다운로드|견적|배송|구독|찾기|접수/.test(t))||buttons[0]||'';
   const image=first(page.siteEditing?.elements.filter(e=>e.kind==='image')
