@@ -1,0 +1,51 @@
+.sv-trend > div { min-width: 0; }
+.sv-trend .sv-trend-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 16px;
+}
+.sv-trend .sv-trend-tabs button {
+  flex: 1 0 18%;
+  min-height: 34px;
+  padding: 5px 3px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.sv-trend .sv-trend-chart {
+  padding: 18px 16px 14px;
+  font-variant-numeric: tabular-nums;
+}
+.sv-trend-legend {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 0 4px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #006a61;
+}
+.sv-trend-legend b { margin-right: auto; color: #142e54; font-size: 15px; }
+.sv-trend-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.sv-trend-legend span::before { content: ''; width: 18px; border-top: 3px solid #008579; }
+.sv-trend-legend .sv-trend-ref { color: #365897; }
+.sv-trend-legend .sv-trend-ref::before { border-top: 2px dashed #446aba; }
+.sv-trend-chart svg {
+  display: block;
+  width: 100%;
+  max-height: 188px;
+  margin: auto;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+.sv-trend-chart text { paint-order: stroke; stroke: white; stroke-width: 4px; stroke-linejoin: round; }
+@media (max-width: 480px) {
+  .sv-trend .sv-trend-tabs button { flex-basis: 30%; min-height: 38px; }
+  .sv-trend .sv-trend-chart { padding: 14px 8px 10px; }
+  .sv-trend-legend { gap: 8px; }
+  .sv-trend-legend b { font-size: 14px; }
+  .sv-trend-chart svg { font-size: 18px; }
+  .sv-trend-chart text:last-child { font-size: 16px; }
+}

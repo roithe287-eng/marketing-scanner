@@ -3,6 +3,7 @@
 import React, {useEffect,useRef,useState} from 'react';
 import type {PublicSample} from '@/lib/samplePublicData';
 import PublicSignal from './PublicSignal';
+import {ReportDemo} from './SampleImpact';
 import SampleDelivery from './SampleDelivery';
 import {defaultChoice,parseDelivery,deliveryLink} from '@/lib/sampleDelivery';
 import type {MarkupExamples} from '@/lib/sampleMarkup';
@@ -28,7 +29,7 @@ function reveal(id:string) {
 
 const clinic=scannerSamples.find(s=>s.id==='clinic')!;
 const steps=[
-  ['진단 요약','mss-options'],['페이지 수정','mss-workshop'],['담당자 요청','sample-brief'],['전후 비교','mss-checks'],
+  ['진단 요약','mss-overview'],['페이지 수정','mss-workshop'],['담당자 요청','sample-brief'],['전후 비교','mss-checks'],
 ] as const;
 
 export default function SampleExperience({reports,examples,publicData,visible=true}:{visible?:boolean;reports:SampleReports;examples:MarkupExamples;publicData:PublicSample}) {
@@ -136,8 +137,18 @@ export default function SampleExperience({reports,examples,publicData,visible=tr
     catch {if(id===copyId.current)setShared(link);}
   }
   return <div ref={canvas} className="mss-experience" data-site={sample.id} data-motion={paused?'off':motion}>
-    <PublicSignal data={publicData} go={reveal} paused={paused} toggle={()=>setMotion(paused?'on':'off')}
-      onExample={id=>changeCase(scannerSamples.find(s=>s.id===id)!,true)}/>
+    <header className="mss-intro sv-intro">
+      <h1>고객이 망설이는 한 줄, 어떻게 바꿀까요?</h1>
+      <p>업종을 고르고 직접 수정해 보세요. <button type="button" onClick={()=>reveal('mp-source')}>공공데이터 대조하기 →</button></p>
+    </header>
+    <nav className="mss-options" id="mss-options" tabIndex={-1} aria-label="체험 업종">
+      {scannerSamples.map(s=><button type="button" key={s.id} aria-pressed={sample.id===s.id}
+        onClick={()=>changeCase(s)}>
+        <ScannerIcon name={s.id} size={21}/>{s.sector}
+      </button>)}
+    </nav>
+    <ReportDemo sample={sample} analysis={analysis} mask={mask} step={step} start={position}
+      go={reveal} select={selectStep} update={mask=>choose({...state,mask})}/>
     <section className="mp-tour" aria-labelledby="mp-tour-title">
       <h2 id="mp-tour-title">업종별 진단 리포트</h2>
       <p>가상 페이지를 직접 고쳐 보고, 담당자에게 보낼 작업 요청서까지 만들어 보세요.</p>
@@ -147,13 +158,7 @@ export default function SampleExperience({reports,examples,publicData,visible=tr
         </button>)}
       </nav>
     </section>
-    <nav className="mss-options" id="mss-options" tabIndex={-1} aria-label="체험 업종">
-      {scannerSamples.map(s=><button type="button" key={s.id} aria-pressed={sample.id===s.id}
-        onClick={()=>changeCase(s)}>
-        <ScannerIcon name={s.id} size={21}/>{s.sector}
-      </button>)}
-    </nav>
-    <section className="mss-summary mss-sheet" aria-labelledby="mss-company">
+    <section className="mss-summary mss-sheet" id="mss-overview" tabIndex={-1} aria-labelledby="mss-company">
       <div className="mss-identity">
         <div className="mss-site">
           <span className="mss-photo" aria-hidden="true"/>
@@ -215,5 +220,7 @@ export default function SampleExperience({reports,examples,publicData,visible=tr
         {next.sector}<ScannerIcon name="arrow" size={17}/>
       </button>
     </nav>
+    <PublicSignal embedded data={publicData} go={reveal} paused={paused} toggle={()=>setMotion(paused?'on':'off')}
+      onExample={id=>changeCase(scannerSamples.find(s=>s.id===id)!,true)}/>
   </div>;
 }
