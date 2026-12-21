@@ -52,7 +52,7 @@ function GoalCalculator({targetUrl,platform,goal}:Props) {
     </dl></>:<><h4>{hasErrors? `입력 오류 ${Object.keys(result.errors).length}개 · 표시된 칸을 확인하세요`: `수치 ${entered} / 3개 입력`}</h4>{result.rate!==null&&<p>현재 {search?'클릭률':'완료율'} {rateLabel}</p>}{entered<3&&<p>남은 수치 {3-entered}개를 입력하면 목표를 계산합니다.</p>}</>}
    {(hasErrors||entered===3||result.required===0)&&<p>{detail}</p>}
   </div>
-  <p className="report-note">현재 비율을 유지한다고 가정한 계산입니다. 필요한 유입 수는 올림합니다.</p>
+  <p className="report-note">{search?'같은 기간·채널에서 집계한 노출 수와 클릭 수를 입력하세요.':'같은 기간·채널·완료 기준으로 집계한 수치를 입력하세요.'} 필요한 {search?'노출':'방문'} 수는 소수점 이하를 올림합니다.</p>
   <div className="growth-kpi-controls"><button type="button" className="report-secondary-button" disabled={!entered} onClick={()=>edit(draft=>({...draft,inputs:empty()}))}>이 채널의 수치 비우기</button>
    <CopyWork key={JSON.stringify([scope,period,inputs])} text={copyText} label="계산 내용 복사" disabled={hasErrors||result.values.targetCompleted===null||(result.required===null&&(result.values.opportunities===null||result.values.completed===null))}/>
   </div>

@@ -9,7 +9,11 @@ import PageModelGraphic from '../components/report/PageModelGraphic';
 import {buildReportDiagrams} from '../lib/reportDiagrams';
 import {buildReportInsights} from '../lib/reportInsights';
 import {buildExecutionPlan,workOwners} from '../lib/reportExecution';
-import {buildSourceLibrary} from '../lib/reportContent';
+import {buildContentFacets,buildSourceLibrary} from '../lib/reportContent';
+import {readingFocus} from '../lib/reportReadingFocus';
+import {reportForPresentation} from '../lib/reportPresentation';
+import {calculateSimpleGoal} from '../lib/growthKpi';
+import GrowthKpiPanel from '../components/report/GrowthKpiPanel';
 import {analyzeNaverOptimization} from '../lib/analyzeNaverOptimization';
 import {serviceReviewReport} from './fixtures/service-review-report';
 import {visualReviewReport} from './fixtures/visual-review-report';
@@ -25,7 +29,18 @@ test('every result section has a diagram or an integrated page model without cha
   const before=JSON.stringify(report),$=load(renderToStaticMarkup(React.createElement(ReportLayout,{report})));
   for(const section of $('[data-report-panel]').toArray()){
    const el=$(section),id=el.attr('data-report-panel');
-   assert.ok(el.find('[data-report-diagram], [data-page-model]').length>0,`missing section diagram: ${id}`);
+   if(id==='overview-main'){
+    const view=reportForPresentation(report),sources=buildSourceLibrary(view);
+    const facets=buildContentFacets(sources,readingFocus(view,sources));
+    const scale=Math.max(1,...facets.map(f=>f.count));
+    assert.equal(el.find('.content-facet-tabs button').length,6);
+    for(const facet of facets){
+     const button=el.find('#report-facet-'+facet.id);
+     assert.equal(button.find('small').text(),facet.count?facet.count+'개':'미확인');
+     assert.equal(button.find('.source-bar>i').attr('style'),'width:'+(100*facet.count/scale)+'%');
+     assert.equal(el.find('.source-selection').attr('id'),button.attr('aria-controls'));
+    }
+   }else assert.ok(el.find('[data-report-diagram], [data-page-model]').length>0,`missing section diagram: ${id}`);
    assert.equal(el.children('.report-section-divider,.section-reading').length,1);
    const fold=el.children('.section-reading');
    if(fold.length){
@@ -49,7 +64,7 @@ test('every result section has a diagram or an integrated page model without cha
   }
   assert.equal($('.report-reading-key [data-reading-role]').length,5);
   assert.deepEqual($('.report-nav a[data-chapter-link]').toArray().map(el=>$(el).attr('data-chapter-link')),['overview','geo','search','competition','actions']);
-  assert.equal($('#report-view-overview-main [data-report-diagram]').length,0,'the first layout keeps its integrated page examples');
+  assert.equal($('#report-view-overview-main [data-report-diagram],#report-view-overview-main .page-pattern-grid').length,0,'the overview uses the measured source bars');
   assert.equal($('#report-view-overview-questions [data-report-diagram]').length,0);
   assert.equal(JSON.stringify(report),before);
  }
@@ -97,7 +112,11 @@ test('branch, comparison and calculation relationships stay explicit and escaped
  assert.equal($('script,img').length,0);assert.ok($.text().includes(input.title));
  assert.equal($('ol>li').length,3);assert.equal($('svg.report-diagram-connector[aria-hidden=true]').length,2);
  assert.match($('.report-diagram-formula').text(),/필요한 유입 수 = 목표 완료 수 ÷ 현재 완료율/);
- assert.match($('.report-diagram-example').text(),/1,500\.2회라면 1,501회/);
+ assert.doesNotMatch($.text(),/1,500\.2|1,501회/);
+ assert.match($('.report-diagram-note').text(),/현재 비율이 유지된다는 가정/);
+ const calculator=load(renderToStaticMarkup(React.createElement(GrowthKpiPanel,{targetUrl:report.url})));
+ assert.match(calculator('.report-note').text(),/올림/);
+ assert.equal(calculateSimpleGoal({opportunities:'7501',completed:'5',targetCompleted:'1'}).required,1501);
  const branches=load(renderToStaticMarkup(React.createElement(ReportSectionDiagram,{diagram:diagrams['geo-observations'],id:'branch-test'})));
  assert.equal(branches('ul>li').length,3);
  assert.equal(branches('.report-diagram-connector').length,0);
