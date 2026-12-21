@@ -24,7 +24,7 @@ for n,id in ipairs(cjson.decode(ARGV[1])) do
   local raw=redis.call('GET',KEYS[base+1])
   if raw then
     local u=cjson.decode(raw)
-    if u.role=='customer' or u.id==ARGV[2] then
+    if u.internalReview~=true and (u.role=='customer' or u.id==ARGV[2]) then
       local counts={}
       for i=2,32 do
         local values=redis.call('HGETALL',KEYS[base+i]);local parsed={}

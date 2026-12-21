@@ -34,7 +34,7 @@ export function benchmarkStatistics(raw: unknown[], excludeId: string, method: s
         try {
             const r = typeof item === 'string' ? JSON.parse(item) : item;
             const scores = DiagnosisScoresSchema.safeParse(r?.scores);
-            if (!scores.success || typeof r.id !== 'string' || r.id === excludeId || r.method !== method || !Number.isFinite(r.at) || r.at > now || r.at <= now - BENCHMARK_WINDOW_DAYS * 86400000)
+            if (!scores.success || r.internalReview === true || typeof r.id !== 'string' || r.id === excludeId || r.method !== method || !Number.isFinite(r.at) || r.at > now || r.at <= now - BENCHMARK_WINDOW_DAYS * 86400000)
                 continue;
             if (!recent.has(r.id) || recent.get(r.id)!.at < r.at)
                 recent.set(r.id, { id: r.id, at: r.at, method, scores: scores.data });

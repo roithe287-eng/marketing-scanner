@@ -73,6 +73,7 @@ export async function POST(req: NextRequest) {
   try {
     const principal=await requirePrincipal(req,true);
     verifyOwnerRun(req.headers,principal);
+    const internalReview=principal.kind==='account' && principal.account.internalReview===true;
     const single=principal.kind==='account'&&accountPlan(principal.account)!=='monthly';
     const body = await readJson(req);
     const rawUrl = body?.url;
@@ -173,7 +174,7 @@ export async function POST(req: NextRequest) {
     const [report, discoverability, llmCitation, keywordRank, answerContent, hospitalRegistry, storeRegistry, restaurantRegistry] = await Promise.all([
       analyzeMarketing(websiteData),
       pageIdentified?optionalStage('discoverability','AI 검색 준비도',Math.min(34_000,optionalBudget),()=>analyzeDiscoverability(websiteData)):deferred,
-      pageIdentified?optionalStage('citation','GEO 답변·출처 관측',Math.min(34_000,optionalBudget),()=>analyzeCitation(websiteData,geoQuestions?.map((q:string)=>q.trim()))):deferred,
+      pageIdentified?optionalStage('citation','GEO 답변·출처 관측',Math.min(34_000,optionalBudget),()=>analyzeCitation(websiteData,geoQuestions?.map((q:string)=>q.trim()),{internalReview})):deferred,
       pageIdentified?optionalStage('keywords','네이버 키워드 관측',Math.min(30_000,optionalBudget),()=>analyzeKeywordRank(websiteData)):deferred,
       pageIdentified?optionalStage('answerContent','네이버 대응 콘텐츠 개선안',Math.min(26_000,optionalBudget),()=>analyzeAnswerContent(websiteData)):deferred,
       hasMedicalService?collectHospitalRegistry(websiteData.diagnosticSeed?.page.localPlaceEvidence,websiteData.finalUrl,!!websiteData.collectionNotice):undefined,
@@ -221,7 +222,7 @@ export async function POST(req: NextRequest) {
     report.naverEcosystemReadiness = null;
     report.technicalSeo = null; // Replaced by scoped observations in naverOptimization.
     report.keywordFrequency = websiteData.collectionNotice?null:analyzeKeywordFrequency(websiteData);
-    const benchmark=await optionalStage('benchmark','업종 비교 데이터',Math.max(1,Math.min(2500,remainingBudget()-500)),()=>industryMatched?analyzeBenchmark(websiteData,report.diagnosis,industryDecision.category,report.diagnosisMethod!):Promise.resolve(null));
+    const benchmark=await optionalStage('benchmark','업종 비교 데이터',Math.max(1,Math.min(2500,remainingBudget()-500)),()=>industryMatched?analyzeBenchmark(websiteData,report.diagnosis,industryDecision.category,report.diagnosisMethod!,{internalReview}):Promise.resolve(null));
     report.industryBenchmark=benchmark.value;
     report.analysisWarnings=[discoverability,llmCitation,keywordRank,benchmark,answerContent].flatMap(stage=>'warning' in stage&&stage.warning?[stage.warning]:[]);
     if(industryDecision.status==='review')report.analysisWarnings.push({key:'industry',label:`업종별 분석 보류 · ${industryReviewMessage[industryDecision.reason].split('.')[0]}`.slice(0,80),status:'unavailable'});
@@ -240,7 +241,7 @@ export async function POST(req: NextRequest) {
     },req.signal);
     const {_hasCompetitor,_websiteHints,...report}=payload;
     const sharedRetention=await finish(false,false,report);
-    await Promise.all([captureReading(principal,report).catch(()=>{}),attributeReferral(req.headers,'scan')]);
+    await Promise.all([captureReading(principal,report).catch(()=>{}),internalReview?undefined:attributeReferral(req.headers,'scan')]);
     return NextResponse.json({...report,_hasCompetitor,_websiteHints,...(sharedRetention?{sharedRetention}:{})},{headers:{'Cache-Control':'private, no-store'}});
   } catch (error: unknown) {
     if(error instanceof WebsiteCollectionError&&collectionUrl&&finish){

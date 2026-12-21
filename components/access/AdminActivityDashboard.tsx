@@ -54,6 +54,7 @@ export default function AdminActivityDashboard({revision,pending,onSelect,onPend
     {error&&<div role="alert" className="access-error">{error} {data&&'마지막으로 확인한 집계를 표시합니다.'}
       <button type="button" className="access-secondary" onClick={()=>setRetry(v=>v+1)}>다시 시도</button></div>}
     {data&&view&&<>
+      <p className="access-muted">본사 검증용 계정과 이용 이력은 고객 수와 이용 통계에서 제외합니다.</p>
       <div className="ad-totals">
         <button type="button" onClick={()=>jump('approved')}><span>승인 유효</span><strong>{n(data.accounts.approved)}</strong><small>활성화 대기 포함</small></button>
         <button type="button" onClick={()=>jump('waiting')}><span>활성화 대기</span><strong>{n(data.accounts.unactivated)}</strong><small>비밀번호 설정 전</small></button>

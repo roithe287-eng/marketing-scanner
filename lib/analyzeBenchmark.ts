@@ -5,7 +5,7 @@ import type { ExtractedWebsiteData } from './extractWebsite';
 import type { IndustryBenchmark, IndustryCategory } from './reportSchema';
 import { industryLabel } from './industryClassifier';
 import { saveBenchmarkSample, getBenchmarkStats, BENCHMARK_METRICS, METRIC_LABELS, BENCHMARK_NOTE, BENCHMARK_WINDOW_DAYS, type DiagnosisScores } from './benchmarkStore';
-export async function analyzeBenchmark(data: ExtractedWebsiteData, ourScores: DiagnosisScores, category: IndustryCategory, method: string): Promise<IndustryBenchmark | null> {
+export async function analyzeBenchmark(data: ExtractedWebsiteData, ourScores: DiagnosisScores, category: IndustryCategory, method: string, options: {internalReview?: boolean} = {}): Promise<IndustryBenchmark | null> {
     if(data.collectionNotice)return null; // Uncollected HTML cannot become an industry benchmark sample.
     if (category === 'etc')
         return { methodVersion: 2, category, categoryLabel: '업종 미확정', sampleSize: 0, hasSufficientSample: false, summary: '명확한 업종을 확인하지 못해 서로 다른 업종의 점수를 합산하지 않았습니다.', scopeNote: BENCHMARK_NOTE };
@@ -13,7 +13,7 @@ export async function analyzeBenchmark(data: ExtractedWebsiteData, ourScores: Di
     // Never pool, for example, counselling sessions with marketing consultancies.
     const group=service?method+':service:'+service.id:method;
     const label=service?.label||industryLabel(category);
-    const [, stats] = await Promise.all([saveBenchmarkSample(category, ourScores, data.finalUrl || data.url, group), getBenchmarkStats(category, data.finalUrl || data.url, group)]);
+    const [, stats] = await Promise.all([options.internalReview ? undefined : saveBenchmarkSample(category, ourScores, data.finalUrl || data.url, group), getBenchmarkStats(category, data.finalUrl || data.url, group)]);
     if (!stats)
         return null;
     const base = { methodVersion: 2 as const, category, categoryLabel: label, sampleSize: stats.sampleSize, windowDays: BENCHMARK_WINDOW_DAYS, scoringMethod: group, scopeNote: BENCHMARK_NOTE };

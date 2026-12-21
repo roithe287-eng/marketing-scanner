@@ -10,6 +10,7 @@ import {
   privateJson,
 } from '@/lib/security/request';
 import { limitRequest, rateLimit, key, db, token } from '@/lib/saas/store';
+import { getPrincipal } from '@/lib/saas/auth';
 import { countLab, settings, attributeReferral, referralTicket } from '@/lib/saas/lab';
 import { safeJpeg } from '@/lib/saas/labImage';
 import { activityDay } from '@/lib/saas/activity';
@@ -62,6 +63,9 @@ export async function POST(req: NextRequest) {
     await limitRequest(req.headers, 'lab-recall', 50, 60);
     const body = schema.parse(await readJson(req, 930000));
     const r = db();
+    const principal = body.action === 'create' || body.action === 'start' || body.action === 'answer'
+      ? await getPrincipal(req) : null;
+    const review = principal?.kind === 'account' && principal.account.internalReview === true;
     if (body.action === 'create') {
       const cap = (await settings()).recall;
       if (!cap) throw new AccessError(403, '현재 새 테스트 생성을 중단했습니다.');
@@ -72,14 +76,18 @@ export async function POST(req: NextRequest) {
       const id = token(),
         owner = token(),
         expires = Date.now() + 7 * 86400000;
-      await rateLimit('recall-total:' + activityDay(), cap, 86400);
+      await rateLimit((review ? 'recall-review:' : 'recall-total:') + activityDay(), cap, 86400);
+      // Keep test results available to the owner, but keep even anonymous responses
+      // to a review link out of public totals and referral attribution.
       await r.eval(
-        "redis.call('HSET',KEYS[1],'image',ARGV[1],'owner',ARGV[2],'words',ARGV[3],'expires',ARGV[4]);if ARGV[5]~='' then redis.call('HSET',KEYS[1],'after',ARGV[5],'paired','1','offset',ARGV[6]) end;redis.call('PEXPIREAT',KEYS[1],ARGV[4]);return 1",
+        "redis.call('HSET',KEYS[1],'image',ARGV[1],'owner',ARGV[2],'words',ARGV[3],'expires',ARGV[4]);if ARGV[5]~='' then redis.call('HSET',KEYS[1],'after',ARGV[5],'paired','1','offset',ARGV[6]) end;if ARGV[7]=='1' then redis.call('HSET',KEYS[1],'review','1') end;redis.call('PEXPIREAT',KEYS[1],ARGV[4]);return 1",
         [testKey(id)],
-        [image, digest(owner), JSON.stringify(body.keys), expires, after, randomInt(2)]
+        [image, digest(owner), JSON.stringify(body.keys), expires, after, randomInt(2), review ? 1 : 0]
       );
-      await countLab('recall:run', ...(after ? ['recall:pair'] : []));
-      await attributeReferral(req.headers, 'newTest');
+      if (!review) {
+        await countLab('recall:run', ...(after ? ['recall:pair'] : []));
+        await attributeReferral(req.headers, 'newTest');
+      }
       return privateJson({ id, owner, expires, paired: !!after });
     }
     const k = testKey(body.id);
@@ -126,7 +134,7 @@ export async function POST(req: NextRequest) {
     const voter = 'v:' + digest(body.id + body.visitor);
     if (body.action === 'start') {
       if (!(await settings()).recall) throw new AccessError(403, '현재 참여가 일시 중지됐습니다.');
-      const result = await r.eval<unknown[], [number, string]>(
+      const result = await r.eval<unknown[], [number, string, number?]>(
         [
           "if redis.call('EXISTS',KEYS[1])==0 then return {-1,''} end",
           "local old=redis.call('HGET',KEYS[1],ARGV[1])",
@@ -135,7 +143,7 @@ export async function POST(req: NextRequest) {
           "local v='a';local paired=redis.call('HGET',KEYS[1],'paired')",
           "if not old then local n=redis.call('HINCRBY',KEYS[1],'started',1);if paired then if (n+tonumber(redis.call('HGET',KEYS[1],'offset')))%2==0 then v='b' end;redis.call('HSET',KEYS[1],'arm:'..ARGV[1],v) end elseif paired then v=redis.call('HGET',KEYS[1],'arm:'..ARGV[1]) end",
           "redis.call('HSET',KEYS[1],ARGV[1],ARGV[2])",
-          "return {old and 0 or 1,redis.call('HGET',KEYS[1],v=='b' and 'after' or 'image')}",
+          "return {old and 0 or 1,redis.call('HGET',KEYS[1],v=='b' and 'after' or 'image'),redis.call('HEXISTS',KEYS[1],'review')}",
         ].join('\n'),
         [k],
         [voter, Date.now()]
@@ -143,7 +151,7 @@ export async function POST(req: NextRequest) {
       if (result[0] === -2) throw new AccessError(409, '이 브라우저에서는 이미 참여했습니다.');
       if (result[0] === -3) throw new AccessError(409, '참여 인원이 마감됐습니다.');
       if (result[0] < 0) throw expired();
-      if (result[0]) await countLab('recall:start');
+      if (result[0] && !result[2] && !review) await countLab('recall:start');
       return privateJson({ image: result[1] });
     }
     const words = await r.hget<string[]>(k, 'words');
@@ -159,14 +167,15 @@ export async function POST(req: NextRequest) {
         "redis.call('HSET',KEYS[1],ARGV[1],'done')",
         "local v=redis.call('HGET',KEYS[1],'arm:'..ARGV[1]);local prefixes={''};if v then table.insert(prefixes,v) end",
         "for _,p in ipairs(prefixes) do for _,i in ipairs({'0',ARGV[3]}) do redis.call('HINCRBY',KEYS[1],p..'n'..i,1)",
-        "for j=0,3 do redis.call('HINCRBY',KEYS[1],p..'hit'..i..j,ARGV[4+j]) end end end;return 1",
+        "for j=0,3 do redis.call('HINCRBY',KEYS[1],p..'hit'..i..j,ARGV[4+j]) end end end;return 1+redis.call('HEXISTS',KEYS[1],'review')",
       ].join('\n'),
       [k],
       [voter, Date.now(), body.cohort, ...scores]
     );
     if (saved === -2) throw new AccessError(409, '이미 참여한 테스트입니다.');
     if (saved === -3) throw new AccessError(409, '화면을 5초 동안 본 뒤 30분 안에 응답해 주세요.');
-    if (saved !== 1) throw expired();
+    if (saved !== 1 && saved !== 2) throw expired();
+    if (review || saved === 2) return privateJson({ ok: true });
     await countLab('recall:answer', 'recall:group:' + body.cohort);
     return privateJson({ ok: true, ticket: await referralTicket() });
   } catch (e) {

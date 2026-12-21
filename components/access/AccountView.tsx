@@ -42,10 +42,11 @@ export function AccountContent({access}: {access: AccessState}) {
       {account ? (
         <>
           {monthlyCustomer && <div className="access-monthly-status">
-            <strong>월 이용권</strong>
+            <strong>{account.internalReview?'월 검증 한도':'월 이용권'}</strong>
             <span data-paid={account.paid === true}>{account.paid === true ? '유료 결제 확인' : account.internalReview ? '본사 검증용 · 실결제 없음' : '결제 확인 정보 없음'}</span>
             <span>{account.features.reports ? '보관·공유 가능' : '보관·공유 미승인'}</span>
           </div>}
+          {account.internalReview&&<p className="access-muted">검증용 한도에서만 횟수가 차감됩니다. 고객 이용 통계와 공개 진단 건수에는 포함되지 않습니다.</p>}
           <p className="access-muted">
             이용 종료:{" "}
             {account.role==='admin'?'관리자 · 기간 제한 없음':new Date(account.expiresAt).toLocaleDateString("ko-KR", {

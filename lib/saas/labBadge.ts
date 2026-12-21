@@ -58,7 +58,7 @@ export async function issueBadge(account: Account, group: string, at: number) {
       409,
       done === -2 ? '같은 날 진단한 배지는 20개까지 공개할 수 있습니다.' : '다시 로그인하세요.'
     );
-  if (done) await countLab('growth:issue');
+  if (done && account.internalReview !== true) await countLab('growth:issue');
   return issued(account);
 }
 export async function revokeBadge(account: Account, id: string) {
@@ -68,6 +68,6 @@ export async function revokeBadge(account: Account, id: string) {
   m.hdel(shelf(account.id, item.at), id);
   m.del(index(id));
   await m.exec();
-  await countLab('growth:revoke');
+  if (account.internalReview !== true) await countLab('growth:revoke');
   return issued(account);
 }

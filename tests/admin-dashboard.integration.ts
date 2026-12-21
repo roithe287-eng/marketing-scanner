@@ -9,6 +9,8 @@ import { digest } from '../lib/security/request';
 import { DEFAULT_FEATURES,type Account } from '../lib/saas/types';
 import { NETWORK_ACTIVITY_ID } from '../lib/saas/activityTypes';
 import { activityDay,activityDetail,activityTotals,recordActivity } from '../lib/saas/activity';
+import { readLandingActivity } from '../lib/saas/landingActivity';
+import { adminOverview } from '../lib/saas/adminOverview';
 import * as admin from '../app/api/admin/route';
 import * as sampleClicks from '../app/api/sample-click/route';
 import * as telemetry from '../app/api/activity/route';
@@ -109,6 +111,39 @@ test('individual customer periods and IDs preserve earlier records after profile
   assert.equal(row.periods.all.analyze_success,1);assert.equal(row.periods['30'].analyze_success,1);
   assert.equal(row.periods['7'].analyze_success||0,0);assert.equal(row.periods['1'].analyze_success||0,0);
   const detail=await (await admin.GET(req('/api/admin?id='+row.id))).json();assert.equal(detail.account.id,row.id);assert.equal(detail.totals.analyze_success,1);
+});
+
+test('six legacy review scans and new checks stay outside customer and public totals, with quota and security records intact',async()=>{
+  const initial=await adminOverview(owner.id),landing=await readLandingActivity();
+  const account:Account={...customers[3],id:randomUUID(),plan:'monthly',internalReview:true,paid:false,monthlyLimit:6};
+  const id=account.id,legacy={analyze_started:6,analyze_success:6,pdf_saved:2};
+  const setup=db().pipeline();
+  setup.set(key('account:'+id),account);
+  setup.zadd(key('accounts'),{member:id,score:Date.now()+1000});
+  setup.hset(key('activity-total:'+id),legacy);
+  setup.hset(key(`activity-counts:${id}:${activityDay()}`),legacy);
+  await setup.exec();
+  const finish=await reserve({kind:'account',account},'analyze',{headers:req('/').headers,url:'https://check.example.com'});
+  await finish();
+  const session=await createSession(account);
+  const pdf=(body:object)=>telemetry.POST(req('/api/activity',body,session));
+  const {ticket,showWatermark}=await (await pdf({action:'pdf_start',eventId:randomUUID(),scope:'full',url:'https://check.example.com'})).json();
+  assert.equal(showWatermark,false);
+  const eventId=randomUUID();
+  for(const phase of ['ready','save_started','saved','saved'])assert.equal((await pdf({action:'pdf_event',ticket,eventId,phase})).status,200);
+  const detail=await (await admin.GET(req('/api/admin?id='+id))).json();
+  assert.equal(detail.account.internalReview,true);
+  assert.equal(detail.usage.analyze,1);
+  assert.deepEqual(detail.totals,legacy);
+  assert.deepEqual(detail.activity.daily.at(-1).counts,legacy);
+  assert.deepEqual(detail.activity.sites,[]);
+  assert.equal(detail.activity.events.filter((e:{action:string})=>e.action==='pdf_saved').length,1);
+  assert.ok(detail.activity.events.some((e:{action:string})=>e.action==='analyze_success'));
+  const after=await adminOverview(owner.id);
+  assert.deepEqual(after.accounts,initial.accounts);
+  assert.deepEqual(after.groups.customers,initial.groups.customers);
+  assert.ok(!after.customers.some(row=>row.id===id));
+  assert.deepEqual(await readLandingActivity(),landing);
 });
 
 test('sample clicks accept only known public actions, deduplicate delivery and return anonymous totals',async()=>{
