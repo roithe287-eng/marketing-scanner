@@ -2,10 +2,20 @@ import {addressRegion,directoryKey,directoryTokens,DIRECTORY_HIRA,type Directory
 import {readFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {gunzipSync} from 'node:zlib';
+import verifiedWebsites from '../data/hira/verified-websites.json';
 
 export const facilityKey=(name:string)=>name.normalize('NFKC').replace(/[\s·()]/gu,'').toLowerCase();
 export const facilityAlias=(name:string)=>facilityKey(name).replace(/(?<=.{2})의원$/u,'');
 export type Facility={name:string;address:string;phone:string;url:string};
+// Directory-only supplement. Never use these links as HIRA data or as matching evidence.
+export function supplementalWebsite(record:Facility){
+  if(record.url||!record.phone||!record.address)return;
+  const entry=verifiedWebsites.find(site=>site.name===record.name&&site.address===record.address&&
+    site.phone.replace(/\D/g,'')===record.phone.replace(/\D/g,''));
+  if(!entry)return;
+  const url=new URL(entry.website);
+  if(url.protocol==='https:'&&!url.username&&!url.password)return {url:url.href,checked:entry.checked};
+}
 type Index={period:string;records:Map<string,Facility[]>;aliases:Map<string,Facility[]>;hosts:Map<string,Facility[]>};
 let loaded:Promise<Index>|undefined;
 
@@ -42,6 +52,6 @@ export async function searchHospitalDirectory(region:string,query:string,distric
   hits.sort((a,b)=>a.rank-b.rank||a.record.name.localeCompare(b.record.name,'ko'));
   return {period:index.period,source:DIRECTORY_HIRA,more:hits.length>12,rows:hits.slice(0,12).map(({record})=>{
     let url='';try{const u=new URL(record.url);if(/^https?:$/.test(u.protocol)&&!u.username&&!u.password)url=u.href;}catch{}
-    return {name:record.name,branch:'',category:'의료기관',address:record.address,phone:record.phone,url};
+    return {name:record.name,branch:'',category:'의료기관',address:record.address,phone:record.phone,url,website:supplementalWebsite(record)};
   })};
 }
