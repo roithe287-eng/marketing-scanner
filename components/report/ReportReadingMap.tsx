@@ -5,7 +5,7 @@ import type {MarketingReport} from '@/lib/reportSchema';
 import {visitKey,nextUnvisited,visibleReturnAnchor} from '@/lib/reportReadingMap';
 import type {ReviewCheck} from '@/lib/reportReviewChecks';
 import ReportReviewChecks from './ReportReviewChecks';
-import {REPORT_CHAPTERS} from './ReportChapter';
+import {REPORT_CHAPTERS,watchDisclosures} from './ReportChapter';
 import {revealReportTarget} from './ReportJumpLink';
 import {useReportSelection} from './ReportWorkspace';
 
@@ -45,7 +45,7 @@ function restore(place:Place){
   if(!visible(place.focus)||!visible(anchor))revealReportTarget(place.id,false);
   history.replaceState(history.state,'',location.pathname+location.search+place.hash);
   // Wait for filtered items, selected questions and ancestor disclosures to reflow.
-  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  const align=()=>{
     const anchorNow=document.getElementById(place.id);
     const focus=place.focus&&visible(place.focus)&&anchorNow?.contains(place.focus)?place.focus:anchorNow;
     const top=visible(focus)&&focus?window.scrollY+focus.getBoundingClientRect().top-place.offset:place.y;
@@ -54,7 +54,9 @@ function restore(place:Place){
       if(!focus.matches('a,button,summary,input,textarea,select'))focus.tabIndex=-1;
       focus.focus({preventScroll:true});
     }
-  }));
+  };
+  let frame=requestAnimationFrame(()=>{frame=requestAnimationFrame(align);});
+  return ()=>cancelAnimationFrame(frame);
 }
 
 export default function ReportReadingMap({report,checks}:{report:MarketingReport;checks:ReviewCheck[]}){
@@ -69,6 +71,8 @@ export default function ReportReadingMap({report,checks}:{report:MarketingReport
   const dock=useRef<HTMLDivElement>(null);
   const toggle=useRef<HTMLButtonElement>(null);
   const cursor=useRef(current);
+  const cancelRestore=useRef<(()=>void)|undefined>(undefined);
+  useEffect(()=>()=>cancelRestore.current?.(),[]);
   const key=visitKey([locationKey(report),report.url,report.pageEvidence?.capturedAt].join('|'));
   const reviewKey=visitKey([report.url,report.pageEvidence?.capturedAt||locationKey(report)].join('|'),'reviewed');
   const active=topics.find(t=>t.id===current);
@@ -129,9 +133,11 @@ export default function ReportReadingMap({report,checks}:{report:MarketingReport
       setVisited(prev=>prev.includes(id)?prev:[...prev,id]);
     };
     let trigger:HTMLElement|undefined;
+    let clearTrigger:ReturnType<typeof setTimeout>|undefined;
     const capture=(event:MouseEvent)=>{
       trigger=event.target instanceof Element?event.target.closest<HTMLElement>('a,button')||undefined:undefined;
-      setTimeout(()=>{trigger=undefined;},0);
+      clearTimeout(clearTrigger);
+      clearTrigger=setTimeout(()=>{trigger=undefined;},0);
     };
     const depart=()=>{
       const place=currentPlace(root,cursor.current,topics,trigger);
@@ -139,25 +145,30 @@ export default function ReportReadingMap({report,checks}:{report:MarketingReport
       if(window.matchMedia(compact).matches){setOpen(false);setChecksOpen(false);}
     };
     const openHash=()=>setTrail({past:[],future:[]});
-    const opened=(event:Event)=>{
-      const el=event.target;
-      if(el instanceof HTMLDetailsElement&&el.open&&visible(el)){
+    const stopWatching=watchDisclosures(root,'reader-open',changes=>{
+      if(document.hidden)return;
+      const seen=new Set<string>();
+      for(const el of changes){
+        if(!el.open||!root.contains(el))continue;
         const panel=el.closest('[data-report-panel]');
-        if(panel&&el.getBoundingClientRect().top<innerHeight&&el.getBoundingClientRect().bottom>0)remember(panel.id);
+        if(!panel||seen.has(panel.id))continue;
+        const box=el.getBoundingClientRect();
+        if(box.height>0&&box.top<innerHeight&&box.bottom>0)seen.add(panel.id);
       }
-    };
+      seen.forEach(remember);
+    });
     const arrived=(event:Event)=>{
       const panel=(event as CustomEvent<HTMLElement>).detail.closest('[data-report-panel]');
       if(panel)remember(panel.id);
     };
     root.addEventListener('click',capture,true);
-    root.addEventListener('toggle',opened,true);
     document.addEventListener('report:depart',depart);
     document.addEventListener('report:arrived',arrived);
     window.addEventListener('hashchange',openHash);
     return ()=>{
       root.removeEventListener('click',capture,true);
-      root.removeEventListener('toggle',opened,true);
+      clearTimeout(clearTrigger);
+      stopWatching();
       document.removeEventListener('report:depart',depart);
       document.removeEventListener('report:arrived',arrived);
       window.removeEventListener('hashchange',openHash);
@@ -195,7 +206,8 @@ export default function ReportReadingMap({report,checks}:{report:MarketingReport
     const here=currentPlace(root,current,topics,document.activeElement instanceof HTMLElement?document.activeElement:undefined);
     setTrail(back?{past:trail.past.slice(0,-1),future:[...trail.future,here]}:{past:[...trail.past,here],future:trail.future.slice(0,-1)});
     if(window.matchMedia(compact).matches){setOpen(false);setChecksOpen(false);}
-    restore(target);
+    cancelRestore.current?.();
+    cancelRestore.current=restore(target);
   }
   const link=(id:string,label:string)=><a key={id} href={'#'+id} aria-current={current===id?'location':undefined} data-visited={visited.includes(id)||undefined}>
     <span className="map-pin" aria-hidden="true">{visited.includes(id)&&current!==id&&<Icon kind="tick"/>}</span>

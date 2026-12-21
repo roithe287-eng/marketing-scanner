@@ -9,6 +9,42 @@ export type ReportChapterId=typeof REPORT_CHAPTERS[number][0];
 // and selected item intact, and restore each disclosure when leaving this view.
 export const ChapterExpanded=createContext(false);
 
+// A native toggle arrives after the batch that changed .open. Only that event
+// should be skipped by the reading map, not later clicks in an expanded chapter.
+const groupedOpens=new WeakSet<HTMLDetailsElement>();
+export function setGroupedOpen(detail:HTMLDetailsElement,open:boolean){
+  if(detail.open===open)return;
+  if(open)groupedOpens.add(detail);
+  else groupedOpens.delete(detail);
+  detail.open=open;
+}
+
+// One layout/read pass for any number of nested disclosures in the same frame.
+export function watchDisclosures(scope:HTMLElement,mode:'all'|'reader-open',update:(changed:ReadonlySet<HTMLDetailsElement>)=>void){
+  let frame:number|undefined;
+  const pending=new Set<HTMLDetailsElement>();
+  const enqueue=(event:Event)=>{
+    const detail=event.target;
+    if(!(detail instanceof HTMLDetailsElement))return;
+    if(mode==='reader-open'&&(groupedOpens.delete(detail)||!detail.open)){
+      pending.delete(detail);
+      return;
+    }
+    pending.add(detail);
+    frame??=requestAnimationFrame(()=>{
+      frame=undefined;
+      if(pending.size)update(pending);
+      pending.clear();
+    });
+  };
+  scope.addEventListener('toggle',enqueue,true);
+  return ()=>{
+    scope.removeEventListener('toggle',enqueue,true);
+    if(frame!==undefined)cancelAnimationFrame(frame);
+    pending.clear();
+  };
+}
+
 function ChapterContents({id,label,heading,children}:{heading:React.ReactNode;id:ReportChapterId;label:string;children:React.ReactNode}){
   const [expanded,setExpanded]=useState(false);
   const container=useRef<HTMLDivElement>(null);
@@ -19,7 +55,7 @@ function ChapterContents({id,label,heading,children}:{heading:React.ReactNode;id
     const open=(detail:HTMLDetailsElement)=>{
       if(previous.has(detail))return;
       previous.set(detail,detail.open);
-      detail.open=true;
+      setGroupedOpen(detail,true);
     };
     root.querySelectorAll('details').forEach(open);
     // Filters and document pagination may mount new disclosures.
@@ -34,7 +70,7 @@ function ChapterContents({id,label,heading,children}:{heading:React.ReactNode;id
       observer.disconnect();
       root.querySelectorAll('details').forEach(detail=>{
         const wasOpen=previous.get(detail);
-        if(wasOpen!==undefined)detail.open=wasOpen;
+        if(wasOpen!==undefined)setGroupedOpen(detail,wasOpen);
       });
     };
   },[expanded]);
@@ -43,7 +79,7 @@ function ChapterContents({id,label,heading,children}:{heading:React.ReactNode;id
     <div className="report-chapter-band">
     {heading}
     <button className="chapter-expand" type="button" aria-label={label+' '+action} title={expanded?'펼치기 전 상태로 돌아가기':'이 장의 현재 선택 범위 전체 펼치기'}
-      data-expanded={expanded} aria-controls={'chapter-content-'+id} onClick={()=>setExpanded(value=>!value)}>
+      data-expanded={expanded} aria-expanded={expanded} aria-controls={'chapter-content-'+id} onClick={()=>setExpanded(value=>!value)}>
       {action}<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M3 3l5 4 5-4M3 9l5 4 5-4"/></svg>
     </button>
     </div>

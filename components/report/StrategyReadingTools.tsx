@@ -1,6 +1,7 @@
 'use client';
 import React,{useEffect,useState} from 'react';
 import {CopyWork} from './CopyWork';
+import {setGroupedOpen,watchDisclosures} from './ReportChapter';
 
 export default function StrategyReadingTools({scopeId,request}:{scopeId:string;request?:string}){
   const [allOpen,setAllOpen]=useState(false);
@@ -13,14 +14,14 @@ export default function StrategyReadingTools({scopeId,request}:{scopeId:string;r
       setAvailable(folds.length>1);
       setAllOpen(folds.length>0&&Array.from(folds).every(fold=>fold.open));
     };
-    update();scope.addEventListener('toggle',update,true);
-    return ()=>scope.removeEventListener('toggle',update,true);
+    update();
+    return watchDisclosures(scope,'all',update);
   },[scopeId,request]);
   function toggle(){
     const folds=document.getElementById(scopeId)?.querySelectorAll<HTMLDetailsElement>('details');
     if(!folds?.length)return;
     const next=!Array.from(folds).every(fold=>fold.open);
-    for(const fold of folds)fold.open=next;
+    for(const fold of folds)setGroupedOpen(fold,next);
     setAllOpen(next);
   }
   if(!available&&!request)return null;
