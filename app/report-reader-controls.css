@@ -85,6 +85,10 @@
 .report-v2 .report-pdf-ready .pdf-save-help {grid-column:1/-1; margin:0; text-align:start}
 .report-v2 .report-pdf-ready .pdf-save-help summary {width:fit-content; max-width:100%; padding-block:5px}
 @media(max-width:640px) {
+  .report-v2 .report-toolbar:has(.report-pdf-ready) .report-pdf-scope {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  .report-v2 .report-toolbar:has(.report-pdf-ready) .pdf-scope-label {grid-column:1/-1}
   .report-v2 .report-toolbar:has(.report-pdf-ready):has(>.report-share),
   .report-v2 .report-toolbar .report-pdf-ready {grid-template-columns:minmax(0,1fr)}
   .report-v2 .report-toolbar:has(.report-pdf-ready)>.report-share {grid-column:1;grid-row:2}
