@@ -271,6 +271,36 @@
   gap: 20px;
   margin: 28px 0 20px;
 }
+.access-account-head h2 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+.access-account-head .jm-button { flex: none; }
+.access-monthly-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 10px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--scanner-muted);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.access-monthly-status strong { color: var(--scanner-ink); }
+.access-monthly-status [data-paid] {
+  border-radius: 8px;
+  background: #edf2fc;
+  padding: 4px 10px;
+  font-weight: 700;
+}
+.access-monthly-status [data-paid=true] { background: #e6f6f2; color: #086357; }
+.access-monthly-status ~ .access-muted { word-break: keep-all; overflow-wrap: anywhere; }
+.access-monthly-status ~ .access-usage article { min-width: 0; font-variant-numeric: tabular-nums; }
+.access-monthly-status ~ .access-usage p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+.access-usage .access-remaining { color: var(--scanner-cobalt-dark); font-weight: 750; }
 .access-usage,
 .access-admin-stats {
   display: grid;

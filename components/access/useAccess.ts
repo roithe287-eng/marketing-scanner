@@ -15,7 +15,7 @@ const AccountSchema=z.object({
   id:z.string(),email:z.string(),name:z.string(),company:z.string(),
   role:z.enum(['admin','customer']),status:z.enum(['approved','suspended']),
   expiresAt:z.number(),monthlyLimit:z.number(),version:z.number(),createdAt:z.number(),
-  plan:z.enum(ACCOUNT_PLANS).optional(),
+  plan:z.enum(ACCOUNT_PLANS).optional(),paid:z.boolean().optional(),
   features:z.object({competitor:z.boolean(),deepdive:z.boolean(),reports:z.boolean()}),
 });
 const AccessSchema=z.object({
@@ -30,6 +30,29 @@ export async function readAccess(withReports: boolean, signal: AbortSignal) {
     return load();
   });
   return AccessSchema.parse(data);
+}
+
+// Back/forward caching and mobile app switching can restore the archive without a
+// focus event. Refresh the read only, retaining search, filters and scroll position.
+export function watchAccountReturn(refresh: () => void) {
+  let frame: number | undefined;
+  const visible = () => {
+    if (document.visibilityState !== 'visible' || frame !== undefined) return;
+    frame = window.requestAnimationFrame(() => {
+      frame = undefined;
+      if (document.visibilityState === 'visible') refresh();
+    });
+  };
+  const restored = (event: PageTransitionEvent) => { if (event.persisted) visible(); };
+  window.addEventListener('focus', visible);
+  window.addEventListener('pageshow', restored);
+  document.addEventListener('visibilitychange', visible);
+  return () => {
+    if (frame !== undefined) window.cancelAnimationFrame(frame);
+    window.removeEventListener('focus', visible);
+    window.removeEventListener('pageshow', restored);
+    document.removeEventListener('visibilitychange', visible);
+  };
 }
 
 export function useAccess(withReports = false) {
@@ -48,11 +71,15 @@ export function useAccess(withReports = false) {
   useEffect(()=>{
     void refresh();
     const update=()=>void refresh();
-    window.addEventListener('focus',update);window.addEventListener('scanner-usage',update);
+    const stopWatching = withReports ? watchAccountReturn(update) : undefined;
+    if (!withReports) window.addEventListener('focus',update);
+    window.addEventListener('scanner-usage',update);
     return()=>{
       active.current?.abort();
-      window.removeEventListener('focus',update);window.removeEventListener('scanner-usage',update);
+      stopWatching?.();
+      if (!withReports) window.removeEventListener('focus',update);
+      window.removeEventListener('scanner-usage',update);
     };
-  },[refresh]);
+  },[refresh,withReports]);
   return {access,refresh};
 }

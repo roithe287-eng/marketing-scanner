@@ -131,3 +131,41 @@ test('approved account sessions retain identity and feature restrictions on the 
   const {activityTotals}=await import('../lib/saas/activity');
   assert.equal((await activityTotals([account.id]))[0].pdf_requested,1);
 });
+
+test('paid customer can publish an independent read-only copy from the archive without renewing it or using scan credits',async()=>{
+  const account:Account={id:randomUUID(),email:'monthly@example.org',company:'',name:'QA',role:'customer',status:'approved',
+    expiresAt:Date.now()+86400000,monthlyLimit:6,paid:true,plan:'monthly',features:{...DEFAULT_FEATURES,reports:true},
+    passwordHash:'test-only',version:1,createdAt:Date.now()};
+  async function token(a:Account){
+    await db().set(key('account:'+a.id),a);
+    return createSession(a);
+  }
+  const session=await token(account);
+  const before=await (await access.GET(request('/api/access',undefined,outside,session))).json();
+  const report=serviceReviewReport();
+  const saved=await changes.POST(request('/api/report-changes',{action:'save',receipt:true,report},outside,session));
+  assert.equal(saved.status,200);
+  const {id:privateReportId,expiresAt}=await saved.json();
+  const {getPublicSharedReport}=await import('../lib/shareStore');
+  const {reportKey}=await import('../lib/reportRetentionStore');
+  const publish=(who:string,body:unknown={privateReportId})=>share.POST(request('/api/share',body,outside,who));
+  assert.equal(await getPublicSharedReport(privateReportId),null);
+  assert.equal((await publish('')).status,401);
+  assert.equal((await publish(await token({...account,id:randomUUID()}))).status,410);
+  const owner={...account,id:randomUUID(),role:'admin' as const};
+  await db().set(key('admin-initialized'),owner.id);
+  assert.equal((await publish(await token(owner))).status,410);
+  assert.equal((await publish(await token({...account,id:randomUUID(),plan:'single-pdf'}))).status,403);
+  assert.equal((await publish(session,{privateReportId,report:fixture})).status,400);
+  const shared=await publish(session);assert.equal(shared.status,200);
+  const data=await shared.json();assert.notEqual(data.id,privateReportId);assert.equal(data.expiresAt,expiresAt);
+  const copy=await getPublicSharedReport(data.id);
+  assert.equal(copy?.url,report.url);assert.equal(copy?.overallScore,report.overallScore);
+  assert.ok(!JSON.stringify(copy).includes(privateReportId));
+  assert.equal(await getPublicSharedReport(privateReportId),null);
+  const after=await (await access.GET(request('/api/access?reports=1',undefined,outside,session))).json();
+  assert.deepEqual(after.usage,before.usage);assert.equal(after.reports.length,2);
+  assert.equal(after.reports.find((r:{id:string})=>r.id===privateReportId).isPrivate,true);
+  await db().del(reportKey(privateReportId));
+  assert.equal((await publish(session)).status,410);
+});

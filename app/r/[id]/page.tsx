@@ -16,7 +16,8 @@ export default async function SharedReportPage({params}:{params:Promise<{id:stri
   const ownReport=principal?await getSharedReport(id,principal):null;
   const report=publicReport??ownReport;
   if(!report)notFound();
-  const canSave=!!publicReport&&!!ownReport&&!!principal&&canShareReports(principal);
+  const canSave=!!ownReport && !!principal && canShareReports(principal)
+    && (!!publicReport || (principal.kind==='account' && principal.account.role==='customer'));
   const eligible=ownReport&&principal&&canShareReports(principal);
   const followUpAccess=eligible&&(principal.kind==='internal'||principal.account.role!=='admin'||await getComparisonSource(id,principal))
     ? principal.kind : undefined;
