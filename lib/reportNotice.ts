@@ -2,7 +2,7 @@ import {REPORT_RETENTION_NOTE} from './reportRetention';
 
 /** Keep entry, result, public snapshots and PDF copies consistent. */
 export const REPORT_NOTICE_TITLE = '진단 결과 이용 안내 및 책임 범위';
-export const REPORT_NOTICE_SHORT = '진단은 개선을 위한 제안이며, 해당 업체를 평가·비방할 목적이 없습니다. 유료 결과의 열람 기한과 공유·가공 시 책임을 확인해 주세요.';
+export const REPORT_NOTICE_SHORT = '페이지 개선을 위한 제안이며 업체를 비방할 의도는 없습니다. 열람 기한과 공유·가공 시 책임을 확인해 주세요.';
 export const REPORT_NOTICE_LEAD = '공개 정보와 입력 자료를 바탕으로 페이지 개선 방향을 제안합니다. 업체의 신뢰도나 상품·서비스의 품질을 단정하거나 해당 업체를 비방·폄하할 의도는 없습니다. AI 분석에는 오류가 있을 수 있으며, 정확성이나 성과를 보장하지 않습니다.';
 
 export const REPORT_USAGE_ITEMS = [
