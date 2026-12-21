@@ -43,3 +43,11 @@
     font-size: 14px;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .ms-report-tools .ms-hubnav:before,
+  .ms-report-tools .ml-content {
+    animation: none !important;
+    transition: none !important;
+  }
+}

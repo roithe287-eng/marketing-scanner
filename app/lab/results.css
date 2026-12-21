@@ -25,3 +25,13 @@
 .ms-results .ms-original {
   margin-top: 16px;
 }
+
+/* The standalone lab example uses the sample sprite without loading the full sample page stylesheet. */
+.ms-results .sv-block .mss-photo[data-site='beauty'] {
+  display: block;
+  flex: none;
+  background-image: url('/images/sample-sectors.webp');
+  background-size: 303% 202%;
+  background-position: 50% 0%;
+  background-repeat: no-repeat;
+}

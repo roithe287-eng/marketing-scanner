@@ -410,7 +410,7 @@ export default function History({
           )}
           {!demo && badges && (
             <Badge
-              key={current.group}
+              key={'badge-' + current.group}
               group={current.group}
               at={current.at}
               host={current.label.split('/')[0].split(' · ')[0]}
