@@ -89,7 +89,7 @@ export function ReportSections({chapter,items,diagrams={},briefs={},facts={}}:{c
     const summary=brief&&<ReportEmphasis text={brief} terms={brief.match(/(?:[0-9,]+(?:개|건|곳|회|종|단계)|미확인|확인 필요|보완 필요|판정 보류|직접 확인)/g)||[]}/>;
 
     const content=<>
-      {diagram?.inline&&brief&&<p className="report-note">{summary}</p>}
+      {(diagram?.inline||sectionFacts?.length)&&brief?<p className="report-note">{summary}</p>:null}
       {diagram&&!diagram.inline&&<details open={diagram.nodes.some(node=>!!node.value)||undefined} className="report-inline-details report-section-reading-guide report-section-diagram-entry"><summary className="simple-report-summary" aria-controls={`report-diagram-${item.id}`} aria-label={`${diagramToggleLabel(diagram.kind)} · ${item.label}`}><span>{diagramToggleLabel(diagram.kind).replace(/ 보기$/,'')}</span></summary><ReportSectionDiagram diagram={diagram} id={item.id}/></details>}
       <div className="report-stack">{item.children}</div>
     </>;
@@ -98,7 +98,7 @@ export function ReportSections({chapter,items,diagrams={},briefs={},facts={}}:{c
       {item.leading}
       {diagram?.inline&&<ReportSectionDiagram diagram={diagram} id={item.id}/>}
       {brief
-        ? <ReadingDisclosure defaultOpen={item.defaultOpen||item.id==='overview-questions'} title={diagram?.inline?`${item.label} 상세 보기`:item.label} index={diagram?.inline?undefined:String(i+1).padStart(2,'0')} preview={diagram?.inline?undefined:sectionFacts?<><span className="section-fact-strip" data-reading-graphic="section-facts">{sectionFacts.map(f=><span key={f.label}>{f.label} <b>{f.count.toLocaleString('ko-KR')}<small>{f.unit}</small></b></span>)}</span><span className="section-fact-note">{summary}</span></>:summary} className="section-reading">{content}</ReadingDisclosure>
+        ? <ReadingDisclosure defaultOpen={item.defaultOpen} title={diagram?.inline?`${item.label} 상세 보기`:item.label} index={diagram?.inline?undefined:String(i+1).padStart(2,'0')} preview={diagram?.inline?undefined:sectionFacts?.length?<span className="section-fact-strip" data-reading-graphic="section-facts">{sectionFacts.map(f=><span key={f.label}>{f.label} <b>{f.count.toLocaleString('ko-KR')}<small>{f.unit}</small></b></span>)}</span>:summary} className="section-reading">{content}</ReadingDisclosure>
         : <><div className="report-section-divider"><span>{String(i+1).padStart(2,'0')}</span><strong>{item.label}</strong><i aria-hidden="true"/></div>{content}</>}
     </section>;
   })}

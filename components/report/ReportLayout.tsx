@@ -51,6 +51,8 @@ import {reportForPresentation} from '@/lib/reportPresentation';
 import {buildReportInsights} from '@/lib/reportInsights';
 import {CollectionCoverage,ConversionPath,AnswerPageMap,BrandReview,SourceDirectory,MessageMap} from './InsightPanels';
 import ScoreRadar from '@/components/ScoreRadar';
+import ReportFirstAction from './ReportFirstAction';
+import {needsVerification} from '@/lib/reportNextAction';
 import EvidenceReviewPanel from './EvidenceReviewPanel';
 import KeywordWorkspace from './KeywordWorkspace';
 import DiagnosisCard from '@/components/DiagnosisCard';
@@ -126,7 +128,13 @@ export default function ReportLayout({report:storedReport,interactive=false,foll
   return <SourceContext.Provider value={sources}><SiteGuideProvider report={report}><ReportWorkspace key={`${report.url}:${report.pageEvidence?.capturedAt||'legacy'}`}><ReportPageModels><div className="report-v2 report-focused report-continuous" id="report-area">
     <ReportReadingMap report={report} checks={reportReviewChecks(report,data,execution.first.length,pageEdits,competitorLoading)}/>
     <div className="report-opening-radar" id="report-top">
-      <nav className="report-opening-links" aria-label="보고서 빠른 이동" data-hide-on-export>{interactive&&<ReportJumpLink id="report-tools">진단 도구</ReportJumpLink>}<ReportJumpLink id="report-toc">전체 목차</ReportJumpLink>{execution.first.length>0&&<ReportJumpLink id="report-view-overview-priority">우선 할 일</ReportJumpLink>}</nav>
+      <ReportFirstAction siteName={siteLabel} task={execution.first[0]} unmeasured={report.evidenceReview?.assessed===0}
+        verify={!!execution.first[0]&&needsVerification(execution.first[0])}/>
+      <nav className="report-opening-links" aria-label="보고서 빠른 이동" data-hide-on-export>
+        <ReportJumpLink id="report-header">진단 요약</ReportJumpLink>
+        {interactive&&<ReportJumpLink id="report-tools">진단 도구</ReportJumpLink>}
+        <ReportJumpLink id="report-toc">전체 목차</ReportJumpLink>
+      </nav>
       <ScoreRadar diagnosis={report.diagnosis} plan={execution} review={report.evidenceReview} featured siteName={siteLabel}/>
     </div>
     <ReportHeader report={report} focus={focus} data={data} firstTaskCount={execution.first.length} actions={actions} topAnchor={false}/>
@@ -134,7 +142,7 @@ export default function ReportLayout({report:storedReport,interactive=false,foll
     {(followUpAccess||allowAiBrief)&&<ReportFollowUp ref={followUp} report={storedReport} access={followUpAccess} plan={execution} edits={pageEdits} pending={competitorLoading}/>}
     <ReportNavigation chapters={chapters}/>
     <div className="report-reading-tools"><ReportReadingKey/><ReportSectionFinder report={report}/></div>
-    <Chapter id="overview" number="01" title="진단 결과와 우선 작업" note={notes.overview}>
+    <Chapter id="overview" number="01" title="핵심 요약" note={notes.overview}>
       <ReportSections chapter="overview" diagrams={diagrams} briefs={briefs} facts={facts} items={[
         {id:'overview-priority',defaultOpen:true,label:'우선 할 일',children:<TodayWork plan={execution} onRequest={followUpAccess ? id=>followUp.current?.openTask(id) : undefined} reportUrl={allowAiBrief?report.url:undefined}/>},
         {id:'overview-main',label:'홈페이지 내용',defaultOpen:!!wigPurpose,embedded:!!wigPurpose,children:<>{wigPurpose&&<WigPurchaseJourney purpose={wigPurpose}/>}<SiteContentOverview report={report} sources={sources} content={facets}/></>},
@@ -155,7 +163,7 @@ export default function ReportLayout({report:storedReport,interactive=false,foll
         {id:'geo-readiness',label:'페이지 정보 준비도',children:<>{report.discoverability?<DiscoverabilityPanel discoverability={report.discoverability} observedOnly={!!report.evidenceReview}/>:<p className="report-empty">저장된 콘텐츠 준비도 점검이 없습니다.</p>}<GeoIntroduction/></>},
       ]}/>
     </Chapter>
-    <Chapter id="search" number="03" title="검색·홈페이지 바로 다듬기" note={notes.search}>
+    <Chapter id="search" number="03" title="검색·홈페이지" note={notes.search}>
       <ReportSections chapter="search" diagrams={diagrams} briefs={briefs} facts={facts} items={[
         {id:'search-platforms',label:'플랫폼별 적용',children:<PlatformApplicationPanel report={report}/>},
         {id:'search-edits',label:'페이지 문구 수정',children:<PageEditPreview key={`edits:${report.url}:${report.pageEvidence?.capturedAt||'legacy'}`} report={report}/>},
@@ -169,7 +177,7 @@ export default function ReportLayout({report:storedReport,interactive=false,foll
         ...(report.checklist?.length?[{id:'search-checklist',label:'기본 체크리스트',children:<DiagnosisChecklist checklist={report.checklist} issues={report.criticalIssues}/>}]:[]),
       ]}/>
     </Chapter>
-    <Chapter id="competition" number="04" title="경쟁 후보와의 차이" note={notes.competition}>
+    <Chapter id="competition" number="04" title="경쟁사 비교" note={notes.competition}>
       <ReportSections chapter="competition" diagrams={diagrams} briefs={briefs} facts={facts} items={[
         {id:'competition-map',label:wigPurpose?'가발·헤어피스 경쟁사':'경쟁사 URL과 선정 근거',defaultOpen:!!wigPurpose||verifiedUrlView,embedded:verifiedUrlView,children:<>
           {(competitorLoading||report.competitorStatus?.status==='pending')&&<p className="report-empty" role="status">후보 URL에서 같은 상품·서비스를 제공하는지 확인하고 있습니다.</p>}
@@ -182,7 +190,7 @@ export default function ReportLayout({report:storedReport,interactive=false,foll
         ...(!report.evidenceReview&&report.industryBenchmark?[{id:'competition-benchmark',label:'업종 표본',children:<IndustryBenchmarkCard benchmark={report.industryBenchmark}/>}]:[]),
       ]}/>
     </Chapter>
-    <Chapter id="actions" number="05" title="진단을 실행으로" note={notes.actions}>
+    <Chapter id="actions" number="05" title="실행 계획" note={notes.actions}>
       <ReportSections chapter="actions" diagrams={diagrams} briefs={briefs} facts={facts} items={[
         {id:'actions-issues',label:'핵심 이슈',children:report.criticalIssues.length?<><StrategyReadingTools scopeId="report-issue-list"/><div className="report-stack" id="report-issue-list">{issues.map(({issue,index,aliases},order)=><DiagnosisCard fold={issues.length>1} issue={issue} index={index} number={order+1} aliases={aliases} taskAnchor={issueTasks.get(`critical-${index}`)} key={`${issue.title}-${index}`}/>)}</div></>:<p className="report-empty">저장된 핵심 이슈가 없습니다. ‘영역별 근거’에서 실제 수집 범위를 확인할 수 있습니다.</p>},
         {id:'actions-board',label:'담당자별 작업',children:<><ExecutionBoard report={report} plan={execution} linkIssueDetails/><PageWorkMap plan={execution}/></>},
