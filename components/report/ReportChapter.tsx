@@ -91,9 +91,7 @@ function ChapterContents({id,label,heading,children}:{heading:React.ReactNode;id
 
 export function ReportChapter({id,number,title,note,children}:{id:ReportChapterId;number:string;title:string;note:string;children:React.ReactNode}) {
   const chapterLabel=REPORT_CHAPTERS.find(([key])=>key===id)?.[1];
-  const emphasis={overview:'무엇부터',geo:'AI가',search:'바로 다듬기',competition:'차이',actions:'실행으로'}[id];
-  const emphasisAt=title.indexOf(emphasis);
   const icons={overview:'firstView',geo:'conversionFlow',search:'seo',competition:'adLanding',actions:'cta'} as const;
   return <section id={`report-${id}`} className="report-chapter" data-chapter={id} aria-labelledby={`report-title-${id}`}>
-    <ChapterContents id={id} label={chapterLabel||title} heading={<div className="report-chapter-heading" data-long-note={note.length>=44||undefined}><span className="report-chapter-symbol" aria-hidden="true"><DiagnosisIcon axis={icons[id]}/><small>{number}</small></span><div><p className="report-chapter-label">{chapterLabel}</p><h2 id={`report-title-${id}`}>{emphasisAt<0?title:<>{title.slice(0,emphasisAt)}<span className="report-type-highlight">{emphasis}</span>{title.slice(emphasisAt+emphasis.length)}</>}</h2><p>{note}</p></div></div>}>{children}</ChapterContents></section>;
+    <ChapterContents id={id} label={chapterLabel||title} heading={<div className="report-chapter-heading" data-long-note={note.length>=44||undefined}><span className="report-chapter-symbol" aria-hidden="true"><DiagnosisIcon axis={icons[id]}/><small>{number}</small></span><div><h2 id={`report-title-${id}`}>{title}</h2><p>{note}</p></div></div>}>{children}</ChapterContents></section>;
 }

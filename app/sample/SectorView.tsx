@@ -45,9 +45,11 @@ function LiveStage({data}: {data: LiveSector}) {
   const source = data.checks[0]?.group === 'HTML 기본 항목' ? 'HTML 기본' : '진단 당시';
   return (
     <div className="sd-live">
-      {data.observed.length>0&&<dl className="sd-observed" aria-label={data.site+' 수집 원문'}>
+      {data.observed.length>0&&<details className="sd-source-fold" open={!current||undefined}>
+        <summary>수집 원문 {data.observed.length}개 <span aria-hidden="true">⌄</span></summary>
+        <dl className="sd-observed" aria-label={data.site+' 수집 원문'}>
         {data.observed.map(item=><div key={item.label}><dt>{item.label}</dt><dd>{item.text}</dd></div>)}
-      </dl>}
+      </dl></details>}
       <div className="sv-hero sd-hero">
         {current ? <div className="sd-layout">
           <SectorEditor edits={edits} editorId="report" heading={data.heading}
