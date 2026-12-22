@@ -14,11 +14,11 @@ const choices = ['report', ...labIds] as const;
 type Scene = (typeof choices)[number];
 const label = (id: Scene) => (id === 'report' ? '업종별 진단' : tools[id].name);
 const reportHints: Record<Tool, string> = {
-  compare: '진단 때 수집한 문구를 비교해 보세요. 새로 비교할 때는 경쟁사를 두 곳까지 선택할 수 있습니다.',
-  recall: '첫 화면 문구를 5초 동안 미리 보세요. 기억률은 실제 응답이 모이면 표시됩니다.',
-  match: '광고 문구를 입력하면 도착 페이지에서 같은 혜택과 조건을 찾을 수 있습니다.',
-  health: '이번 진단 점수를 확인하세요. 같은 주소와 기준으로 진단한 기록이 두 건 이상이면 변화도 볼 수 있습니다.',
-  bench: '같은 기준으로 진단한 동종 사이트가 10곳 이상이고 점수를 대조할 수 있을 때 표본 평균과 90백분위를 표시합니다.',
+  compare: '수집한 문구를 비교하거나 경쟁사를 최대 두 곳까지 선택하세요.',
+  recall: '첫 화면을 5초간 체험하세요. 기억률은 실제 응답이 쌓이면 표시됩니다.',
+  match: '광고 문구를 입력해 페이지의 혜택과 조건을 대조하세요.',
+  health: '같은 주소와 기준으로 두 번 이상 진단하면 점수 변화를 볼 수 있습니다.',
+  bench: '같은 기준으로 점수를 비교할 수 있는 동종 사이트가 10곳 이상이면 평균과 90백분위를 표시합니다.',
 };
 
 // Mount once, after a deliberate tab change. Keep drafts and completed results across tab switches.

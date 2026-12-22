@@ -4,7 +4,7 @@ import {DIRECTORY_REGIONS,SEMAS_API,SEMAS_FILE,type DirectoryEntry,type Director
 import {websiteDisplay} from '@/lib/websiteDisplay';
 import {safeHttpUrl} from '@/lib/citationMeasurement';
 
-export default function LocalDirectory({selectWebsite}:{selectWebsite:(url:string)=>void}){
+export default function LocalDirectory({selectWebsite,inline=false}:{selectWebsite:(url:string)=>void;inline?:boolean}){
   const [kind,setKind]=useState('store'),[region,setRegion]=useState(''),[query,setQuery]=useState('');
   const [result,setResult]=useState<DirectoryResult>(),[note,setNote]=useState(''),[loading,setLoading]=useState(false);
   const [detail,setDetail]=useState<(DirectoryEntry&{id:string;live:boolean;period:string})>();
@@ -41,7 +41,16 @@ export default function LocalDirectory({selectWebsite}:{selectWebsite:(url:strin
     }catch(err){if(!controller.signal.aborted)setNote(err instanceof Error?err.message:'조회하지 못했습니다.');}
     finally{if(!controller.signal.aborted)setChecking('');}
   }
-  return <details className="scanner-advanced local-directory"><summary className="scanner-option-heading"><span>지역 매장·병의원 찾기</span></summary>
+  return <details className="scanner-advanced local-directory">
+    <summary className="scanner-option-heading">
+      <span>
+        {inline && <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+          <path d="M17 8c0 5-7 10.5-7 10.5S3 13 3 8a7 7 0 1 1 14 0Z" />
+          <circle cx="10" cy="8" r="2.5" />
+        </svg>}
+        지역 매장·병의원 찾기
+      </span>
+    </summary>
     <div className="ld-body"><div className="ld-filters">
       <label><span>업체 유형</span><select aria-label="찾을 업체 유형" value={kind} onChange={e=>{reset();setKind(e.target.value);}}><option value="store">매장·사업장</option><option value="hospital">병의원</option><option value="restaurant">일반음식점 인허가</option></select></label>
       <label><span>시·도</span><select ref={regionInput} aria-label="검색 지역" value={region} onChange={e=>{reset();setRegion(e.target.value);}}><option value="">지역 선택</option>{DIRECTORY_REGIONS.map(r=><option key={r}>{r}</option>)}</select></label>

@@ -31,23 +31,28 @@ test('home aligns all entry paths with the same report, tools, ledger and pricin
   }
 });
 
-test('tools distinguish previews and runs, preserve order and keep free actions separate',()=>{
+test('home tools always open matched demos, while non-home run links keep their destination',()=>{
   for (const props of [{}, {allowed:true,singleUse:true}, {allowed:true}]) {
     const $=render(props);
-    const run=props.allowed&&!props.singleUse;
-    assert.equal($('.home-tools h2').text(),run?'진단 도구':'진단 도구 미리보기');
+    assert.equal($('.home-tools h2').text().trim(),'진단 맛보기');
+    assert.equal($('.home-tools h2 a').attr('href'),'/sample#case-food/report');
+    assert.equal($('.home-tools [href^="/lab#"]').length,0);
+    assert.equal($('.scanner-gate-stage[data-directory] .local-directory>summary').length,props.allowed?1:0);
+    assert.equal($('.scanner-gate-stage .scan-notice details>summary').length,1);
     const items=$('.home-tools>div>a');
     assert.equal(items.length,labIds.length);
     labIds.forEach((id,i)=>{
       const item=items.eq(i);
       assert.equal(item.find('b').text(),tools[id].name);
-      assert.equal(item.attr('href'),run?'/lab#'+id+'/run':'/sample#case-'+(id==='compare'?'clinic':'beauty')+'/'+id);
+      assert.equal(item.attr('href'),'/sample#case-'+(id==='compare'?'clinic':'beauty')+'/'+id);
       assert.equal(item.find('svg[aria-hidden=true]').length,1);
       assert.ok(item.find('span').text());
     });
     assert.equal($('.home-tools a[href="/sample#tool-recall/run"]').length,1);
     assert.equal($('.home-tools a[href="/lab/industry"]').length,1);
   }
+  const live=load(renderToStaticMarkup(React.createElement(LabLinks,{run:true})));
+  labIds.forEach((id,i)=>assert.equal(live('.ml-links>div>a').eq(i).attr('href'),'/lab#'+id+'/run'));
   const legacy=load(renderToStaticMarkup(React.createElement(LabLinks,{})));
   assert.equal(legacy('.ml-links>div>a').length,5);
   assert.equal(legacy('.home-tools').length,0);

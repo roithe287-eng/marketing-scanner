@@ -29,11 +29,11 @@ export default function LabLinks({
   );
   return (
     <section className={home ? 'home-tools' : 'ml-links'} aria-label="마케팅 진단 도구">
-      <h2>{home ? (run ? '진단 도구' : '진단 도구 미리보기') : title}</h2>
+      <h2>{home ? <a href="/sample#case-food/report">진단 맛보기 <ScannerIcon name="arrow" size={20} /></a> : title}</h2>
       {home && shortcuts}
       <div>
         {labIds.map((id) => (
-          <a key={id} href={run ? '/lab#' + id + '/run' : '/sample#case-' + (id === 'compare' ? 'clinic' : 'beauty') + '/' + id}>
+          <a key={id} href={!home && run ? '/lab#' + id + '/run' : '/sample#case-' + (id === 'compare' ? 'clinic' : 'beauty') + '/' + id}>
             <ScannerIcon name={tools[id].icon} size={23} />
             <b>{tools[id].name}</b>
             <span>{home ? homeDetails[id] : tools[id].short}</span>

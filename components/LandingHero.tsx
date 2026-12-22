@@ -49,7 +49,7 @@ export default function LandingHero({ onSubmit, loading, allowed = false, checki
             </ul>}
           </>}
         </div>
-        <div className="scanner-gate-stage">
+        <div className="scanner-gate-stage" data-directory={allowed && !loading && !checking && !compact ? 'inline' : undefined}>
           {!compact && <div className="scanner-gate-art" aria-hidden="true">
             <Image src="/images/scanner-gate.webp" alt="" width={1942} height={809} priority sizes="(max-width: 960px) 100vw, 960px" />
           </div>}
@@ -63,10 +63,10 @@ export default function LandingHero({ onSubmit, loading, allowed = false, checki
               <div className="scanner-entry-help">{showOverview && !loading && <a className="mss-start" href="/sample">6개 업종 미리보기 <span aria-hidden="true">→</span></a>}<a href="/login">기존 계정 로그인 <span aria-hidden="true">→</span></a></div>
             </div>}
           </div>
-          <ScanNotice />
+          <ScanNotice inline={!compact} />
         </div>
       </div>
-      {showOverview && !loading && <LabLinks home run={allowed && !singleUse}/> }
+      {showOverview && !loading && <LabLinks home/>}
       {showOverview && <LandingActivityPanel />}
       {showOverview && <div className="scanner-gate-details">
         <LandingReportFeatures />
