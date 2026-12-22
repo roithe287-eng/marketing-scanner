@@ -19,8 +19,6 @@
 .scanner-gate-period { color:#1745ff; }
 .scanner-gate-copy>p { margin-top:22px; font-size:clamp(17px,1.75vw,23px); line-height:1.65; letter-spacing:-.04em; color:#363b44; word-break:keep-all; }
 .scanner-gate-stage { position:relative; margin-top:-18px; padding-top:270px; }
-.scanner-gate-art { position:absolute; inset:0 0 auto; height:370px; pointer-events:none; overflow:hidden; mask-image:linear-gradient(#000 90%,transparent); }
-.scanner-gate-art img { display:block; width:100%; height:100%; object-fit:cover; object-position:center; }
 .scanner-gate-entry { position:relative; width:min(800px,72%); margin:0 auto; scroll-margin-top:40px; }
 .scanner-gate-entry .scanner-url-form { padding:0; margin:0; border:0; border-radius:0; background:transparent; box-shadow:none; text-align:left; }
 .scanner-gate-entry .scanner-url-label { position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
@@ -91,7 +89,6 @@
 @media(min-width:1500px) {
   .scanner-landing.scanner-landing--gate { padding-top:54px; }
   .scanner-gate-stage { padding-top:290px; }
-  .scanner-gate-art { height:390px; }
 }
 @media(max-width:900px) {
   .scanner-home-header-bar { min-height:80px; }
@@ -99,7 +96,6 @@
   .scanner-home-header-actions,.scanner-home-account nav { gap:18px; }
   .scanner-gate-hero { padding:0; }
   .scanner-gate-stage { margin-top:0; padding-top:220px; }
-  .scanner-gate-art { height:300px; }
   .scanner-gate-entry { width:82%; }
   .scanner-gate-entry .scanner-url-input { font-size:16px; padding:16px; }
   .scanner-gate-entry .scanner-url-input::placeholder { font-size:16px; }
@@ -117,8 +113,6 @@
   .scanner-gate-copy h1 { font-size:clamp(28px,7.65vw,45px); line-height:1.3; letter-spacing:-.065em; }
   .scanner-gate-copy>p { max-width:310px; margin:16px auto 0; font-size:15px; line-height:1.7; }
   .scanner-gate-stage { padding-top:154px; margin-top:6px; }
-  .scanner-gate-art { height:202px; }
-  .scanner-gate-art img { object-fit:contain; }
   .scanner-gate-entry { width:100%; }
   .scanner-gate-entry .scanner-url-row { flex-direction:column; padding:5px; border-radius:13px; gap:0; }
   .scanner-gate-entry .scanner-url-input { min-height:52px; border-radius:9px; padding:12px 13px; font-size:16px; }
@@ -138,7 +132,6 @@
   .scanner-home-wordmark small { font-size:9px; }
   .scanner-gate-copy h1 { font-size:27px; }
   .scanner-gate-stage { padding-top:135px; }
-  .scanner-gate-art { height:175px; }
 }
 
 /* Pre-scan examples use the same journeys as the industry-specific reports. */
