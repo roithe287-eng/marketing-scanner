@@ -1,4 +1,5 @@
 import LabLinks from '@/components/LabLinks';
+import ScannerIcon from './report/ScannerIcon';
 import Image from 'next/image';
 import type {ReactNode} from 'react';
 import UrlForm from '@/components/UrlForm';
@@ -19,10 +20,18 @@ type Props = {
   feedback?: ReactNode;
 };
 const capabilities = [
-  {title:'검색·AI',detail:'AI가 우리 페이지를 인용했나요?',kind:'search',target:'citation'},
-  {title:'경쟁사 비교',detail:'경쟁사는 어떤 근거를 보여주나요?',kind:'comparison',target:'competition'},
-  {title:'수정·실행',detail:'어떤 문장부터 바꾸면 될까요?',kind:'rewrite',target:'rewrite'},
+  {title:'검색·AI',detail:'AI가 우리 페이지를 인용할까요?',kind:'search',target:'citation'},
+  {title:'경쟁사 비교',detail:'경쟁사는 무엇을 강조할까요?',kind:'comparison',target:'competition'},
+  {title:'수정·실행',detail:'어떤 문장부터 바꿀까요?',kind:'rewrite',target:'rewrite'},
 ] as const;
+
+// A previous visit may have folded the card. Open it before native anchor navigation.
+function revealFeature(event: React.MouseEvent<HTMLAnchorElement>) {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+  const card = document.getElementById(event.currentTarget.hash.slice(1));
+  const details = card?.querySelector('details');
+  if (details) details.open = true;
+}
 
 function CapabilityIcon({kind}:{kind:typeof capabilities[number]['kind']}) {
   return <svg aria-hidden="true" width="36" height="36" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
@@ -35,7 +44,7 @@ export default function LandingHero({ onSubmit, loading, allowed = false, checki
       <div className="scanner-gate-hero">
         <div className="scanner-gate-copy">
           {compact ? <h2 id="scanner-heading">{loading ? '사이트 진단 중' : '다른 웹사이트 진단하기'}</h2> : <><h1 id="scanner-heading"><span>한 번의 진단,</span><strong>다음 행동은 <em className="scanner-gate-emphasis">선명하게</em><span className="scanner-gate-period">.</span></strong></h1>
-          <p>검색·AI 노출부터 경쟁사 비교, 바꿀 문장까지.</p></>}
+          <p>URL 하나로 검색·AI 노출부터 바꿀 문장까지.</p></>}
         </div>
         <div className="scanner-gate-stage">
           {!compact && <div className="scanner-gate-art" aria-hidden="true">
@@ -44,23 +53,23 @@ export default function LandingHero({ onSubmit, loading, allowed = false, checki
           <div className="scanner-gate-entry" id="scanner-start" tabIndex={-1}>
             {checking ? <div className="scanner-entry-checking" role="status" aria-live="polite">진단 이용 권한을 확인하고 있습니다.</div> : allowed ? <UrlForm showOptions={compact} onSubmit={onSubmit} loading={loading} singleUse={singleUse} submittedUrl={submittedUrl} feedback={feedback} /> : <div className="scanner-url-form scanner-gated-form">
               <div className="scanner-url-row">
-                <div className="scanner-url-input scanner-gated-input"><span aria-hidden="true">↗</span><span>진단할 홈페이지 주소를 입력하세요</span></div>
+                <div className="scanner-url-input scanner-gated-input"><ScannerIcon name="scan" size={24}/><span>이용 승인 후 URL 진단을 시작할 수 있습니다.</span></div>
                 <a href="/inquiry" className="jm-button scanner-submit">진단 이용 문의<span aria-hidden="true">→</span></a>
               </div>
               {feedback}
-              <div className="scanner-entry-help"><span>이용 승인을 받으면 URL을 입력해 진단할 수 있습니다.</span>{showOverview && !loading && <a className="mss-start" href="/sample">로그인 없이 6개 업종 진단 체험 <span aria-hidden="true">→</span></a>}<a href="/login">기존 계정 로그인 <span aria-hidden="true">→</span></a></div>
+              <div className="scanner-entry-help">{showOverview && !loading && <a className="mss-start" href="/sample">로그인 없이 6개 업종 둘러보기 <span aria-hidden="true">→</span></a>}<a href="/login">기존 계정으로 로그인 <span aria-hidden="true">→</span></a></div>
             </div>}
           </div>
           <ScanNotice />
         </div>
         {showOverview && <ol className="scanner-gate-capabilities" aria-label="진단 결과에서 확인할 내용">
-          {capabilities.map(item=><li key={item.kind}><a className="scanner-capability-link" href={`#scanner-feature-${item.target}`}>
-            <span className="scanner-capability-heading"><CapabilityIcon kind={item.kind}/><strong>{item.title}</strong></span>
+          {capabilities.map(item=><li key={item.kind}><a className="scanner-capability-link" onClick={revealFeature} href={`#scanner-feature-${item.target}`}>
+            <CapabilityIcon kind={item.kind}/><strong>{item.title}</strong>
             <span className="scanner-capability-question">{item.detail}</span>
           </a></li>)}
         </ol>}
       </div>
-      {showOverview && !loading && <LabLinks run={allowed && !singleUse}/> }
+      {showOverview && !loading && <LabLinks home run={allowed && !singleUse}/> }
       {showOverview && <LandingActivityPanel />}
       {showOverview && <div className="scanner-gate-details">
         <LandingReportFeatures />
