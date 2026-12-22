@@ -65,7 +65,11 @@ test('every jump points to a named expandable illustration, with all six descrip
     assert.ok(card.find('summary h3').clone().children().remove().end().text().trim());
     assert.ok(card.find('.scanner-feature-description').text().trim());
   });
-  $('.scanner-capability-link').each((_,el)=>assert.equal($($(el).attr('href')!).find('summary h3').length,1));
+  $('.scanner-capability-link').each((_,el)=>{
+    const heading=$($(el).attr('href')!).find('summary h3');
+    assert.equal(heading.length,1);
+    assert.equal(heading.clone().children().remove().end().text().trim(), $(el).text().trim());
+  });
 });
 
 test('store limits, loading and retry keep their own controls',()=>{

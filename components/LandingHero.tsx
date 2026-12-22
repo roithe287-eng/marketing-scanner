@@ -20,7 +20,7 @@ type Props = {
   feedback?: ReactNode;
 };
 const capabilities = [
-  {title:'검색·AI 노출', icon:'search', target:'citation'},
+  {title:'검색·AI 노출', icon:'search', target:'search'},
   {title:'경쟁사 비교', icon:'compare', target:'competition'},
   {title:'문구 개선', icon:'edit', target:'rewrite'},
 ] as const;
