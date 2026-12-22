@@ -1,6 +1,6 @@
 import LabLinks from '@/components/LabLinks';
 import ScannerIcon from './report/ScannerIcon';
-import Image from 'next/image';
+import LandingScan from './LandingScan';
 import type {ReactNode} from 'react';
 import UrlForm from '@/components/UrlForm';
 import ScanNotice from '@/components/ScanNotice';
@@ -50,9 +50,7 @@ export default function LandingHero({ onSubmit, loading, allowed = false, checki
           </>}
         </div>
         <div className="scanner-gate-stage" data-directory={allowed && !loading && !checking && !compact ? 'inline' : undefined}>
-          {!compact && <div className="scanner-gate-art" aria-hidden="true">
-            <Image src="/images/scanner-gate.webp" alt="" width={1942} height={809} priority sizes="(max-width: 960px) 100vw, 960px" />
-          </div>}
+          {!compact && <LandingScan loading={loading}/>}
           <div className="scanner-gate-entry" id="scanner-start" tabIndex={-1}>
             {checking ? <div className="scanner-entry-checking" role="status" aria-live="polite">이용 권한 확인 중</div> : allowed ? <UrlForm showOptions={compact} onSubmit={onSubmit} loading={loading} singleUse={singleUse} submittedUrl={submittedUrl} feedback={feedback} /> : <div className="scanner-url-form scanner-gated-form">
               <div className="scanner-url-row">

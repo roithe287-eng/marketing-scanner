@@ -1,0 +1,131 @@
+/* Occupy only the reserved space above the form. Keep callout type at
+   reading size while the browser and all four leaders scale as one SVG. */
+.scanner-gate-stage .scanner-gate-art {
+  position:absolute;
+  inset:0 0 auto;
+  height:var(--gate-offset);
+  max-width:900px;
+  margin:auto;
+  display:grid;
+  place-items:center;
+  pointer-events:none;
+  isolation:isolate;
+  --scan-cycle:6.4s;
+}
+.scanner-gate-art::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  background:radial-gradient(#96b8e573 .85px,transparent 1px) center/13px 13px,
+    radial-gradient(ellipse 46% 60% at 50% 58%,#dcecff,transparent);
+  mask-image:radial-gradient(ellipse 50% 54%,black 20%,transparent 100%);
+}
+.scanner-gate-art .scan-drawing {
+  position:relative;
+  width:min(56%,calc(var(--gate-offset) * 2.19));
+  aspect-ratio:408/186;
+}
+.scan-drawing .scan-site {display:block;width:100%;height:auto}
+.scan-drawing .scan-tag {
+  position:absolute;
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  transform:translateY(-50%);
+  white-space:nowrap;
+  font-size:clamp(12px,1.55vw,17px);
+  letter-spacing:-.032em;
+  line-height:1.3;
+  font-weight:690;
+  color:#314e73;
+}
+.scan-drawing .scan-tag svg {color:var(--home-blue)}
+.scan-drawing .scan-top {top:29.032%}
+.scan-drawing .scan-bottom {top:69.892%}
+.scan-drawing .scan-left {right:calc(100% + 10px)}
+.scan-drawing .scan-right {left:calc(100% + 10px)}
+.scan-drawing .scan-pin {color:#5c90da}
+.scan-drawing .scan-focus,.scan-drawing .scan-wash,.scan-drawing .scan-beam {opacity:0}
+.scan-drawing .scan-playback {
+  display:none;
+  position:absolute;
+  inset:0 9%;
+  width:82%;
+  border:0;
+  padding:0;
+  background:none;
+  border-radius:12px;
+  color:#486897;
+  cursor:pointer;
+  pointer-events:auto;
+  touch-action:manipulation;
+}
+.scan-drawing .scan-playback svg {
+  position:absolute;
+  left:89%;
+  top:18.28%;
+  transform:translate(-50%,-50%);
+  border-radius:50%;
+  width:clamp(13px,2.5vw,20px);
+  height:auto;
+}
+.scan-drawing .scan-playback:is(:focus-visible,:hover) svg {color:white;background:var(--home-blue)}
+.scan-drawing .scan-playback:focus-visible {outline:2px solid var(--home-blue);outline-offset:1px}
+@media (max-width:700px) {
+  .scan-drawing .scan-tag {gap:4px;font-size:13px}
+  .scan-drawing .scan-tag svg {width:16px;height:16px}
+  .scan-drawing .scan-left {right:calc(100% + 5px)}
+  .scan-drawing .scan-right {left:calc(100% + 5px)}
+}
+@media (max-width:485px) {
+  .scan-drawing .scan-tag {font-size:clamp(11px,3.25vw,14px)}
+  .scan-drawing .scan-tag svg {display:none}
+}
+@media (max-width:340px) {
+  .scanner-gate-art .scan-drawing {width:54%}
+}
+/* The line locks onto each element for 1/4 cycle. Stagger the accents
+   on the very same clock so they stay aligned across pause and resume. */
+@media screen and (prefers-reduced-motion:no-preference) {
+  .scan-drawing .scan-playback {display:block}
+  .scanner-gate-art:not([data-still]) :is(.scan-beam,.scan-wash,.scan-focus,.scan-pin,.scan-tag,.scan-ping) {
+    animation-duration:var(--scan-cycle);
+    animation-iteration-count:infinite;
+    animation-delay:calc(var(--point-index,0) * var(--scan-cycle) / 4);
+    animation-timing-function:ease-in-out;
+  }
+  .scanner-gate-art:not([data-still]) :is(.scan-beam,.scan-wash) {animation-name:scan-traverse}
+  .scanner-gate-art:not([data-still]) .scan-pin {animation-name:scan-route}
+  .scanner-gate-art:not([data-still]) .scan-tag {animation-name:scan-label}
+  .scanner-gate-art:not([data-still]) .scan-focus {animation-name:scan-frame}
+  .scanner-gate-art:not([data-still]) .scan-ping {animation-name:scan-ping;transform-box:fill-box;transform-origin:center}
+  .scanner-gate-art[data-paused] .scan-drawing * {animation-play-state:paused}
+}
+@keyframes scan-traverse {
+  0% {transform:translateY(18px);opacity:0}
+  6%,19% {transform:translateY(34px);opacity:1}
+  31%,44% {transform:translateY(68px);opacity:1}
+  56%,69% {transform:translateY(102px);opacity:1}
+  81%,94% {transform:translateY(136px);opacity:1}
+  100% {transform:translateY(164px);opacity:0}
+}
+@keyframes scan-route {
+  0%,24%,100% {color:#5c90da}
+  6%,19% {color:#0a56f0}
+}
+@keyframes scan-label {
+  0%,24%,100% {color:#314e73}
+  6%,19% {color:#114fd9}
+}
+@keyframes scan-frame {
+  0%,4%,24%,100% {opacity:0}
+  8%,19% {opacity:1}
+}
+@keyframes scan-ping {
+  0%,4% {transform:scale(.66);opacity:.16}
+  8% {transform:scale(.92);opacity:.33}
+  20% {transform:scale(1.68);opacity:0}
+  24%,100% {transform:scale(1);opacity:.16}
+}
+@media print { .scanner-gate-art {display:none} }

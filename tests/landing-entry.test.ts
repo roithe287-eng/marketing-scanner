@@ -42,9 +42,26 @@ test('the public and signed-in landing pages link to capabilities without showin
     assert.equal($('#scanner-features-heading').text(),'진단 항목');
     assert.equal($('.feature-reading[open] .scanner-feature-description').length,6);
     for(const link of $('.scanner-capability-link').toArray())assert.equal($($(link).attr('href')!).length,1);
-    assert.equal($('#scanner-pricing-heading, #scanner-live-title, .scanner-gate-art img').length,3);
+    assert.equal($('#scanner-pricing-heading, #scanner-live-title, .scanner-gate-art .scan-site').length,3);
     const ids=$('[id]').toArray().map(el=>$(el).attr('id'));
     assert.equal(new Set(ids).size,ids.length);
+  }
+});
+
+test('landing scan animates four fixed points without reading or submitting the entered URL',()=>{
+  const submittedUrl='https://store.example/test-landing';
+  for(const props of [{},{checking:true},{allowed:true,submittedUrl},{allowed:true,loading:true,submittedUrl}]){
+    const $=render(props);
+    const art=$('.scanner-gate-stage>.scanner-gate-art');
+    assert.equal(art.length,1);
+    assert.equal(art.find('img,video,input,a,form').length,0);
+    assert.equal(art.find('.scan-site[aria-hidden=true][focusable=false]').length,1);
+    assert.equal(art.find('.scan-pin .scan-focus').length,4);
+    assert.deepEqual(art.find('.scan-tag').toArray().map(e=>$(e).text()),['검색 제목','핵심 문구','이미지 설명','행동 버튼']);
+    assert.equal(art.find('button[type="button"][aria-label]').length,props.loading?0:1);
+    assert.equal(art.is('[data-still]'),!!props.loading);
+    assert.equal(art.html()?.includes(submittedUrl),false);
+    assert.equal(art.next('#scanner-start').length,1);
   }
 });
 
