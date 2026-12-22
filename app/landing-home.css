@@ -229,7 +229,9 @@
 }
 
 /* Three in-page jumps share one strip. Tool links go to independent journeys. */
-.scanner-home-page .scanner-gate-stage:has(#scanner-url) + .scanner-gate-capabilities,
+.scanner-home-page .scanner-gate-stage:has(#scanner-url) + .scanner-gate-capabilities {
+  margin-top:var(--home-gap);
+}
 .scanner-home-page .scanner-gate-hero .scanner-gate-capabilities {
   max-width:none;
   margin:var(--home-gap) 0 0;
@@ -501,14 +503,20 @@
   border-radius:var(--home-radius);
   margin-top:var(--home-section);text-align:left;
 }
+.scanner-home-page .home-price-title {display:flex;align-items:baseline;gap:12px}
+.scanner-home-page .scanner-pricing-summary-copy small {
+  color:var(--home-muted);font-size:13px;font-weight:530;margin:0;line-height:1.6;
+}
 .scanner-home-page .scanner-pricing-summary-copy .home-rates {
-  display:flex;flex-wrap:wrap;gap:4px 20px;margin-top:10px;font-size:16px;
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-width:440px;
+  gap:12px;margin-top:14px;font-size:15px;color:var(--home-muted);line-height:1.55;
 }
-.scanner-home-page .scanner-pricing-summary-copy .home-rates>span {
-  color:var(--home-muted);margin:0;white-space:nowrap;
+.scanner-home-page .home-rates dt {color:var(--home-ink);font-weight:720}
+.scanner-home-page .home-rates dd {margin:0;word-break:keep-all}
+.scanner-home-page .home-rates strong {
+  font-size:24px;color:var(--home-ink);letter-spacing:-.04em;margin-right:3px;
 }
-.scanner-home-page .scanner-pricing-summary-copy .home-rates strong {font-size:24px;color:var(--home-ink);letter-spacing:-.04em}
-.scanner-home-page .scanner-pricing-summary-copy small {color:var(--home-muted);margin-top:4px;font-size:14px;word-break:keep-all;text-wrap:pretty;line-height:1.6}
+.scanner-home-page .home-rates>div+div {border-left:1px solid #d2e0f1;padding-left:clamp(12px,3vw,32px)}
 .scanner-home-page .scanner-gate-details .scanner-pricing-benefit {
   border:0;padding:0;justify-content:flex-start;color:#154e9e;margin:0;gap:6px;
 }
@@ -634,8 +642,8 @@
   .scanner-home-page .scanner-gate-details .scanner-common-examples .scanner-common-graphic {height:100px;margin-bottom:6px}
   .scanner-home-page .scanner-common-graphic>svg {height:88px}
   .scanner-home-page .scanner-gate-details .scanner-common-examples .scanner-feature-card h3 {font-size:19px}
-  .scanner-home-page .scanner-pricing-summary-copy .home-rates {gap:2px 14px;font-size:14px}
-  .scanner-home-page .scanner-pricing-summary-copy .home-rates strong {font-size:20px}
+  .scanner-home-page .scanner-pricing-summary-copy .home-rates {gap:8px;font-size:14px}
+  .scanner-home-page .scanner-pricing-summary-copy .home-rates strong {font-size:clamp(17px,5.3vw,21px)}
   .scanner-home-page>footer>.jm-container {font-size:13px}
   .scanner-home-page>footer>.jm-container>div:last-child {gap:0 14px}
 }
@@ -663,7 +671,8 @@
   .scanner-home-page .home-tools>div>a:nth-child(n) {padding-inline:10px;gap:8px}
   .scanner-home-page .home-tools>div b {font-size:15px}
   .scanner-home-page .scanner-entry-help {display:grid;justify-items:center}
-  .scanner-home-page .scanner-pricing-summary-copy .home-rates {flex-direction:column}
+  .scanner-home-page .scanner-gate-details .scanner-pricing-summary {padding:16px}
+  .scanner-home-page .home-rates>div+div {padding-left:9px}
 }
 @media (prefers-reduced-motion:no-preference) {
   .scanner-home-page .scanner-gate-art::after {
