@@ -21,10 +21,10 @@ export default function LabLinks({
 }) {
   const shortcuts = (
     <nav className="ml-more" aria-label="도구 바로가기">
-        <a href="/sample#tool-recall/run">무료 5초 테스트 만들기</a>
-        <a href="/lab/industry">
-          업종별 공개 리포트 <ScannerIcon name="arrow" size={15} />
-        </a>
+      <a href="/sample#tool-recall/run">무료 5초 테스트 만들기</a>
+      <a href="/lab/industry">
+        업종별 공개 리포트 <ScannerIcon name="arrow" size={15} />
+      </a>
     </nav>
   );
   return (

@@ -25,6 +25,14 @@ const capabilities = [
   {title:'수정·실행',detail:'어떤 문장부터 바꿀까요?',kind:'rewrite',target:'rewrite'},
 ] as const;
 
+// A previous visit may have folded the card. Open it before native anchor navigation.
+function revealFeature(event: React.MouseEvent<HTMLAnchorElement>) {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+  const card = document.getElementById(event.currentTarget.hash.slice(1));
+  const details = card?.querySelector('details');
+  if (details) details.open = true;
+}
+
 function CapabilityIcon({kind}:{kind:typeof capabilities[number]['kind']}) {
   return <svg aria-hidden="true" width="36" height="36" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
     {kind==='search' ? <><circle cx="13.5" cy="13.5" r="10"/><path d="m21 21 8 8"/></> : kind==='comparison' ? <><path d="M4 19h5v10H4zM13.5 11h5v18h-5zM23 3h5v26h-5z"/></> : <><path d="m5 21 17-17a2 2 0 0 1 3 0l3 3a2 2 0 0 1 0 3L11 27l-8 2 2-8Z"/><path d="m19 7 6 6M5 21l6 6"/></>}
@@ -49,13 +57,13 @@ export default function LandingHero({ onSubmit, loading, allowed = false, checki
                 <a href="/inquiry" className="jm-button scanner-submit">진단 이용 문의<span aria-hidden="true">→</span></a>
               </div>
               {feedback}
-              <div className="scanner-entry-help">{showOverview && !loading && <a className="mss-start" href="/sample">6개 업종 무료 체험 <span aria-hidden="true">→</span></a>}<a href="/login">기존 계정으로 로그인 <span aria-hidden="true">→</span></a></div>
+              <div className="scanner-entry-help">{showOverview && !loading && <a className="mss-start" href="/sample">로그인 없이 6개 업종 둘러보기 <span aria-hidden="true">→</span></a>}<a href="/login">기존 계정으로 로그인 <span aria-hidden="true">→</span></a></div>
             </div>}
           </div>
           <ScanNotice />
         </div>
         {showOverview && <ol className="scanner-gate-capabilities" aria-label="진단 결과에서 확인할 내용">
-          {capabilities.map(item=><li key={item.kind}><a className="scanner-capability-link" href={`#scanner-feature-${item.target}`}>
+          {capabilities.map(item=><li key={item.kind}><a className="scanner-capability-link" onClick={revealFeature} href={`#scanner-feature-${item.target}`}>
             <CapabilityIcon kind={item.kind}/><strong>{item.title}</strong>
             <span className="scanner-capability-question">{item.detail}</span>
           </a></li>)}

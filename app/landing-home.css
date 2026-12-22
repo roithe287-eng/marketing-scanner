@@ -46,7 +46,8 @@
   font-weight:600;
   letter-spacing:-.02em;
 }
-.scanner-home-page .scanner-home-header-actions a:is([href="/account"],[href="/login"]) {
+.scanner-home-page .scanner-home-header-actions a[href="/account"],
+.scanner-home-page .scanner-home-account a[href="/login"]:only-child {
   padding-inline:16px;
   border-radius:10px;
   background:var(--home-wash);
@@ -212,7 +213,7 @@
 }
 .scanner-home-page .ld-filters label {min-width:0;display:grid;gap:6px;font-size:14px;color:var(--home-muted)}
 .scanner-home-page .ld-filters :is(select,input,button) {height:46px;width:100%;font-size:16px}
-.scanner-home-page .ld-filters button {background:var(--home-ink);color:#fff;min-width:92px;border:0}
+.scanner-home-page .ld-filters button {background:var(--home-ink);color:#fff;min-width:92px;border:0;box-shadow:none;border-radius:9px}
 .scanner-home-page .ld-body li button {min-height:44px}
 .scanner-home-page .scanner-gate-stage>.scan-notice {margin-top:10px;font-size:13px}
 .scanner-home-page .scan-notice details {border-radius:12px;background:#f6f9fe;border-color:var(--home-line)}
@@ -228,6 +229,7 @@
 }
 
 /* Three in-page jumps share one strip. Tool links go to independent journeys. */
+.scanner-home-page .scanner-gate-stage:has(#scanner-url) + .scanner-gate-capabilities,
 .scanner-home-page .scanner-gate-hero .scanner-gate-capabilities {
   max-width:none;
   margin:var(--home-gap) 0 0;
@@ -506,7 +508,7 @@
   color:var(--home-muted);margin:0;white-space:nowrap;
 }
 .scanner-home-page .scanner-pricing-summary-copy .home-rates strong {font-size:24px;color:var(--home-ink);letter-spacing:-.04em}
-.scanner-home-page .scanner-pricing-summary-copy small {color:var(--home-muted);margin-top:4px;font-size:14px;word-break:keep-all}
+.scanner-home-page .scanner-pricing-summary-copy small {color:var(--home-muted);margin-top:4px;font-size:14px;word-break:keep-all;text-wrap:pretty;line-height:1.6}
 .scanner-home-page .scanner-gate-details .scanner-pricing-benefit {
   border:0;padding:0;justify-content:flex-start;color:#154e9e;margin:0;gap:6px;
 }
@@ -544,7 +546,8 @@
   .scanner-home-page :is(.scanner-home-header-actions,.scanner-home-account nav) {gap:0 14px}
   .scanner-home-page .scanner-home-header-actions {margin-left:auto}
   .scanner-home-page .scanner-home-header-actions :is(a,button) {font-size:13px}
-  .scanner-home-page .scanner-home-header-actions a:is([href="/account"],[href="/login"]) {padding-inline:10px}
+  .scanner-home-page .scanner-home-header-actions a[href="/account"],
+  .scanner-home-page .scanner-home-account a[href="/login"]:only-child {padding-inline:10px}
   .scanner-home-page .scanner-gate-entry .scanner-url-input {font-size:16px;padding:12px}
   .scanner-home-page .scanner-gate-entry .scanner-submit {min-width:142px;gap:10px;padding:10px 16px;font-size:16px}
   .scanner-home-page .scanner-gate-entry .scanner-url-help {font-size:13px}
@@ -561,11 +564,24 @@
 @media (max-width:640px) {
   .scanner-home-page {--home-gap:10px;--home-radius:14px;--home-section:24px}
   .scanner-home-page .scanner-home-header-bar:has(.scanner-home-account a[href="/account"]) {
-    flex-direction:column;align-items:flex-start;
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
+    gap:2px 8px;
+    padding-block:4px 8px;
   }
-  .scanner-home-page .scanner-home-header-bar:has(a[href="/account"]) .scanner-home-header-actions {
-    width:100%;justify-content:space-between;margin-left:0;gap:0 8px;
+  .scanner-home-page .scanner-home-header-actions:has(a[href="/account"]) {display:contents}
+  .scanner-home-page .scanner-home-header-actions:has(a[href="/account"]) .scanner-home-account {
+    grid-column:1/-1;
   }
+  .scanner-home-page .scanner-home-account nav:has(a[href="/account"]) {
+    justify-content:space-between;
+    gap:0 8px;
+    border-radius:10px;
+    background:var(--home-wash);
+    padding-inline:12px;
+  }
+  .scanner-home-page .scanner-home-header-actions .scanner-home-account a[href="/account"] {padding:0}
+  .scanner-home-page .scanner-home-account nav a[href="/account"]:first-child {margin-right:auto}
   .scanner-home-page .scanner-gate-copy h1 {font-size:clamp(28px,8.35vw,42px)}
   .scanner-home-page .scanner-gate-copy h1>span {margin-bottom:5px;font-size:.84em}
   .scanner-home-page .scanner-gate-copy>p {font-size:clamp(14px,3.8vw,16px);margin-top:12px}
@@ -586,6 +602,7 @@
   .scanner-home-page .scanner-gate-entry .scanner-gated-input {font-size:15px;line-height:1.45;gap:10px}
   .scanner-home-page .scanner-entry-help {gap:0 14px;font-size:13px}
   .scanner-home-page .scanner-gate-entry .scanner-url-help {text-align:center;text-wrap:balance}
+  .scanner-home-page .scanner-url-help span {display:block}
   .scanner-home-page .scanner-gate-entry .local-directory:not([open]) {grid-column:1/-1}
   .scanner-home-page .local-directory .ld-body {padding:12px}
   .scanner-home-page .scan-notice details>summary {padding:12px;gap:6px}
@@ -640,10 +657,12 @@
   .scanner-home-page .scanner-home-wordmark small {font-size:10px;padding-top:4px}
   .scanner-home-page :is(.scanner-home-header-actions,.scanner-home-account nav) {gap:0 9px}
   .scanner-home-page .scanner-home-header-actions :is(a,button) {font-size:12px}
-  .scanner-home-page .scanner-home-header-actions a:is([href="/account"],[href="/login"]) {padding-inline:8px}
+  .scanner-home-page .scanner-home-header-actions a[href="/account"],
+  .scanner-home-page .scanner-home-account a[href="/login"]:only-child {padding-inline:8px}
   .scanner-home-page .local-directory .ld-filters {grid-template-columns:minmax(0,1fr)}
   .scanner-home-page .home-tools>div>a:nth-child(n) {padding-inline:10px;gap:8px}
   .scanner-home-page .home-tools>div b {font-size:15px}
+  .scanner-home-page .scanner-entry-help {display:grid;justify-items:center}
   .scanner-home-page .scanner-pricing-summary-copy .home-rates {flex-direction:column}
 }
 @media (prefers-reduced-motion:no-preference) {
