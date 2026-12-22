@@ -60,9 +60,11 @@ export default function LandingScan({loading}:{loading:boolean}) {
             <rect x="52" y="20" width="304" height="144" fill="#fff"/>
             <path d="M52 20h304v27H52Z" fill={url('chrome')}/>
             <path d="M52 47h304" stroke="#cadcf5"/>
-            <circle cx="68" cy="34" r="3" fill="#215bea"/>
-            <circle cx="79" cy="34" r="3" fill="#76a5ef"/>
-            <circle cx="90" cy="34" r="3" fill="#abc6f4"/>
+            <g className="scan-dots">
+              <circle cx="68" cy="34" r="3" fill="#215bea"/>
+              <circle cx="79" cy="34" r="3" fill="#76a5ef"/>
+              <circle cx="90" cy="34" r="3" fill="#abc6f4"/>
+            </g>
             <rect x="119" y="25" width="174" height="18" rx="6" fill="white" stroke="#d3e1f4"/>
             <g stroke="#6b89b4" strokeWidth="1.25">
               <circle cx="131" cy="33" r="3"/><path d="m133 35 3 3"/>

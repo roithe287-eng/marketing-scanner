@@ -63,11 +63,13 @@
 }
 .scan-drawing .scan-playback svg {
   position:absolute;
-  left:89%;
+  left:12.6%;
   top:18.28%;
   transform:translate(-50%,-50%);
   border-radius:50%;
-  width:clamp(13px,2.5vw,20px);
+  width:clamp(12px,6%,20px);
+  background:#f6faff;
+  box-shadow:0 0 0 1px #a6bfdf;
   height:auto;
 }
 .scan-drawing .scan-playback:is(:focus-visible,:hover) svg {color:white;background:var(--home-blue)}
@@ -79,16 +81,15 @@
   .scan-drawing .scan-right {left:calc(100% + 5px)}
 }
 @media (max-width:485px) {
+  .scanner-gate-art .scan-drawing {width:min(61%,calc(var(--gate-offset) * 2.19))}
   .scan-drawing .scan-tag {font-size:clamp(11px,3.25vw,14px)}
   .scan-drawing .scan-tag svg {display:none}
-}
-@media (max-width:340px) {
-  .scanner-gate-art .scan-drawing {width:54%}
 }
 /* The line locks onto each element for 1/4 cycle. Stagger the accents
    on the very same clock so they stay aligned across pause and resume. */
 @media screen and (prefers-reduced-motion:no-preference) {
   .scan-drawing .scan-playback {display:block}
+  .scanner-gate-art:not([data-still]) .scan-dots {display:none}
   .scanner-gate-art:not([data-still]) :is(.scan-beam,.scan-wash,.scan-focus,.scan-pin,.scan-tag,.scan-ping) {
     animation-duration:var(--scan-cycle);
     animation-iteration-count:infinite;
