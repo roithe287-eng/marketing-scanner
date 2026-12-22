@@ -144,7 +144,7 @@ export default function ReportLayout({report:storedReport,interactive=false,foll
         {id:'overview-observations',label:'영역별 근거',children:<>{report.evidenceReview&&<EvidenceReviewPanel review={report.evidenceReview}/>}<ConversionPath data={data}/></>},
       ]}/>
     </Chapter>
-    <Chapter id="geo" number="02" title="AI가 인용한 내용과 출처" note={notes.geo}>
+    <Chapter id="geo" number="02" title="AI 답변과 출처" note={notes.geo}>
       <ReportSections chapter="geo" diagrams={diagrams} briefs={briefs} facts={facts} items={[
         ...(report.serviceStrategy?.briefing?[{id:'geo-logistics-briefing',label:'네이버 AI 브리핑 대응',children:<LogisticsBriefingPanel plan={report.serviceStrategy.briefing}/>}]:[]),
         ...(report.serviceStrategy?.briefingPlan?[{id:'geo-noncommerce-briefing',label:'업종별 AI 브리핑 대응',children:<NonCommerceBriefingPanel plan={report.serviceStrategy.briefingPlan}/>}]:[]),

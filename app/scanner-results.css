@@ -166,7 +166,7 @@
   }
   #report-area .report-axis-grid .report-axis-scoreline small {font-size:12px;color:var(--result-muted)}
   #report-area .report-axis-grid .report-axis-grade {font-size:12px;line-height:1.4;padding:2px 5px}
-  #report-area .report-axis-grid .report-axis .report-meter {grid-area:bar;width:100%;height:4px;margin:0}
+  #report-area .report-axis-grid .report-axis .report-meter {grid-area:bar;width:100%;height:4px;margin:0;background:#e2eaf5}
   #report-area .report-radar-featured .report-axis-detail {padding:var(--result-space);border-radius:13px;box-shadow:none}
   #report-area .report-radar-featured .report-axis-detail-heading {margin:0 0 8px;padding-bottom:8px}
   #report-area .report-axis-detail .report-radar-scope {padding:6px 9px;margin:0 0 8px;font-size:13px;line-height:1.5}
@@ -258,3 +258,4 @@
     transition:background-color .18s ease-out,border-color .18s ease-out,box-shadow .18s ease-out;
   }
 }
+@media print { .mss-page .cs-choose {display:none} }

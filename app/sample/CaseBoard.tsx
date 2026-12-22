@@ -184,6 +184,7 @@ export default function CaseBoard({
   publicData,
   workshop,
 }: Props) {
+  const pickerButton = useRef<HTMLButtonElement>(null);
   const [picking, setPicking] = useState(false);
   const [expanded, open] = useState(false);
   const [shared, setShared] = useState('');
@@ -221,6 +222,9 @@ export default function CaseBoard({
         shell.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
       setShared('');
       open(false);
+      if (shell.current?.querySelector('.cs-picker')?.contains(document.activeElement)) {
+        pickerButton.current?.focus({ preventScroll: true });
+      }
       setPicking(false);
     }
     previous.current = address;
@@ -270,11 +274,11 @@ export default function CaseBoard({
         </h1>
         <p>{note}</p>
       </header>
-      <button type="button" className="cs-choose" aria-expanded={picking} aria-controls="cs-industries"
+      <button type="button" ref={pickerButton} className="cs-choose" aria-expanded={picking} aria-controls="cs-industries"
         onClick={() => setPicking(value => !value)}>
         <i className="case-photo" data-case={id} aria-hidden="true"/>
         <span><small>가상 사례</small> {meta.label} · {meta.name}</span>
-        <b>{picking ? '접기' : '업종 변경'} <ScannerIcon name="down" size={15}/></b>
+        <b>{picking ? '접기' : '업종 변경'} <ScannerIcon name="chevron" size={15}/></b>
       </button>
       <CasePicker id={id} scene={scene} />
       <div className="cs-toolbar" id="cs-choices" tabIndex={-1}>
