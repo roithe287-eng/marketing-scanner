@@ -2,7 +2,7 @@ import React from 'react';
 import {REPORT_NOTICE_SHORT, REPORT_USAGE_ITEMS} from '@/lib/reportNotice';
 import './scan-notice.css';
 
-export function ScanNotice({result = false}: {result?: boolean}) {
+export function ScanNotice({result = false, inline = false}: {result?: boolean; inline?: boolean}) {
   const heading = result ? '결과 이용 안내' : '진단 전 이용 안내';
   return (
     <aside className="scan-notice" data-scan-notice={result ? 'result' : 'entry'} aria-label={heading}>
@@ -23,6 +23,7 @@ export function ScanNotice({result = false}: {result?: boolean}) {
           </span>
           <span className="scan-notice-lead">{REPORT_NOTICE_SHORT}</span>
         </summary>
+        {inline && <p className="scan-notice-intro">{REPORT_NOTICE_SHORT}</p>}
         <dl>
           {REPORT_USAGE_ITEMS.map(({title, text}) => (
             <div key={title}><dt>{title}</dt><dd>{text}</dd></div>

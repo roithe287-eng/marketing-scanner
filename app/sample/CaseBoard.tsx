@@ -30,60 +30,60 @@ import './cases.css';
 const copy: Record<CaseId, [string, string, string]> = {
   food: [
     '전골 한 팩,',
-    '몇 명이 먹을 수 있을까요?',
-    '인분과 구성품을 앞에 놓고, 옵션 선택까지 이어지는 흐름을 확인하세요.',
+    '몇 인분일까요?',
+    '인분과 구성을 먼저 보여주면 옵션 선택이 쉬워집니다.',
   ],
   beauty: [
     '보습 크림,',
     '내 피부에 맞을까요?',
-    '건성 피부용이라는 설명부터 20mL와 50mL의 차이까지 비교하세요.',
+    '피부 타입과 용량별 차이를 한눈에 보여주세요.',
   ],
   bedding: [
     '사진 속 침구,',
-    '어디까지 한 세트일까요?',
-    '이불 크기와 포함 품목이 주문 전에 보이는지 확인하세요.',
+    '어디까지 한 세트죠?',
+    '주문 전에 크기와 구성품을 확인할 수 있게 해주세요.',
   ],
   clinic: [
     '첫 방문이라면,',
-    '몇 시까지 접수할까요?',
-    '진료 종료와 접수 마감이 어떻게 다르고, 예약은 언제 확정되는지 살펴보세요.',
+    '접수는 몇 시까지?',
+    '진료 종료와 접수 마감, 예약 확정 시점을 구분해 보세요.',
   ],
   property: [
     '모델하우스,',
-    '어디로 찾아가야 할까요?',
-    '단지와 모델하우스 주소를 구분하고, 방문 희망일을 받는 과정을 확인하세요.',
+    '어디로 가야 하죠?',
+    '단지와 모델하우스 주소를 구분하고 방문 예약으로 연결하세요.',
   ],
   b2b: [
     '시제품 견적,',
-    '어떤 도면을 보내야 할까요?',
-    '도면 형식과 파일 용량, 제작 수량을 요청 전에 안내해 보세요.',
+    '어떤 도면이 필요할까요?',
+    '도면 형식과 파일 용량, 필요한 수량을 먼저 안내하세요.',
   ],
 };
 const headlines: Record<Exclude<Scene, 'report'>, [string, string, string]> = {
   compare: [
     '경쟁사에는 있고,',
     '우리에게 빠진 건?',
-    '같은 기준으로 세 곳을 대조하고, 하나씩 보완하면서 점수 차이를 확인하세요.',
+    '세 곳을 비교하고 문구를 바꿔 점수 차이를 확인하세요.',
   ],
   recall: [
     '딱 5초 후,',
-    '무엇을 기억했을까요?',
-    '수정 전후 화면을 직접 보고, 같은 문구를 기억한 사람이 몇 명인지 확인하세요.',
+    '무엇이 남을까요?',
+    '수정 전후, 브랜드와 혜택을 기억한 사람 수를 비교하세요.',
   ],
   match: [
     '광고에서 한 약속,',
-    '도착한 곳에도 있나요?',
-    '광고 문구를 누르면 페이지의 근거와 함께 검토할 조건이 열립니다.',
+    '첫 화면에 보이나요?',
+    '광고 문구를 눌러 혜택과 조건이 일치하는지 확인하세요.',
   ],
   health: [
     '점수가 바뀐 날,',
-    '어떤 항목이 달라졌을까요?',
-    '네 번의 진단 기록에서 기준일을 골라 점수와 당시 변경 내용을 비교하세요.',
+    '무엇이 달라졌을까요?',
+    '기준일을 골라 네 번의 진단 점수와 수정 내역을 비교하세요.',
   ],
   bench: [
-    '같은 업종에서,',
-    '어디부터 따라잡을까요?',
-    '평균과 상위 10% 기준을 바꾸며 목표까지 남은 점수를 확인하세요.',
+    '같은 업종에서',
+    '우리 위치는?',
+    '업종 평균과 상위 10%까지 몇 점 남았는지 확인하세요.',
   ],
 };
 const actions: Record<Scene, string> = {
@@ -116,7 +116,7 @@ function navKeys(e: React.KeyboardEvent<HTMLElement>) {
 }
 export function CasePicker({ id, scene }: { id?: CaseId; scene: Scene }) {
   return (
-    <nav className="cs-picker" onKeyDown={navKeys} aria-label="커머스와 비커머스 결과 사례">
+    <nav id="cs-industries" className="cs-picker" onKeyDown={navKeys} aria-label="커머스와 비커머스 결과 사례">
       {(['commerce', 'service'] as const).map((kind) => (
         <div className="cs-set" key={kind}>
           <span>{kind === 'commerce' ? '커머스' : '비커머스'}</span>
@@ -184,6 +184,7 @@ export default function CaseBoard({
   publicData,
   workshop,
 }: Props) {
+  const [picking, setPicking] = useState(false);
   const [expanded, open] = useState(false);
   const [shared, setShared] = useState('');
   const index = scenes.indexOf(scene);
@@ -220,6 +221,7 @@ export default function CaseBoard({
         shell.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
       setShared('');
       open(false);
+      setPicking(false);
     }
     previous.current = address;
   }, [address, scene]);
@@ -268,6 +270,12 @@ export default function CaseBoard({
         </h1>
         <p>{note}</p>
       </header>
+      <button type="button" className="cs-choose" aria-expanded={picking} aria-controls="cs-industries"
+        onClick={() => setPicking(value => !value)}>
+        <i className="case-photo" data-case={id} aria-hidden="true"/>
+        <span><small>가상 사례</small> {meta.label} · {meta.name}</span>
+        <b>{picking ? '접기' : '업종 변경'} <ScannerIcon name="down" size={15}/></b>
+      </button>
       <CasePicker id={id} scene={scene} />
       <div className="cs-toolbar" id="cs-choices" tabIndex={-1}>
         <div>
@@ -325,7 +333,7 @@ export default function CaseBoard({
           <CaseScene id={id} scene={scene} />
         </div>
         <div className="cs-apply">
-          <span>예시 수치와 문구는 체험용입니다. 실제 진단에는 내 데이터가 표시됩니다.</span>
+          <span>가상 사례입니다. 내 URL로 진단하면 실제 분석값이 표시됩니다.</span>
           <a
             className="sf-btn sf-primary"
             href={
@@ -343,7 +351,7 @@ export default function CaseBoard({
       </div>
       <section className="cs-recap" aria-label="여섯 진단 요약">
         <div>
-          <h2>{meta.name}의 진단 한눈에 보기</h2>
+          <h2>{meta.name} 진단 요약</h2>
           <span>가상 사례 · 처음 열었을 때의 결과</span>
         </div>
         <nav onKeyDown={navKeys} aria-label="진단 결과 요약으로 이동">
