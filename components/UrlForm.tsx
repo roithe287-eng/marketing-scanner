@@ -51,13 +51,15 @@ export default function UrlForm({onSubmit,loading,submittedUrl,feedback,singleUs
     <label htmlFor="scanner-url" className="scanner-url-label">진단할 웹사이트 URL</label>
     <div className="scanner-url-row">
       {!showOptions && <ScannerIcon name="link" size={22}/>}
-      <input id="scanner-url" value={url} onChange={e=>{setUrl(e.target.value);setMessage('');}} placeholder={showOptions ? "예: https://example.com" : "https://example.com"} aria-label="분석할 웹사이트 URL" className="scanner-url-input" required disabled={loading} inputMode="url" enterKeyHint="go" autoComplete="url" autoCapitalize="none" spellCheck={false} aria-describedby={smartstore?'scanner-url-help smartstore-url-notice':'scanner-url-help'}/>
+      <input id="scanner-url" value={url} onChange={e=>{setUrl(e.target.value);setMessage('');}} placeholder={showOptions ? "예: https://example.com" : "진단할 URL 입력"} aria-label="분석할 웹사이트 URL" className="scanner-url-input" required disabled={loading} inputMode="url" enterKeyHint="go" autoComplete="url" autoCapitalize="none" spellCheck={false} aria-describedby={smartstore?'scanner-url-help smartstore-url-notice':'scanner-url-help'}/>
       <button type="submit" disabled={loading||unsupportedStore} className={`jm-button scanner-submit${smartstore?' scanner-submit-store':''}`}>{loading?'분석 중...':unsupportedStore?'일반 웹사이트 주소를 입력하세요':smartstore?'스토어 제한 분석 시작':'진단 시작'}<span aria-hidden="true">→</span></button>
     </div>
     {url.trim() === submittedUrl && feedback}
     <p id="scanner-url-help" className="scanner-url-help">
-      {singleUse ? '홈페이지, 서비스 소개 또는 광고 랜딩 페이지의 주소를 입력하세요.' :
-        <>홈페이지, 광고 랜딩, 서비스 소개 페이지 또는{' '}<span>스마트스토어·브랜드스토어 주소를 입력하세요.</span></>}
+      {showOptions
+        ? singleUse ? '홈페이지, 서비스 소개 또는 광고 랜딩 페이지의 주소를 입력하세요.'
+          : <>홈페이지, 광고 랜딩, 서비스 소개 페이지 또는{' '}<span>스마트스토어·브랜드스토어 주소를 입력하세요.</span></>
+        : singleUse ? '홈페이지 · 광고 랜딩 · 서비스 소개' : '홈페이지 · 광고 랜딩 · 스마트스토어 · 브랜드스토어'}
     </p>
     {!loading&&<LocalDirectory selectWebsite={value=>{setUrl(value);setMessage('');document.getElementById('scanner-url')?.focus();}}/>}
     {unsupportedStore&&<aside id="smartstore-url-notice" className="smartstore-notice" role="status"><strong>1회 진단권은 일반 웹사이트용입니다.</strong><p>1회 진단에는 홈페이지나 자사몰 주소를 입력하세요. 스토어 제한 분석은 월정액에 포함됩니다.</p></aside>}
