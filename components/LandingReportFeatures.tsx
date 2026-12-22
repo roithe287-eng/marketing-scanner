@@ -2,15 +2,14 @@ import React from 'react';
 import {ReadingToggle} from './ReadingDisclosure';
 
 const features = [
-  {kind:'search',title:'검색·AI 노출',description:<>검색엔진과 AI가 읽을 수 있는 <strong>페이지 구조</strong>인지, 고객이 찾는 <strong>키워드</strong>가 담겼는지 봅니다.</>},
-  {kind:'citation',title:'브랜드 언급·출처',description:<>AI 답변에 <strong>브랜드 이름</strong>이 나오는지, 우리 페이지가 <strong>출처</strong>로 연결되는지 구분합니다.</>},
-  {kind:'competition',title:'경쟁사 비교',description:<>같은 검색어에 노출된 경쟁사의 <strong>위치와 메시지</strong>를 비교해 우리 페이지에 빠진 정보를 찾습니다.</>},
-  {kind:'rewrite',title:'문구 개선',description:<>현재 페이지에서 모호한 표현을 찾아 <strong>어디를 어떻게 바꿀지</strong> 구체적인 문장으로 제안합니다.</>},
-  {kind:'action',title:'실행 우선순위',description:<><strong>먼저 할 일</strong>과 일정을 정리하고, 수정 후 어떤 지표로 <strong>변화</strong>를 확인할지 안내합니다.</>},
-  {kind:'diagnosis',title:'전환 흐름·UX',description:<>첫인상부터 문의·구매까지, 고객의 행동을 가로막는 요소를 <strong>8개 영역</strong>에서 점검합니다.</>},
+  {kind:'search',title:'검색·AI 노출',description:'검색엔진과 AI가 읽기 어려운 부분을 찾습니다.'},
+  {kind:'citation',title:'브랜드 언급·출처',description:'AI가 브랜드를 언급했는지, 출처로 인용했는지 구분합니다.'},
+  {kind:'competition',title:'경쟁사 비교',description:'같은 검색어에서 경쟁사가 강조한 내용을 비교합니다.'},
+  {kind:'rewrite',title:'문구 개선',description:'원문과 추천 문장을 나란히 보여드립니다.'},
+  {kind:'action',title:'실행 우선순위',description:'먼저 바꿀 곳과 수정 후 확인할 지표를 짚습니다.'},
+  {kind:'diagnosis',title:'전환 흐름·UX',description:'문의와 구매를 막는 요소를 8개 영역에서 찾습니다.'},
 ] as const;
 
-/** Scalable diagrams stay legible in the compact two-column mobile grid. */
 function FeatureGraphic({kind}:{kind:typeof features[number]['kind']}) {
   return <div className="scanner-common-graphic" aria-hidden="true"><svg viewBox="0 0 200 96" fill="none">
     <g stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">

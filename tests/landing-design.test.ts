@@ -20,7 +20,9 @@ test('home aligns all entry paths with the same report, tools, ledger and pricin
     for (const selector of ['.scanner-gate-hero','.home-tools','.scanner-live-grid','.scanner-gate-details'])
       assert.equal(rail.children(selector).length,1,selector);
     assert.equal($('.scanner-gate-entry + .scan-notice').length,1);
-    assert.equal($('.scanner-gate-stage + .scanner-gate-capabilities>li>a').length,3);
+    assert.equal($('.scanner-gate-copy > h1 + .scanner-gate-capabilities>li>a').length,3);
+    assert.equal($('.scanner-gate-hero > .scanner-gate-capabilities, .scanner-capability-question').length,0);
+    assert.equal($('.scanner-gate-copy + .scanner-gate-stage #scanner-start').length,1);
     assert.equal($('.scanner-gate-details > .scanner-report-features + .scanner-pricing-summary').length,1);
     assert.deepEqual($('.home-rates strong').toArray().map(el=>$(el).text()), [scannerPlans[0], scannerPlans[2]].map(plan=>formatWon(plan.price)+'원'));
     assert.deepEqual($('.home-rates dd small').toArray().map(el=>$(el).text()),['PDF 미포함','PDF 포함']);
