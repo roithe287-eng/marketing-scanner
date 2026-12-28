@@ -183,3 +183,9 @@
 .qa-live .qa-log li strong {color:#1745d1}
 .qa-live .qa-log small {display:block; color:#526078; font-size:14px}
 .qa-live details {margin-block:16px}
+.qa-live .qa-columns[data-sites-only=true] {grid-template-columns:minmax(0,1fr)}
+.qa-live .qa-capture:enabled {background:#065f58}
+.qa-live .qa-log img {max-width:100%;height:auto;display:block;margin-top:8px;border:1px solid #dae4ef;border-radius:8px}
+.qa-live .qa-log details {margin:4px 0}
+.qa-live .qa-log strong {font-size:17px}
+.qa-live .qa-shots {font-weight:700;font-variant-numeric:tabular-nums}
