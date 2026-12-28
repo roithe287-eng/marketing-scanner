@@ -175,6 +175,18 @@ test('image transcription requires consent and uses a metered, isolated provider
     const stats = await (await GET(req(undefined, owner))).json();
     assert.equal(stats.days[0].counts['ocr:in'], 100);
     assert.equal(stats.days[0].counts['ocr:out'], 7);
+    const check=async (purpose:string,content:string)=>{
+      provider.mock.mockImplementation(async()=>({choices:[{message:{content}}],usage:{prompt_tokens:100,completion_tokens:7}}));
+      return POST(req({...body,purpose},owner));
+    };
+    assert.equal((await POST(req({...body,purpose:'headline',consent:false},owner))).status,400);
+    assert.equal((await POST(req({...body,purpose:'product'},limited))).status,403);
+    assert.equal((await check('headline','제목 1\n제목 2')).status,422);
+    assert.equal((await check('headline','NONE')).status,422);
+    assert.deepEqual((await (await check('headline','상담 신청')).json()).lines,['상담 신청']);
+    const all=['토너 200 ml',...Array(9).fill('12,000원'),'9,500원'];
+    assert.deepEqual((await (await check('product',all.join('\n'))).json()).lines,all);
+    assert.equal((await check('product','가'.repeat(161))).status,422);
   } finally {
     if (oldKey === undefined) delete process.env.OPENAI_API_KEY;
     else process.env.OPENAI_API_KEY = oldKey;

@@ -152,16 +152,17 @@ export function analyzeWebsitePurpose(data:PurposeInput):WebsitePurpose{
       .map(e=>({text:short(e.text),locator:e.selector}));
     if(!data.siteEditing)candidates.push(...(data.ctaButtons||[]).map(text=>({text:short(text),locator:'입력 페이지의 버튼·링크'})));
     const eligible=candidates.filter((e,i,all)=>e.text.length<=55&&!unrelatedAction.test(e.text)&&all.findIndex(x=>x.text===e.text)===i);
-    const contact=eligible.filter(e=>/제품\s*문의|구매\s*문의|사업\s*문의|도입\s*문의|기술\s*문의|영업\s*문의|견적\s*(?:요청|문의)|문의하기|contact sales|request a quote/i.test(e.text));
+    const agency=company.key==='ad';
+    const contact=eligible.filter(e=>agency&&/^(?:광고(?:대행)?|마케팅(?:\s*진단)?|서비스|무료|대행|캠페인)?\s*(?:상담|문의|견적)(?:\s*(?:신청|문의|하기|받기|요청))?\s*[→↗>]*$/i.test(e.text)||/제품\s*문의|구매\s*문의|사업\s*문의|도입\s*문의|기술\s*문의|영업\s*문의|견적\s*(?:요청|문의)|문의하기|contact sales|request a quote/i.test(e.text));
     const more=eligible.filter(e=>/제품\s*(?:정보|보기|검색|소개|안내|자세히)|사업\s*(?:분야|영역|소개)|주요\s*(?:제품|사업)|사업부문|서비스\s*소개|products?|our business|solutions/i.test(e.text));
     const links=(contact.length?contact:more).slice(0,4);
-    const goal={key:contact.length?'contact':'read',observed:!!links.length,label:contact.length?'제품·사업 문의':links.length?'제품·사업 정보 보기':'사업 안내 경로 점검',evidence:links};
-    return WebsitePurposeSchema.parse({version:1,kind:'organization',label:company.label,sourceUrl:industry.sourceUrl,
+    const goal={key:contact.length?'contact':'read',observed:!!links.length,label:contact.length?agency?'광고 상담·문의':'제품·사업 문의':links.length?'제품·사업 정보 보기':'사업 안내 경로 점검',evidence:links};
+    return WebsitePurposeSchema.parse({version:1,kind:agency&&contact.length?'service':'organization',label:company.label,sourceUrl:industry.sourceUrl,
       capturedAt:data.seoEvidence?.capturedAt,evidence,goal,pricingObserved:/단가|견적|가격표/.test(data.bodyText),
       checks:[{id:'scope',label:company.item,status:'observed',evidence:evidence.slice(0,3),guide:company.firstStep},
         {id:'proof',label:company.proof,status:'review',evidence:[],guide:guide?.proof??'제품이나 사업 설명 옆에 출처와 갱신일이 확인되는 자료를 연결하세요.'},
         {id:'goal',label:goal.label,status:links.length?'observed':'review',evidence:links.slice(0,3),guide:guide?.action??'사업별 상세 화면에서 해당 분야 자료와 담당 창구로 이동하게 하세요.'}],
-      note:'기업 소개와 제품 안내를 기준으로 분류했습니다. 사업별 문의와 채용·투자 문의를 구분해 확인하세요.'});
+      note:agency&&contact.length?'광고대행 서비스와 상담 문구를 확인했습니다. 실제 상담 연결은 별도 확인이 필요합니다.':'기업 소개와 제품 안내를 기준으로 분류했습니다. 사업별 문의와 채용·투자 문의를 구분해 확인하세요.'});
   }
   const service=serviceFor(industry);
   if(service&&industry?.status==='matched'){

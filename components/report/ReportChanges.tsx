@@ -31,7 +31,7 @@ function ObservedCopy({value,other,highlight}:{value:string;other:string;highlig
   return <p>{parts.length?parts.map((part,i)=>part.changed?<mark key={i}>{part.text}</mark>:part.text):value}</p>;
 }
 
-function ChangeSummary({report,snapshot}: {report:MarketingReport; snapshot:PreviousSnapshot}) {
+function ChangeSummary({report,snapshot,canRead}: {canRead?:boolean;report:MarketingReport; snapshot:PreviousSnapshot}) {
   const diff = useMemo(() => compareSnapshot(report,snapshot), [report,snapshot]);
   const [filter,setFilter]=useState('전체');
   const [axis,setAxis]=useState<number>();
@@ -58,7 +58,7 @@ function ChangeSummary({report,snapshot}: {report:MarketingReport; snapshot:Prev
       <h4>이전 시안의 문구가 반영됐나요?</h4>
       <p>같은 진단 방식일 때 현재 수집한 HTML과 대조합니다. 실제 노출과 클릭은 직접 확인해 주세요.</p>
       {diff.applied.map(row=><div key={row.label}><strong>{row.label} · {row.state}</strong><p>{row.proposal||'이전 제안 없음'}</p></div>)}
-      <HeadlineReview key={snapshot.baseline.reportId+report.pageEvidence!.capturedAt} url={report.pageEvidence!.finalUrl}
+      <HeadlineReview canRead={canRead} key={snapshot.baseline.reportId+report.pageEvidence!.capturedAt} url={report.pageEvidence!.finalUrl}
         before={snapshot.fields['대표 제목']} proposal={snapshot.proposed?.hero||''} after={report.pageEvidence!.h1.join('\n')} matched={diff.methodMatched}/>
       {!!snapshot.events?.length&&<details><summary>이전 결과의 직접 검수 이력 · {snapshot.events.length}건</summary>
         {snapshot.events.map((row,i)=><p key={i}>{time(new Date(row.at).toISOString())} · {gates[row.gate]} · {states[row.state]}</p>)}</details>}
@@ -123,7 +123,8 @@ function ChangeSummary({report,snapshot}: {report:MarketingReport; snapshot:Prev
   </div>;
 }
 
-export default function ReportChanges({report, network, pending, saved, onSave}:{
+export default function ReportChanges({report, network, pending, saved, onSave, canRead}:{
+  canRead?:boolean;
   report:MarketingReport; network:boolean; pending:boolean; saved?:number; onSave:(expiresAt:number,id:string)=>void;
 }) {
   const target = useMemo(()=>pageIdentity(report),[report]);
@@ -222,6 +223,6 @@ export default function ReportChanges({report, network, pending, saved, onSave}:
     </div>
     {error && <p role="alert" className="msc-error">{error}</p>}
     <p className="msb-hint">최근 보관 결과 50개 중 입력 주소와 최종 주소가 같고 먼저 수집된 결과만 표시합니다. 보관과 비교는 진단 횟수를 사용하지 않습니다. 새 진단은 기존 이용 조건이 적용됩니다.</p>
-    {previous && <ChangeSummary report={report} snapshot={previous}/>}
+    {previous && <ChangeSummary canRead={canRead} report={report} snapshot={previous}/>}
   </div>;
 }

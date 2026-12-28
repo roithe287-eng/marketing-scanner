@@ -33,10 +33,11 @@ type Props = {
   access?: FollowUpAccess;
   plan: ExecutionPlan;
   edits: ReturnType<typeof buildPageEdits>;
+  canRead?: boolean;
   pending: boolean;
 };
 const ReportFollowUp = forwardRef<FollowUpHandle, Props>(function ReportFollowUp(
-  { report, access, plan, edits, pending },
+  { report, access, plan, edits, pending, canRead },
   ref
 ) {
   const [panel, setPanel] = useState<Panel>();
@@ -244,7 +245,7 @@ const ReportFollowUp = forwardRef<FollowUpHandle, Props>(function ReportFollowUp
                       </button>
                     )}
                   </div>
-                  <ReportChanges
+                  <ReportChanges canRead={canRead}
                     report={report}
                     network={access === 'internal'}
                     pending={pending}

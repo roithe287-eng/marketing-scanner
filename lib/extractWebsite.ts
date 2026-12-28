@@ -324,6 +324,23 @@ async function readPage(response: Response) {
   return { ...decodeHtml(buffer, contentTypeHeader), pageSizeBytes: buffer.byteLength, contentTypeHeader };
 }
 
+// A single literal homepage navigation on an otherwise empty root page.
+// Never run script, follow a second hop, or use an alternate host or query.
+export function staticHomeDestination(html:string,url:string,robots:RobotsObservation){
+  if(html.length>4096||!html.includes('location'))return;
+  const base=new URL(url);
+  if(base.pathname!=='/'||base.search||base.hash||base.username||base.password||base.protocol!=='https:'||new URL(robots.url).origin!==base.origin)return;
+  const $=cheerio.load(html);
+  if($('script').length!==1||$('script[src],script[type=module],base,meta[http-equiv=refresh],meta[name=robots]').length||
+     $('body').clone().find('script').remove().end().html()?.trim())return;
+  const path=$('script').text().trim().match(/^(?:window\.)?location(?:\.href)?\s*=\s*(['"])(\/(?:(?:main|home|ko|kr|kor)\/)?(?:main|home|index)(?:\.(?:asp|aspx|php|jsp|html?))?\/?)\1\s*;?$/i)?.[2];
+  if(!path)return;
+  if(robots.status==='ok'){
+    if([base.pathname,path].some(p=>evaluateRobots(robots.text||'','JinjjaScanner',p).allowed!==true))return;
+  }else if(robots.status!=='missing'||![404,410].includes(robots.httpStatus??0))return;
+  return new URL(path,base).href;
+}
+
 export async function extractWebsite(
   url: string
 ): Promise<ExtractedWebsiteData> {
@@ -455,6 +472,16 @@ export async function extractWebsite(
     page = await readPage(res);
     if (isConnectionLimitPage(page.html)) throw busy;
     fetchMs = 0;
+  }
+  const destination=staticHomeDestination(page.html,res.url||fetchedUrl,initialRobots);
+  if(destination&&redirectChain.length<6&&remainingBudget()>4500&&!res.headers.has('x-robots-tag')){
+    const next=await websiteHttp.fetch(destination,{headers:BROWSER_HEADERS,cache:'no-store',redirect:'manual',signal:AbortSignal.timeout(4000)});
+    await rejectRestrictedResponse(next);
+    if(next.ok&&/text\/html|application\/xhtml/i.test(next.headers.get('content-type')||'')){
+      const nextPage=await readPage(next);
+      if(isConnectionLimitPage(nextPage.html))throw new AccessError(503,'페이지가 일시적으로 요청을 처리하지 못했습니다.',30);
+      page=nextPage;res=next;fetchedUrl=destination;redirectChain.push(destination);
+    }else await next.body?.cancel();
   }
   const responseTimeMs = fetchMs + (Date.now() - tBuf);
   const {html, encoding: detectedEncoding, pageSizeBytes, contentTypeHeader} = page;

@@ -19,6 +19,8 @@ const normalize=(s:string)=>s.normalize('NFKC').trim().toLowerCase().replace(/[\
 
 /** A reader's selection prepares a separate comparison, never the captured report. */
 export default function IndustryChoice({peers=[],correction=false,conflict=false,suggestions=[],multiple=false}:{peers?:PeerEvidence[];correction?:boolean;conflict?:boolean;suggestions?:IndustryOption[];multiple?:boolean}){
+  const [canApply,setCanApply]=useState(false);
+  React.useEffect(()=>{setCanApply(!!document.querySelector('.scanner-retry textarea#geo-questions:not(:disabled)'));});
   const [value,select]=useState('');
   const [query,search]=useState('');
   const service=services.find(s=>'service-'+s.id===value);
@@ -65,8 +67,9 @@ export default function IndustryChoice({peers=[],correction=false,conflict=false
           <ol>{plan.queries.map(q=><li key={q}><a href={'https://search.naver.com/search.naver?query='+encodeURIComponent(q)} target="_blank" rel="noopener noreferrer">{q} ↗</a></li>)}</ol>
           <strong>다음 진단에 사용할 질문</strong>
           <ol>{plan.questions.map(q=><li key={q}>{q}</li>)}</ol>
+          {canApply&&<button type="button" onClick={()=>document.dispatchEvent(new CustomEvent('scanner:questions',{detail:plan.questions}))}>다음 진단에 질문 3개 채우기</button>}
           <ReviewCopy value={plan.questions.join('\n')} label="질문 3개 복사"/>
-          <p className="ms-sub">다음 진단의 ‘AI에 물어볼 고객 질문’에 붙여 넣으세요. 선택과 복사는 진단 횟수를 사용하지 않습니다.</p>
+          <p className="ms-sub">진단을 시작하기 전까지 질문을 바꿀 수 있습니다. 질문을 채우거나 복사할 때는 진단 횟수가 차감되지 않습니다.</p>
         </div>}
         <p>선택한 기준은 이 화면에만 적용됩니다. 원문과 진단 점수는 그대로 유지됩니다.</p></>
         :!count?<p>검색어를 줄이거나 지우면 다른 업종을 찾을 수 있습니다.</p>
