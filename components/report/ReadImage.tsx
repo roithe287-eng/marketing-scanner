@@ -57,8 +57,8 @@ export default function ReadImage({purpose,onRead,unlimited=false,onChange,onBus
       else if(!busy)say('이미지 한 장을 복사해 붙여 넣으세요.');
     }}>
     {!file&&<>
-      <textarea className="ms-paste" rows={2} aria-label={name+' 이미지 붙여넣기'} disabled={busy}
-        value="" onChange={()=>{}} placeholder="캡처를 붙여넣거나 이미지를 끌어오세요"/>
+      <textarea className="ms-paste" rows={1} aria-label={name+' 이미지 붙여넣기'} disabled={busy}
+        value="" onChange={()=>{}} placeholder="캡처 붙여넣기 · 끌어놓기"/>
       <div className="ms-toolbar">
         <input hidden ref={picker} type="file" accept="image/jpeg,image/png,image/webp" disabled={busy}
           aria-label={name+' 파일'} onChange={e=>choose(e.currentTarget.files?.[0])}/>
@@ -90,7 +90,7 @@ export function QuickImage({unlimited=false}:{unlimited?:boolean}){
     <ReadImage key={mode} purpose={mode} onChange={()=>set('')} onBusy={lock} onRead={set} unlimited={unlimited}/>
     {value&&<div className="ms-result"><strong>인식 결과</strong><p>{value}</p>
       {!!facts.length&&<ul className="ms-facts">{facts.map(v=><li key={v}>{v}</li>)}</ul>}
-      <ReviewCopy key={value} label="결과 복사" value={[value,...facts].join('\n')}/>
-      <button className="ms-secondary" type="button" onClick={()=>set('')}>지우기</button></div>}
+      <div className="ms-toolbar ms-image-actions"><ReviewCopy key={value} label="결과 복사" value={[value,...facts].join('\n')}/>
+      <button className="ms-secondary" type="button" onClick={()=>set('')}>지우기</button></div></div>}
   </details>;
 }

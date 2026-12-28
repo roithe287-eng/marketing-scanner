@@ -55,7 +55,7 @@
 .ms-review.ms-quick {max-width:760px; margin:16px auto; padding:8px 18px; background:#fff; border:1px solid var(--scanner-line); box-shadow:0 3px 12px #14375a08}
 .ms-review .ms-picture input[hidden] {display:none!important}
 .ms-review .ms-picture {padding:14px; border-color:var(--scanner-line); background:var(--scanner-panel); border-radius:14px}
-.ms-review textarea.ms-paste {margin:0; padding:20px 14px; resize:none; height:auto; border:1.5px dashed #7a97b5; border-radius:12px; line-height:1.6; text-align:center; color:var(--scanner-ink); background:#fff}
+.ms-review textarea.ms-paste {margin:0; padding:17px 8px; resize:none; height:auto; border:1.5px dashed #7a97b5; border-radius:12px; line-height:1.5; text-align:center; color:var(--scanner-ink); background:#fff}
 .ms-review textarea.ms-paste::placeholder {color:var(--scanner-muted); opacity:1}
 .ms-review .ms-toolbar,.ms-review .ms-switch {display:flex; align-items:stretch; gap:8px; flex-wrap:wrap; margin:10px 0 0}
 .ms-review .ms-switch {padding:4px; border-radius:12px; background:#eaf0f7}
@@ -80,5 +80,15 @@
 .ms-review .ms-toolbar button+button,.ms-review .ms-switch button+button {margin-inline-start:0}
 .ms-review .ms-picture span[role=status]:empty {display:none}
 .ms-review .ms-picture span[role=status]:not(:empty) {margin:10px 0 0; text-align:center}
-.ms-review .ms-picture textarea.ms-paste {padding:14px 10px; line-height:1.5; text-align:center}
 .ms-review .ms-result button {margin-block:6px}
+
+.ms-review .ms-image-actions {align-items:stretch; gap:8px; margin:14px 0 0}
+.ms-review .ms-image-actions > button {min-width:0; flex:1 1 96px; margin:0; padding:10px 6px}
+.ms-review .ms-image-actions > [role=status] {order:1; flex:1 0 100%; min-width:0; color:var(--scanner-muted)}
+.ms-review .ms-image-actions > [role=status]:empty {display:none}
+.ms-review .ms-picture .ms-paste::placeholder {font-size:15px}
+@container (max-width:320px) {
+  .ms-review .ms-picture {padding:10px}
+  .ms-review .ms-picture .ms-paste::placeholder {font-size:14px}
+  .ms-review .ms-picture .ms-toolbar button {flex-basis:90px}
+}
