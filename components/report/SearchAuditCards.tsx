@@ -49,10 +49,13 @@ export function InternalLinkAuditCard({audit,titles=[]}:{audit?:InternalLinkAudi
 export function ProductOfferAuditCard({audit,url,canRead=false}:{audit?:ProductOfferAudit;url:string;canRead?:boolean}){
   if(!audit)return null;
   const mismatch=audit.fields.some(f=>f.state==='mismatch');
-  return <details className="naver-check search-evidence-card" open={mismatch?true:undefined}>
+  return <details className="naver-check search-evidence-card offer-review" open={mismatch?true:undefined}>
     <summary><strong>상품 판매 정보와 구조화 데이터 대조</strong><span className="naver-badge">{mismatch?'값 불일치':'원문 표본'}</span><span aria-hidden="true">+</span></summary>
     <div className="naver-check-body">
-      <p><a href={url} {...hrefProps}>{audit.product} 원문 열기 ↗</a></p>
+      <p className="offer-link">
+        <strong>{audit.product}</strong>
+        <a href={url} {...hrefProps} aria-label={audit.product+' 원문 열기'}>원문 열기 ↗</a>
+      </p>
       {audit.fields.length?<div className="site-diagnostics-scroll" tabIndex={0} role="region" aria-label="상품 표시값과 구조화 데이터 대조"><table>
         <caption className="sr-only">실제 상품 HTML과 Offer 비교</caption>
         <thead><tr><th scope="col">비교 항목</th><th scope="col">상품 HTML 표시값</th><th scope="col">JSON-LD Offer</th><th scope="col">진단</th></tr></thead>

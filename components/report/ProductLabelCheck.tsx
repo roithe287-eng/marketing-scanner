@@ -16,7 +16,10 @@ export default function ProductLabelCheck({audit,canRead=false}:{audit:ProductOf
   const record=[audit.product,...facts,...(rows||[])].join('\n');
   return <details className="ms-review" data-hide-on-export>
     <summary>상품 이미지와 판매 정보 3곳 대조</summary>
-    <p>화면 상품명 · {audit.visibleProduct}<br/>구조화 상품명 · {audit.product}</p>
+    <dl className="offer-identities">
+      <div><dt>화면 상품명</dt><dd>{audit.visibleProduct}</dd></div>
+      <div><dt>구조화 상품명</dt><dd>{audit.product}</dd></div>
+    </dl>
     {canRead&&<ReadImage onChange={()=>{setLabel('');confirm(false);}} purpose="product" onRead={text=>{setLabel(text);confirm(false);}}/>}
     <label>이미지에서 읽은 용량과 가격
       <textarea rows={2} value={label} autoComplete="off" maxLength={160} placeholder="예) 500 mL 12,000원" onChange={e=>{setLabel(e.target.value);confirm(false);}}/>
