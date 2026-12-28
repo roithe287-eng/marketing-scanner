@@ -35,19 +35,43 @@ export function compareLabel(audit:ProductOfferAudit,printed:string){
 
 // Separate printed amounts from calculations. A single price or a promotion
 // without both labels cannot establish a discount or an ordinary selling price.
+function checkoutText(text:string){
+  const lines=text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+  const sale=lines.find(x=>/^판매가\s*[:：]?\s*[\d,]+\s*원$/.test(x));
+  if(!sale||lines.length<4)return text;
+  const price=sale.replace(/\D/g,'');
+  const index=lines.indexOf(sale);
+  const titles=lines.slice(0,index).filter(x=>x.length>3&&singleAmount(x)&&!/[원%]/.test(x));
+  if(titles.length!==1)return text;
+  const title=titles[0];
+  const rest=lines.filter((line,i)=>{
+    if(i<=index)return true;
+    if(/^배송\s*방법\s*[:：]?\s*택배$/.test(line))return false;
+    if(/^배송비\s*[:：]?\s*(?:무료|[\d,]+\s*원(?:\s*\(\s*[\d,]+\s*원\s*이상\s*구매\s*시\s*무료\s*\))?)$/.test(line))return false;
+    if(/^TOTAL\s*:?\s*0원?\s*\(0개\)$/i.test(line))return false;
+    if(line.startsWith(title+' ')){
+      const p=line.slice(title.length).trim();
+      if(/^[\d,]+원?$/.test(p)&&p.replace(/\D/g,'')===price)return false;
+    }
+    return true;
+  });
+  if(rest.slice(index+1).some(x=>!/^(\d+(\.\d+)?\s*%)↓?$/.test(x)))return text;
+  return rest.join('\n');
+}
+
 export function labelFacts(raw:string){
-  const value=raw.normalize('NFKC').replace(/~(\d[\d,]*\s*원)~/g,'$1').replace(/\*\*/g,'');
+  const value=checkoutText(raw.normalize('NFKC').replace(/~(\d[\d,]*\s*원)~/g,'$1').replace(/\*\*/g,''));
   const amount=singleAmount(value);
   const results:string[]=[];
   if(amount)results.push('용량·중량 '+amount.label);
   const won=Array.from(value.matchAll(/(?:^|[^\d.,-])(\d{1,3}(?:,\d{3})+|\d{1,8})\s*원/g));
-  if(won.length!==2||/회원|포인트|쿠폰|적립|구독|정기|옵션|세트|최대|부터|배송|증정|묶음|[+~×]/.test(value))return results;
+  if(won.length!==2||/회원|포인트|쿠폰|적립|구독|정기|옵션|세트|최대|부터|배송|증정|묶음|[+~×]/.test(value)||Array.from(value.matchAll(/\d+(?:\.\d+)?\s*(?:ml|kg|mg|l|g)\b/gi)).length>1)return results;
   const field=(key:string)=>{
     const hits=Array.from(value.matchAll(new RegExp('(?:^|\\s)(?:'+key+')\\s*[:：]?\\s*(\\d{1,3}(?:,\\d{3})+|\\d{1,8})\\s*원','g')));
     return hits.length===1?Number(hits[0][1].replaceAll(',','')):0;
   };
   const listing=field('소비자가|정가|정상가'),sale=field('판매가');
-  if(!listing||!sale||sale>=listing)return results;
+  if(!listing||!sale||sale>=listing||/TOTAL\s*:/i.test(value))return results;
   const percent=(listing-sale)*100/listing;
   results.push('판매가 '+sale.toLocaleString('ko-KR')+'원','가격 차이 '+(listing-sale).toLocaleString('ko-KR')+'원',
     '계산 할인율 '+Number(percent.toFixed(1))+'%');

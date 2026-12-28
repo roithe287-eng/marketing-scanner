@@ -9,26 +9,27 @@ import ReviewCopy from './ReviewCopy';
 
 export default function UrlCapture({url,product,unlimited}:{url:string;product:boolean;unlimited:boolean}){
   const [capture,set]=useState<File>(),[error,say]=useState(''),[retry,again]=useState(0);
+  const [partial,mark]=useState(false);
   const [mode,change]=useState<'product'|'headline'>(product?'product':'headline');
   const [result,read]=useState(''),[busy,lock]=useState(false);
   useEffect(()=>{
     const ctrl=new AbortController();
     const timer=setTimeout(()=>{
-      requestJson<{image:string}>('/api/site-capture',{
+      requestJson<{image:string;partial?:boolean}>('/api/site-capture',{
         method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url}),signal:ctrl.signal,
       },40000).then(data=>{
         const file=inlineRaster(data.image);
         if(!file)throw Error('캡처 형식을 확인할 수 없습니다.');
-        if(!ctrl.signal.aborted)set(file);
+        if(!ctrl.signal.aborted){set(file);mark(!!data.partial)}
       }).catch(e=>{if(!ctrl.signal.aborted)say(message(e))});
     },200);
     return ()=>{clearTimeout(timer);ctrl.abort()};
   },[url,retry]);
   const facts=mode==='product'?labelFacts(result):[];
   return <details className="ms-review ms-quick ms-live-shot" data-hide-on-export>
-    <summary>첫 화면 자동 캡처 · {capture?'보기':error?'직접 확인':'불러오는 중'}</summary>
+    <summary>첫 화면 자동 캡처 · {capture?(partial?'화면 확인 필요':'보기'):error?'직접 확인':'불러오는 중'}</summary>
     {error&&<><p role="status">{error}</p><button type="button" disabled={busy} onClick={()=>{say('');again(n=>n+1);read('')}}>다시 캡처</button></>}
-    {capture&&<p className="ms-sub">공개 HTML 기준 · 로그인 화면과 동적 콘텐츠는 다를 수 있습니다.</p>}
+    {capture&&partial&&<p role="status">본문이 보이지 않으면 ‘다시 선택’에서 탭을 캡처하세요.</p>}
     {(capture||error)&&<>
       <div className="ms-switch" role="group" aria-label="인식 항목">
         {(['headline','product'] as const).map(k=><button type="button" disabled={busy} key={k} aria-pressed={k===mode}

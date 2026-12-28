@@ -40,3 +40,11 @@ test('volume comparison can stand alone for discounted items without assuming pr
   for(const text of ['용기','500g','100ml x 2','200ml + 100ml'])assert.equal(compareAmount(item,text),undefined);
   assert.equal(singleAmount('포 맨 수분 크림 75ml')?.amount,75);
 });
+
+test('an exact repeated order row, delivery and empty cart do not replace the product price',()=>{
+  const title='1025 독도 토너 200ml';
+  const raw=title+'\n소비자가 15,000원 (취소선)\n판매가 11,900원\n배송방법 택배\n배송비 2,500원 (30,000원 이상 구매 시 무료)\n'+title+' 11,900\nTOTAL: 0 (0개)';
+  assert.deepEqual(labelFacts(raw),['용량·중량 200 ml','판매가 11,900원','가격 차이 3,100원','계산 할인율 20.7%']);
+  for(const x of [raw.replace('11,900\n','12,900\n'),raw.replace('택배','택배 쿠폰 적용'),raw.replace('TOTAL: 0','TOTAL: 300'),raw.replace('배송비','회원 배송비'),raw.replace('200ml','500ml'),raw+'\n옵션 3,500원'])
+    assert.ok(!labelFacts(x).some(y=>y.includes('계산')),x);
+});
