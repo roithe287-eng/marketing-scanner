@@ -20,6 +20,12 @@ export const CompetitorResearchSchema=z.object({
 });
 type Research=z.infer<typeof CompetitorResearchSchema>;
 
+export function directoryNote(research:Research|undefined,kind?:string,profile?:string){
+  if(!research?.officialSources?.length)return '';
+  if(profile==='visit_language_academy')return (research.webLookupFailed?'웹 검색 응답을 받지 못해 등록된 학원 공식 주소를 조회했습니다.':'웹 검색 결과와 등록된 학원 공식 주소를 함께 조회했습니다.')+' 양쪽 원문에서 공통 과목과 수강 정보를 확인한 학원만 표시합니다.';
+  return kind==='commerce'?'같은 품목의 상품 상세 주소도 확인했습니다.':'업체의 공식 업무 소개 페이지도 확인했습니다.';
+}
+
 export function recoverySummary(research?:Research){
   const result=research?.recovery;
   if(!result)return '';

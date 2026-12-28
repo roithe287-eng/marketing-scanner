@@ -17,6 +17,7 @@ const law:[string,RegExp][]=[
   ['이혼·가사',/이혼|가사\s*(?:분쟁|소송|사건)|친권|양육권/u],
   ['상속·유언',/상속|유언|유류분/u],
   ['형사 사건',/형사\s*(?:변호|사건|소송|전문|상담)|수사\s*대응/u],
+  ['기업구조·경영권 분쟁',/경영권\s*분쟁|기업\s*구조\s*변경|주주권\s*분쟁/u],
   ['기업 자문·계약',/기업\s*(?:법무|자문)|계약서\s*(?:검토|작성)|기업\s*인수합병/u],
   ['개인회생·파산',/개인\s*(?:회생|파산)|채무\s*조정/u],
   ['부동산·임대차 분쟁',/(?:임대차|부동산)\s*(?:분쟁|소송)|명도\s*소송/u],
@@ -47,6 +48,8 @@ export function serviceSpecialties(profile:string,identity:string,body=''):strin
   const options=rules[profile];
   if(!options)return [];
   const statement=offeringClauses(body).filter(line=>!/(?:사례|후기|비교|타사|제휴|고객사|연동|호환|유의사항|보장\s*제외)/u.test(line)&&/(?:운영|판매|수행|설계|발권|대행|진행|제공|개발|취급|중개|상담|지원|전문)(?:합니다|하고\s*있습니다|해\s*드립니다|합니다만|하는\s*(?:업체|회사|서비스))|주요\s*(?:업무|서비스)\s*[:：]/u.test(line)).join('\n');
-  const text=classificationText([identity,statement].join('\n'));
+  const subject=profile==='legal'?offeringClauses(body).filter(line=>/^(?:기업\s*구조\s*변경\s*[·ㆍ/]\s*)?경영권\s*분쟁$/u.test(line.trim())).join('\n'):'';
+  const scopeHeading=profile==='legal'&&/기업\s*구조\s*변경\s*[·ㆍ/]\s*경영권\s*분쟁/u.test(body.slice(0,1600))?'경영권 분쟁':'';
+  const text=classificationText([identity,statement,subject,scopeHeading].join('\n'));
   return options.filter(([,pattern])=>pattern.test(text)).map(([name])=>name);
 }

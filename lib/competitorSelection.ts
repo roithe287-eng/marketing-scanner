@@ -5,7 +5,7 @@ import {buildCompetitionScope,competitionMismatch,eligibleMetadata,type Competit
 import {isContextOnlyEvidence,classificationText} from './websiteIdentity';
 import {queryMatches} from './competitorResearch';
 import {sameSite} from './siteIdentity';
-import {unrelatedPageReason} from './competitorRoles';
+import {temporaryDownload,unrelatedPageReason} from './competitorRoles';
 export type SearchItem = { title: string; link: string; description: string };
 export type SearchCandidate = SearchItem & {
   domain: string;
@@ -63,7 +63,7 @@ export function selectSearchCandidates(items: SearchItem[], ourDomain: string, q
   items.forEach((item, i) => {
     let url: URL;
     try { url = new URL(item.link); } catch { return; }
-    if (!/^https?:$/.test(url.protocol) || url.username || url.password) return;
+    if (!/^https?:$/.test(url.protocol) || url.username || url.password || temporaryDownload(url)) return;
     const domain = url.hostname.toLowerCase().replace(/^www\./, '');
     const title = stripSearchHtml(item.title);
     let reason = own && (belongsTo(domain, own) || belongsTo(own, domain)) ? '자사 도메인' : undefined;
@@ -125,7 +125,8 @@ export function finalizeSearchCandidates<T extends SearchCandidate & {metaTitle?
   for(const candidate of ordered){
     const title=candidate.metaTitle||candidate.title;
     let link=candidate.finalUrl||candidate.link,domain=candidate.domain,reason:string|undefined;
-    try{const u=new URL(link);if(!/^https?:$/.test(u.protocol)||u.username||u.password)throw new Error();domain=u.hostname.toLowerCase().replace(/^www\./,'');}catch{reason='후보 최종 URL이 유효하지 않음';}
+    try{const u=new URL(link);if(!/^https?:$/.test(u.protocol)||u.username||u.password||temporaryDownload(u))throw new Error();domain=u.hostname.toLowerCase().replace(/^www\./,'');}catch{reason='후보 최종 URL이 유효하지 않음';}
+    if(reason)link=candidate.link;
     const own=[ourDomain,ownScope?.sourceUrl?new URL(ownScope.sourceUrl).hostname.replace(/^www\./,''):''].filter(Boolean);
     if(!reason&&own.some(host=>belongsTo(domain,host)||belongsTo(host,domain)))reason='최종 이동 URL이 자사 도메인';
     if(!reason&&candidate.canonicalUrl&&ownScope?.sourceUrl&&(sameSite(candidate.canonicalUrl,ownScope.sourceUrl)||sameSite(ownScope.sourceUrl,candidate.canonicalUrl)))reason='대표 URL이 자사 사이트에 해당함';
