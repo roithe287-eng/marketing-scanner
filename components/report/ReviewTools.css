@@ -43,3 +43,12 @@
 }
 @media (max-width:540px) {.ms-review {padding:10px 12px}}
 .ms-review .ms-preview {display:block; width:100%; max-height:240px; object-fit:contain; margin:8px 0; background:#f1f5f9; border-radius:8px}
+
+/* A selected prompt can span several lines. Retain the native picker affordance. */
+.ms-review textarea.ms-query {
+  field-sizing:content; min-height:76px; max-height:60vh; overflow-y:auto;
+  white-space:pre-wrap; word-break:normal; overflow-wrap:anywhere; resize:vertical;
+  text-overflow:clip; line-height:1.6; height:auto;
+}
+.ms-review select:not([multiple]) {-webkit-appearance:menulist; appearance:auto; padding-inline-end:12px}
+.ms-review :is(input,select,textarea,button,summary) {scroll-margin-block:150px 24px}

@@ -53,9 +53,9 @@ export function NaverChecks({report}:{report:MarketingReport}){
     <summary>네이버 AI 브리핑과 AI 탭 · 직접 본 결과 비교</summary>
     <p>같은 질문을 같은 조건으로 세 번 확인하세요. 화면에서 확인한 상태만 입력하며 조건을 바꾸면 결과가 초기화됩니다.</p>
     {!!questions.length&&<label>진단 질문 불러오기<select value={questions.includes(question)?question:''} onChange={e=>ask(e.target.value)}>
-      <option value="">직접 입력</option>{questions.map(q=><option key={q}>{q}</option>)}
+      <option value="">직접 입력</option>{questions.map((q,i)=><option key={q} value={q}>{i+1}. {q}</option>)}
     </select></label>}
-    <label>네이버에서 확인할 질문<input value={question} onChange={e=>ask(e.target.value)} autoComplete="off" maxLength={250}/></label>
+    <label>네이버에서 확인할 질문<textarea className="ms-query" rows={4} value={question} onChange={e=>ask(e.target.value.replace(/[\r\n]+/g,' '))} autoComplete="off" maxLength={250}/></label>
     <div className="ms-fields">
       <label>확인일<input type="date" value={date} onChange={e=>setDate(e.target.value)}/></label>
       <label>지역<input value={region} autoComplete="off" placeholder="예) 부산" maxLength={32} onChange={e=>setRegion(e.target.value)}/></label>
