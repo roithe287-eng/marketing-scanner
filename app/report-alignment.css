@@ -101,22 +101,26 @@
   #report-area .report-section-workspace>.report-section-nav {
     display:flex;flex-wrap:wrap;align-items:stretch;justify-content:center;
     gap:6px;padding:6px;min-width:0;overflow:visible;border-radius:var(--box-radius);
-    --nav-columns:5;
+    --nav-columns:5;--nav-limit:6;
   }
-  #report-area .report-section-nav:where(:has(>a:nth-child(6):last-child)) {--nav-columns:6}
-  #report-area .report-section-nav:where(:has(>a:nth-child(7)):not(:has(>a:nth-child(9)))) {--nav-columns:4}
+  #report-area .report-section-workspace>.report-section-nav:where(:has(>a:only-child)) {--nav-columns:1}
+  #report-area .report-section-workspace>.report-section-nav:where(:has(>a:nth-child(2):last-child)) {--nav-columns:2}
+  #report-area .report-section-workspace>.report-section-nav:where(:has(>a:nth-child(3):last-child)) {--nav-columns:3}
+  #report-area .report-section-workspace>.report-section-nav:where(:has(>a:nth-child(4):last-child)) {--nav-columns:4}
+  #report-area .report-section-workspace>.report-section-nav:where(:has(>a:nth-child(6):last-child)) {--nav-columns:6}
+  #report-area .report-section-workspace>.report-section-nav:where(:has(>a:nth-child(7)):not(:has(>a:nth-child(9)))) {--nav-columns:4}
   #report-area .report-section-workspace>.report-section-nav>a {
-    display:flex;flex:1 0 calc((100% + 6px)/var(--nav-columns) - 6px);min-width:0;
+    display:flex;flex:0 0 calc((100% + 6px)/min(var(--nav-columns),var(--nav-limit)) - 6.1px);min-width:0;
     justify-content:center; align-items:center; text-align:center; white-space:normal;
     overflow-wrap:anywhere;word-break:keep-all;text-wrap:balance;line-height:1.42;min-height:44px;
     border-radius:8px; padding:8px 6px; font-size:.91rem;
   }
   @container section-list (max-width:57rem) {
-    #report-area .report-section-workspace>.report-section-nav {--nav-columns:3}
+    #report-area .report-section-workspace>.report-section-nav {--nav-limit:3}
     #report-area .report-section-workspace>.report-section-nav:has(>a:nth-child(4):last-child) {--nav-columns:2}
   }
   @container section-list (max-width:33rem) {
-    #report-area .report-section-workspace>.report-section-nav {--nav-columns:2}
+    #report-area .report-section-workspace>.report-section-nav {--nav-limit:2}
     #report-area .report-section-workspace>.report-section-nav>a {font-size:.875rem}
   }
   @media (max-width:48rem) {
