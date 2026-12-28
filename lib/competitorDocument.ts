@@ -14,7 +14,7 @@ export function buildCompetitorDocument(report:MarketingReport):ReportBlock[] {
   if(r?.recovery)add('body',recoverySummary(r));
   if(r?.selectionMessage)add('body',r.selectionMessage);
   if(r?.provider==='official_wig_stores'||r?.provider==='public_web'){
-    if(r.officialSources?.length)add('body',directoryNote(r,analysis.ourSite?.scope?.kind,analysis.ourSite?.scope?.profile));
+    if(r.officialSources?.length)add('body',directoryNote(r,analysis.ourSite?.scope?.kind,analysis.ourSite?.scope?.profile,analysis.ourSite?.scope?.multiCampus));
     if(analysis.competitors.length)add('subheading',r.provider==='official_wig_stores'?'같은 상품군을 판매하는 공식몰':'원문으로 확인한 경쟁사');
     for(const store of analysis.competitors){
       add('body',[store.metaTitle||store.title,store.selectionEvidence].filter(Boolean).join(' · '));

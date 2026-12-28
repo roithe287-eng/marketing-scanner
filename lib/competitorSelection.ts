@@ -164,6 +164,12 @@ export function finalizeSearchCandidates<T extends SearchCandidate & {metaTitle?
     const byLocation=byArea(a,b);
     if(byLocation)return byLocation;
     if(!matchVerifiedScope)return (a.searchRank??0)-(b.searchRank??0);
+    // Compare like-for-like campus networks once both schools have passed
+    // subject and source verification. A single-campus school stays eligible.
+    if(ownScope?.profile===academyId&&ownScope.multiCampus){
+      const campuses=Number(!!b.scope?.multiCampus)-Number(!!a.scope?.multiCampus);
+      if(campuses)return campuses;
+    }
     return (b.matchedOffer?.length||0)-(a.matchedOffer?.length||0)||(b.matchedTerms?.length||0)-(a.matchedTerms?.length||0);
   });
   return kept.slice(0,limit).map((c,i)=>({...c,rank:i+1}));

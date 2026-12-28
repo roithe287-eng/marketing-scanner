@@ -66,6 +66,7 @@ test('all three homepages cross-match by live subject, avoiding self, unrelated 
  t.after(()=>{if(old===undefined)delete process.env.OPENAI_API_KEY;else process.env.OPENAI_API_KEY=old;if(naver!==undefined)process.env.NAVER_REPORT_SEARCH_AUTHORIZED=naver;});
  t.mock.method(globalThis,'fetch',async()=>{
    const annotations=Array.from({length:12},(_,i)=>({type:'url_citation',url:'https://www.hackers.ac/lecture/'+i,title:'토익 학원 강의'}));
+   annotations.push({type:'url_citation',url:'https://www.daangn.com/kr/local-profile/academy/',title:'이지어학원 | 당근 동네 업체'});
    return Response.json({status:'completed',output:[{type:'web_search_call',status:'completed'},{type:'message',content:[{type:'output_text',annotations}]}]});
  });
  let roundtrip=false;
@@ -76,6 +77,7 @@ test('all three homepages cross-match by live subject, avoiding self, unrelated 
    if(u.href===academyHome){if(roundtrip){roundtrip=false;return page(pg);}return redirect(relay);}
    if(u.href===relay){assert.ok(!new Headers(init.headers).has('cookie'));return redirect(back);}
    if(u.href===back){roundtrip=true;return redirect(academyHome);}
+   if(u.hostname==='www.ez2toeic.co.kr')return page(school('이지투어학원 토익 학원','대구 토익 전문 수업'));
    if(u.hostname==='www.ybmedu.com')return page(ybm);
    if(u.href==='https://www.hackers.ac/')return page(hackers);
    return page('<title>안내 페이지</title>');
@@ -93,10 +95,14 @@ test('all three homepages cross-match by live subject, avoiding self, unrelated 
    data.industryDecision=reviewIndustry(data);
    const scope=buildCompetitionScope(data);
    assert.equal(scope.area,'',domain);
+   assert.ok(scope.multiCampus,domain);
    const hints=buildCompetitorHints(url,data,scope)!;
    const result=await analyzeCompetitors({...data,...hints,url,scope});
    assert.equal(result?.searchKeyword,'토익 학원');
-   assert.deepEqual(result?.competitors.map(c=>c.domain).sort(),domains.filter(d=>d!==domain).sort(),domain+JSON.stringify(result?.filtering));
+   assert.deepEqual(result?.competitors.slice(0,2).map(c=>c.domain).sort(),domains.filter(d=>d!==domain).sort(),domain+JSON.stringify(result?.filtering));
+   assert.equal(result?.competitors[2].domain,'ez2toeic.co.kr');
+   assert.equal(result?.competitors.length,3);
+   assert.ok(result?.filtering?.excluded.some(row=>row.domain==='daangn.com'&&row.reason.includes('당근')));
    assert.ok(result?.competitors.every(c=>c.matchedOffer?.includes('토익')));
  }
 });

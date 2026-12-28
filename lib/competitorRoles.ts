@@ -27,6 +27,8 @@ export function unrelatedPageReason(page:{domain:string;link:string;title:string
        /(?:이|해당)\s*병원(?:의|에서).{0,40}(?:건강보험심사평가원|정보\s*수정\s*요청|신고\s*인원)|(?:가까운|주변)\s*(?:다른\s*)?병원.{0,12}(?:비교|추천|찾기)/u.test(page.description||''))
       return '병원 검색·안내 플랫폼 · 병원 공식 페이지 미확인';
   }
+  if(!contentComparison&&within(host,'daangn.com')&&/\/(?:local-profile|business-profiles?)(?:\/|$)/i.test(path))
+    return '당근 동네업체 소개 · 업체 공식 홈페이지 미확인';
   // These sources explain laws; a matching topic does not make them service providers.
   // Do not exclude other public service providers merely because they use a .go.kr domain.
   if(legalReferenceHosts.some(h=>within(host,h)))return '공공 법령·생활법령 안내: 직접 제공 업체가 아닌 참고 자료';

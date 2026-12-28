@@ -28,7 +28,7 @@ export const CompetitionScopeSchema=z.object({
   retailFormats:z.array(z.string().max(60)).max(4).optional(),
   branchHosts:z.array(z.string().max(253)).max(12).optional(),
   area:z.string().max(100),district:z.string().max(40).optional(),destinations:z.array(z.string().max(60)).max(6),
-  nationwide:z.boolean(),repair:RepairContextSchema.optional(),
+  multiCampus:z.literal(true).optional(),nationwide:z.boolean(),repair:RepairContextSchema.optional(),
 });
 export type CompetitionScope=z.infer<typeof CompetitionScopeSchema>;
 type Input=Partial<ExtractedWebsiteData>&{url:string;localPlaceEvidence?:LocalPlaceEvidence};
@@ -121,7 +121,7 @@ export function buildCompetitionScope(input:Input):CompetitionScope{
     const place=data.localPlaceEvidence||data.diagnosticSeed?.page.localPlaceEvidence;
     const multi=multiCampusAcademy(data.title,data.description,data.finalUrl,place?.campusMenu);
     const local=multi?undefined:observedArea(place?.address,data.title);
-    return {version:1,sourceUrl:data.finalUrl,kind:visitor.kind,profile:visitor.id,label:visitor.label,specialties,area:local?.area||'',district:local?.district,destinations:[],nationwide:false};
+    return {version:1,sourceUrl:data.finalUrl,kind:visitor.kind,profile:visitor.id,label:visitor.label,specialties,...(multi?{multiCampus:true as const}:{}),area:local?.area||'',district:local?.district,destinations:[],nationwide:false};
   }
   if(visitor)return {version:1,sourceUrl:data.finalUrl,kind:visitor.kind,profile:visitor.id,label:visitor.label,specialties:[],area:'',destinations:[],nationwide:false};
   const company=companyFor(data.industryDecision);
