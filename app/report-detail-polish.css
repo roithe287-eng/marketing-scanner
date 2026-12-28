@@ -227,3 +227,15 @@
 @media print {
   #report-area .offer-review tr, #report-area .own-product-sources>li { break-inside: avoid; }
 }
+
+@container diagram-body (max-width: 30rem) {
+  #report-area .diagram-readout[data-chart=qualification] .readout-link {
+    flex-basis: 100%;
+    border-top: 1px solid var(--role-border);
+    padding-block-start: .35rem;
+  }
+  #report-area .diagram-readout[data-chart=qualification] .readout-value {
+    flex: none;
+    white-space: nowrap;
+  }
+}
