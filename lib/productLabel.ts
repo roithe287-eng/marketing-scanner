@@ -35,6 +35,26 @@ export function compareLabel(audit:ProductOfferAudit,printed:string){
 
 // Separate printed amounts from calculations. A single price or a promotion
 // without both labels cannot establish a discount or an ordinary selling price.
+export function compactOrderRows(lines:string[]){
+  const prices=lines.filter(s=>/^판매가\s*[:：]?\s*[\d,]+\s*원$/.test(s));
+  if(prices.length!==1)return lines;
+  const idx=lines.indexOf(prices[0]);
+  const sale=prices[0].replace(/\D/g,'');
+  const titles=lines.slice(0,idx).filter(s=>s.length>5&&/\d\s*(?:ml|l|kg|mg|g|매입|개입)/i.test(s)&&!/\d\s*원|%/.test(s));
+  if(titles.length!==1)return lines;
+  const title=titles[0];
+  const matches=(s:string)=>/^[\d,]+원?$/.test(s)&&s.replace(/\D/g,'')===sale;
+  const result=lines.slice(0,idx+1);
+  for(let i=idx+1;i<lines.length;i++){
+    const line=lines[i];
+    if(/^TOTAL\s*:?\s*0원?\s*\(0개\)$/i.test(line))continue;
+    if(line===title&&matches(lines[i+1]||'')){i++;continue;}
+    if(line.startsWith(title+' ')&&matches(line.slice(title.length).trim()))continue;
+    result.push(line);
+  }
+  return result;
+}
+
 function checkoutText(text:string){
   const lines=text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
   const sale=lines.find(x=>/^판매가\s*[:：]?\s*[\d,]+\s*원$/.test(x));
@@ -61,6 +81,17 @@ function checkoutText(text:string){
 
 export function labelFacts(raw:string){
   const value=checkoutText(raw.normalize('NFKC').replace(/~(\d[\d,]*\s*원)~/g,'$1').replace(/\*\*/g,''));
+  if(/세트|묶음/.test(value)){
+    const prices=Array.from(value.matchAll(/^판매가\s*[:：]?\s*(\d{1,3}(?:,\d{3})+|\d{1,8})\s*원$/gm));
+    if(prices.length!==1||/쿠폰|적립|옵션|증정|회원|정기|포인트|구독|최대|부터|선택|조건부|추가금|~|할인\s*코드/.test(value))return [];
+    const title=value.split('\n').find(l=>/세트|묶음/.test(l));
+    if(!title||!/(?:^|[^\d])2종\s*(?:세트|묶음)/.test(title)||title.split('+').length!==2)return [];
+    const amounts=title.split('+').map(s=>singleAmount(s.replace(/2종\s*(?:세트|묶음)/,'').trim()));
+    if(!amounts[0]||!amounts[1]||amounts[0].dimension!==amounts[1].dimension)return [];
+    const price=Number(prices[0][1].replaceAll(',',''));
+    if(!price||value.split('\n').some(s=>/\d\s*원/.test(s)&&!/^(?:소비자가|판매가|정상가|정가|배송비)\s*[:：]?\s*[\d,]+\s*원/.test(s)))return [];
+    return ['세트 구성 '+amounts[0].label+' + '+amounts[1].label,'세트 판매가 '+price.toLocaleString('ko-KR')+'원'];
+  }
   const amount=singleAmount(value);
   const results:string[]=[];
   if(amount)results.push('용량·중량 '+amount.label);
