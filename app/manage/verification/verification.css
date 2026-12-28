@@ -178,3 +178,8 @@
     font-size: 20px;
   }
 }
+.qa-live textarea.qa-address {display:block; width:100%; box-sizing:border-box; padding:14px; margin:10px 0; border:1px solid #aabbd3; border-radius:12px; line-height:1.6; font-size:16px; text-align:left; resize:vertical}
+.qa-live .qa-log li {padding:12px 4px; border-bottom:1px solid #d7dfe9; text-align:left; font-variant-numeric:tabular-nums}
+.qa-live .qa-log li strong {color:#1745d1}
+.qa-live .qa-log small {display:block; color:#526078; font-size:14px}
+.qa-live details {margin-block:16px}

@@ -30,6 +30,11 @@ type Row = {
   draft?: boolean;
   warnings?: number;
   industry?: string;
+  label?: string;
+  pageTitle?: string;
+  evidence?: string;
+  finalHost?: string;
+  capturedAt?: string;
 };
 const empty: VerificationPack = { urls: [], images: [] };
 const names = {
@@ -59,6 +64,8 @@ export default function LiveVerification({ revision }: { revision: string }) {
     [notice, setNotice] = useState(''),
     [checked, setChecked] = useState(false),
     [rights, setRights] = useState(false);
+  const [addresses, changeAddresses] = useState('');
+  const [parallel, setParallel] = useState(false);
   const running = useRef(false),
     stop = useRef(false);
   useEffect(() => {
@@ -107,6 +114,10 @@ export default function LiveVerification({ revision }: { revision: string }) {
       setBusy(false);
     }
   }
+  function fromAddresses() {
+    const urls=addresses.trim().split(/\s+/).filter(Boolean).map(s=>s.includes('://')?s:'https://'+s);
+    void load(new File([JSON.stringify({version:1,urls,images:[]})],'sites.json'));
+  }
   async function run(mode: Mode) {
     if (!id || busy || running.current || !(mode === 'page' ? checked : rights)) return;
     running.current = true;
@@ -128,63 +139,85 @@ export default function LiveVerification({ revision }: { revision: string }) {
         setRows(latest.map((x) => ({ ...x })));
       };
       let successiveFailures = 0;
-      for (const { key, index } of batch) {
-        if (stop.current) break;
-        const name = list(mode)[index];
-        setNotice(index + 1 + ' / ' + list(mode).length + ' · ' + name + ' 확인 중');
-        const started = Date.now();
-        const row: Row = {
-          revision,
-          key,
-          mode,
-          index,
-          started: new Date(started).toISOString(),
-          status: 'unconfirmed',
-        };
-        latest.push(row);
-        save();
-        try {
-          const body = mode === 'page' ? { url: name } : { consent: true, image: pack.images[index].image };
-          const result = await requestJson<any>(
-            mode === 'page' ? '/api/analyze' : '/api/report-pins',
-            {
-              ...noCache,
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json', 'x-scanner-verification': revision },
-              body: JSON.stringify(body),
-            },
-            mode === 'page' ? 125000 : 32000,
-          );
-          if (mode === 'page') Object.assign(row, reportResult(result, name));
-          else {
-            row.scores = scorePins(pack.images[index].boxes, readPoints(result.points));
-            row.status = 'measured';
-          }
-          successiveFailures = 0;
-        } catch (e) {
-          const code = e instanceof RequestError ? e.status : 0;
-          if ([401, 403, 409, 429].includes(code)) {
-            latest.pop();
+      let blocked=false;
+      let next=0;
+      const lane=async()=>{
+        while(next<batch.length&&!blocked) {
+          const {key,index}=batch[next++];
+          if (stop.current) break;
+          const name = list(mode)[index];
+          setNotice(index + 1 + ' / ' + list(mode).length + ' · ' + name + ' 확인 중');
+          const started = Date.now();
+          const row: Row = {
+            revision,
+            key,
+            mode,
+            index,
+            started: new Date(started).toISOString(),
+            status: 'unconfirmed',
+          };
+          latest.push(row);
+          save();
+          try {
+            const body = mode === 'page' ? { url: name } : { consent: true, image: pack.images[index].image };
+            const result = await requestJson<any>(
+              mode === 'page' ? '/api/analyze' : '/api/report-pins',
+              {
+                ...noCache,
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'x-scanner-verification': revision },
+                body: JSON.stringify(body),
+              },
+              mode === 'page' ? 125000 : 32000,
+            );
+            if (mode === 'page') {
+              Object.assign(row, reportResult(result, name));
+              const d=result.industryDecision, e=result.pageEvidence;
+              row.label=String(d?.label || d?.reason || '미확인').slice(0,120);
+              row.pageTitle=String(e?.title || '').slice(0,90);
+              row.evidence=String(d?.evidence?.[0]?.text || '').slice(0,115);
+              row.capturedAt=e?.capturedAt;
+              try{row.finalHost=new URL(e?.finalUrl || name).hostname;}catch{}
+            }
+            else {
+              row.scores = scorePins(pack.images[index].boxes, readPoints(result.points));
+              row.status = 'measured';
+            }
+            successiveFailures = 0;
+          } catch (e) {
+            const code = e instanceof RequestError ? e.status : 0;
+            if ([401, 403, 409, 429].includes(code)) {
+              blocked=true;
+              latest.splice(latest.indexOf(row),1);
+              save();
+              setNotice(errorText(e) + ' · 해당 항목은 다음 실행에 남겼습니다.');
+              return;
+            }
+            row.status = !code || code === 504 ? 'unconfirmed' : 'error';
+            row.code = code;
+            successiveFailures++;
+          } finally {
+            row.ms = Date.now() - started;
             save();
-            setNotice(errorText(e) + ' · 해당 항목은 다음 실행에 남겼습니다.');
+          }
+          if (successiveFailures >= 3) {
+            blocked=true;
+            setNotice('연속 3건의 결과를 확인할 수 없어 중단했습니다.');
             return;
           }
-          row.status = !code || code === 504 ? 'unconfirmed' : 'error';
-          row.code = code;
-          successiveFailures++;
-        } finally {
-          row.ms = Date.now() - started;
-          save();
+          if (!stop.current && !blocked && next<batch.length)
+            await new Promise((r) =>
+              setTimeout(r, Math.max(0, (mode === 'page' ? width*2200 : 10500) - (Date.now() - started))),
+            );
         }
-        if (successiveFailures >= 3) {
-          setNotice('연속 3건의 결과를 확인할 수 없어 중단했습니다.');
-          return;
-        }
-        if (!stop.current && key !== batch[batch.length - 1].key)
-          await new Promise((r) =>
-            setTimeout(r, Math.max(0, (mode === 'page' ? 2000 : 10500) - (Date.now() - started))),
-          );
-      }
+      };
+      const width=mode==='page'&&parallel?Math.min(4,batch.length):1;
+      const results=await Promise.allSettled(Array.from({length:width},async(_,index)=>{
+        await new Promise<void>(done=>setTimeout(done,index*2200));
+        try{await lane();}catch(error){blocked=true;throw error;}
+      }));
+      for(const result of results)if(result.status==='rejected')throw result.reason;
+      if(blocked)return;
       setNotice(
         stop.current
           ? '다음 요청부터 중지했습니다.'
@@ -236,7 +269,12 @@ export default function LiveVerification({ revision }: { revision: string }) {
         <p>버전 {revision.slice(0, 10)} · 실제 분석 API를 사용합니다. 외부 API 비용이 발생할 수 있습니다.</p>
       </header>
       <section>
-        <h2>검증 파일 선택</h2>
+        <h2>홈페이지 진단</h2>
+        <label>공개 홈페이지 주소 · 한 줄에 하나씩 최대 100곳
+          <textarea disabled={busy} className="qa-address" value={addresses} onChange={e=>{changeAddresses(e.target.value);setChecked(false);setId('');setRows([]);setPack(empty);}} maxLength={33000} rows={4} placeholder="www.example.com" />
+        </label>
+        <button type="button" disabled={busy||!addresses.trim()} onClick={fromAddresses}>목록 확인</button>
+        <details><summary>검증 파일 불러오기</summary>
         <p>
           공개 홈페이지 주소와 정답 영역을 담은 JSON 파일을 선택하세요. 파일 선택만으로는 외부로 전송되지
           않습니다.
@@ -252,6 +290,7 @@ export default function LiveVerification({ revision }: { revision: string }) {
             if (f) void load(f);
           }}
         />
+        </details>
         {id && (
           <>
             <p>
@@ -278,8 +317,9 @@ export default function LiveVerification({ revision }: { revision: string }) {
                   />
                   공개 주소와 실행 건수를 확인했습니다. 기존 진단과 같은 방식으로 분석합니다.
                 </label>
+                <label><input type="checkbox" disabled={busy} checked={parallel} onChange={e=>setParallel(e.target.checked)}/>최대 4곳씩 동시 진단</label>
                 <button disabled={busy || !checked || !count('page')} onClick={() => void run('page')}>
-                  남은 {count('page')}곳 순차 진단
+                  남은 {count('page')}곳 {parallel?'동시':'순차'} 진단
                 </button>
               </article>
               <article>
@@ -403,15 +443,16 @@ export default function LiveVerification({ revision }: { revision: string }) {
           검증 기록 저장
         </button>
         <p>
-          내려받는 파일에는 대상 주소와 판정이 들어갑니다. 원본 보고서와 이미지, 로그인 정보는 포함하지
+          내려받는 파일에는 주소·페이지 제목·판정 근거가 들어갑니다. 원본 보고서와 이미지, 로그인 정보는 포함하지
           않습니다.
         </p>
-        <ol>
+        <ol className="qa-log">
           {rows.map((r) => (
             <li key={r.key}>
               {list(r.mode)[r.index]} · {names[r.status]} {r.code || ''}{' '}
               {r.ms !== undefined && ' · ' + (r.ms / 1000).toFixed(1) + '초'}{' '}
               {r.score !== undefined && ' · ' + r.score + '점 · 경고 ' + r.warnings + '건'}
+              {r.label&&<div><strong>{r.label}</strong> · {r.pageTitle}{r.evidence&&<small>{r.evidence}</small>}</div>}
               {r.scores?.map((s) => (
                 <span key={s.target}>
                   {' '}
