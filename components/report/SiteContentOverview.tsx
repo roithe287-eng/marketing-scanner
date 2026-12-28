@@ -1,4 +1,5 @@
 'use client';
+import ReadingText from './ReadingText';
 import React,{useId,useMemo,useState} from 'react';
 import type {MarketingReport} from '@/lib/reportSchema';
 import {buildSourceLibrary,buildContentFacets,type ContentFacetId,type SourceLibrary} from '@/lib/reportContent';
@@ -83,7 +84,7 @@ export default function SiteContentOverview({report,sources,content}:{report:Mar
     </div>
     <div className="content-evidence-reason">
      {e&&<div className="source-why"><strong>선정 근거</strong><p><ReportEmphasis text={e.why} terms={e.highlights}/></p></div>}
-     <div className="source-action"><strong>{e?'수정 제안':'확인 후 작성할 내용'}</strong><p>{active.action}</p></div>
+     <div className="source-action"><strong>{e?'수정 제안':'확인 후 작성할 내용'}</strong><p><ReadingText mode="step">{active.action}</ReadingText></p></div>
     </div>
    </div>
   </div>

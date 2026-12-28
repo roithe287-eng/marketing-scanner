@@ -1,5 +1,6 @@
 'use client';
 
+import ReadingText from './ReadingText';
 import React, { useEffect, useMemo, useState, useRef } from 'react';
 import ScannerIcon from './ScannerIcon';
 import { briefAIInstruction, briefMessage, briefRoles, shareText, type BriefRole, type ScannerBrief } from '@/lib/briefText';
@@ -168,7 +169,7 @@ export default function BriefEditor({items, selected, onSelect, drafts, setDraft
           const next = {...values}; delete next[base.id]; return next;
         })}>원래대로</button>
       </div>
-      <div className="msb-check"><strong><ScannerIcon name="check" size={17}/> 완료 기준</strong><p>{base.completion}</p></div>
+      <div className="msb-check"><strong><ScannerIcon name="check" size={17}/> 완료 기준</strong><p><ReadingText mode="check">{base.completion}</ReadingText></p></div>
       {base.verify && <p className="msb-hint">실제 화면이나 운영 설정을 먼저 확인한 후 수정 여부를 정하세요.</p>}
       <p className="msb-hint">전달 전 업체명과 민감한 내용을 확인하세요. 카드의 QR은 공개 체험으로 연결됩니다.</p>
     </div>

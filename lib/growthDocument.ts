@@ -7,7 +7,7 @@ export function buildGrowthDocument(report:MarketingReport):ReportBlock[] {
   for(const c of GROWTH_CONCEPTS)b.push({kind:'subheading',text:`${c.id} · ${c.title}`},{kind:'body',text:c.text},{kind:'body',text:`확인할 지표: ${c.metric}`});
   for(const [i,t] of plan.tasks.entries()) {
     b.push({kind:'subheading',text:`${i+1}. ${t.title}`},{kind:'body',text:`${t.areas.join(' / ')} · ${t.channel} · ${GROWTH_STATUS[t.status]} · ${t.owner}`},{kind:'body',text:`현재 근거: ${t.evidence}`},{kind:'body',text:`수정 위치: ${t.location}`});
-    t.steps.forEach((step,n)=>b.push({kind:'body',text:`${n+1}) ${step}`}));
+    t.steps.forEach((step,n)=>b.push({kind:'body',focus:'step',text:`${n+1}) ${step}`}));
     b.push({kind:'body',text:`TO-BE · 적용 목표 / 작성 틀: ${t.toBe}`},{kind:'body',text:`기대하는 변화: ${t.change}`},{kind:'body',text:`확인 KPI: ${t.kpi}`},{kind:'body',text:`완료 확인: ${t.verify}`});
     t.sources.forEach(id=>b.push({kind:'body',text:`공식 근거: ${GROWTH_SOURCES[id].title}`,href:GROWTH_SOURCES[id].url}));
   }

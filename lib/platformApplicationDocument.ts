@@ -11,9 +11,9 @@ export function buildPlatformApplicationDocument(report:MarketingReport):ReportB
   const route=applicationRoute(model,platform.id);
   blocks.push({kind:'subheading',text:`${platform.label} 설정·설치 방법`},{kind:'body',text:route.scope});
   for(const guide of route.guides){
-   blocks.push({kind:'subheading',text:guide.title},{kind:'body',text:`입력 위치: ${guide.path.join(' → ')}`});
-   for(const [index,step] of guide.steps.entries())blocks.push({kind:'body',text:`${index+1}. ${step}`});
-   blocks.push({kind:'body',text:`완료 확인: ${guide.check}`});
+   blocks.push({kind:'subheading',text:guide.title},{kind:'body',focus:'path',text:`입력 위치: ${guide.path.join(' → ')}`});
+   for(const [index,step] of guide.steps.entries())blocks.push({kind:'body',focus:'step',text:`${index+1}. ${step}`});
+   blocks.push({kind:'body',focus:'check',text:`완료 확인: ${guide.check}`});
   }
   for(const source of route.sources)blocks.push({kind:'body',text:source.title,href:source.url});
  }

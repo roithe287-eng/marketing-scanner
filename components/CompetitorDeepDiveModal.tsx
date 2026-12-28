@@ -8,6 +8,7 @@
  * - 반응형 (모바일: 풀스크린, 데스크탑: 중앙 모달)
  */
 
+import ReadingText from './report/ReadingText';
 import { useEffect, useRef, useState } from "react";
 import { CompetitorDeepDiveSchema, type CompetitorDeepDive } from "../lib/reportSchema";
 import {requestJson,RequestError} from '@/lib/client/request';
@@ -179,7 +180,7 @@ export default function CompetitorDeepDiveModal({
                     </h4>
                   </div>
                   <p className="text-[15px] md:text-[17px] font-semibold leading-relaxed break-words">
-                    {data.summary}
+                    <ReadingText>{data.summary}</ReadingText>
                   </p>
                 </div>
               )}
@@ -247,7 +248,7 @@ export default function CompetitorDeepDiveModal({
                       ⚠️ 카피 약점
                     </div>
                     <p className="text-[13px] md:text-[14px] text-amber-800 leading-snug break-words">
-                      {data.copyStrategy.weakness}
+                      <ReadingText>{data.copyStrategy.weakness}</ReadingText>
                     </p>
                   </div>
                 )}
@@ -287,7 +288,7 @@ export default function CompetitorDeepDiveModal({
 
                 {data.ctaStyle.analysis && (
                   <p className="text-[14px] md:text-[15px] text-neutral-800 leading-relaxed break-words">
-                    {data.ctaStyle.analysis}
+                    <ReadingText>{data.ctaStyle.analysis}</ReadingText>
                   </p>
                 )}
               </div>

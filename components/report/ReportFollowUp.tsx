@@ -1,5 +1,6 @@
 'use client';
 
+import ReadingText from './ReadingText';
 import React, { forwardRef, useEffect, useId, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import type { MarketingReport } from '@/lib/reportSchema';
 import type { ExecutionPlan, buildPageEdits } from '@/lib/reportExecution';
@@ -284,7 +285,7 @@ const ReportFollowUp = forwardRef<FollowUpHandle, Props>(function ReportFollowUp
                     </div>}
                     <details>
                       <summary><span>수정 방법</span></summary>
-                      <p>{s.item.action}</p>
+                      <p><ReadingText mode="step">{s.item.action}</ReadingText></p>
                     </details>
                     <button
                       type="button"

@@ -1,3 +1,5 @@
+import ReadingText from './ReadingText';
+import type {ReadingMode} from '@/lib/readingEmphasis';
 import DraftText from './DraftText';
 import React from 'react';
 import ReadingDisclosure from '../ReadingDisclosure';
@@ -7,21 +9,21 @@ import SourceSketch from './PageModelGraphic';
 export {SourceSketch};
 
 /** Source quotations stay verbatim. A short sentence or authored summary can lead longer commentary. */
-export function CompactText({text,summary,verbatim=false,className='',label}:{text:string;summary?:string;verbatim?:boolean;className?:string;label?:string}){
+export function CompactText({text,summary,verbatim=false,className='',label,mode}:{text:string;mode?:ReadingMode;summary?:string;verbatim?:boolean;className?:string;label?:string}){
   if(!text)return null;
   const long=text.trim().length>220 || text.trim().split(/\n+/).length>4;
   if(verbatim)return <p className={`report-compact-text ${className}`}>{text}</p>;
-  if(!long&&(!summary||summary.trim()===text.trim()))return <p className={`report-compact-text ${className}`}><DraftText text={text}/></p>;
+  if(!long&&(!summary||summary.trim()===text.trim()))return <p className={`report-compact-text ${className}`}><DraftText mode={mode} text={text}/></p>;
 
   const points=reportReadingPoints(text);
   const first=points[0]||text.trim();
   const preview=summary || (first.length<=110?first:undefined);
   const detail=points.length>1&&preview&&reportPhraseKey(preview)===reportPhraseKey(first)?points.slice(1):points;
-  if(detail.length===1&&preview&&reportPhraseKey(detail[0])===reportPhraseKey(preview))return <p className={`report-compact-text ${className}`}><DraftText text={detail[0]}/></p>;
-  return <ReadingDisclosure title={label||(detail.length>1?`상세 설명 · ${detail.length}개 요점`:'상세 설명')} preview={preview?<DraftText text={preview}/>:undefined} className={`prose-reading ${className}`}>
+  if(detail.length===1&&preview&&reportPhraseKey(detail[0])===reportPhraseKey(preview))return <p className={`report-compact-text ${className}`}><DraftText mode={mode} text={detail[0]}/></p>;
+  return <ReadingDisclosure title={label||(detail.length>1?`상세 설명 · ${detail.length}개 요점`:'상세 설명')} preview={preview?<DraftText mode={mode} text={preview}/>:undefined} className={`prose-reading ${className}`}>
     {detail.length>1
-      ? <ul className="report-compact-text report-reading-points">{detail.map((point,i)=><li key={i}><DraftText text={point}/></li>)}</ul>
-      : <p className="report-compact-text"><DraftText text={detail[0]||text}/></p>}
+      ? <ul className="report-compact-text report-reading-points">{detail.map((point,i)=><li key={i}><DraftText mode={mode} text={point}/></li>)}</ul>
+      : <p className="report-compact-text"><DraftText mode={mode} text={detail[0]||text}/></p>}
   </ReadingDisclosure>;
 }
 
@@ -51,7 +53,7 @@ const sourceCards=[
 export function SourceReferenceDiagram({details}:{details:React.ReactNode}){
  return <aside className="report-source-reference" aria-label="외부 출처 활용 안내">
   <div className="report-source-rule"><div data-kind="use"><span>이 출처에서 살펴볼 점</span><strong>페이지에서 정보를 보여 주는 순서</strong></div><div data-kind="skip"><span>업종이 다르면 비교 제외</span><strong>상품·가격·경쟁력</strong></div></div>
-  <div className="report-source-patterns">{sourceCards.map(c=><div key={c.type}><SourceSketch type={c.type}/><strong>{c.title}</strong><small>{c.detail}</small></div>)}</div>
+  <div className="report-source-patterns">{sourceCards.map(c=><div key={c.type}><SourceSketch type={c.type}/><strong>{c.title}</strong><small><ReadingText>{c.detail}</ReadingText></small></div>)}</div>
   <VisualSteps kind="sources" label="외부 출처 검토 순서"/>
   <p className="report-visual-caution">AI 답변이 인용한 출처입니다. 경쟁사나 추천 사례로 검증한 목록이 아닙니다.</p>
   <details className="report-text-detail"><summary className="simple-report-summary"><span>외부 출처를 활용하는 방법</span></summary><div>{details}</div></details>

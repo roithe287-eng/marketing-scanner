@@ -19,7 +19,7 @@ export function StrategyDetail({label,subject,children,defaultOpen=false}:{label
 }
 
 export function StrategyField({title,children}:{title:string;children:React.ReactNode}){
-  return <div className="strategy-field"><strong>{title}</strong><div>{typeof children==="string"?<DraftText text={children}/>:children}</div></div>;
+  return <div className="strategy-field"><strong>{title}</strong><div>{typeof children==="string"?<DraftText mode={title==='성과 확인'?'check':'body'} text={children}/>:children}</div></div>;
 }
 
 function WordList({items}:{items:string[]}){

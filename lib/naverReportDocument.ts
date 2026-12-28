@@ -12,7 +12,7 @@ export function buildNaverReportDocument(report:MarketingReport):ReportBlock[] {
       blocks.push({kind:'subheading',text:`[${NAVER_CATEGORIES[check.category]}] ${check.title}`},
         {kind:'body',text:`${NAVER_STATUS[check.status]} · ${NAVER_OWNERS[check.owner]} · ${check.basis==='official'?'공식 안내 기반':'스캐너 관측·운영 제안'}`},
         {kind:'body',text:`확인 근거: ${check.evidence}`},{kind:'body',text:check.interpretation});
-      check.steps.forEach((step,i)=>blocks.push({kind:'body',text:`${i+1}. ${step}`}));
+      check.steps.forEach((step,i)=>blocks.push({kind:'body',focus:'step',text:`${i+1}. ${step}`}));
       blocks.push({kind:'body',text:`완료 확인: ${check.completion}`});
       for(const source of naver.sources.filter(s=>check.sourceIds.includes(s.id))) {
         const url=safeHttpUrl(source.url);if(url)blocks.push({kind:'body',text:`공식 근거: ${source.title} · 확인 ${source.reviewedAt}${source.updatedAt?` · 개정 ${source.updatedAt}`:''}`,href:url});

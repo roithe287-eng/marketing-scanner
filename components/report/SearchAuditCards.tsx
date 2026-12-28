@@ -64,9 +64,9 @@ export function ProductOfferAuditCard({audit,url,canRead=false}:{audit?:ProductO
       <ProductLabelCheck key={url+audit.product} audit={audit} canRead={canRead}/>
       <p className="report-note">단일 상품·판매 조건의 정적 원문 기준입니다. 옵션별 가격과 재고, 렌더링 후 값은 실제 페이지에서 확인합니다.</p>
       <RoleBox role="proposal" label="수정·검증 순서"><ol className="search-evidence-steps">
-        <li>상품 관리에서 실제 판매가·통화·재고와 화면의 선택 옵션을 대조합니다.</li>
-        <li>화면과 구조화 데이터를 출력하는 상품 설정·스킨·앱을 찾아 같은 판매 조건을 반영합니다.</li>
-        <li>같은 상품 페이지를 재진단하고 Google 리치 결과 테스트에서 출력값을 확인합니다.</li>
+        <li>상품 관리에서 실제 <strong className="reading-focus" data-focus="key">판매가·통화·재고</strong>와 화면의 선택 옵션을 대조합니다.</li>
+        <li>화면과 구조화 데이터를 출력하는 <strong className="reading-focus" data-focus="key">상품 설정·스킨·앱</strong>을 찾아 같은 판매 조건을 반영합니다.</li>
+        <li>같은 상품 페이지를 재진단하고 <strong className="reading-focus" data-focus="check">Google 리치 결과 테스트</strong>에서 출력값을 확인합니다.</li>
       </ol></RoleBox>
       <div className="naver-sources"><ReportJumpLink id="report-view-search-platforms">플랫폼별 수정 위치</ReportJumpLink><a href="https://search.google.com/test/rich-results" {...hrefProps}>리치 결과 테스트 ↗</a></div>
     </div>

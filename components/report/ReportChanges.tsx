@@ -1,5 +1,6 @@
 'use client';
 
+import ReadingText from './ReadingText';
 import HeadlineReview from './HeadlineReview';
 import {gates,states} from '@/lib/studio';
 import ScoreExplorer from './ScoreExplorer';
@@ -99,7 +100,7 @@ function ChangeSummary({report,snapshot,canRead}: {canRead?:boolean;report:Marke
         const rows=diff.screen.filter(v=>v.group===id);
         return rows.length>0?<details key={id} data-group={id}>
           <summary><span>{label}</span><strong>{rows.length}건</strong></summary>
-          <ul>{rows.map(v=><li key={v.id}><strong>{v.title}</strong><p>{v.action}</p></li>)}</ul>
+          <ul>{rows.map(v=><li key={v.id}><strong>{v.title}</strong><p><ReadingText mode="step">{v.action}</ReadingText></p></li>)}</ul>
         </details>:<div key={id}><span>{label}</span><strong>0건</strong></div>;
       })}</div>
     </section>}

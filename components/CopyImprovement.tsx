@@ -1,3 +1,4 @@
+import ReadingText from './report/ReadingText';
 import DraftText from './report/DraftText';
 import React from 'react';
 import {RoleBox} from './report/ReportRole';
@@ -32,7 +33,7 @@ export default function CopyImprovement({exampleCopy,competitorAnalysis,pageEdit
       const sameProposal=!!item.proposed&&reportPhraseKey(item.proposed)===reportPhraseKey(edit?.after);
       return <article className="report-copy-item" key={item.id}>
         <h4><DiagnosisIcon axis={item.axis}/>{item.label}</h4>
-        <p className="report-note">{item.hint}</p>
+        <p className="report-note"><ReadingText>{item.hint}</ReadingText></p>
         {((item.current&&!sameCurrent)||!sameProposal)&&<div className="report-copy-pair">
           {item.current&&!sameCurrent&&<RoleBox role="current" label="변경 전 · 수집 문구"><p>{item.current}</p></RoleBox>}
           {!sameProposal&&<RoleBox role="proposal" label="변경 후 · 문구 제안"><p><DraftText text={item.proposed||'저장된 제안이 없습니다.'}/></p></RoleBox>}

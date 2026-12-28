@@ -52,7 +52,19 @@ export async function renderReportPdf(report:MarketingReport,onProgress:(text:st
         ctx.fillText(line.text,line.x,top);
         for(const range of line.emphasis||[]){
           const start=line.x+ctx.measureText(line.text.slice(0,range.start)).width,end=line.x+ctx.measureText(line.text.slice(0,range.end)).width;
-          ctx.strokeStyle='#9aacc3';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(start,top+line.size+2);ctx.lineTo(end,top+line.size+2);ctx.stroke();
+          if(range.kind&&end>start){
+            ctx.save();
+            ctx.strokeStyle=range.kind==='check'?'#075f55':'#193e72';
+            ctx.fillStyle=ctx.strokeStyle;
+            ctx.lineWidth=line.size*.034;
+            ctx.lineJoin='round';
+            const phrase=line.text.slice(range.start,range.end);
+            ctx.fillText(phrase,start,top,end-start);
+            ctx.strokeText(phrase,start,top,end-start);
+            ctx.restore();
+          }
+          if(range.kind==='key')continue;
+          ctx.strokeStyle=range.kind==='check'?'#479c88':'#9aacc3';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(start,top+line.size+2);ctx.lineTo(end,top+line.size+2);ctx.stroke();
         }
         if((line.href||line.targetId) && line.width) {
           ctx.strokeStyle=line.color;ctx.lineWidth=0.5;ctx.beginPath();

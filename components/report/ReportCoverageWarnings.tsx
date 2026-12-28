@@ -1,3 +1,4 @@
+import ReadingText from './ReadingText';
 import React from 'react';
 import type {MarketingReport} from '@/lib/reportSchema';
 import {describeCoverageWarning} from '@/lib/reportCoverage';
@@ -13,7 +14,7 @@ export default function ReportCoverageWarnings({warnings}:{warnings:MarketingRep
       return <li key={`${warning.key}-${i}`}>
         <div className="report-coverage-row-heading"><h4>{entry.title}</h4><span className="report-pill warning">{entry.status}</span></div>
         {entry.observation&&<p className="report-note">{entry.observation}</p>}
-        <dl className="report-pair-grid"><div><dt>결과에 미치는 영향</dt><dd>{entry.impact}</dd></div><div><dt>다음 확인 방법</dt><dd>{entry.guide}</dd></div></dl>
+        <dl className="report-pair-grid"><div><dt>결과에 미치는 영향</dt><dd><ReadingText>{entry.impact}</ReadingText></dd></div><div><dt>다음 확인 방법</dt><dd><ReadingText>{entry.guide}</ReadingText></dd></div></dl>
         {entry.target&&<ReportJumpLink id={entry.target}>{entry.title} 점검 결과 열기</ReportJumpLink>}
       </li>;
     })}</ul>

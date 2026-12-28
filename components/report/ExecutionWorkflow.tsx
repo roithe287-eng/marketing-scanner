@@ -1,4 +1,5 @@
 'use client';
+import ReadingText from './ReadingText';
 import DraftText from './DraftText';
 import {CopyWork} from './CopyWork';
 export {CopyWork} from './CopyWork';
@@ -74,14 +75,14 @@ export function TodayWork({plan,reportUrl,onRequest}:{plan:ExecutionPlan;reportU
     <div className="work-card-top"><span className="work-number" aria-hidden="true">{String(i+1).padStart(2,'0')}</span><span>담당 · {t.ownerLabel}</span></div>
     <SourceSketch type={g.patterns[0].kind}/>
     <header className="work-task-heading"><h4>{t.title}</h4>
-     {![t.title,action,evidence].some(text=>reportPhraseKey(text)===reportPhraseKey(hint))&&<p className="report-note">{hint}</p>}
+     {![t.title,action,evidence].some(text=>reportPhraseKey(text)===reportPhraseKey(hint))&&<p className="report-note"><ReadingText>{hint}</ReadingText></p>}
     </header>
     <div className="priority-proof">
      <div><strong>{t.source}</strong><WorkLink id={anchor} ariaLabel={t.title+' '+linkLabel}>{linkLabel}</WorkLink></div>
      <TaskEvidence value={evidence} title={t.title}/>
     </div>
     <RoleBox role={verify?'review':'proposal'} label={verify?'확인 후 적용':'수정 제안'}><CompactText text={action}/></RoleBox>
-    <ReadingDisclosure title="작업 상세 · 위치와 완료 기준" className="task-reading"><RoleBox role="location" label="확인할 곳"><p>{t.location}</p></RoleBox><p className="report-action-line"><strong>완료 기준</strong><span>{t.completion}</span></p>{t.related.map(link=><WorkLink key={link.anchor} id={link.anchor}>{t.related.length===1?'실행 계획에서 작업 열기':link.title}</WorkLink>)}</ReadingDisclosure>
+    <ReadingDisclosure title="작업 상세 · 위치와 완료 기준" className="task-reading"><RoleBox role="location" label="확인할 곳"><p>{t.location}</p></RoleBox><p className="report-action-line"><strong>완료 기준</strong><span><ReadingText mode="check">{t.completion}</ReadingText></span></p>{t.related.map(link=><WorkLink key={link.anchor} id={link.anchor}>{t.related.length===1?'실행 계획에서 작업 열기':link.title}</WorkLink>)}</ReadingDisclosure>
     {onRequest&&<button type="button" data-hide-on-export className="msb-task" aria-label={t.title+' 요청서 만들기'} onClick={()=>onRequest(t.anchor)}>이 작업 전달하기 <span aria-hidden="true">↗</span></button>}
    </li>;
   })}</ol>:<p className="work-empty">이 보고서에는 보완이 필요한 작업이 저장돼 있지 않습니다.</p>}
@@ -100,7 +101,7 @@ export function PageEditPreview({report}:{report:MarketingReport}) {
  return <section className="report-card report-workflow" id="report-page-edits" aria-label="내 페이지 개선 전후">
   <Heading eyebrow="문구 수정" title={<>원문과 <span className="report-type-highlight">수정 제안</span> 비교</>} note={`${reportSiteLabel(report)} · 변경한 표현은 밑줄로 표시합니다. 적용은 사이트 관리자에서 진행하세요.`}/>
   <div className="work-tabs" role="group" aria-label="개선 전후 항목 선택">{items.map(t=><button type="button" key={t.id} id={`report-edit-${t.id}`} data-report-tab="true" aria-pressed={selected===t.id} aria-controls={id} onClick={()=>setSelected(t.id)}>{t.label}</button>)}</div>
-  <div id={id} className="work-edit-content" aria-live="polite"><p className="work-location"><b>수정 위치</b> {item.location}</p><div className="work-before-after"><RoleBox role="current" label={item.before?"변경 전":"변경 전 · 원문 미확인"} kicker="AS-IS"><h4>{item.label}</h4><p>{item.before||item.missing}</p><small>{item.source}</small></RoleBox><RoleBox role="proposal" label="변경 후 · 제안" kicker="TO-BE · 제안"><h4>{unchanged?'현재 문구 유지':item.after.includes('[')?'실제 정보를 넣어 완성할 문장':'수정 제안'}</h4>{!unchanged&&<p>{item.after?(item.before?changedText(item.before,item.after).map((part,i)=>part.changed?<mark key={i}><DraftText text={part.text}/></mark>:<DraftText key={i} text={part.text}/>):<DraftText text={item.after}/>):'저장된 제안이 없습니다.'}</p>}{!item.before&&item.after&&<small>{item.id==='hero'?'이미지·스크립트로 표시한 제목과 H1을 대조하세요.':item.id==='cta'?'현재 화면의 버튼과 대조하세요.':'관리자 화면의 검색 설정과 대조하세요.'}</small>}</RoleBox></div><p className="report-action-line"><strong>완료 기준</strong><span>{item.check}</span></p><ReadingDisclosure key={item.id} title={`${item.label} 수정 위치와 적용 방법`} className="report-supporting-detail"><Guidebook title={item.label} current={item.before} topic={item.id==='hero'?'heading':item.id==='title'?'title':item.id==='description'?'description':'cta'} proposal={item.after} hideRepeatedProposal/></ReadingDisclosure><CopyWork key={'copy-'+item.id} label={`${item.label} 수정안 복사`} text={()=>`대상 URL: ${report.url}\n위치: ${item.location}\n원문 출처: ${item.source}\n현재: ${item.before||item.missing}\n제안·작성 틀: ${item.after}\n완료 확인: ${item.check}\n\n${guideInstruction(buildSiteGuide(report,{title:item.label,current:item.before,proposal:item.after,topic:item.id==='hero'?'heading':item.id==='title'?'title':item.id==='description'?'description':'cta'}))}`}/></div>
+  <div id={id} className="work-edit-content" aria-live="polite"><p className="work-location"><b>수정 위치</b> {item.location}</p><div className="work-before-after"><RoleBox role="current" label={item.before?"변경 전":"변경 전 · 원문 미확인"} kicker="AS-IS"><h4>{item.label}</h4><p>{item.before||item.missing}</p><small>{item.source}</small></RoleBox><RoleBox role="proposal" label="변경 후 · 제안" kicker="TO-BE · 제안"><h4>{unchanged?'현재 문구 유지':item.after.includes('[')?'실제 정보를 넣어 완성할 문장':'수정 제안'}</h4>{!unchanged&&<p>{item.after?(item.before?changedText(item.before,item.after).map((part,i)=>part.changed?<mark key={i}><DraftText text={part.text}/></mark>:<DraftText key={i} text={part.text}/>):<DraftText text={item.after}/>):'저장된 제안이 없습니다.'}</p>}{!item.before&&item.after&&<small>{item.id==='hero'?'이미지·스크립트로 표시한 제목과 H1을 대조하세요.':item.id==='cta'?'현재 화면의 버튼과 대조하세요.':'관리자 화면의 검색 설정과 대조하세요.'}</small>}</RoleBox></div><p className="report-action-line"><strong>완료 기준</strong><span><ReadingText mode="check">{item.check}</ReadingText></span></p><ReadingDisclosure key={item.id} title={`${item.label} 수정 위치와 적용 방법`} className="report-supporting-detail"><Guidebook title={item.label} current={item.before} topic={item.id==='hero'?'heading':item.id==='title'?'title':item.id==='description'?'description':'cta'} proposal={item.after} hideRepeatedProposal/></ReadingDisclosure><CopyWork key={'copy-'+item.id} label={`${item.label} 수정안 복사`} text={()=>`대상 URL: ${report.url}\n위치: ${item.location}\n원문 출처: ${item.source}\n현재: ${item.before||item.missing}\n제안·작성 틀: ${item.after}\n완료 확인: ${item.check}\n\n${guideInstruction(buildSiteGuide(report,{title:item.label,current:item.before,proposal:item.after,topic:item.id==='hero'?'heading':item.id==='title'?'title':item.id==='description'?'description':'cta'}))}`}/></div>
  </section>;
 }
 export function PageWorkMap({plan}:{plan:ExecutionPlan}) {
@@ -110,7 +111,7 @@ export function PageWorkMap({plan}:{plan:ExecutionPlan}) {
  return <section className="report-card report-workflow" id="report-work-map" aria-label="페이지 수정 위치 안내">
   <Heading eyebrow="페이지 구성" title={<>위치별 <span className="report-type-highlight">수정 작업</span></>} note={`작업 ${plan.tasks.length}개 · 수정 위치 ${new Set(plan.tasks.map(t=>t.zone)).size}곳`}/>
   <div className="work-map-layout"><div className="work-wireframe" role="group" aria-label="수정 위치 선택"><div className="work-window" aria-hidden="true"><i/><i/><i/></div>{visibleWorkZones(plan).map((z,i)=><button type="button" key={z.id} data-zone={z.id} aria-pressed={selected===z.id} aria-controls={id} onClick={()=>setChosen(z.id)}><span className="work-number" aria-hidden="true">{String(i+1).padStart(2,'0')}</span><strong>{z.label}<small>{z.hint}</small></strong><b>{plan.tasks.filter(t=>t.zone===z.id).length}<small>개</small></b></button>)}</div>
-   <div className="work-map-detail" id={id}><span className="work-kicker">선택한 위치</span><h4>{zone.label}</h4><p className="work-map-count" role="status">작업 {tasks.length}개</p>{tasks.length?<ul>{tasks.map(t=><li key={t.id}><WorkLink id={t.anchor}>{t.title}</WorkLink><p>담당 {t.ownerLabel} · 근거 {t.source}</p></li>)}</ul>:<p className="work-empty">선택한 위치에서 먼저 보완할 작업을 찾지 못했습니다.</p>}<RoleBox role="verify" className="work-check" label="완료 확인"><p>{zone.check}</p></RoleBox></div>
+   <div className="work-map-detail" id={id}><span className="work-kicker">선택한 위치</span><h4>{zone.label}</h4><p className="work-map-count" role="status">작업 {tasks.length}개</p>{tasks.length?<ul>{tasks.map(t=><li key={t.id}><WorkLink id={t.anchor}>{t.title}</WorkLink><p>담당 {t.ownerLabel} · 근거 {t.source}</p></li>)}</ul>:<p className="work-empty">선택한 위치에서 먼저 보완할 작업을 찾지 못했습니다.</p>}<RoleBox role="verify" className="work-check" label="완료 확인"><p><ReadingText mode="check">{zone.check}</ReadingText></p></RoleBox></div>
   </div>
  </section>;
 }
@@ -169,7 +170,7 @@ export function ExecutionBoard({report,plan,linkIssueDetails=false}:{report:Mark
            <p><strong>출처</strong>{other.source}</p>
            {otherIssue?<WorkLink id={otherIssue}>이 이슈의 관측 내용과 수정 제안</WorkLink>:<><p><strong>확인 근거</strong>{other.evidence}</p><p><strong>추가할 작업</strong><DraftText text={other.action}/></p></>}
            {linkIssueDetails&&other.evidenceAnchor&&<WorkLink id={other.evidenceAnchor}>{other.criteriaOnly?'이 작업의 확인 기준 보기':'이 작업이 필요한 이유 보기'}</WorkLink>}
-           <p><strong>완료 확인</strong>{other.completion}</p>
+           <p><strong>완료 확인</strong><ReadingText mode="check">{other.completion}</ReadingText></p>
            <Guidebook title={other.title} scope={other.guideScope} instructions={other.instructions} completion={other.completion} current={other.current} evidence={other.evidence} proposal={other.action} hideRepeatedProposal/>
           </div></details>;
          })}

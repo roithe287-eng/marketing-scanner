@@ -1,4 +1,5 @@
 "use client";
+import ReadingText from './ReadingText';
 import {CompactText,VisualSteps,SourceReferenceDiagram} from './ReportVisualSummary';
 import React,{useState,useContext} from 'react';
 import {ChapterExpanded} from './ReportChapter';
@@ -16,7 +17,7 @@ import {contentBrief,insightNotes,sourceReferenceGuide,messageThemes,messageCell
 function Heading({label,title,note}:{label:string;title:string;note?:string}) {return <div className="report-card-heading"><p className="report-eyebrow">{label}</p><h3>{title}</h3>{note&&<CompactText className="report-note" text={note} summary={label==='SOURCE DIRECTORY'?'AI가 답변의 출처로 연결한 외부 링크입니다. 경쟁사로 비교하려면 실제 제공 분야를 먼저 확인하세요.':label==='BRAND ANSWER REVIEW'?'브랜드를 언급한 답변의 업체명·서비스·출처를 대조하세요.':label==='MESSAGE COVERAGE'?'수집한 제목과 설명에서 찾은 표현만 비교합니다. 실제 서비스 제공 여부는 페이지에서 확인하세요.':undefined}/>}{label==='QUESTION → PAGE'&&<VisualSteps kind="questions"/>}</div>;}
 function Empty({children}:{children:React.ReactNode}) {return <p className="report-empty">{children}</p>;}
 function Link({url,children}:{url:string;children:React.ReactNode}) {return <a className="report-source-link" href={url} target="_blank" rel="noopener noreferrer">{children} ↗</a>;}
-export function CollectionCoverage({data}:{data:ReportInsights}) {return <article className="report-card" aria-label="데이터 수집 현황"><Heading label="DATA COVERAGE" title="어디까지 확인했나요?" note="현재 보고서에 저장된 범위입니다. 항목별 확인 범위가 다르면 미확인 상태를 함께 표시합니다."/><div className="report-four-grid">{data.coverage.map((c,i)=><div className="report-stat" key={c.label}><div className="report-stat-top"><DiagnosisIcon axis={i===0?'firstView':i===1?'seo':i===2?'trust':'adLanding'}/><span className="report-pill">{c.state}</span></div><h4>{c.label}</h4><strong>{c.value}</strong><p>{c.detail}</p></div>)}</div></article>;}
+export function CollectionCoverage({data}:{data:ReportInsights}) {return <article className="report-card" aria-label="데이터 수집 현황"><Heading label="DATA COVERAGE" title="어디까지 확인했나요?" note="현재 보고서에 저장된 범위입니다. 항목별 확인 범위가 다르면 미확인 상태를 함께 표시합니다."/><div className="report-four-grid">{data.coverage.map((c,i)=><div className="report-stat" key={c.label}><div className="report-stat-top"><DiagnosisIcon axis={i===0?'firstView':i===1?'seo':i===2?'trust':'adLanding'}/><span className="report-pill">{c.state}</span></div><h4>{c.label}</h4><strong>{c.value}</strong><p><ReadingText>{c.detail}</ReadingText></p></div>)}</div></article>;}
 export function ConversionPath({data}:{data:ReportInsights}) {
   const goal=reportGoal(data.sitePurpose);
   if(data.evidenceReview)return <article id="report-conversion-verification" className="report-card" aria-label="전환 흐름 직접 확인">
@@ -31,7 +32,7 @@ export function ConversionPath({data}:{data:ReportInsights}) {
   </article>;
 
   const lowest=Math.min(...data.stages.map(s=>s.score));
-  return <article className="report-card" aria-label="고객 전환 준비도"><Heading label="CONVERSION READINESS" title="고객이 결정하기까지, 네 단계" note={insightNotes.stages}/><ol className="report-journey">{data.stages.map((s,i)=><li key={s.key} className={s.score===lowest?'is-focus':''}><div className="report-step-top"><span>{String(i+1).padStart(2,'0')}</span>{s.score===lowest&&<b>우선 검토</b>}</div><h4>{s.label}</h4><div className="report-score"><strong>{s.score}</strong><span>/ 100</span></div><div className="report-meter" aria-hidden="true"><i style={{width:`${s.score}%`}}/></div><p>{s.action}</p></li>)}</ol></article>;
+  return <article className="report-card" aria-label="고객 전환 준비도"><Heading label="CONVERSION READINESS" title="고객이 결정하기까지, 네 단계" note={insightNotes.stages}/><ol className="report-journey">{data.stages.map((s,i)=><li key={s.key} className={s.score===lowest?'is-focus':''}><div className="report-step-top"><span>{String(i+1).padStart(2,'0')}</span>{s.score===lowest&&<b>우선 검토</b>}</div><h4>{s.label}</h4><div className="report-score"><strong>{s.score}</strong><span>/ 100</span></div><div className="report-meter" aria-hidden="true"><i style={{width:`${s.score}%`}}/></div><p><ReadingText mode="step">{s.action}</ReadingText></p></li>)}</ol></article>;
 }
 export function AnswerPageMap({data,linkToObservations=false}:{data:ReportInsights;linkToObservations?:boolean}) {
   return <article className="report-card" aria-label="질문과 답변 페이지 지도">
@@ -60,7 +61,7 @@ export function BrandReview({data,linkToObservations=false}:{data:ReportInsights
     <BrandReviewPath data={data}/>
     {stats.verified===0&&<CompactText className="report-explanation" text={data.reviewExplanation}/>}
     {!!stats.unavailable&&<p className="report-note">나머지 {stats.unavailable}건은 검색·출처 확인 미완료 또는 중복 관측으로 집계에서 제외했습니다. {linkToObservations?<ReportJumpLink id="report-view-geo-observations">집계에서 제외된 답변의 상태 보기</ReportJumpLink>:'실제 AI 답변에서 개별 상태를 확인하세요.'}</p>}
-    {!!stats.verified&&<details className="report-inline-details"><summary className="simple-report-summary"><span>대조 대상 선정 근거 보기</span></summary><p>{data.reviewExplanation}</p><ul className="report-reason-list"><li>브랜드 미언급: {stats.noBrand}건</li><li>브랜드 언급 여부 미확인: {stats.unknownMention}건</li><li>브랜드 언급 + 자사 출처 연결: {stats.ownSource}건</li><li>브랜드 언급 + 대조 가능한 외부 출처 미확인: {stats.missingSource}건</li><li>브랜드 언급 + 외부 출처만 연결: {data.reviews.length}건 → 우선 대조 대상</li></ul><p className="report-note">0건이면 이 조건으로 고를 답변이 없었다는 뜻입니다. 다른 답변의 내용은 별도로 확인하세요.</p></details>}
+    {!!stats.verified&&<details className="report-inline-details"><summary className="simple-report-summary"><span>대조 대상 선정 근거 보기</span></summary><p><ReadingText>{data.reviewExplanation}</ReadingText></p><ul className="report-reason-list"><li>브랜드 미언급: {stats.noBrand}건</li><li>브랜드 언급 여부 미확인: {stats.unknownMention}건</li><li>브랜드 언급 + 자사 출처 연결: {stats.ownSource}건</li><li>브랜드 언급 + 대조 가능한 외부 출처 미확인: {stats.missingSource}건</li><li>브랜드 언급 + 외부 출처만 연결: {data.reviews.length}건 → 우선 대조 대상</li></ul><p className="report-note">0건이면 이 조건으로 고를 답변이 없었다는 뜻입니다. 다른 답변의 내용은 별도로 확인하세요.</p></details>}
     <VisualSteps label="브랜드 답변 대조 순서" items={[
       {title:'업체명',detail:'답변과 출처에 적힌 업체명이 일치하는지 확인하세요.',icon:'firstView'},
       {title:'서비스 조건',detail:'서비스·가격·이용 조건을 우리 최신 안내와 대조하세요.',icon:'trust'},
@@ -89,7 +90,7 @@ export function SourceDirectory({data,linkToObservations=false}:{data:ReportInsi
     {!all&&filtered.length>6&&<button type="button" className="report-secondary-button mt-4" aria-controls="report-source-filtered" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>{expanded?'출처 접기':`전체 ${filtered.length}개 출처 보기`}</button>}
     {!!data.eligibleSources.length&&<details className="report-inline-details report-section-reading-guide">
       <summary className="simple-report-summary"><span>외부 출처에서 참고할 수 있는 구성 보기</span></summary>
-      <SourceReferenceDiagram details={<><h4>{sourceReferenceGuide.title}</h4><p>{sourceReferenceGuide.purpose}</p><p>{sourceReferenceGuide.check}</p></>}/>
+      <SourceReferenceDiagram details={<><h4>{sourceReferenceGuide.title}</h4><p><ReadingText>{sourceReferenceGuide.purpose}</ReadingText></p><p><ReadingText mode="check">{sourceReferenceGuide.check}</ReadingText></p></>}/>
     </details>}
     {!!data.excludedSources.length&&<details className="report-inline-details report-excluded-sources"><summary className="simple-report-summary"><span>목록에서 제외한 출처 {data.excludedSources.length}개 · 사유와 원문 기록</span></summary><p className="report-note">추천·비교 목록에서 제외한 출처입니다. AI 답변이 실제로 연결한 주소는 여기서 확인할 수 있습니다.</p><ul>{data.excludedSources.map(s=><li key={s.url}><span><strong>{s.domain}</strong> · {s.reason}</span><Link url={s.url}>{s.title}</Link><small>{s.observations.length}건의 관측 · {s.questions.join(' / ')}</small></li>)}</ul></details>}
   </article>;
@@ -141,7 +142,7 @@ export function KeywordOpportunities({data,compact=false}:{data:ReportInsights;c
  <VisualSteps kind="keywords" label="키워드 선택과 적용 순서"/>
  {data.gaps.length?<div className="keyword-choice-list" role="group" aria-label="대표 표현 선택">{data.gaps.map(k=><button type="button" key={k.keyword} aria-pressed={selected===k.keyword} onClick={()=>setSelected(selected===k.keyword?'':k.keyword)}><strong>{k.keyword}</strong><span>수집 범위에서 {k.count}회 등장</span><small>{!k.inTitle?'검색 제목에 없음':''}{!k.inTitle&&!k.inMetaDescription?' · ':''}{!k.inMetaDescription?'검색 설명에 없음':''}</small><b>{selected===k.keyword?'선택됨':'이 표현 검토하기'}</b></button>)}</div>:<Empty>현재 자료에서 제목·설명 보강을 권할 만한 표현을 찾지 못했습니다. 영문 브랜드·상품 코드는 의미와 페이지 주제의 연결을 먼저 확인해야 합니다. 전체 집계와 표현별 검토에서 원문 빈도를 확인할 수 있습니다.</Empty>}
  {current&&<div className="keyword-next-step" aria-live="polite"><strong>‘{current.keyword}’이 대표 상품·서비스라면</strong><p>검색 제목은 ‘{current.keyword}의 실제 특징 또는 제공 범위 | 브랜드명’처럼 페이지 내용을 설명하세요. 본문에 없는 약속은 넣지 마세요.</p><ReportJumpLink id={current.inTitle?'report-edit-description':'report-edit-title'}>검색 제목·설명 수정안 열기</ReportJumpLink></div>}
- {!!data.heldKeywords.length&&<details className="report-inline-details"><summary className="simple-report-summary"><span>제목 보강에서 보류한 표현 {data.heldKeywords.length}개</span></summary><ul className="keyword-held-list">{data.heldKeywords.map(k=><li key={k.keyword}><strong>{k.keyword} · {k.count}회</strong><p>{k.reason}</p></li>)}</ul></details>}
+ {!!data.heldKeywords.length&&<details className="report-inline-details"><summary className="simple-report-summary"><span>제목 보강에서 보류한 표현 {data.heldKeywords.length}개</span></summary><ul className="keyword-held-list">{data.heldKeywords.map(k=><li key={k.keyword}><strong>{k.keyword} · {k.count}회</strong><p><ReadingText>{k.reason}</ReadingText></p></li>)}</ul></details>}
  <p className="report-note">횟수는 수집한 글 안에서 나온 빈도입니다. 검색량과 인기 순위는 별도 지표입니다.</p></article>;
 }
 export function ActionBacklog({data}:{data:ReportInsights}) {

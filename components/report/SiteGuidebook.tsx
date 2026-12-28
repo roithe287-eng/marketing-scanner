@@ -1,4 +1,5 @@
 'use client';
+import ReadingText from './ReadingText';
 import DraftText from './DraftText';
 import ReportChoice from './ReportChoice';
 import {RoleBox,RoleLabel} from './ReportRole';
@@ -38,9 +39,9 @@ function GuidebookContent(props:GuidebookProps){
    {status&&<p role="status" className="guide-note">{status}</p>}{fallback&&<label className="guide-fallback">전체 작업 지시서<textarea onFocus={event=>event.currentTarget.select()} readOnly rows={8} value={guideInstruction(g)}/></label>}
   </section>}
   <div className="guide-outcomes">
-   <RoleBox role="proposal" label="기대 효과"><p>{g.effect.expected}</p><small>{g.effect.limit}</small></RoleBox>
-   <RoleBox role="verify" label="완료 후 확인"><p>{g.effect.metric}</p>{naverGuideCondition(g.topic)&&<small>{naverGuideCondition(g.topic)}</small>}</RoleBox>
-   <RoleBox role="current" label="판단 근거"><p>{g.effect.mechanism}</p><div className="guide-links">{sources.map(id=><a href={GUIDE_SOURCES[id].url} key={id} target="_blank" rel="noopener noreferrer">{GUIDE_SOURCES[id].title} ↗</a>)}</div><small>공식 문서 확인일 <time dateTime={g.reviewedAt}>{g.reviewedAt}</time></small></RoleBox>
+   <RoleBox role="proposal" label="기대 효과"><p><ReadingText>{g.effect.expected}</ReadingText></p><small><ReadingText>{g.effect.limit}</ReadingText></small></RoleBox>
+   <RoleBox role="verify" label="완료 후 확인"><p><ReadingText mode="check">{g.effect.metric}</ReadingText></p>{naverGuideCondition(g.topic)&&<small>{naverGuideCondition(g.topic)}</small>}</RoleBox>
+   <RoleBox role="current" label="판단 근거"><p><ReadingText>{g.effect.mechanism}</ReadingText></p><div className="guide-links">{sources.map(id=><a href={GUIDE_SOURCES[id].url} key={id} target="_blank" rel="noopener noreferrer">{GUIDE_SOURCES[id].title} ↗</a>)}</div><small>공식 문서 확인일 <time dateTime={g.reviewedAt}>{g.reviewedAt}</time></small></RoleBox>
   </div>
  </div>;
 }

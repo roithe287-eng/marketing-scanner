@@ -1,4 +1,5 @@
 'use client';
+import ReadingText from './ReadingText';
 import React,{useId,useState} from 'react';
 import {calculateSimpleGoal,describeGoal,formatGoalRate,type SimpleGoalInputs} from '@/lib/growthKpi';
 import {GROWTH_MEASUREMENT,GROWTH_SOURCES} from '@/lib/growthKnowledge';
@@ -50,12 +51,12 @@ function GoalCalculator({targetUrl,platform,goal}:Props) {
      <div><dt>목표 {done}</dt><dd>{count(result.values.targetCompleted)}<small>{period.trim()||'기간 미입력'}</small></dd></div>
      <div><dt>필요 {unit}</dt><dd>{requiredLabel}<small>현재 비율 유지 가정</small></dd></div>
     </dl></>:<><h4>{hasErrors? `입력 오류 ${Object.keys(result.errors).length}개 · 표시된 칸을 확인하세요`: `수치 ${entered} / 3개 입력`}</h4>{result.rate!==null&&<p>현재 {search?'클릭률':'완료율'} {rateLabel}</p>}{entered<3&&<p>남은 수치 {3-entered}개를 입력하면 목표를 계산합니다.</p>}</>}
-   {(hasErrors||entered===3||result.required===0)&&<p>{detail}</p>}
+   {(hasErrors||entered===3||result.required===0)&&<p><ReadingText>{detail}</ReadingText></p>}
   </div>
   <p className="report-note">{search?'같은 기간·채널에서 집계한 노출 수와 클릭 수를 입력하세요.':'같은 기간·채널·완료 기준으로 집계한 수치를 입력하세요.'} 필요한 {search?'노출':'방문'} 수는 소수점 이하를 올림합니다.</p>
   <div className="growth-kpi-controls"><button type="button" className="report-secondary-button" disabled={!entered} onClick={()=>edit(draft=>({...draft,inputs:empty()}))}>이 채널의 수치 비우기</button>
    <CopyWork key={JSON.stringify([scope,period,inputs])} text={copyText} label="계산 내용 복사" disabled={hasErrors||result.values.targetCompleted===null||(result.required===null&&(result.values.opportunities===null||result.values.completed===null))}/>
   </div>
-  {store?<div className="smartstore-empty"><strong>판매자센터 또는 광고 보고서에서 같은 기간의 수치를 가져오세요.</strong><p>이 계산기는 스토어 통계와 연동하지 않습니다. 직접 입력할 때 기간·유입·집계 단위를 맞추세요. 방문 횟수와 주문 건수처럼 기준이 다른 값은 따로 보세요.</p></div>:<details open className="growth-measurement"><summary className="simple-report-summary"><span>{search?'검색 노출·클릭 수 확인 위치':'방문·완료 수 확인 위치'}</span></summary><div>{GROWTH_MEASUREMENT.filter(m=>search?/Search Console|서치어드바이저|검색/.test(m.where):/GA4|애널리틱스/.test(m.where)).map(m=><article key={m.title}><h4>{goal&&!search&&m.title==='사이트 문의·구매'?`${goal.label} · 사이트 방문`:m.title}</h4><strong>{m.where}</strong><p>{m.metric}</p><p>{!search&&goal?`${goal.check} 집계 기간과 채널을 맞추고, 실제 완료와 연결된 방문만 입력하세요.`:m.note}</p><a href={GROWTH_SOURCES[m.source].url} target="_blank" rel="noopener noreferrer">공식 측정 가이드 ↗</a></article>)}</div></details>}
+  {store?<div className="smartstore-empty"><strong>판매자센터 또는 광고 보고서에서 같은 기간의 수치를 가져오세요.</strong><p>이 계산기는 스토어 통계와 연동하지 않습니다. 직접 입력할 때 기간·유입·집계 단위를 맞추세요. 방문 횟수와 주문 건수처럼 기준이 다른 값은 따로 보세요.</p></div>:<details open className="growth-measurement"><summary className="simple-report-summary"><span>{search?'검색 노출·클릭 수 확인 위치':'방문·완료 수 확인 위치'}</span></summary><div>{GROWTH_MEASUREMENT.filter(m=>search?/Search Console|서치어드바이저|검색/.test(m.where):/GA4|애널리틱스/.test(m.where)).map(m=><article key={m.title}><h4>{goal&&!search&&m.title==='사이트 문의·구매'?`${goal.label} · 사이트 방문`:m.title}</h4><strong>{m.where}</strong><p><ReadingText mode="check">{m.metric}</ReadingText></p><p>{!search&&goal?`${goal.check} 집계 기간과 채널을 맞추고, 실제 완료와 연결된 방문만 입력하세요.`:m.note}</p><a href={GROWTH_SOURCES[m.source].url} target="_blank" rel="noopener noreferrer">공식 측정 가이드 ↗</a></article>)}</div></details>}
  </section>;
 }

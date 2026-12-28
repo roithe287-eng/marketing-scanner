@@ -1,4 +1,5 @@
 "use client";
+import ReadingText from './report/ReadingText';
 import {ReadingToggle} from './ReadingDisclosure';
 import {CompactText} from './report/ReportVisualSummary';
 import {activeCitation} from '@/lib/activeCitation';
@@ -35,7 +36,7 @@ function AnswerRecord({row, multiple, index, modern, cached}:{modern:boolean;cac
     {answer ? <blockquote className="citation-answer">{answer}</blockquote> : <p className="citation-note">이 질문에서 받은 AI 답변이 없습니다.</p>}
     {metadata.length > 0 && <p className="citation-meta">{metadata.join(' · ')}</p>}
     {row.errorMessage && <p className="citation-note">{row.errorMessage}</p>}
-    {row.errorAction && <p className="citation-note">{row.errorAction}</p>}
+    {row.errorAction && <p className="citation-note"><ReadingText>{row.errorAction}</ReadingText></p>}
     {row.diagnosticId && <p className="citation-meta">오류 번호 {row.diagnosticId}{row.httpStatus && ` · HTTP ${row.httpStatus}`}{row.providerCode && ` · ${row.providerCode}`}</p>}
     <h5>답변 출처</h5>
     {sources.length ? <ul className="citation-sources">{sources.map((source,i)=><li key={source.href + i}>
@@ -114,7 +115,7 @@ export function CitationActionPlan({citation}: {citation?:LlmCitationTest|null})
   return <section id="report-ai-question-actions" className="report-card mt-7"><h4 className="text-xl font-black">질문별 수정·재확인 방법</h4><p className="text-xs text-jm-gray mt-2">입력한 페이지와 AI 답변의 출처를 토대로 한 제안입니다. 담당자는 내용의 정확성과 사이트 내 다른 페이지도 확인하세요.</p>
       <div className="space-y-3 mt-4">{actions.map((a,i) => <details id={citationActionAnchor(i)} className="geo-detail rounded-xl border p-4" key={i}>
         <summary className="cursor-pointer font-bold text-sm leading-6">{i+1}. {a.question}<span className="block text-jm-red text-xs">{actionLabels[a.action]}</span></summary>
-        <div className="pt-3 text-sm leading-7 space-y-2"><RoleBox role="current" label="관측 근거"><p>{a.evidence}</p></RoleBox>{a.targetUrl && safeHttpUrl(a.targetUrl) && <a className="block break-all underline text-blue-700" href={a.targetUrl} target="_blank" rel="noopener noreferrer">검토 페이지: {a.targetUrl}</a>}<RoleBox role="proposal" label="실행 제안"><p>{a.nextStep}</p></RoleBox><p className="text-xs text-jm-gray">정확도: 검토 필요</p></div>
+        <div className="pt-3 text-sm leading-7 space-y-2"><RoleBox role="current" label="관측 근거"><p>{a.evidence}</p></RoleBox>{a.targetUrl && safeHttpUrl(a.targetUrl) && <a className="block break-all underline text-blue-700" href={a.targetUrl} target="_blank" rel="noopener noreferrer">검토 페이지: {a.targetUrl}</a>}<RoleBox role="proposal" label="실행 제안"><p><ReadingText>{a.nextStep}</ReadingText></p></RoleBox><p className="text-xs text-jm-gray">정확도: 검토 필요</p></div>
       </details>)}</div>
   </section>;
 }

@@ -1,4 +1,5 @@
 'use client';
+import ReadingText from './ReadingText';
 import React,{useId,useMemo,useState} from 'react';
 import type {MarketingReport} from '@/lib/reportSchema';
 import {APPLICATION_PLATFORMS,applicationRoute,applicationTextReady,buildPlatformApplication,platformApplicationBrief,type ApplicationPlatform,type OtherEditor} from '@/lib/platformApplication';
@@ -23,7 +24,7 @@ function InstallationGuide({report}:{report:MarketingReport}){
   <div id={`${id}-panel`} hidden={!selected}>
    {route&&selected&&<>
     <div className="apply-context"><h4>{route.label} 설정 방법</h4>{selected==='other'&&<label>편집 방식<select value={other} onChange={e=>setOther(e.target.value as OtherEditor)}><option value="unknown">공통 안내</option><option value="wordpress">WordPress</option><option value="shopify">Shopify</option><option value="wix">Wix</option><option value="custom">직접 제작·독립몰</option></select></label>}<small>사용 중인 관리자 버전에 따라 메뉴 이름이 달라질 수 있습니다.</small></div>
-    <div className="apply-setup-grid">{route.guides.map(guide=><article className="apply-setup-card" key={guide.id}><h5>{guide.title}</h5><div className="apply-location"><strong>입력 위치</strong><ol className="platform-menu-path" aria-label="설정 메뉴 경로">{guide.path.map((part,i)=><li key={i}>{part}</li>)}</ol></div><ol>{guide.steps.map((step,i)=><li key={i}>{step}</li>)}</ol><div className="apply-check"><strong>완료 확인</strong><p>{guide.check}</p></div></article>)}</div>
+    <div className="apply-setup-grid">{route.guides.map(guide=><article className="apply-setup-card" key={guide.id}><h5>{guide.title}</h5><div className="apply-location"><strong>입력 위치</strong><ol className="platform-menu-path" aria-label="설정 메뉴 경로">{guide.path.map((part,i)=><li key={i}>{part}</li>)}</ol></div><ol>{guide.steps.map((step,i)=><li key={i}><ReadingText mode="step">{step}</ReadingText></li>)}</ol><div className="apply-check"><strong>완료 확인</strong><p><ReadingText mode="check">{guide.check}</ReadingText></p></div></article>)}</div>
     <div className="apply-section-heading"><h4>입력할 수정값</h4></div>
     <div className="apply-fields">{model.fields.map(field=><article key={field.id} className="apply-field"><h5>{field.label}</h5><div className="apply-current"><strong>현재</strong><p>{field.before||'실제 화면에서 확인'}</p></div><div className="apply-value"><strong>입력할 값</strong><p>{field.value||'실제 내용으로 작성'}</p></div><CopyApplication label={`${field.label} 복사`} text={field.value} disabled={!applicationTextReady(field.value)}/>{!applicationTextReady(field.value)&&<small className="platform-copy-note">게시 전에 예시를 실제 운영 정보로 바꾸세요.</small>}</article>)}</div>
     <p className="apply-destination"><strong>버튼 연결</strong> · {model.ctaUrl&&safeHttpUrl(model.ctaUrl)?<a href={model.ctaUrl} target="_blank" rel="noopener noreferrer">{model.ctaUrl} ↗</a>:model.ctaUrl||'현재 버튼의 링크·전화·예약창 동작에서 확인'}</p>
