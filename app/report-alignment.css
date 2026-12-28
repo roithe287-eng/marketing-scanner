@@ -103,8 +103,8 @@
     gap:6px;padding:6px;min-width:0;overflow:visible;border-radius:var(--box-radius);
     --nav-columns:5;
   }
-  #report-area .report-section-nav:has(>a:nth-child(6):last-child) {--nav-columns:6}
-  #report-area .report-section-nav:has(>a:nth-child(7)):not(:has(>a:nth-child(9))) {--nav-columns:4}
+  #report-area .report-section-nav:where(:has(>a:nth-child(6):last-child)) {--nav-columns:6}
+  #report-area .report-section-nav:where(:has(>a:nth-child(7)):not(:has(>a:nth-child(9)))) {--nav-columns:4}
   #report-area .report-section-workspace>.report-section-nav>a {
     display:flex;flex:1 0 calc((100% + 6px)/var(--nav-columns) - 6px);min-width:0;
     justify-content:center; align-items:center; text-align:center; white-space:normal;
@@ -116,7 +116,7 @@
     #report-area .report-section-workspace>.report-section-nav:has(>a:nth-child(4):last-child) {--nav-columns:2}
   }
   @container section-list (max-width:33rem) {
-    #report-area .report-section-workspace>.report-section-nav.report-section-nav {--nav-columns:2}
+    #report-area .report-section-workspace>.report-section-nav {--nav-columns:2}
     #report-area .report-section-workspace>.report-section-nav>a {font-size:.875rem}
   }
   @media (max-width:48rem) {
