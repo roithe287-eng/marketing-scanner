@@ -1,91 +1,12 @@
 'use client';
-import React,{useEffect,useState,useRef} from 'react';
+import React,{useState,useRef} from 'react';
 import type {MarketingReport} from '@/lib/reportSchema';
 import {canonicalPage} from '@/lib/geoComparison';
-import {citationCounts,observedCount,repeatedScreens,screenLabels,type ScreenResult} from '@/lib/observationChecks';
-import {reviewDefaults,seoulDay} from '@/lib/reviewDefaults';
+import {citationCounts,observedCount} from '@/lib/observationChecks';
+import {seoulDay} from '@/lib/reviewDefaults';
 import {verifiedAnswers} from '@/lib/citationReview';
 import {readTrafficTable} from '@/lib/trafficImport';
-import {naverEvidence,naverSearchLinks,pastedQuery} from '@/lib/naverClipboard';
-import {NaverReading,useNaverRun} from './NaverRun';
 import ReviewCopy from './ReviewCopy';
-
-function Trials({name,context,brand,target,question}:{question:string;name:string;context:string;brand:string;target:string}){
-  const [values,update]=useState<ScreenResult[]>(['empty','empty','empty']);
-  const [suggestion,suggest]=useState<ReturnType<typeof naverEvidence>>();
-  function inspect(data:DataTransfer){
-    const raw=data.getData('text/plain')||data.getData('text/uri-list');
-    suggest(naverEvidence(raw,data.getData('text/html'),target,brand,question,name));
-  }
-  const next=values.indexOf('empty');
-  const result=repeatedScreens(values);
-  const text='첫 화면 · '+screenLabels[values[0]]+'\n유효 답변 '+result.valid+'건 중 자사 인용 '+
-    (result.rate===null?'비율 산출 불가':result.cited+'건 ('+result.rate+'%)')+
-    '\n영역 미출현 '+result.hidden+'건 · 조회 실패 '+result.failed+'건'+
-    (result.changed===null?'\n3회 비교 보류':result.changed?'\n세 번의 결과가 달라 추가 확인 권장':'\n세 번 모두 동일한 결과');
-  const record=[context,name,...values.map((v,i)=>(i+1)+'회 · '+screenLabels[v]),text].join('\n');
-  return <fieldset className="min-w-0 my-3"><legend className="font-bold">{name}</legend>
-    {next>=0&&<><label>{next+1}회 출처 확인
-      <input value="" onChange={()=>{}} placeholder="출처 링크 끌어놓기" onDrop={e=>{e.preventDefault();inspect(e.dataTransfer)}} onDragOver={e=>e.preventDefault()} onPaste={e=>{e.preventDefault();inspect(e.clipboardData)}}/>
-    </label>
-      {suggestion&&<div className="ms-hint" role="status">
-        {suggestion.reason}
-        {suggestion.links.slice(0,3).map(link=><div key={link}>{link}</div>)}
-        {suggestion.kind!=='empty'&&<button type="button" onClick={()=>{
-          update(values.map((old,j)=>j===next?suggestion.kind:old));suggest(undefined);
-        }}>{next+1}회 · {screenLabels[suggestion.kind]} 확인</button>}
-      </div>}</>}
-    <div className="ms-fields">{values.map((v,i)=><label key={i}>{i+1}회
-      <select value={v} onChange={e=>{suggest(undefined);update(values.map((old,j)=>i===j?e.target.value as ScreenResult:old));}}>
-        {Object.entries(screenLabels).map(([key,label])=><option key={key} value={key}>{label}</option>)}
-      </select>
-    </label>)}</div>
-    {values.some(v=>v!=='empty')&&<div className="ms-result" role="status">{text}</div>}
-    {!values.includes('empty')&&<ReviewCopy key={record} value={record} label={name+' 결과 복사'}/>}
-  </fieldset>;
-}
-
-export function NaverChecks({report}:{report:MarketingReport}){
-  const auto=useNaverRun();
-  const questions=Array.from(new Set(report.llmCitationTest?.results.filter(r=>r.engine==='chatgpt').map(r=>r.question)||[]));
-  const [custom,ask]=useState<string>(),[device,setDevice]=useState('모바일');
-  const question=custom??auto?.query??questions[0]??'';
-  const [region,setRegion]=useState(''),[date,setDate]=useState('');
-  const defaults=reviewDefaults(report);
-  const links=naverSearchLinks(question);
-  const screen={question,brand:defaults.brand,target:report.pageEvidence?.finalUrl||report.url};
-  useEffect(()=>{
-    setDate(seoulDay(Date.now()));
-    setDevice(window.matchMedia('(pointer: coarse) and (max-width: 1024px)').matches?'모바일':'PC');
-  },[]);
-  const context=[date,device,region.trim()||'지역 미지정',question.trim()].join(' · ');
-  return <details className="ms-review" data-hide-on-export>
-    <summary>네이버 AI 브리핑과 AI 탭 비교{auto?.result?' · '+(auto.result.brief.state==='cited'||auto.result.tab.state==='cited'?'자사 인용':'결과 보기'):''}</summary>
-    <NaverReading/>
-    <p>직접 확인 · 최대 3회. 조건을 바꾸면 기록이 지워집니다.</p>
-    {!!questions.length&&<label>진단 질문 불러오기<select value={questions.includes(question)?question:''} onChange={e=>ask(e.target.value)}>
-      <option value="">직접 입력</option>{questions.map((q,i)=><option key={q} value={q}>{i+1}. {q}</option>)}
-    </select></label>}
-    <label>질문 또는 네이버 검색 주소<textarea className="ms-query" rows={2}
-      placeholder="검색어 입력 또는 네이버 검색 주소 붙여넣기"
-      onPaste={e=>{const q=pastedQuery(e.clipboardData.getData('text/plain'));if(q){e.preventDefault();ask(q);}}} value={question} onChange={e=>ask(e.target.value.replace(/[\r\n]+/g,' '))} autoComplete="off" maxLength={250}/></label>
-    <div className="ms-fields">
-      <label>확인일<input type="date" value={date} onChange={e=>setDate(e.target.value)}/></label>
-      <label>지역 (선택)<input value={region} autoComplete="off" placeholder="미지정" maxLength={32} onChange={e=>setRegion(e.target.value)}/></label>
-      <label>기기<select value={device} onChange={e=>setDevice(e.target.value)}><option>모바일</option><option>PC</option></select></label>
-    </div>
-    {defaults.region&&region!==defaults.region&&<button type="button" onClick={()=>setRegion(defaults.region)}>사업장 지역에서 확인 · {defaults.region}</button>}
-    {question.trim()&&date?<div key={JSON.stringify([date,device,region,question])}>
-      <nav className="ms-search" aria-label="네이버 검색 화면">
-        <a target="_blank" rel="noopener noreferrer" href={links.brief}>통합검색 · 브리핑 ↗</a>
-        <a target="_blank" rel="noopener noreferrer" href={links.tab}>AI 탭 열기 ↗</a>
-      </nav>
-      <p className="ms-sub">출처 전체보기를 열고 링크를 끌어놓거나 답변과 출처를 붙여넣으세요.</p>
-      <Trials name="AI 브리핑" context={context} {...screen}/><Trials name="AI 탭" context={context} {...screen}/>
-    </div>:<p>질문과 확인일을 입력하세요.</p>}
-    <p className="ms-sub">미출현·실패는 비율에서 제외합니다. 결과는 저장되지 않습니다.</p>
-  </details>;
-}
 
 export function TrafficCheck({report}:{report:MarketingReport}){
   const [allowed,setAllowed]=useState(false);

@@ -63,8 +63,8 @@ export default function IndustryChoice({peers=[],correction=false,conflict=false
           {plan.urls.length?<><p>수집한 페이지에서 새 업종과 일치하는 표현을 찾았습니다. 같은 상품이나 서비스를 제공하는지 확인하세요.</p>
             <ol>{plan.urls.map(url=><li key={url}><a href={url} target="_blank" rel="noopener noreferrer">{url} ↗</a></li>)}</ol></>
             :<p>저장된 자료에서 조건에 맞는 업체를 찾지 못했습니다.</p>}
-          <p>추가 후보 찾기 · 네이버 검색</p>
-          <ol>{plan.queries.map(q=><li key={q}><a href={'https://search.naver.com/search.naver?query='+encodeURIComponent(q)} target="_blank" rel="noopener noreferrer">{q} ↗</a></li>)}</ol>
+          <strong>비교 업체를 찾을 검색어</strong>
+          <ol>{plan.queries.map(q=><li key={q}>{q}</li>)}</ol>
           <strong>다음 진단에 사용할 질문</strong>
           <ol>{plan.questions.map(q=><li key={q}>{q}</li>)}</ol>
           {canApply&&<button type="button" onClick={()=>document.dispatchEvent(new CustomEvent('scanner:questions',{detail:plan.questions}))}>다음 진단에 질문 3개 채우기</button>}

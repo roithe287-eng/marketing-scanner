@@ -1,30 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {naverEvidence,naverSearchLinks,pastedQuery} from '../lib/naverClipboard';
 import {compareAmount,labelFacts,singleAmount} from '../lib/productLabel';
 import type {ProductOfferAudit} from '../lib/searchEvidenceSchema';
 
-const site='https://www.example.com/';
-const n=(text:string,html='')=>naverEvidence(text,html,site,'가나제조','가나제조 부품','AI 탭');
-test('AI Tab question can be reused without sending additional search parameters',()=>{
-  const q='자동차 & 부품 #2';
-  const links=naverSearchLinks(q);
-  assert.equal(pastedQuery(links.tab+'&extra=off'),q);
-  assert.equal(pastedQuery(links.brief),q);
-  assert.equal(new URL(links.tab).searchParams.get('ssc'),'tab.ait.all');
-  for(const url of [links.tab+'&query=aa',links.tab.replace('.com','.com.test'),links.tab.replace('search.naver?','not-search?')])assert.equal(pastedQuery(url),undefined);
-});
-test('source links deduplicate by host and path, not fragments or referrals',()=>{
-  const evidence=n('제조사 안내','<a href="https://www.example.com/car?x=1&amp;y=2">제품</a><a href="https://www.example.com/car#p">공식</a>');
-  assert.equal(evidence.kind,'cited');
-  assert.deepEqual(evidence.links,['www.example.com/car']);
-  assert.equal(n('가나제조 부품\n가나제조는 부품을 생산합니다.').kind,'mentioned');
-});
-test('a query, a partial screen or a different section cannot establish a citation',()=>{
-  for(const input of ['가나제조 부품','AI 브리핑\n가나제조는 대표입니다.', '관련 질문\n가나제조는?', '답변을 생성 중입니다 가나제조','가격비교 가나제조','본문 바로가기\n가나제조', '새로운 대화\n가나제조'])assert.equal(n(input,'<a href="https://example.com/">공식</a>').kind,'empty');
-  for(const h of ['<img src="https://example.com">','<a data-href="https://example.com/">', '<a href="javascript:void(0)">','<a href="https://example.com.invalid">','<a href="https://a@example.com/">'])assert.equal(n('외부 브랜드',h).kind,'empty');
-  assert.equal(n('관련된 정보입니다.\n관련 질문\n가나제조는?', '<a href="https://example.com/">연관</a>').kind,'empty');
-});
 test('discount from labelled prices stays separate from transcribed badge',()=>{
   const raw='1025 독도 토너 200ml\n소비자가 15,000원 (취소선)\n판매가 11,900원';
   assert.deepEqual(labelFacts(raw),['용량·중량 200 ml','판매가 11,900원','가격 차이 3,100원','계산 할인율 20.7%']);

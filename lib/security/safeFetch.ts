@@ -35,6 +35,9 @@ export function publicUrl(input: string): URL {
     .replace(/^\[|\]$/g, "")
     .replace(/\.$/, "")
     .toLowerCase();
+  if (/(^|\.)(?:search(?:\.[a-z0-9-]+)*|openapi)\.naver\.com$/.test(host) ||
+      (/(^|\.)naver\.com$/.test(host) && /^\/search\.naver(?:\/|$)/i.test(url.pathname)))
+    throw new AccessError(422, "네이버 검색 주소 대신 진단할 홈페이지 주소를 입력해 주세요.");
   if (/(^|\.)(?:place\.naver\.com|map\.naver\.com|naver\.me|booking\.naver\.com|map\.kakao\.com|place\.map\.kakao\.com)$/.test(host))
     throw new AccessError(422, "지도·플레이스는 원문 링크로만 제공합니다. 업체 공식 홈페이지를 입력해 주세요.");
   if (
