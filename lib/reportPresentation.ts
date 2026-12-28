@@ -1,3 +1,4 @@
+import {recheckServiceEvidence} from './serviceQuestionEvidence';
 import {reconcileStoredIndustry,retainSourceDocuments} from './storedIndustry';
 import {providerIdentity} from './websiteIdentity';
 import {nonCommercePlaybook} from './nonCommercePlaybook';
@@ -24,7 +25,8 @@ export function spaceTopicCaption(term:string){
 /** Reapply candidate policy to saved reports without mutating their observations. */
 export function reportForPresentation(report:MarketingReport):MarketingReport {
   report=applyActionableGuides(reconcileStoredIndustry(discardLegacyPlace(report)));
-  const plan=report.answerContentPlan;
+  const plan=report.answerContentPlan&&recheckServiceEvidence(report.answerContentPlan);
+  if(plan&&plan!==report.answerContentPlan)report={...report,answerContentPlan:plan};
   if(plan?.primaryKeyword){
     const raw=plan.primaryKeyword.term,term=spaceTopicCaption(raw);
     if(raw!==term&&term.length<=40){

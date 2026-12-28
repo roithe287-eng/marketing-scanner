@@ -28,7 +28,7 @@ export function buildSectionBriefs(report: MarketingReport, data: ReportInsights
     'overview-main': sources.groups.length?`수집한 원문 ${sources.groups.length}개 · 페이지 내용과 주요 문구`:'홈페이지 내용과 원문 수집 범위',
     'overview-sector':'이용 대상과 조건, 업종별 확인 사항',
     'geo-naver-briefing':briefing.some(q=>q.anchor)
-      ? '고객 질문 '+briefing.length+'개 · '+(briefing.some(q=>q.excerpt)?'홈페이지 근거 '+briefing.filter(q=>q.excerpt).length+'개':'홈페이지 근거 확인 필요')
+      ? '고객 질문 '+briefing.length+'개 · '+(briefing.some(q=>q.excerpt)?'근거가 있는 질문 '+briefing.filter(q=>q.excerpt).length+'개':'홈페이지 근거 확인 필요')
       : '브랜드 언급과 홈페이지 출처를 직접 확인하세요.',
     'geo-logistics-briefing':'고객 질문별 답변과 네이버 게시 방법',
     'overview-services':'고객이 단계별로 묻는 질문과 답변 근거',
