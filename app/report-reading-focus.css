@@ -53,3 +53,11 @@
 @media (max-width: 767px) {
   #report-area #report-platform-application .apply-setup-card>ol {padding-inline: 2.18rem 1rem}
 }
+#report-area .naver-execution .official-seo-steps {padding-inline-start: 0}
+#report-area .naver-execution li>p,
+#report-area .evidence-path .evidence-step-text {
+  min-width: 0;
+  margin: 0;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}

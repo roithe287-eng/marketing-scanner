@@ -79,3 +79,19 @@ test('HTML and wrapped PDF keep matching emphasis and unaltered plain text',()=>
   assert.equal(printed.replace(/\s/g,''),expected.replace(/\s/g,''),b.text);
  }
 });
+
+test('official SEO step numbers and prose form two flex items even with inline emphasis',async t=>{
+ const previous=(globalThis as typeof globalThis&{React?:typeof React}).React;
+ Object.assign(globalThis,{React});t.after(()=>Object.assign(globalThis,{React:previous}));
+ const {default:OfficialSeoPanel}=await import('../components/report/OfficialSeoPanel');
+ const {analyzeOfficialSeo}=await import('../lib/analyzeOfficialSeo');
+ const audit=analyzeOfficialSeo(null,fixture.url);
+ const step='다른 페이지로 이동하는 메뉴는 실제 주소가 있는 링크로 연결하고, 화면 안에서만 작동하는 버튼은 구분하세요.';
+ audit.checks=[{...audit.checks[0],status:'action',steps:[step]}];
+ const $=load(renderToStaticMarkup(React.createElement(OfficialSeoPanel,{audit,targetUrl:fixture.url})));
+ const row=$('.official-seo-steps>li').first();
+ assert.equal(row.children().length,2);
+ assert.equal(row.children('span[aria-hidden=true]').text(),'1');
+ assert.equal(row.children('p').text(),step);
+ assert.equal(row.find('p>.reading-focus').text(),'실제 주소');
+});
