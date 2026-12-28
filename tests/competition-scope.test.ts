@@ -161,3 +161,19 @@ test('directory host boundary does not exclude an unrelated domain',()=>{
 test('tourism content can still compare other tourism information portals',()=>{
  assert.equal(unrelatedPageReason({domain:'korean.visitkorea.or.kr',link:'https://korean.visitkorea.or.kr/detail',title:'관광 정보'},'관광 정보',true),undefined);
 });
+
+test('wood trays require the same specific product, not just a kitchenware category',()=>{
+  const merchant=(title:string)=>buildCompetitionScope({url,title,description:'주방용품 쇼핑몰',h1:[title],ctaButtons:['구매하기','장바구니'],bodyText:title+' 판매가 19,000원 장바구니 구매하기'});
+  const own=merchant('원목 우드 트레이 접시');
+  assert.deepEqual(own.retailItems,['우드 트레이']);
+  assert.equal(competitionMismatch(own,merchant('원목 손잡이 쟁반')),undefined);
+  for(const title of ['대나무 오뎅꽂이','주방용품','케이블 트레이','실리콘 얼음 트레이','원목 책상'])
+    assert.ok(competitionMismatch(own,merchant(title)),title);
+});
+test('a no-code sentence is not a coding school, and a shipping service heading supports discovery',()=>{
+  const training=buildCompetitionScope({url,title:'기업교육 과정',h1:['기업교육 과정'],description:'리더십 직무교육 강의',bodyText:'코딩 없이 자동화하고 현업에서 실천하는 기업 교육 과정'});
+  assert.deepEqual(training.specialties,['기업·직무교육']);
+  const cargo={...training,profile:'corp_cargo',kind:'organization' as const,specialties:[],serviceSpecialties:['해상운송']};
+  assert.equal(marketKeywordCandidates({title:'해상운송',scope:cargo})[0]?.keyword,'해상운송');
+  assert.ok(competitionMismatch(cargo,{...cargo,serviceSpecialties:['항공운송']}));
+});

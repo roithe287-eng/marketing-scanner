@@ -104,3 +104,69 @@ test('provider faults are reported separately from a completed comparison with n
   assert.equal(analysis?.research.selectionStatus,'lookup_unavailable');
   assert.deepEqual(analysis?.competitors,[]);
 });
+
+test('discovery accepts structured URL sources only from completed search actions, and keeps item parameters intact',()=>{
+  const url=peer+'?id=4%2B5&utm_source=openai';
+  const data={status:'completed',output:[
+    {type:'web_search_call',status:'completed',action:{type:'search',sources:[{type:'url',url},{type:'url',url:ownUrl},{type:'text',url:searchedOnly}]}},
+    {type:'web_search_call',status:'failed',action:{type:'search',sources:[{type:'url',url:blocked}]}},
+    ...response([]).output,
+  ]};
+  assert.deepEqual(publicCompetitorCitations(data,ownUrl).map(x=>x.link),[peer+'?id=4%2B5']);
+});
+
+const erpHtml='<title>한빛 업무 ERP</title><main><h1>기업 회계 ERP 솔루션</h1><p>회계 ERP 솔루션을 운영합니다. 업무용 소프트웨어를 개발합니다.</p><button>데모 문의</button></main>';
+test('four unsuccessful sources trigger one bounded discovery of other operators, with distinct exclusion evidence',async t=>{
+  withoutNaver(t);
+  const gone='https://gone.example/',restricted='https://restricted.example/';
+  const requests:{excludedDomains?:string[],searchTerms:string[]}[]=[];
+  t.mock.method(globalThis,'fetch',async(_:unknown,opts:RequestInit)=>{
+    const request=JSON.parse(String(opts.body));
+    requests.push(JSON.parse(request.input));
+    return Response.json(response((requests.length===1?[blocked,gone,restricted,unknown]:[blocked+'other',gone,ownUrl,marketplace,peer,peer+'#contact']).map(s=>citation(s))));
+  });
+  const visits:string[]=[];
+  t.mock.method(websiteHttp,'fetch',async (input:string|URL)=>{
+    const url=new URL(input);
+    if(url.pathname==='/robots.txt')return new Response(url.hostname==='blocked-peer.example'?'User-agent: *\nDisallow: /':'User-agent: *\nAllow: /');
+    visits.push(url.href);
+    if(url.href===gone)return new Response(null,{status:404});
+    const content=url.href===peer?erpHtml:url.href===restricted?'<meta name="robots" content="noindex">':'<title>홈</title><main>브랜드 안내</main>';
+    return new Response(content,{headers:{'content-type':'text/html'}});
+  });
+  const result=await analyzeCompetitors({...own,scope:buildCompetitionScope(own)});
+  assert.ok(result);
+  assert.equal(requests.length,2);
+  assert.ok(requests[1].excludedDomains?.includes('blocked-peer.example'));
+  assert.notDeepEqual(requests[0].searchTerms,requests[1].searchTerms);
+  assert.deepEqual(visits.sort(),[gone,restricted,unknown,peer].sort());
+  assert.equal(result.research.successfulPages,2);
+  assert.deepEqual(result.research.recovery,{mode:'expanded',firstChecked:4,additionalChecked:1});
+  assert.deepEqual(result.competitors.map(c=>c.link),[peer]);
+  const reasons=result.filtering.excluded.map(e=>e.reason).join(' ');
+  for(const part of ['404','수집 제한','수집 규칙','직접 제공'])assert.match(reasons,new RegExp(part));
+  const report=MarketingReportSchema.parse({...fixture,url:ownUrl,competitorAnalysis:result});
+  assert.match(renderToStaticMarkup(createElement(CompetitorUrlPanel,{analysis:report.competitorAnalysis!})),/다른 업체 1곳/);
+  assert.ok(buildCompetitorDocument(report).some(x=>x.text.includes('다른 업체 1곳')));
+});
+
+test('enough other operators in the first response reuse its reserve without a second search or ninth page',async t=>{
+  withoutNaver(t);
+  let count=0,checked=0;
+  t.mock.method(globalThis,'fetch',async()=>{
+    count++;
+    return Response.json(response(Array.from({length:12},(_,i)=>citation('https://erp'+i+'.example/'))));
+  });
+  t.mock.method(websiteHttp,'fetch',async(input:string|URL)=>{
+    const url=new URL(input);
+    if(url.pathname==='/robots.txt')return new Response('User-agent: *\nAllow: /');
+    checked++;
+    return url.hostname==='erp6.example'?new Response(erpHtml,{headers:{'content-type':'text/html'}}):new Response(null,{status:404});
+  });
+  const result=await analyzeCompetitors({...own,scope:buildCompetitionScope(own)});
+  assert.equal(count,1);
+  assert.equal(checked,8);
+  assert.equal(result?.research.recovery?.mode,'reserve');
+  assert.equal(result?.research.budgetDeferredCount,4);
+  assert.deepEqual(result?.competitors.map(c=>c.domain),['erp6.example']);
+});

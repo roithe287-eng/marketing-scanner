@@ -24,7 +24,7 @@ const excludedHosts = [
   'coupang.com', 'gmarket.co.kr', 'auction.co.kr', '11st.co.kr', 'tmon.co.kr', 'wemakeprice.com', 'interpark.com',
   'ssg.com', 'lotteon.com', 'emart.com', 'hmall.com', 'hyundaihmall.com', 'akmall.com', 'galleria.co.kr', 'shinsegae.com',
   'lfmall.co.kr', 'lotteimall.com', 'gsshop.com', 'cjmall.com', 'cjonstyle.com', 'nsmall.com', 'ssgdfm.com',
-  'enuri.com', 'danawa.com', 'bestkeyword.co.kr', 'oliveyoung.co.kr', 'musinsa.com', 'ablyrocks.com', 'zigzag.kr',
+  'enuri.com', 'danawa.com', 'store.ohou.se', 'etlandmall.co.kr', 'bestkeyword.co.kr', 'oliveyoung.co.kr', 'musinsa.com', 'ablyrocks.com', 'zigzag.kr',
   'a-bly.com', 'brandi.co.kr', 'kakaomakers.com', 'kakaomakers.co.kr', 'market.kakao.com',
   'aliexpress.com', 'amazon.com', 'amazon.co.jp', 'taobao.com', 'tmall.com',
   'tiktok.com', 'tiktokshop.com', 'instagram.com', 'facebook.com', 'youtube.com', 'youtu.be',
@@ -75,11 +75,20 @@ export function selectSearchCandidates(items: SearchItem[], ourDomain: string, q
     candidates.push({rank: candidates.length + 1, searchRank: i + 1,
       title, link: item.link, description: stripSearchHtml(item.description), domain});
   });
-  const coverage=(c:SearchCandidate)=>queryMatches(query,`${c.title} ${c.description}`).matched.length;
-  const seller=(c:SearchCandidate)=>Number(commerceText.test(`${c.title} ${c.description}`)||/\/(?:goods|products?)\//i.test(c.link));
-  const fit=(c:SearchCandidate)=>ownScope?Number(!competitionMismatch(ownScope,buildCompetitionScope({url:c.link,title:c.title,description:c.description}),false)):0;
-  const locality=(c:SearchCandidate)=>ownScope?.area?areaPriority(ownScope,observedArea('',c.title)||observedArea('',c.description)):0;
-  const unique=candidates.sort((a,b)=>fit(b)-fit(a)||locality(b)-locality(a)||(preferCommerce?seller(b)-seller(a):0)||coverage(b)-coverage(a)||(a.searchRank??0)-(b.searchRank??0)).filter(c=>{
+  // Rank each discovery hint once. A URL can prioritize a fetch but cannot prove a match.
+  const scores=new Map(candidates.map(c=>{
+    let path='';
+    try{path=decodeURIComponent(new URL(c.link).pathname);}catch{}
+    const coverage=queryMatches(query,`${c.title} ${c.description} ${path}`).matched.length;
+    const seller=Number(preferCommerce&&(commerceText.test(`${c.title} ${c.description}`)||/\/(?:goods|products?)\//i.test(c.link)));
+    const fit=ownScope?Number(!competitionMismatch(ownScope,buildCompetitionScope({url:c.link,title:c.title,description:c.description}),false)):0;
+    const locality=ownScope?.area?areaPriority(ownScope,observedArea('',c.title)||observedArea('',c.description)):0;
+    return [c,{fit,locality,seller,coverage}] as const;
+  }));
+  const unique=candidates.sort((a,b)=>{
+    const x=scores.get(a)!,y=scores.get(b)!;
+    return y.fit-x.fit||y.locality-x.locality||y.seller-x.seller||y.coverage-x.coverage||(a.searchRank??0)-(b.searchRank??0);
+  }).filter(c=>{
     if(seenUrls.has(c.link)){excluded.push({...c,reason:'이미 확인한 주소의 중복 페이지'});return false;}
     seenUrls.add(c.link);
     if(seen.has(c.domain)){

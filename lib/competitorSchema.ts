@@ -11,10 +11,23 @@ export const CompetitorResearchSchema=z.object({
   alternatives:z.array(z.object({keyword:z.string(),fields:z.array(z.string())})),
   attemptedKeywords:z.array(z.string()),eligibleCount:z.number().int().nonnegative(),budgetDeferredCount:z.number().int().nonnegative(),
   successfulPages:z.number().int().nonnegative(),selectedCount:z.number().int().nonnegative(),
+  recovery:z.object({
+    firstChecked:z.number().int().nonnegative(),additionalChecked:z.number().int().nonnegative(),
+    mode:z.enum(['reserve','expanded','unavailable','deadline']),
+  }).optional(),
   productContext:OwnProductContextSchema.optional(),
   selectionStatus:z.enum(['matched','no_relevant_candidates','insufficient_source','lookup_unavailable']).optional(),selectionMessage:z.string().optional(),
 });
 type Research=z.infer<typeof CompetitorResearchSchema>;
+
+export function recoverySummary(research?:Research){
+  const result=research?.recovery;
+  if(!result)return '';
+  const start=result.firstChecked?'첫 후보 '+result.firstChecked+'곳에서 비교 근거가 부족해':'첫 검색에서 비교할 주소가 없어';
+  if(result.additionalChecked)return start+' 다른 업체 '+result.additionalChecked+'곳을 추가로 확인했습니다.';
+  if(result.mode==='unavailable'||result.mode==='deadline')return '추가 검색을 마치지 못했습니다.';
+  return '조건을 유지해 다시 검색했지만 새로운 업체 주소를 찾지 못했습니다.';
+}
 
 /** A failed source fetch is not an observed absence of a competing offer. */
 export function reviewCandidateCoverage<T extends {research?:Research;filtering?:{metadataCheckedCount:number};competitors:unknown[]}>(analysis:T):T {

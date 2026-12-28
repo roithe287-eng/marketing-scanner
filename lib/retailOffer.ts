@@ -4,6 +4,7 @@ import type {ExtractedWebsiteData} from './extractWebsite';
 import {marketingExpressions} from './marketingExpressions';
 import {classificationText,purposeSchemaTypes,ownBusinessRole} from './websiteIdentity';
 
+const woodTray=/(?:원목|우드|나무|목재|대나무|티크|아카시아|월넛|오크|편백)(?:\s*(?:나무|원목|우드|서빙|카페|디저트|사각|원형|타원|직사각|정사각|브런치|손잡이|플레이팅|논슬립|다용도|접시|미니)){0,4}\s*(?:트레이|쟁반)|(?:트레이|쟁반)\s*[\[(]?\s*(?:원목|우드|나무)/iu;
 const families:[string,RegExp][]=[
   ['의료기기·병원용품',/의료\s*기기|의료\s*장비|(?:치과|병원|진료)\s*(?:용\s*)?(?:장비|소모품|기기|의자)|멸균기/iu],
   ['반려동물 용품',/(?:반려동물|반려견|강아지|고양이|애견)\s*(?:용품|사료|간식|모래|하네스)|캣타워/iu],
@@ -11,7 +12,7 @@ const families:[string,RegExp][]=[
   ['가구·리빙',/가구|홈데코|수납장|책장|책상|소파|쇼파|식탁|거실\s*조명/iu],
   ['화장품·뷰티용품',/화장품|스킨케어|(?:커버|파운데이션|메이크업|매트)\s*쿠션|쿠션\s*퍼프|립\s*틴트|선크림|마스카라|립스틱|샴푸|토너|로션|세럼|네일\s*(?:제품|용품|폴리시)/iu],
   ['건강식품·영양제',/건강\s*(?:기능\s*)?식품|영양제|종합비타민|비타민|유산균|오메가\s*[36]/iu],
-  ['식품·음료',/(?<![\p{L}])식품(?!의약품)|식재료|원두|커피\s*캡슐|디저트\s*(?:세트|판매)|과자|과일\s*주스|녹차|홍차|티백/iu],
+  ['식품·음료',/(?<![\p{L}])식품(?!의약품)|식재료|원두|드립\s*백|커피\s*캡슐|디저트\s*(?:세트|판매)|과자|과일\s*주스|녹차|홍차|티백/iu],
   ['스포츠용품',/(?:스포츠|골프|헬스|스키|수영|테니스|캠핑)\s*(?:용품|장비)|골프채|테니스\s*라켓/iu],
   ['자동차용품',/(?:차량|자동차)\s*(?:용품|부품|액세서리)|블랙박스|차량용\s*(?:매트|거치대)/iu],
   ['패션·의류',/의류|(?:린넨|티|드레스)\s*셔츠|바지|원피스|코트|청바지|후드\s*티/iu],
@@ -33,7 +34,7 @@ const families:[string,RegExp][]=[
 
 // These are merchandise names, not brands, sales channels or merchant-wide rankings.
 const itemGroups=[
-  ['셔츠','바지|청바지','원피스','후드티'], ['선크림|선블록','립스틱','샴푸','토너','로션'],
+  ['셔츠','바지|청바지','원피스','후드티'], ['선크림|선블록','립스틱','샴푸','토너','로션','세럼'],
   ['원두','드립백','커피캡슐','녹차','홍차','주스'],['비타민','유산균','오메가3'],
   ['프라이팬|후라이팬','밀폐용기','조리도구'],['책장','책상','소파|쇼파','소파커버|쇼파커버','식탁','수납장'],
   ['냉장고','세탁기','노트북','이어폰','에어컨','냉장고자석','냉장고필터','세탁기커버','노트북파우치'],['유모차','카시트','젖병','기저귀','장난감'],
@@ -54,7 +55,9 @@ const merchandise=itemGroups.flat().map(group=>{
 export function retailItems(identity:string,products:OwnProductSource[],url:string):string[]{
   const source=productEvidence(products,url).map(p=>p.name);
   const values=(source.length?source:[identity]).map(v=>classificationText(v).replace(/\s/gu,''));
-  return merchandise.filter(item=>values.some(value=>item.pattern.test(value))).map(item=>item.label).slice(0,24);
+  const items=merchandise.filter(item=>values.some(value=>item.pattern.test(value))).map(item=>item.label);
+  if(values.some(value=>woodTray.test(value)))items.unshift('우드 트레이');
+  return items.slice(0,24);
 }
 
 function productEvidence(products:OwnProductSource[],url:string){
@@ -120,6 +123,7 @@ export function retailFamilies(identity:string,products:OwnProductSource[],url:s
   if(/전체\s*카테고리|종합\s*쇼핑|온라인\s*쇼핑|오픈\s*마켓/.test(primary)&&
     new Set(items.flatMap(item=>families.filter(([,regex])=>regex.test(item)).map(([label])=>label))).size>=3)
     return ['종합 쇼핑'];
+  if((items.length?items:[primary]).some(item=>woodTray.test(item)))return ['생활·주방용품'];
   const catalog=families.filter(([,pattern])=>items.some(item=>pattern.test(item)));
   return (catalog.length?catalog:families.filter(([,pattern])=>pattern.test(primary))).map(([label])=>label);
 }
@@ -133,6 +137,7 @@ export function retailFormats(identity:string):string[]{
 export function retailSearchTerms(text:string,selected:string[]):string[]{
   const compact=text.replace(/\s/gu,'');
   const items=merchandise.filter(item=>selected.includes(item.label)).flatMap(item=>item.names.filter(name=>compact.includes(name)));
+  if(selected.includes('우드 트레이'))items.push(...[...text.matchAll(new RegExp(woodTray.source,'giu'))].map(m=>m[0]));
   const general=[...families,...formats].filter(([label])=>selected.includes(label))
     .flatMap(([,pattern])=>[...text.matchAll(new RegExp(pattern.source,pattern.flags+'g'))].map(match=>match[0]));
   return [...new Set([...items,...general])];

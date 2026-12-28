@@ -1,3 +1,4 @@
+import {retailItems} from './retailOffer';
 import {academyId,academyIdentity} from './languageAcademy';
 import {offerPhrases} from './offerFacts';
 import {repairAreaLabel,repairSearchAreas,repairServices} from './homeRepair';
@@ -27,7 +28,7 @@ import {evaluateRobots} from './robotsRules';
 import {getScannerContactUrl} from './siteConfig';
 import {collectOwnProductContext} from './ownProductSources';
 import type {OwnProductContext} from './ownProductSchema';
-import {withBudget} from './runtime/budget';
+import {remainingBudget,withBudget} from './runtime/budget';
 import {publicUrl,websiteHttp} from './security/safeFetch';
 import {marketKeywordCandidates,usableMarketKeyword,keywordEvidence,queryMatches,type QuerySite} from "./competitorResearch";
 import type {z} from "zod";
@@ -90,8 +91,13 @@ async function fetchPublicCandidate(link:string,followLocalRedirects:boolean){
   for(let hop=0;hop<3;hop++){
     const policy=await observeRobots(target.href,crawlerHeaders['User-Agent'],'manual');
     const missing=policy.status==='missing'&&[404,410].includes(policy.httpStatus||0);
-    if(!missing&&(policy.status!=='ok'||evaluateRobots(policy.text||'','JinjjaScanner',target.pathname+target.search).allowed!==true)){
-      throw new Error('후보 사이트의 공개 원문 수집 허용 여부를 확인하지 못함');
+    if(!missing){
+      if(policy.status!=='ok'){
+        const status=policy.status==='non_text'?'규칙 대신 HTML 응답':policy.status==='too_large'?'파일 크기 초과':policy.httpStatus?'HTTP '+policy.httpStatus:'응답 미확인';
+        throw new Error('수집 규칙 확인 불가 · '+status);
+      }
+      const rule=evaluateRobots(policy.text||'','JinjjaScanner',target.pathname+target.search);
+      if(rule.allowed!==true)throw new Error(rule.allowed===false?'사이트 수집 규칙에서 접근 제한':'수집 규칙의 경로 판정 보류');
     }
     const response=await websiteHttp.fetch(target.href,{headers:crawlerHeaders,cache:'no-store',redirect:'manual',signal:AbortSignal.timeout(8000)});
     const location=response.headers.get('location');
@@ -105,12 +111,13 @@ async function fetchPublicCandidate(link:string,followLocalRedirects:boolean){
 
 async function fetchCompetitorMeta(competitor:Competitor,provider:'naver_web'|'public_web'|'official_wig_stores'='naver_web'):Promise<void>{
   try {
-    const result=await withBudget(10000,()=>fetchPublicCandidate(competitor.link,provider!=='official_wig_stores'));
+    const timeout=Math.max(1,Math.min(10000,remainingBudget()-1100));
+    const result=await withBudget(timeout,()=>fetchPublicCandidate(competitor.link,provider!=='official_wig_stores'));
     const {response:res,finalUrl}=result;
     if(!res.ok){competitor.fetchError=`HTTP ${res.status}`;return;}
-    if(/\b(?:noindex|none)\b/i.test(res.headers.get('x-robots-tag')||'')||
-      !/^(?:text\/html|application\/xhtml\+xml)(?:;|$)/i.test(res.headers.get('content-type')||'')){
-      competitor.fetchError='공개 HTML 원문을 검증할 수 없음';
+    if(/\b(?:noindex|none)\b/i.test(res.headers.get('x-robots-tag')||'')){competitor.fetchError='페이지 검색 수집 제한';return;}
+    if(!/^(?:text\/html|application\/xhtml\+xml)(?:;|$)/i.test(res.headers.get('content-type')||'')){
+      competitor.fetchError='HTML 형식의 페이지가 아님';
       return;
     }
     const buffer = await res.arrayBuffer();
@@ -150,7 +157,9 @@ async function fetchCompetitorMeta(competitor:Competitor,provider:'naver_web'|'p
     if(provider!=='official_wig_stores'&&!competitor.fetchError&&!competitor.verifiedOffering)competitor.fetchError='후보 원문에서 직접 제공하는 상품·서비스를 확인하지 못함';
 
   } catch (err: any) {
-    competitor.fetchError = err?.message || "fetch failed";
+    const message=String(err?.message||'');
+    competitor.fetchError=/timeout|timed out|초과되었습니다|aborted/i.test(message)?'원문 조회 시간 초과':
+      /^(?:수집 규칙|사이트 수집|다른 도메인|후보의 최종 URL)/.test(message)?message:'원문 접속 실패';
   }
 }
 
@@ -174,7 +183,8 @@ export function captureCompetitorPage(html:string,url:string,headers=new Headers
   const scope=buildCompetitionScope(industry.status==='review'?input:{...input,industryDecision:industry});
   const canonical=$('link[rel~="canonical" i]').first().attr('href');
   const canonicalUrl=canonical&&URL.canParse(canonical,url)?new URL(canonical,url).href:undefined;
-  const sourceExcerpt=(industry.evidence.find(item=>item.field==='body'||item.field==='product')?.text||metaDescription||h1||metaTitle).replace(/\s+/g,' ').trim().slice(0,240);
+  const product=data.productDiscovery.sources.find(item=>scope.retailItems?.some(label=>retailItems(item.name,[],url).includes(label))&&sameSite(item.url,url));
+  const sourceExcerpt=(product?.name||industry.evidence.find(item=>item.field==='body'||item.field==='product')?.text||metaDescription||h1||metaTitle).replace(/\s+/g,' ').trim().slice(0,240);
   return {finalUrl:url,metaTitle,metaDescription,metadataTruncated,h1,ctaTexts,bodySnippet,offerPhrases:offerPhrases(bodySnippet),scope,sourceExcerpt,canonicalUrl,verifiedOffering:industry.status==='matched',
     ...(industry.status==='review'&&industry.reason==='conflicting'?{fetchError:'후보 원문의 제공 업종 단서가 서로 다름'}:{}),
   };
@@ -269,6 +279,8 @@ const wigStorefronts = [
   {title:'픽앤웨어',link:'https://www.picknwear.co.kr/'},
 ];
 
+const hasReadablePage=(c:Competitor)=>!!(c.metaTitle||c.metaDescription||c.h1||c.bodySnippet);
+
 async function compareWigStores(site:QuerySite&{url:string;title:string;description:string;h1:string[];metadataTruncated?:MetadataTruncation},scope:CompetitionScope):Promise<CompetitorAnalysisResult>{
   const domain=new URL(site.url).hostname.replace(/^www\./,'');
   const ownFacets=scope.specialties;
@@ -289,6 +301,31 @@ async function compareWigStores(site:QuerySite&{url:string;title:string;descript
     return [{...candidate,matchedOffer:overlap,matchedTerms:overlap,relevanceBasis:'page_content' as const,selectionEvidence:`공통 상품군 · ${overlap.join(' / ')}`}];
   }).sort((a,b)=>b.matchedTerms.length-a.matchedTerms.length).map((candidate,index)=>({...candidate,rank:index+1}));
   const searchKeyword=ownFacets[0]||'';
+  if(searchKeyword&&!competitors.length&&publicCompetitorSearchAvailable()&&remainingBudget()>9000){
+    const terms=ownFacets.slice(0,3).map(name=>name+' 가발 전문몰');
+    const exclude=wigStorefronts.flatMap(store=>[store.link,...store.aliases||[]]).map(u=>new URL(u).hostname.replace(/^www\./,''));
+    try{
+      const found=await withBudget(Math.min(12500,remainingBudget()-5500),()=>searchPublicCompetitorLinks(terms,scope,site.url,exclude));
+      const fresh=found.items.filter(item=>!exclude.includes(new URL(item.link).hostname.replace(/^www\./,'')));
+      const selection=selectSearchCandidates(fresh,domain,searchKeyword,8-targets.length,true,scope);
+      const pages:Competitor[]=selection.candidates.map(row=>({...row,searchRank:undefined}));
+      await Promise.all(pages.map(page=>fetchCompetitorMeta(page,'public_web')));
+      const removed=[...excluded,...selection.excluded];
+      const replacements=finalizeSearchCandidates(pages,searchKeyword,removed,5,true,scope,domain,true,site.title);
+      return reviewCandidateCoverage<CompetitorAnalysisResult>({
+        searchKeyword,keywordSource:'fallback',competitors:replacements,
+        ourSite:{scope,url:site.url,domain,title:site.title,metaDescription:site.description,metadataTruncated:site.metadataTruncated,h1:site.h1[0]||''},
+        filtering:{policyVersion:3,reviewedCount:targets.length+fresh.length,metadataCheckedCount:targets.length+pages.length,excluded:removed},
+        research:{version:2,provider:'public_web',capturedAt:found.capturedAt,requestedCount:24,returnedCount:fresh.length,apiStart:1,totalDocuments:null,
+          recovery:{firstChecked:targets.length,additionalChecked:pages.length,mode:'expanded'},
+          searchVolumeStatus:'not_measured',keywordReason:'양쪽 원문에서 같은 상품군이 확인된 업체를 비교합니다.',keywordEvidence:[],alternatives:[],attemptedKeywords:terms,
+          eligibleCount:targets.length+selection.eligibleCount,budgetDeferredCount:selection.budgetDeferredCount,
+          successfulPages:[...targets,...pages].filter(hasReadablePage).length,selectedCount:replacements.length,
+          selectionStatus:replacements.length?'matched':'no_relevant_candidates',
+          selectionMessage:replacements.length?'양쪽 원문에서 같은 상품군이 확인된 공식몰입니다.':'같은 상품군을 확인한 페이지가 없습니다.'},
+      });
+    }catch{/* Retain the original storefront evidence when secondary discovery is unavailable. */}
+  }
   return reviewCandidateCoverage<CompetitorAnalysisResult>({
     searchKeyword,keywordSource:'fallback',competitors,
     ourSite:{scope,url:site.url,domain,title:site.title,metaDescription:site.description,metadataTruncated:site.metadataTruncated,h1:site.h1[0]||''},
@@ -309,6 +346,25 @@ const toeicDirectory=[
   {title:'이지투 어학원 | 대구토익학원',link:'https://www.ez2toeic.co.kr/'},
   {title:'해커스어학원',link:'https://www.hackers.ac/'},
 ].map(entry=>({...entry,description:''}));
+
+// These are fallback discovery URLs, not trusted evidence or guaranteed matches.
+// Like the course directory, every page must pass all live checks on every run.
+const productReserves:Record<string,string[]>={
+  '우드 트레이':[
+    'https://www.decoview.co.kr/product/내츄럴-우드트레이/17280/',
+    'https://jubangtong.com/product/원목-손잡이-쟁반-3사이즈/5794/category/401/display/1/',
+    'https://anothertable.co.kr/product/앤틱감성-사각-우드트레이2size/2083/',
+  ],
+};
+
+function replacementQueries(scope:CompetitionScope,attempted:string[],commerce:boolean){
+  const base=attempted[0]||'';
+  const terms=commerce?attempted.map(q=>q.replace(/\s*쇼핑몰$/,'')+' 판매가 장바구니')
+    :attempted.map(q=>q+' 공식 홈페이지');
+  if(scope.retailItems?.includes('우드 트레이'))terms.unshift('원목 쟁반 판매가','나무 서빙 트레이 구매');
+  if(scope.profile==='corp_cargo'&&scope.serviceSpecialties?.includes('해상운송'))terms.unshift(base+' 해상 포워딩');
+  return [...new Set(terms)].filter(q=>q.trim()&&!attempted.includes(q)).slice(0,3);
+}
 
 export async function analyzeCompetitors(siteData: {
   metadataTruncated?:MetadataTruncation;
@@ -389,7 +445,6 @@ export async function analyzeCompetitors(siteData: {
     }
     console.log(`[경쟁사] 키워드: "${keyword}" (${keywordSource})`);
 
-    // Inspect more search items without increasing the eight-page collection budget.
     const commerce=(scope.kind==='commerce'||productContext.commerce===true)&&business?.id!=='duty_free'&&business?.kind!=='service';
     const destination=scope.destinations.map(id=>SKI_DESTINATIONS.find(d=>d.id===id)?.label).find(Boolean);
     const localSearch=!!scope.area&&!scope.nationwide&&!commerce&&!destination;
@@ -447,28 +502,98 @@ export async function analyzeCompetitors(siteData: {
     }
     const directory=provider==='public_web'&&academy&&scope.specialties.includes('토익')&&/^(토익|toeic)\s*학원$/i.test(keyword)
       ?toeicDirectory.filter(item=>!sameSite(item.link,siteData.url)&&!sameSite(siteData.url,item.link)):[];
-    const pool=[...directory,...response.items.filter(item=>!directory.some(page=>page.link===item.link))];
-    const selection=selectSearchCandidates(pool,ourDomain,keyword,8,commerce,scope,true);
+    const additionalUrls=provider==='public_web'&&commerce?(scope.retailItems||[])
+      .flatMap(item=>productReserves[item]||[])
+      .map(link=>({link:new URL(link).href,title:new URL(link).hostname,description:''}))
+      .filter(item=>!sameSite(item.link,siteData.url)&&!sameSite(siteData.url,item.link)):[];
+    const firstPool=[...directory,...response.items.filter(item=>!directory.some(page=>page.link===item.link))];
+    const sourceUrls=new Set([...directory,...additionalUrls].map(item=>item.link));
+    const term=localSearch?withoutAreaPrefix(keyword,scope):keyword;
+    const primary=selectSearchCandidates(firstPool,ourDomain,keyword,8,commerce,scope,true);
+    const candidates:Competitor[]=[];
     const start=response.start;
-    const candidates:Competitor[]=selection.candidates.map(c=>({...c,searchRank:provider==='naver_web'&&!(localSearch&&attemptedKeywords.length>1)?(c.searchRank||1)+start-1:undefined}));
-    await Promise.all(candidates.map(candidate=>fetchCompetitorMeta(candidate,provider)));
-    // If both a branch and the operator's own course page were readable, let
-    // the latter represent the school. Failed or irrelevant pages cannot win.
-    const sourceUrls=new Set(directory.map(item=>item.link));
-    if(directory.length)candidates.sort((a,b)=>Number(sourceUrls.has(b.link))-Number(sourceUrls.has(a.link)));
-    const competitors=finalizeSearchCandidates(candidates,localSearch?withoutAreaPrefix(keyword,scope):keyword,selection.excluded,5,commerce,scope,ourDomain,true,rawSite.title);
-
-    const failed=lookupUnavailable&&!competitors.length;
+    const inspect=async (pages:SearchCandidate[],ranked:boolean)=>{
+      const batch=pages.map((c):Competitor=>({...c,searchRank:ranked?(c.searchRank||1)+start-1:undefined}));
+      await Promise.all(batch.map(c=>fetchCompetitorMeta(c,provider)));
+      candidates.push(...batch);
+    };
+    const finalize=(excluded:ExcludedCandidate[])=>{
+      const ordered=directory.length?[...candidates].sort((a,b)=>Number(sourceUrls.has(b.link))-Number(sourceUrls.has(a.link))):candidates;
+      return finalizeSearchCandidates(ordered,term,excluded,5,commerce,scope,ourDomain,true,rawSite.title);
+    };
+    const ranked=provider==='naver_web'&&!(localSearch&&attemptedKeywords.length>1);
+    // Reserve part of the eight-page budget for other operators, including those
+    // found only after the first pages fail the original-source checks.
+    const initial=primary.candidates.slice(0,4);
+    await inspect(initial,ranked);
+    const firstMatches=finalize([]);
+    const checkedHosts=new Set(initial.map(c=>c.domain));
+    const reserve=primary.candidates.slice(initial.length);
+    const unused=reserve.filter(c=>!checkedHosts.has(c.domain));
+    const alternate=reserve.filter(c=>checkedHosts.has(c.domain)&&!candidates.some(p=>p.domain===c.domain&&p.fetchError));
+    let recovery:CompetitorAnalysisResult['research']['recovery'];
+    let extra:typeof primary|undefined;
+    let requestedCount=limit,returnedCount=response.items.length;
+    if(!firstMatches.length&&(!lookupUnavailable||provider==='public_web'&&remainingBudget()>9000)){
+      recovery={firstChecked:initial.length,additionalChecked:0,mode:'reserve'};
+      if(unused.length<4){
+        const nextTerms=replacementQueries(scope,attemptedKeywords,commerce);
+        // A slow second search must not consume the time needed to check its pages.
+        const searchMs=Math.min(12500,remainingBudget()-5500);
+        if(searchMs>=2500&&nextTerms.length){
+          const blocked=[...new Set([...checkedHosts,...primary.excluded.map(x=>x.domain)])];
+          const queries=provider==='public_web'?nextTerms:nextTerms.slice(0,1);
+          requestedCount+=provider==='public_web'?24:15;
+          attemptedKeywords.push(...queries);
+          try{
+            const added=await withBudget(searchMs,()=>provider==='public_web'
+              ?searchPublicCompetitorLinks(queries,scope,siteData.url,blocked)
+              :searchNaverWeb(queries[0],15));
+            const known=new Set(firstPool.map(item=>item.link));
+            const fresh=added.items.filter(item=>!known.has(item.link));
+            returnedCount+=fresh.length;
+            extra=selectSearchCandidates(fresh,ourDomain,keyword,24,commerce,scope,true);
+            recovery.mode='expanded';
+            lookupUnavailable=false;
+          }catch{recovery.mode='unavailable';}
+        }else recovery.mode='deadline';
+      }
+    }
+    const catalog=additionalUrls.length&&firstMatches.length<2
+      ?selectSearchCandidates(additionalUrls.filter(page=>!firstPool.some(row=>row.link===page.link)&&!extra?.candidates.some(c=>c.link===page.link)),ourDomain,keyword,3,commerce,scope)
+      :undefined;
+    const more:SearchCandidate[]=[];
+    const seenHosts=new Set(checkedHosts);
+    // Prioritize unvisited hosts, interleaving earlier evidence with the new search.
+    const second=extra?.candidates||[];
+    const fallback=catalog?.candidates||[];
+    const pending=[...fallback.slice(0,2),...unused.slice(0,2),...second,...unused.slice(2),...fallback.slice(2)];
+    for(const page of pending){
+      if(seenHosts.has(page.domain)||more.length>=8-initial.length)continue;
+      seenHosts.add(page.domain);
+      more.push(page);
+    }
+    if(!recovery)more.push(...alternate.slice(0,8-initial.length-more.length));
+    if(more.length&&remainingBudget()>1400){
+      await inspect(more,ranked&&!extra);
+      if(recovery)recovery.additionalChecked=more.length;
+    }else if(recovery&&more.length)recovery.mode='deadline';
+    const excluded=[...primary.excluded,...extra?.excluded||[],...catalog?.excluded||[]];
+    const officialSources=candidates.filter(c=>sourceUrls.has(c.link)).map(c=>c.link);
+    const competitors=finalize(excluded);
+    const eligibleCount=primary.eligibleCount+(extra?.eligibleCount||0)+(catalog?.eligibleCount||0);
+    const noProviderPages=!!recovery&&!candidates.length;
+    const failed=!competitors.length&&(noProviderPages||lookupUnavailable||recovery?.mode==='unavailable'||recovery?.mode==='deadline');
     return reviewCandidateCoverage<CompetitorAnalysisResult>({
       searchKeyword: scope.repair&&localSearch?attemptedKeywords[0]:keyword,
       keywordSource,
-      research:{version:2,provider,capturedAt:response.capturedAt,...(directory.length?{officialSources:candidates.filter(c=>sourceUrls.has(c.link)).map(c=>c.link),webLookupFailed:lookupUnavailable}:{}),requestedCount:limit,returnedCount:response.items.length,apiStart:response.start,totalDocuments:response.total,
+      research:{version:2,provider,capturedAt:response.capturedAt,...(officialSources.length?{officialSources,webLookupFailed:lookupUnavailable}:{}),requestedCount,returnedCount,apiStart:response.start,totalDocuments:extra?null:response.total,...(recovery?{recovery}:{}),
         ...(!skipProductCollection?{productContext}:{}),searchVolumeStatus:'not_measured',keywordReason:academy?'입력 페이지에서 확인한 어학 과목으로 검색하고, 후보 학원의 원문에 공통 과목과 수강 정보가 있는지 대조했습니다.':business?'현재 원문에서 확인한 업종·서비스와 고객의 이용 목적에 맞는 검색어를 사용합니다. 검색량이나 주력 매출 순위는 측정하지 않았습니다.':productContext?.sources.length?'자사 상품 원문에서 여러 상품명에 공통으로 확인되는 구체적인 품목을 우선했습니다. 한 상품의 넓은 분류보다 상품명 근거를 우선하며, 전체 쇼핑몰의 매출·주력 순위를 뜻하지 않습니다.':keywordSource==='ai'?'페이지에 실제 있는 상품·서비스 표현으로 AI가 업종 검색어를 제안하고 원문 포함 여부와 회사명 단독 검색 여부를 확인했습니다.':'제목·설명·H1·H2·메타 키워드·수집 본문의 상품·서비스 관련성을 규칙으로 비교하고 회사명 단독 검색어는 제외했습니다.',
         keywordEvidence:keywordEvidence(keyword,querySite).evidence,alternatives:marketKeywordCandidates(querySite).filter(c=>c.keyword!==keyword).slice(0,3).map(c=>({keyword:c.keyword,fields:[...new Set(c.evidence.map(e=>e.field))]})),attemptedKeywords,
-        eligibleCount:selection.eligibleCount,budgetDeferredCount:selection.budgetDeferredCount,successfulPages:candidates.filter(c=>!c.fetchError).length,selectedCount:competitors.length,
-        selectionStatus:failed?'lookup_unavailable':competitors.length?'matched':'no_relevant_candidates',selectionMessage:failed?'경쟁사 URL 검색 응답을 확인하지 못했습니다. 잠시 뒤 다시 조회해 주세요.':competitors.length?'같은 상품·서비스를 제공한다고 원문에서 확인한 URL입니다.':'이번 조회에서 같은 상품·서비스를 확인한 URL이 없습니다.'},
+        eligibleCount,budgetDeferredCount:Math.max(0,eligibleCount-candidates.length),successfulPages:candidates.filter(hasReadablePage).length,selectedCount:competitors.length,
+        selectionStatus:failed?'lookup_unavailable':competitors.length?'matched':'no_relevant_candidates',selectionMessage:noProviderPages&&recovery?.mode==='expanded'?'업체의 공식 페이지를 찾지 못해 비교를 보류했습니다.':failed?(recovery?'추가 후보 조회를 완료하지 못했습니다. 잠시 뒤 다시 조회해 주세요.':'경쟁사 URL 검색 응답을 확인하지 못했습니다. 잠시 뒤 다시 조회해 주세요.'):competitors.length?'같은 상품·서비스를 제공한다고 원문에서 확인한 URL입니다.':'이번 조회에서 같은 상품·서비스를 확인한 URL이 없습니다.'},
       competitors,
-      filtering: {policyVersion: 3, reviewedCount: selection.reviewedCount, metadataCheckedCount: candidates.length, excluded: selection.excluded},
+      filtering: {policyVersion: 3, reviewedCount: primary.reviewedCount+(extra?.reviewedCount||0)+(catalog?.reviewedCount||0), metadataCheckedCount: candidates.length, excluded},
       ourSite: {
         scope,
         url:siteData.url,
