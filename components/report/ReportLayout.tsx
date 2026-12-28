@@ -1,4 +1,6 @@
 "use client";
+import {NaverChecks,TrafficCheck} from './ObservationChecks';
+import {FactReview,GapReview} from './CitationReview';
 import LiveReportTools from './LiveReportTools';
 import ReportReadingMap from './ReportReadingMap';
 import ReportNameAccent from './ReportNameAccent';
@@ -156,9 +158,9 @@ export default function ReportLayout({report:storedReport,interactive=false,foll
       <ReportSections chapter="geo" diagrams={diagrams} briefs={briefs} facts={facts} items={[
         ...(report.serviceStrategy?.briefing?[{id:'geo-logistics-briefing',label:'네이버 AI 브리핑 대응',children:<LogisticsBriefingPanel plan={report.serviceStrategy.briefing}/>}]:[]),
         ...(report.serviceStrategy?.briefingPlan?[{id:'geo-noncommerce-briefing',label:'업종별 AI 브리핑 대응',children:<NonCommerceBriefingPanel plan={report.serviceStrategy.briefingPlan}/>}]:[]),
-        {id:'geo-observations',label:'실제 AI 답변',children:report.llmCitationTest?.results.some(row=>row.engine==='chatgpt')?<LlmCitationCard citation={report.llmCitationTest} showActionPlan={false}/>:<p className="report-empty">저장된 AI 답변 관측이 없습니다.</p>},
-        {id:'geo-questions',label:'답변을 올릴 페이지',children:<AnswerPageMap data={data} linkToObservations/>},
-        {id:'geo-brand',label:'우리 정보와 대조',children:<BrandReview data={data} linkToObservations/>},
+        {id:'geo-observations',label:'실제 AI 답변',children:<>{report.llmCitationTest?.results.some(row=>row.engine==='chatgpt')?<LlmCitationCard citation={report.llmCitationTest} showActionPlan={false}/>:<p className="report-empty">저장된 AI 답변 관측이 없습니다.</p>}{allowAiBrief&&<NaverChecks key={report.url+report.llmCitationTest?.measuredAt} report={report}/>}</>},
+        {id:'geo-questions',label:'답변을 올릴 페이지',children:<><GapReview report={report}/><AnswerPageMap data={data} linkToObservations/></>},
+        {id:'geo-brand',label:'우리 정보와 대조',children:<><FactReview key={report.url+report.llmCitationTest?.measuredAt} report={report}/><BrandReview data={data} linkToObservations/></>},
         {id:'geo-sources',label:'AI 인용 출처',children:<SourceDirectory data={data} linkToObservations/>},
         {id:'geo-readiness',label:'페이지 정보 준비도',children:<>{report.discoverability?<DiscoverabilityPanel discoverability={report.discoverability} observedOnly={!!report.evidenceReview}/>:<p className="report-empty">저장된 콘텐츠 준비도 점검이 없습니다.</p>}<GeoIntroduction/></>},
       ]}/>
@@ -168,7 +170,7 @@ export default function ReportLayout({report:storedReport,interactive=false,foll
         {id:'search-platforms',label:'플랫폼별 적용',children:<PlatformApplicationPanel report={report}/>},
         {id:'search-edits',label:'페이지 문구 수정',children:<PageEditPreview key={`edits:${report.url}:${report.pageEvidence?.capturedAt||'legacy'}`} report={report}/>},
         {id:'search-sources',label:'원문·링크',children:<><SiteGuidebookOverview report={report} sources={sources}/>{searchEvidenceAllowed&&<BacklinkEvidencePanel target={searchTarget} brand={report.meta?.siteName||''}/>}</>},
-        {id:'search-keywords',label:'키워드',children:<><KeywordWorkspace key={`${report.url}:${report.pageEvidence?.capturedAt||'legacy'}`} report={report} data={data}/>{report.keywordRankTracking&&<KeywordRankCard tracking={report.keywordRankTracking}/>}<SearchConsoleEvidencePanel target={searchTarget}/></>},
+        {id:'search-keywords',label:'키워드',children:<><KeywordWorkspace key={`${report.url}:${report.pageEvidence?.capturedAt||'legacy'}`} report={report} data={data}/>{report.keywordRankTracking&&<KeywordRankCard tracking={report.keywordRankTracking}/>}<SearchConsoleEvidencePanel target={searchTarget}/>{allowAiBrief&&<TrafficCheck key={searchTarget+report.llmCitationTest?.measuredAt} report={report}/>}</>},
         ...(report.serviceStrategy?[{id:'search-intents',label:'검색어와 연결할 페이지',children:<ServiceStrategyPanel embedded plan={report.serviceStrategy} view="search" purpose={report.sitePurpose}/>}]:[]),
         {id:'search-naver',label:'네이버 운영 점검',children:<NaverOptimizationPanel optimization={report.naverOptimization} targetUrl={report.url}/>},
         {id:'search-official',label:'검색엔진별 기준',children:<><OfficialSeoPanel audit={report.officialSeoAudit} targetUrl={report.url}/>{productPages.map(page=><ProductOfferAuditCard key={page.url} audit={page.productOffer} url={page.url}/>)}</>},

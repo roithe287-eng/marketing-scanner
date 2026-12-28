@@ -20,13 +20,16 @@ function readingTime(value?:string) {
 
 const actionLabels = {review_cited:'인용 페이지 검토',improve_candidate:'입력 페이지 개선 검토',research_page:'관련 페이지 탐색·신규 검토',retry:'재측정 필요'};
 const questionTypes = {brand:'브랜드',industry:'업종',service:'서비스',local:'지역'};
-function AnswerRecord({row, multiple, index}:{row:LlmCitationQuestionResult;multiple:boolean;index:number}) {
+function AnswerRecord({row, multiple, index, modern, cached}:{modern:boolean;cached:boolean;row:LlmCitationQuestionResult;multiple:boolean;index:number}) {
   const answer = row.responseText || row.responseSnippet;
   const sources = (row.sources ?? []).flatMap(source => {
     const href = safeHttpUrl(source.url);
     return href ? [{...source, href}] : [];
   });
-  const metadata = [row.model, readingTime(row.measuredAt), row.durationMs == null ? undefined : `${(row.durationMs/1000).toFixed(1)}초`].filter(Boolean);
+  const metadata = [modern?'OpenAI API':undefined,row.model,
+    modern?(row.searchUsed===true?'웹 검색 사용':row.searchUsed===false?'웹 검색 완료 기록 없음':'웹 검색 미확인'):undefined,
+    modern?'검색 지역 미지정':undefined,readingTime(row.measuredAt)||(modern?'시각 미기록':undefined),
+    cached?'저장된 답변 재사용':undefined, row.durationMs == null ? undefined : `${(row.durationMs/1000).toFixed(1)}초`].filter(Boolean);
   return <section className="citation-record">
     <h5>{multiple && `기록 ${index + 1} · `}{row.responseText ? 'AI 답변 원문' : row.responseSnippet ? '저장된 답변 발췌 보기' : 'AI 답변'}</h5>
     {answer ? <blockquote className="citation-answer">{answer}</blockquote> : <p className="citation-note">이 질문에서 받은 AI 답변이 없습니다.</p>}
@@ -96,7 +99,7 @@ function LlmCitationCard({citation:storedCitation,showActionPlan=true}:{citation
           <div><dt>브랜드 언급</dt><dd>{mention===null?'미확인':mention?'언급 있음':'언급 없음'}</dd></div>
           <div><dt>자사 출처 인용</dt><dd>{ownership}</dd></div>
         </dl>
-        {group.rows.map((row,i)=><AnswerRecord key={i} row={row} index={i} multiple={group.rows.length>1}/>)}
+        {group.rows.map((row,i)=><AnswerRecord modern={modern} cached={!!citation.cacheHit} key={i} row={row} index={i} multiple={group.rows.length>1}/>)}
         {modern && <p className="citation-next"><strong>다음 확인</strong><span>{citationNextAction(group.rows)}</span></p>}
         {group.id && <ReportJumpLink className="citation-back" id={`${group.id}-index`}>질문 목록으로</ReportJumpLink>}
       </article>;

@@ -547,6 +547,7 @@ export const MarketingReportSchema = z.object({
           relevance: z.enum(['keyword_match', 'needs_review']).optional(),
           selectionEvidence: z.string().optional(),
           sourceExcerpt:z.string().max(240).optional(),
+          offerPhrases:z.array(z.string().max(100)).max(5).optional(),
           matchedOffer:z.array(z.string().max(60)).max(8).optional(),
           matchedTerms:z.array(z.string()).optional(),
           relevanceBasis:z.enum(['page_metadata','page_content','search_snippet']).optional(),

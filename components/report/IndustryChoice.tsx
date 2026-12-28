@@ -1,5 +1,7 @@
 'use client';
 import React,{useState} from 'react';
+import {reviseIndustry,type PeerEvidence} from '@/lib/industryRevision';
+import ReviewCopy from './ReviewCopy';
 import type {IndustryOption} from '@/lib/industryOptions';
 import {visitorProfiles} from '@/lib/visitorProfiles';
 import {companyFields} from '@/lib/companyFields';
@@ -15,8 +17,8 @@ const options=[
 ];
 const normalize=(s:string)=>s.normalize('NFKC').trim().toLowerCase().replace(/[\s·ㆍ/]+/g,'');
 
-/** A reader's selection changes only this checklist, never the captured report. */
-export default function IndustryChoice({conflict=false,suggestions=[],multiple=false}:{conflict?:boolean;suggestions?:IndustryOption[];multiple?:boolean}){
+/** A reader's selection prepares a separate comparison, never the captured report. */
+export default function IndustryChoice({peers=[],correction=false,conflict=false,suggestions=[],multiple=false}:{peers?:PeerEvidence[];correction?:boolean;conflict?:boolean;suggestions?:IndustryOption[];multiple?:boolean}){
   const [value,select]=useState('');
   const [query,search]=useState('');
   const service=services.find(s=>'service-'+s.id===value);
@@ -24,6 +26,10 @@ export default function IndustryChoice({conflict=false,suggestions=[],multiple=f
   const category=categories.find(c=>c===value);
   const profile=category?positionProfile(category):null;
   const fields=company?.fields||service?.fields||profile?.criteria.map(c=>c.label);
+  const label=company?.label||service?.label||profile?.label;
+  const factory=(company||service)?.category==='manufacturing'||category==='manufacturing';
+  const identity=company?('pattern' in company?company.pattern:company.identity):service?.identity;
+  const plan=fields&&label?reviseIndustry(label,fields,factory,identity,peers):null;
   const term=normalize(query);
   const groups=options.map(g=>({...g,list:g.list.filter(item=>normalize(item.label).includes(term))})).filter(g=>g.list.length);
   const count=groups.reduce((n,g)=>n+g.list.length,0);
@@ -50,9 +56,29 @@ export default function IndustryChoice({conflict=false,suggestions=[],multiple=f
           {fields.map(field=><li key={field}>{field}</li>)}
         </ol>
         <p>{company?.firstStep||service?.firstStep||profile?.criteria[0].action}</p>
+        {plan&&<div className="ms-review" key={value}>
+          <strong>새 비교 후보 · {label}</strong>
+          {plan.urls.length?<><p>수집한 페이지에서 새 업종과 일치하는 표현을 찾았습니다. 같은 상품이나 서비스를 제공하는지 확인하세요.</p>
+            <ol>{plan.urls.map(url=><li key={url}><a href={url} target="_blank" rel="noopener noreferrer">{url} ↗</a></li>)}</ol></>
+            :<p>저장된 자료에서 조건에 맞는 업체를 찾지 못했습니다.</p>}
+          <p>추가 후보 찾기 · 네이버 검색</p>
+          <ol>{plan.queries.map(q=><li key={q}><a href={'https://search.naver.com/search.naver?query='+encodeURIComponent(q)} target="_blank" rel="noopener noreferrer">{q} ↗</a></li>)}</ol>
+          <strong>다음 진단에 사용할 질문</strong>
+          <ol>{plan.questions.map(q=><li key={q}>{q}</li>)}</ol>
+          <ReviewCopy value={plan.questions.join('\n')} label="질문 3개 복사"/>
+          <p className="ms-sub">다음 진단의 ‘AI에 물어볼 고객 질문’에 붙여 넣으세요. 선택과 복사는 진단 횟수를 사용하지 않습니다.</p>
+        </div>}
         <p>선택한 기준은 이 화면에만 적용됩니다. 원문과 진단 점수는 그대로 유지됩니다.</p></>
         :!count?<p>검색어를 줄이거나 지우면 다른 업종을 찾을 수 있습니다.</p>
-        :suggestions.length?null:<p>{multiple?'사업별 점검 기준을 선택해 비교하세요.':conflict?'제목과 본문에서 서로 다른 사업이 확인됩니다.':'원문에 주력 업무를 판단할 단서가 부족합니다.'} 업종을 고르면 먼저 살펴볼 네 가지 항목이 표시됩니다.</p>}
+        :correction?<p>납품처와 구분해 직접 판매하는 상품이나 제공하는 서비스를 고르세요.</p>:suggestions.length?null:<p>{multiple?'사업별 점검 기준을 선택해 비교하세요.':conflict?'제목과 본문에서 서로 다른 사업이 확인됩니다.':'원문에 주력 업무를 판단할 단서가 부족합니다.'} 업종을 고르면 먼저 살펴볼 네 가지 항목이 표시됩니다.</p>}
     </div>
   </div>;
+}
+
+export function IndustryCorrection(props:React.ComponentProps<typeof IndustryChoice>){
+  const [opened,setOpened]=useState(false);
+  return <details data-hide-on-export onToggle={e=>setOpened(e.currentTarget.open)}>
+    <summary className="simple-report-summary"><span>업종을 바꿔 비교 후보와 질문 다시 보기</span></summary>
+    {opened&&<IndustryChoice {...props} correction/>}
+  </details>;
 }

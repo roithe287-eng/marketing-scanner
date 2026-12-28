@@ -40,9 +40,10 @@ test('draft placeholders are bold without executing markup or changing source te
  assert.equal((html.match(/class="report-input-needed"/g)||[]).length,2);
  assert.match(html,/&lt;script&gt;/);assert.doesNotMatch(html,/<script>/);
 });
-test('Place questions open initially while other report disclosures keep their prior state',()=>{
- const html=renderToStaticMarkup(React.createElement(ReportSections,{chapter:"overview",briefs:{"overview-questions":"질문 8개","overview-other":"기타"},items:[{id:"overview-questions",label:"플레이스·고객 질문",children:"API 결과"},{id:"overview-other",label:"기타",children:"기타"}]}));
+test('Only an explicitly expanded report disclosure opens initially',()=>{
+ const html=renderToStaticMarkup(React.createElement(ReportSections,{chapter:"overview",briefs:{"overview-questions":"질문 8개","overview-other":"기타"},items:[{id:"overview-questions",label:"플레이스·고객 질문",children:"API 결과"},{id:"overview-other",defaultOpen:true,label:"기타",children:"기타"}]}));
  assert.match(html,/<details open="" class="reading-fold section-reading">/);
+ assert.match(html,/id="report-view-overview-questions"[^>]*><details class="reading-fold section-reading">/);
  assert.equal((html.match(/<details open/g)||[]).length,1);
  assert.doesNotMatch(renderToStaticMarkup(React.createElement(ReadingDisclosure,{title:"일반",children:"내용"})),/<details open/);
 });

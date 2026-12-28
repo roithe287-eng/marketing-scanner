@@ -1,3 +1,4 @@
+import {withoutThirdPartyRoles} from './industryLanguage';
 import {companyFields} from './companyFields';
 import {visitorProfiles} from './visitorProfiles';
 import {sameSite} from './siteIdentity';
@@ -14,7 +15,8 @@ export function industryOptions(report:Pick<MarketingReport,'url'|'pageEvidence'
     p.searchSignals?.googleDirectives.includes('noindex'))return [];
  const skip=/채용공고|고객사|납품처|적용사례|보도자료|포트폴리오|파트너사|종료|제공하지|후기|구축사례|수상소식|광고문의|개인정보|@|https?:/i;
  const lines=[p.title,p.description,...p.h1,...p.h2,...p.bodyText.slice(0,5200).split(/\n+/).slice(0,145)];
- const rows=lines.map((s,index)=>({text:s.trim(),index})).filter(r=>r.text.length<=240&&!skip.test(r.text));
+ const rows=lines.map((s,index)=>({text:s.trim(),index})).filter(r=>r.text.length<=240&&!skip.test(r.text))
+   .map(row=>({...row,text:withoutThirdPartyRoles(row.text)}));
  const candidates=[...companyFields.map(c=>({id:c.id,label:c.label,pattern:c.pattern})),
    ...visitorProfiles.map(c=>({id:c.id,label:c.label,pattern:c.identity}))];
  const options: (IndustryOption&{weight:number})[]=[];

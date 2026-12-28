@@ -1,3 +1,4 @@
+import ProductLabelCheck from './ProductLabelCheck';
 import type {ReactNode} from 'react';
 import {diagnosticAddress} from '@/lib/websiteDisplay';
 import type {InternalLinkAudit,ProductOfferAudit} from '@/lib/searchEvidenceSchema';
@@ -60,6 +61,7 @@ export function ProductOfferAuditCard({audit,url}:{audit?:ProductOfferAudit;url:
           <DiagnosticCell label="진단"><strong data-evidence-state={field.state}>{offerStatus[field.state]}</strong></DiagnosticCell>
         </tr>)}</tbody>
       </table></div>:<p className="report-note">이 상품에서 대조할 표시값이 저장되지 않았습니다.</p>}
+      <ProductLabelCheck key={url+audit.product} audit={audit}/>
       <p className="report-note">단일 상품·판매 조건의 정적 원문 기준입니다. 옵션별 가격과 재고, 렌더링 후 값은 실제 페이지에서 확인합니다.</p>
       <RoleBox role="proposal" label="수정·검증 순서"><ol className="search-evidence-steps">
         <li>상품 관리에서 실제 판매가·통화·재고와 화면의 선택 옵션을 대조합니다.</li>

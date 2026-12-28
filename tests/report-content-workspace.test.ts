@@ -84,8 +84,10 @@ test('all report categories read continuously and their menus link to individual
  assert.equal($('.keyword-workspace-nav a').length,3);
  assert.equal($('#report-view-geo-comparison').length,0,'no empty comparison destination without a baseline');
  assert.equal($('.report-nav a[aria-current="location"]').attr('href'),'#report-overview');
- assert.equal($('#report-overview .site-content-overview').length,1);assert.equal($('.section-reading[open]').length,1);assert.equal($('#report-view-overview-questions>.section-reading[open]').length,1);
- assert.equal($('#report-view-overview-main>.section-reading').length,0,'primary observations remain directly available');
+ assert.equal($('#report-overview .site-content-overview').length,1);assert.equal($('.section-reading[open]').length,0);
+ assert.equal($('#report-overview [data-report-panel]').first().attr('id'),'report-view-overview-priority');
+ assert.equal($('#report-view-overview-priority>.report-stack .work-today').length,1,'the first task is directly available');
+ assert.equal($('#report-view-overview-main>.section-reading').length,1,'homepage content opens independently after the first task');
  for(const group of ['execution-tasks','growth-tasks','answer-questions','naver-checks','official-docs']){
   assert.ok($(`[data-report-item-group="${group}"]`).length>1,group);
   assert.equal($(`[data-report-item-group="${group}"]:not([hidden])`).length,1,`${group} bounds visible detail while retaining every item`);
