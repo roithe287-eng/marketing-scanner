@@ -71,3 +71,19 @@ test('full disclosure shows both checklists without changing the initial filtere
   assert.equal(all('[data-check]').length,items.length+extra.length);
   assert.equal(all('.scanner-paging,.scanner-options').length,0);
 });
+test('a clinic hours title stays ahead of the hospital brand and excludes schedule notices',()=>{
+  const url='https://hospital.example/hours.html';
+  function topic(title:string){
+    const data={url,finalUrl:url,title,h1:['예시일신병원'],h2:['병원 진료시간'],description:'',ogDescription:'',isJsHeavy:false,
+      bodyText:'진료예약\n의료진/진료시간표\n첫방문 진료예약\n병원 진료시간',ctaButtons:['진료예약']};
+    const page={...data,industryDecision:reviewIndustry(data)};
+    return buildAnswerContentPlan(page).primaryKeyword;
+  }
+  const result=topic('병원 진료시간 안내 | 부산 예시일신병원');
+  assert.equal(result?.term,'병원 진료시간 안내');
+  assert.equal(result?.evidence[0].kind,'title');
+  assert.equal(topic('외래 진료 시간표 ｜ 예시일신병원')?.term,'외래 진료 시간표');
+  for(const heading of ['병원 진료시간 변경 공지','진료시간 단축 안내','진료시간 외 응급실 이용','예시일신병원']){
+    assert.doesNotMatch(topic(heading+' | 예시일신병원')?.term||'',/^(?:병원 )?진료시간(?: 안내)?$/);
+  }
+});

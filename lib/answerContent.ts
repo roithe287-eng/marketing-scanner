@@ -176,7 +176,9 @@ export function buildAnswerContentPlan(data:AnswerPageData,suggestion?:unknown):
   const phrase=purpose.label==='박물관·미술관·과학관'?/^(?:전시|관람)\s*(?:안내|시간|예약|일정)$/
     :purpose.kind==='education'?/(?:기업|직무|리더십|사내)\s*교육\s*과정/
     :purpose.sector?.id==='medical'?/^진료\s*시간(?:표|\s*안내)?$/:null;
-  const specific=phrase&&[...headline.map(s=>s.text),...(data.h2||[]).slice(0,10)].map(s=>clean(s).match(phrase)?.[0]).find(Boolean);
+  const hoursTitle=purpose.sector?.id==='medical'&&headline.find(s=>s.kind==='title')?.text
+    .match(/^(?:(?:병원|외래)\s*)?진료\s*시간(?:표|\s*안내)?(?=\s*(?:$|[|｜–—]|-\s+))/)?.[0];
+  const specific=hoursTitle||(phrase&&[...headline.map(s=>s.text),...(data.h2||[]).slice(0,10)].map(s=>clean(s).match(phrase)?.[0]).find(Boolean));
   if(specific&&!headline.some(s=>s.text.includes(specific)))pool.unshift({id:'page-heading',text:specific,kind:'heading',location:'입력 페이지 소제목',selector:'h2'});
   const legal=purpose.sector?.id==='legal'&&pool.find(s=>s.kind==='body'&&s.url===(data.finalUrl||data.url)&&
     /^[가-힣 ]{2,14}\s*[·,]\s*[가-힣 ]{1,12}(?:분쟁|소송|법무|회생|상속|이혼)$/.test(s.text))?.text;
