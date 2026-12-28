@@ -110,3 +110,40 @@ test('an archived change-policy question with only an incidental match falls bac
   assert.equal(JSON.stringify(report),before);
   assert.equal(recheckServiceEvidence(updated.answerContentPlan!),updated.answerContentPlan);
 });
+
+test('analytics dimensions and editorial tips do not establish service policies',()=>{
+  const cases={
+    process:{
+      skip:['운영 예산과 소재의 개선 순서를 정합니다.','유입·구매 중 어느 단계가 달라졌는지 점검합니다.','홍보 페이지의 상담 절차·문의 버튼을 정리합니다.'],
+      keep:['예약 접수 → 방문 상담 → 계약','계약 전에 일정과 제작 수량을 확인합니다.','접수 후 담당자를 배정합니다.'],
+    },
+    proof:{
+      skip:['원본 주소와 확인일을 기록해 두세요.','기기 업데이트에 따라 메뉴가 달라질 수 있습니다.','담당자와 사례를 검토해 보세요.'],
+      keep:['최종 수정일 2026년 7월 2일','출처: 교육지원센터의 모집 요강','담당 부서와 확인일을 표시합니다.'],
+    },
+    care:{
+      skip:['주문·취소·매출·유효 주문 수','중복 결제, 구매 취소·반품 포함 여부를 점검합니다.','취소 반영 매출을 기준으로 광고주와 성과를 논의합니다.'],
+      keep:['변경이 필요하면 담당자와 작업 범위를 협의합니다.','수업 전날까지 환불을 신청해 주세요.','예약 취소는 이용 전날까지 가능합니다.','해지 요청은 고객센터에서 받습니다.'],
+    },
+  };
+  for(const key of Object.keys(cases) as Array<keyof typeof cases>){
+    const {match}=serviceQuestions[key];
+    for(const text of cases[key].skip)assert.equal(match.test(text),false,text);
+    for(const text of cases[key].keep)assert.equal(match.test(text),true,text);
+  }
+});
+
+test('service terms outrank an editorial comparison in either document order',()=>{
+  const title='브랜드 마케팅 광고대행';
+  const makeDoc=(slug:string,text:string)=>({url:'https://example.com/'+slug,title,capturedAt:'2026-01-01T00:00:00.000Z',sections:[{heading:'안내',text}]});
+  const comparison=makeDoc('a','다른 광고의 가격 혜택과 홍보 문구를 비교합니다.');
+  const terms=makeDoc('b','운영 비용은 매체 수에 따라 달라집니다. 계약 전에 운영 범위를 확인합니다.');
+  for(const businessDocuments of [[comparison,terms],[terms,comparison]]){
+    const data={...answerPage,title,description:title+'의 서비스 안내',h1:[title],h2:[],bodyText:'광고대행 비용은 광고 매체 수와 계약 조건에 따라 산정합니다.',businessDocuments};
+    const plan=buildAnswerContentPlan(data);
+    for(const intent of ['price','choice','process']){
+      const row=plan.questions.find(q=>q.intent===intent);
+      assert.equal(row?.evidence[0]?.url,terms.url,intent);
+    }
+  }
+});
