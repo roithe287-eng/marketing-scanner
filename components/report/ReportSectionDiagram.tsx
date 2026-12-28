@@ -32,7 +32,7 @@ export default function ReportSectionDiagram({diagram,id}:{diagram:ReportDiagram
    <div className="report-diagram-node-top"><span className="report-diagram-node-icon" aria-hidden="true"><DiagnosisIcon axis={n.icon}/></span>{!diagram.inline&&<span className="report-diagram-node-role">{roleNames[n.role]}</span>}</div>
    <div className="report-diagram-node-copy"><strong>{n.title}</strong>{n.value&&<span className="report-diagram-value">{n.value}</span>}{n.measure&&<ReportMeasureTrack {...n.measure}/>}
     {(!diagram.inline||!n.value||n.steps)&&<p><ReadingText>{n.detail}</ReadingText></p>}</div>
-   {n.steps&&<ol className="evidence-path" aria-label={n.title+' 확인 순서'}>{n.steps.map(step=><li key={step}><ReadingText mode="step">{step}</ReadingText></li>)}</ol>}
+   {n.steps&&<ol className="evidence-path" aria-label={n.title+' 확인 순서'}>{n.steps.map(step=><li key={step}><span className="evidence-step-text"><ReadingText mode="step">{step}</ReadingText></span></li>)}</ol>}
    {n.target&&<ReportJumpLink id={n.target.id} className="report-diagram-link">{n.target.label}</ReportJumpLink>}
    {i+1<diagram.nodes.length&&ordered&&<Connector kind={diagram.kind} index={i}/>}
   </li>)}</List>}
