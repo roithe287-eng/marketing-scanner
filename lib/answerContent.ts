@@ -171,10 +171,20 @@ export function buildAnswerContentPlan(data:AnswerPageData,suggestion?:unknown):
   }).filter((k,i,a)=>a.findIndex(v=>compact(v.term)===compact(k.term))===i):[];
   const businessKeywords=(purpose.business?.keywords||[]).map(k=>keyword(k,pool)).filter((k):k is AnswerKeyword=>!!k);
   const fallback=detail?fallbackKeywords(pool):businessKeywords.length?businessKeywords:productKeywords.length?productKeywords:sectorKeywords.length?sectorKeywords:fallbackKeywords(pool);
+  // Prefer the submitted page's subject over a generic heading, operator logo or navigation term.
+  const headline=pool.filter(s=>!s.url&&(s.kind==='title'||s.kind==='heading'));
+  const phrase=purpose.label==='박물관·미술관·과학관'?/^(?:전시|관람)\s*(?:안내|시간|예약|일정)$/
+    :purpose.kind==='education'?/(?:기업|직무|리더십|사내)\s*교육\s*과정/
+    :purpose.sector?.id==='medical'?/^진료\s*시간(?:표|\s*안내)?$/:null;
+  const specific=phrase&&[...headline.map(s=>s.text),...(data.h2||[]).slice(0,10)].map(s=>clean(s).match(phrase)?.[0]).find(Boolean);
+  if(specific&&!headline.some(s=>s.text.includes(specific)))pool.unshift({id:'page-heading',text:specific,kind:'heading',location:'입력 페이지 소제목',selector:'h2'});
+  const legal=purpose.sector?.id==='legal'&&pool.find(s=>s.kind==='body'&&s.url===(data.finalUrl||data.url)&&
+    /^[가-힣 ]{2,14}\s*[·,]\s*[가-힣 ]{1,12}(?:분쟁|소송|법무|회생|상속|이혼)$/.test(s.text))?.text;
+  const pageTopic=!fixedBusiness&&!detail&&(specific||legal);
   const parsed=AnswerSuggestionSchema.safeParse(suggestion);
   const ai=parsed.success&&!purpose.community?parsed.data:null;
   const proposed=ai&&keyword(ai.primaryKeyword,pool);
-  const primary=fixedBusiness?fallback[0]||null:(proposed&&(!products.length||proposed.evidence.some(e=>e.kind==='product'))?proposed:null)||fallback[0]||null;
+  const primary=(pageTopic&&keyword(pageTopic,pool))||(fixedBusiness?fallback[0]||null:(proposed&&(!products.length||proposed.evidence.some(e=>e.kind==='product'))?proposed:null)||fallback[0]||null);
   const assisted=!!(ai&&primary&&compact(primary.term)===compact(ai.primaryKeyword));
   const secondaries=(assisted?ai!.secondaryKeywords.map(k=>keyword(k,pool)).filter((k):k is AnswerKeyword=>!!k):fallback.slice(1)).filter((k,i,a)=>(!products.length||k.evidence.some(e=>e.kind==='product'))&&compact(k.term)!==compact(primary?.term||'')&&a.findIndex(v=>compact(v.term)===compact(k.term))===i).slice(0,2);
   const limited=(data.bodyText||'').trim().length<80||data.isJsHeavy===true;
