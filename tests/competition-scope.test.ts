@@ -198,3 +198,11 @@ test('a freight operator has to show the requested mode of transport on its own 
  assert.deepEqual(air.serviceSpecialties,['항공운송']);
  assert.ok(competitionMismatch(ship,air));
 });
+
+test('medical directory results stay out even on a new host while a hospital department is allowed',()=>{
+ const candidate=(title:string,path:string)=>unrelatedPageReason({domain:'another.example',link:'https://another.example'+path,title},'정형외과');
+ assert.ok(candidate('병원모아','/'));
+ assert.ok(candidate('한빛의원 진료시간·위치 (부산 연제구) | 정보','/listing'));
+ assert.ok(candidate('부산 한빛의원','/병원/A1200099/'));
+ assert.equal(candidate('진료과/의료진 - 정형외과 | 부산광역시의료원','/busanmc/?idx=12&mode=view&pCode=clinicstaff'),undefined);
+});

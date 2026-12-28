@@ -372,6 +372,7 @@ function replacementQueries(scope:CompetitionScope,attempted:string[],commerce:b
     :attempted.map(q=>q+' 공식 홈페이지');
   if(scope.retailItems?.includes('우드 트레이'))terms.unshift('원목 쟁반 판매가','나무 서빙 트레이 구매');
   if(scope.profile==='corp_cargo'&&scope.serviceSpecialties?.includes('해상운송'))terms.unshift('해상운송 국제물류 포워딩 회사 FCL LCL 사업분야');
+  if(scope.profile==='medical'&&scope.area)terms.unshift(...scope.specialties.slice(0,2).map(s=>scope.area+' '+s+' 병원 진료과 의료진 소개 공식 홈페이지'));
   if(scope.specialties.includes('기업·직무교육'))terms.unshift(scope.area+' 기업교육 직무교육 리더십 출강 교육과정 문의');
   return [...new Set(terms)].filter(q=>q.trim()&&!attempted.includes(q)).slice(0,3);
 }
@@ -515,6 +516,9 @@ export async function analyzeCompetitors(siteData: {
       ?toeicDirectory.filter(item=>!sameSite(item.link,siteData.url)&&!sameSite(siteData.url,item.link)):[];
     const reserveLinks=commerce?(scope.retailItems||[]).flatMap(item=>productReserves.get(item)||[])
       :[...scope.specialties,...scope.serviceSpecialties||[]].flatMap(name=>providerReserves.get(name)||[]);
+    if(scope.profile==='medical'&&scope.area==='부산'&&scope.specialties.includes('정형외과')){
+      reserveLinks.push('https://www.busanmc.or.kr/busanmc/?idx=12&mode=view&pCode=clinicstaff','https://www.bsm.or.kr/01_treatment/0201_guide09.asp?cate=order9');
+    }
     const additionalUrls=provider==='public_web'?reserveLinks
       .map(link=>({link:new URL(link).href,title:new URL(link).hostname,description:''}))
       .filter(item=>!sameSite(item.link,siteData.url)&&!sameSite(siteData.url,item.link)):[];
