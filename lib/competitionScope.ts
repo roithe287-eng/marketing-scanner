@@ -124,10 +124,12 @@ export function buildCompetitionScope(input:Input):CompetitionScope{
   }
   if(visitor)return {version:1,sourceUrl:data.finalUrl,kind:visitor.kind,profile:visitor.id,label:visitor.label,specialties:[],area:'',destinations:[],nationwide:false};
   const company=companyFor(data.industryDecision);
-  if(company?.id==='corp_cargo'){
-    const modes=serviceSpecialties(company.id,providerIdentity(data),providerBody(data));
-    return {version:1,sourceUrl:data.finalUrl,kind:'organization',profile:company.id,label:company.label,specialties:[],
-      ...(modes.length?{serviceSpecialties:modes}:{}),area:'',destinations:[],nationwide:false};
+  if(company?.id==='corp_cargo'||data.industryDecision?.status==='matched'&&data.industryDecision.category==='logistics'){
+    const modes=serviceSpecialties('corp_cargo',providerIdentity(data),providerBody(data));
+    if(company?.id==='corp_cargo'||modes.length)return {
+      version:1,sourceUrl:data.finalUrl,kind:'organization',profile:'corp_cargo',label:'물류·운송 서비스',specialties:[],
+      ...(modes.length?{serviceSpecialties:modes}:{}),area:'',destinations:[],nationwide:false,
+    };
   }
   if(company)return {version:1,sourceUrl:data.finalUrl,kind:'organization',profile:company.id,label:company.label,specialties:[],area:'',destinations:[],nationwide:false};
   const pageType=data.industryDecision?.status==='page_type'?data.industryDecision.kind:!data.communityContext&&isEditorialPage(data)?'editorial':undefined;

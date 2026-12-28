@@ -188,7 +188,8 @@ test('directories, press, downloads and temporary links do not take the places o
 test('a freight operator has to show the requested mode of transport on its own page',()=>{
  const sourceUrl='https://cargo.example/service';
  const brief=captureCompetitorPage('<title>해상운송 | 남해물류</title><main><h1>해상운송</h1><p>국제물류 전문회사로 화물운송과 해상물류 서비스를 제공합니다.</p></main>',sourceUrl);
- assert.equal(brief.verifiedOffering,false);
+ assert.equal(brief.verifiedOffering,true);
+ assert.deepEqual(brief.scope?.serviceSpecialties,['해상운송']);
  const decision={status:'matched' as const,category:'logistics' as const,label:'물류·운송 서비스',sourceUrl,evidence:[{field:'title' as const,text:'해상운송',url:sourceUrl}]};
  const ship=buildCompetitionScope({url:sourceUrl,title:'해상운송',industryDecision:decision});
  const air=buildCompetitionScope({url:sourceUrl,title:'항공운송',industryDecision:{...decision,evidence:[{...decision.evidence[0],text:'항공운송'}]}});
