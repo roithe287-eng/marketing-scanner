@@ -1,3 +1,5 @@
+import {publicAcademyPage} from './security/academyGuest';
+import {publicAcademyHome,readPublicAcademyPage} from './publicAcademyPage';
 import {academyIdentity,enrollment} from './languageAcademy';
 import {primaryActions} from './observedLabels';
 import {readWebsiteSchema} from './websiteSchema';
@@ -378,11 +380,18 @@ export async function extractWebsite(
   }
 
   // 1차: 입력 URL 그대로 시도
-  let a = await attempt(url);
+  const started=Date.now();
+  let a:FetchAttempt|null=publicAcademyPage(requested)
+    ?{res:await readPublicAcademyPage(requested.href,initialRobots,SCANNER_UA),finalUrl:requested.href,redirectChain:[],selfRedirect:false,durationMs:Date.now()-started}
+    :await attempt(url);
   if (a) {
     res = a.res;
     fetchedUrl = a.finalUrl;
     if (a.res.ok) {
+      if(publicAcademyPage(requested)&&a.res.url&&a.res.url!==requested.href){
+        fetchedUrl=a.res.url;
+        a.redirectChain.push(a.res.url);
+      }
       redirectChain = a.redirectChain;
       selfRedirect = a.selfRedirect;
       fetchMs = a.durationMs;
@@ -417,7 +426,7 @@ export async function extractWebsite(
   await rejectRestrictedResponse(res);
 
   // 3차: http로 다운그레이드 시도
-  if (!res || !res.ok) {
+  if ((!res || !res.ok) && !publicAcademyPage(requested)) {
     try {
       if (url.startsWith("https://")) {
         const httpUrl = url.replace("https://", "http://");
@@ -478,9 +487,10 @@ export async function extractWebsite(
     if (isConnectionLimitPage(page.html)) throw busy;
     fetchMs = 0;
   }
-  const destination=staticHomeDestination(page.html,res.url||fetchedUrl,initialRobots);
+  const academyHome=publicAcademyHome(page.html,res.url||fetchedUrl);
+  const destination=academyHome||staticHomeDestination(page.html,res.url||fetchedUrl,initialRobots);
   if(destination&&redirectChain.length<6&&remainingBudget()>4500&&!res.headers.has('x-robots-tag')){
-    const next=await websiteHttp.fetch(destination,{headers:BROWSER_HEADERS,cache:'no-store',redirect:'manual',signal:AbortSignal.timeout(4000)});
+    const next=academyHome?await readPublicAcademyPage(academyHome,initialRobots,SCANNER_UA):await websiteHttp.fetch(destination,{headers:BROWSER_HEADERS,cache:'no-store',redirect:'manual',signal:AbortSignal.timeout(4000)});
     await rejectRestrictedResponse(next);
     if(next.ok&&/text\/html|application\/xhtml/i.test(next.headers.get('content-type')||'')){
       const nextPage=await readPage(next);

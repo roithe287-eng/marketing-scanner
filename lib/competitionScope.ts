@@ -1,4 +1,4 @@
-import {academyId,academySubjects,academyKeywords} from './languageAcademy';
+import {academyId,academySubjects,academyKeywords,multiCampusAcademy} from './languageAcademy';
 import {visitorFor} from './visitorProfiles';
 import {companyFor} from './companyFields';
 import {captureRepairContext,repairServices,type RepairContext} from './homeRepair';
@@ -118,8 +118,9 @@ export function buildCompetitionScope(input:Input):CompetitionScope{
     const specialties=academySubjects(data);
     // A list of campuses is not a single operating city. In particular, never
     // restrict a multi-campus homepage to the last city in its title.
-    const multi=/[^\s,·|]+\s*[,·|]\s*[^\s,·|]+\s*(?:캠퍼스|센터|지점)|전국\s*(?:캠퍼스|지점)/u.test(data.title);
-    const local=multi?undefined:observedArea(data.localPlaceEvidence?.address||data.diagnosticSeed?.page.localPlaceEvidence?.address, data.title);
+    const place=data.localPlaceEvidence||data.diagnosticSeed?.page.localPlaceEvidence;
+    const multi=multiCampusAcademy(data.title,data.description,data.finalUrl,place?.campusMenu);
+    const local=multi?undefined:observedArea(place?.address,data.title);
     return {version:1,sourceUrl:data.finalUrl,kind:visitor.kind,profile:visitor.id,label:visitor.label,specialties,area:local?.area||'',district:local?.district,destinations:[],nationwide:false};
   }
   if(visitor)return {version:1,sourceUrl:data.finalUrl,kind:visitor.kind,profile:visitor.id,label:visitor.label,specialties:[],area:'',destinations:[],nationwide:false};
