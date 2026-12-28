@@ -1,3 +1,4 @@
+import {academyIdentity,academyLabel,enrollment} from './languageAcademy';
 import type {IndustryDecision} from './industryDecisionSchema';
 import type {IndustryCategory} from './reportSchema';
 import type {WebsitePurpose} from './websitePurpose';
@@ -114,6 +115,10 @@ export const visitorProfiles=[
  '차를 빌리려는 이용자',['대여 지역과 차종','이용 자격','시간·거리 요금','인수와 반납 장소'],
  '이용 시간과 차종을 고르면 기본요금과 거리 요금이 어떻게 달라지는지 보여 주세요.',
  'read','차량 이용 방법 확인',/예약하기|차량찾기/,'요금 보기',/요금|가격/,'이용 조건 확인'),
+ profile('language_academy','education','education',academyLabel,academyIdentity,[],
+ '시험 점수나 회화 목표에 맞춰 강좌를 고르는 수강생',['과목과 목표 수준','캠퍼스별 시간표와 개강일','수강료와 교재비·환불 조건','반 선택과 수강 신청'],
+ '캠퍼스와 목표 수준을 고르면 개강일, 시간표, 수강료를 비교하고 해당 반에 바로 신청할 수 있게 하세요.',
+ 'application','수강 신청',enrollment,'강좌·시간표 확인',/강의\s*(?:검색|보기)|강좌\s*(?:보기|찾기)|시간표|학사\s*일정/,'수강 신청 완료'),
  profile('learning','education','education','교육·온라인 학습',/학습지|수강신청|학습프로그램|외국어교육|직무교육|인강|영어회화|인터넷강의|온라인클래스|온라인교육/,
  [/강좌|강의|과목|교재|학습과정/,/수강|학습신청|무료체험|학습상담/,/강사|학습자료|커리큘럼|레벨테스트/],
  '학습 과정을 알아보는 수강생',['수강 대상','과정과 차시','비용과 이용 기간','신청 절차'],

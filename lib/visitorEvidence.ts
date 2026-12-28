@@ -1,3 +1,4 @@
+import {academyId,academyEvidence} from './languageAcademy';
 import {visitorProfiles} from './visitorProfiles';
 import type {IndustryDecision,IndustryEvidence} from './industryDecisionSchema';
 import {isEditorialPage} from './pageRole';
@@ -6,8 +7,8 @@ import {overviewEvidence} from './overviewEvidence';
 import type {ExtractedWebsiteData} from './extractWebsite';
 
 type Input=Pick<ExtractedWebsiteData,'url'|'title'|'description'|'h1'|'bodyText'> &
- Partial<Pick<ExtractedWebsiteData,'finalUrl'|'collectionNotice'|'communityContext'|'productContext'|'productDiscovery'|'schemaTypes'>>;
-const indirect=/시공사례|합격후기|대학입시|학원|대학병원|대학교.{0,12}(?:병원|의료원|의학센터|산학협력단|도서관|박물관|학술정보관|미술관|평생교육원)|제작사례|협력업체|도입사례|대행사|홍보대행|채용대행|옥외광고|상담센터|포트폴리오|예약대행|여행사|주변명소|분양|인근|체험단|탐방기|솔직후기|구축사례|포털제작|솔루션전문|비교추천|university\s+hospital|admissions consulting|portfolio/i;
+ Partial<Pick<ExtractedWebsiteData,'finalUrl'|'collectionNotice'|'communityContext'|'productContext'|'productDiscovery'|'schemaTypes'|'h2'|'siteEditing'|'ctaButtons'>>;
+const indirect=/시공사례|합격후기|대학입시|대학병원|대학교.{0,12}(?:병원|의료원|의학센터|산학협력단|도서관|박물관|학술정보관|미술관|평생교육원)|제작사례|협력업체|도입사례|대행사|홍보대행|채용대행|옥외광고|상담센터|포트폴리오|예약대행|여행사|주변명소|분양|인근|체험단|탐방기|솔직후기|구축사례|포털제작|솔루션전문|비교추천|university\s+hospital|admissions consulting|portfolio/i;
 const irrelevant=/\b(?:article|news|blog|press|boards?|jobs?|recruit|column|clients?|portfolio|reviews?|story|magazine|product|partners?)\b/i;
 const normalize=(v:string)=>v.replace(/[\s·ㆍ|｜\u200b]+/gu,'').toLowerCase();
 const excluded=/채용공고|채용안내|보도자료|점검중|운영종료|영업종료|운영하지|접속차단|광고문의|바로가기모음|개인정보|관련사이트|고객사|참여기관|이용후기|수상소식|사업종료|서비스종료|채용공고|입찰공고|채용정보안내|채용을|신규채용|개인정보처리/;
@@ -20,6 +21,12 @@ export function visitorDecision(d:Input):IndustryDecision|undefined{
  const name=normalize(heading);
  if(!name||indirect.test(name)||indirect.test(heading)||/온라인몰|쇼핑몰|공식몰|쇼핑하기|스마트스토어|광고제작|의원|전문병원|온라인스토어|홈페이지제작|솔루션개발/.test(name))return;
  if(/(?:개발|제작|구축|디자인|납품)\s*(?:실적|포트폴리오|사례)|고객사\s*소개|마케팅\s*대행|(?:교육|입시)\s*컨설팅/.test(d.description))return;
+ // Keep the broad 학원 exclusion for universities and generic online courses.
+ if(name.includes('학원')){
+   const evidence=academyEvidence(d,url);
+   const rule=visitorProfiles.find(v=>v.id===academyId)!;
+   return evidence?{status:'matched',label:rule.label,category:rule.category,sourceUrl:url,evidence}:undefined;
+ }
  const main:IndustryEvidence[]=[];
  const add=(field:IndustryEvidence['field'],value:string)=>{
    const text=value.trim().replace(/\s+/g,' ');
@@ -44,7 +51,7 @@ export function visitorDecision(d:Input):IndustryDecision|undefined{
  const matches:IndustryDecision[]=[];
  for(const rule of visitorProfiles){
    // Administrative services must pass the institution and service checks in overviewEvidence.
-   if(rule.id.startsWith('visit_institution_')||rule.id==='visit_civic'||rule.id==='visit_policy')continue;
+   if(rule.id===academyId||rule.id.startsWith('visit_institution_')||rule.id==='visit_civic'||rule.id==='visit_policy')continue;
    if((d.productContext?.commerce||d.productDiscovery?.commerce)&&!['visit_perform','visit_job','visit_exhibit','visit_rail','visit_university'].includes(rule.id))continue;
    if(['visit_stay','visit_park'].includes(rule.id)&&/여행사|투어|패키지여행|항공권|여행예약|호텔비교|여행상품|골프여행|여행을/.test(normalize(heading+' '+d.description)))continue;
    if(rule.id==='visit_university'&&/대학(?:교)?굿즈|기념품|학과잠바|대학서점|장바구니|학위복대여/.test(name))continue;

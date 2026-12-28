@@ -1,3 +1,4 @@
+import {academyId,academySubjects,academyKeywords} from './languageAcademy';
 import {visitorFor} from './visitorProfiles';
 import {companyFor} from './companyFields';
 import {captureRepairContext,repairServices,type RepairContext} from './homeRepair';
@@ -112,6 +113,14 @@ export function buildCompetitionScope(input:Input):CompetitionScope{
   const data={...input,finalUrl:input.finalUrl||input.url,title:input.title||'',description:input.description||'',h1:input.h1||[],h2:input.h2||[],bodyText:input.bodyText||''};
   if(data.industryDecision?.status==='review')return {version:1,sourceUrl:data.finalUrl,kind:'unknown',profile:'unknown',label:'업종 확인 필요',specialties:[],area:'',destinations:[],nationwide:false};
   const visitor=visitorFor(data.industryDecision);
+  if(visitor?.id===academyId){
+    const specialties=academySubjects(data);
+    // A list of campuses is not a single operating city. In particular, never
+    // restrict a multi-campus homepage to the last city in its title.
+    const multi=/[^\s,·|]+\s*[,·|]\s*[^\s,·|]+\s*(?:캠퍼스|센터|지점)|전국\s*(?:캠퍼스|지점)/u.test(data.title);
+    const local=multi?undefined:observedArea(data.localPlaceEvidence?.address||data.diagnosticSeed?.page.localPlaceEvidence?.address, data.title);
+    return {version:1,sourceUrl:data.finalUrl,kind:visitor.kind,profile:visitor.id,label:visitor.label,specialties,area:local?.area||'',district:local?.district,destinations:[],nationwide:false};
+  }
   if(visitor)return {version:1,sourceUrl:data.finalUrl,kind:visitor.kind,profile:visitor.id,label:visitor.label,specialties:[],area:'',destinations:[],nationwide:false};
   const company=companyFor(data.industryDecision);
   if(company)return {version:1,sourceUrl:data.finalUrl,kind:'organization',profile:company.id,label:company.label,specialties:[],area:'',destinations:[],nationwide:false};
@@ -208,6 +217,7 @@ export function competitionMismatch(own:CompetitionScope,candidate:CompetitionSc
 /** A client noun cannot be the whole query for a provider with a clear role. */
 export function scopeAllowsKeyword(query:string,scope?:CompetitionScope):boolean{
   if(!scope)return true;
+  if(scope.profile===academyId)return academyKeywords(scope.specialties,query).some(term=>term.replace(/\s/g,'').toLowerCase()===query.replace(/\s/g,'').toLowerCase());
   if(scope.repair)return repairServices(query).some(s=>scope.repair!.services.includes(s));
   const queryRegion=scope.area&&!scope.nationwide?observedArea('',query):undefined;
   if(queryRegion&&queryRegion.area!==scope.area&&!scope.area.startsWith(queryRegion.area+' '))return false;
@@ -239,6 +249,7 @@ export function eligibleMetadata(text:string|undefined):string{
 /** Search seeds come from the page's verified offering vocabulary. */
 export function scopedSearchTerms(text:string,scope:CompetitionScope|undefined):string[]{
   if(!scope)return [];
+  if(scope.profile===academyId)return academyKeywords(scope.specialties,text);
   if(scope.profile==='commerce')return retailSearchTerms(text,[...scope.specialties,...scope.retailItems||[],...scope.retailFormats||[]]);
   if(scope.repair)return repairServices(text).filter(s=>scope.repair!.services.includes(s));
   const rule=profileTerms[scope.profile];

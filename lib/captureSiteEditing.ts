@@ -1,3 +1,4 @@
+import {academyIdentity,enrollment} from './languageAcademy';
 import {captureInterfaceFacts} from './interfaceFacts';
 import {fortuneStart} from './fortuneService';
 import {captureContentSections} from './contentSections';
@@ -54,16 +55,20 @@ export function captureSiteEditing($:CheerioAPI,finalUrl:string,headers:Headers)
   const controlSelector='body a,body button,body [role="button"],body input[type="submit"],body img[onclick][alt]';
   // Navigation and CMS account controls often precede the real content. Reserve the
   // bounded sample for useful main-page actions before restoring document order.
+  const academy=academyIdentity.test($('title,h1').slice(0,5).text());
   const controlPriority=(el:Element)=>{
     const text=controlText(el);
+    if(academy&&enrollment.test(text))return -1;
     const actionable=fortuneStart.test(text)||/문의|상담|견적|예약|신청|수강|접수|다운로드|구독|구매|결제|장바구니|contact|consult|book|apply|enroll|download|subscribe|buy|checkout|add to cart/i.test(text);
     const region=pageRegion($,el),main=region==='main',chrome=['header','nav','footer'].includes(region);
     return main&&actionable?0:main?1:!chrome&&actionable?2:chrome&&actionable?3:chrome?5:4;
   };
   const blocked=within($,'script,style,noscript,template,[hidden],[aria-hidden="true"],'+CONSENT_WIDGET_SELECTOR);
   const inForm=within($,'form');
+  const hiddenAcademyControl=academy&&within($,'.displaynone,[style*="display:none" i],[style*="display: none" i]');
   const sampledIcons=new Map<string,number>();
   const sampledControls=new Set($(controlSelector).toArray().filter(el=>{
+    if(hiddenAcademyControl&&hiddenAcademyControl(el))return false;
     return (el.tagName!=='img'||iconControl(el as Element))&&!blocked(el)&&!!controlText(el as Element);
   }).map(el=>({el,rank:controlPriority(el as Element)})).sort((a,b)=>a.rank-b.rank).map(row=>row.el).filter(el=>{
     if(el.tagName!=='img')return true;
