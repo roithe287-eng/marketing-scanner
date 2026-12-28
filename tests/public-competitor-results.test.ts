@@ -179,3 +179,29 @@ test('the quoted catalogue item proves the shared product even when the store li
   assert.equal(capture('원두').sourceExcerpt,'예가체프 원두');
   assert.deepEqual(capture('드립백').scope,capture('원두').scope);
 });
+
+test('pet toy discovery keeps the category, respects blocked shops and never seeds children’s toys with pet sellers',async t=>{
+  withoutNaver(t);
+  const queries:string[][]=[],visited:string[]=[];
+  t.mock.method(globalThis,'fetch',async(_:unknown,opts:RequestInit)=>{
+    queries.push(JSON.parse(JSON.parse(String(opts.body)).input).searchTerms);
+    return Response.json(response([citation(marketplace)]));
+  });
+  t.mock.method(websiteHttp,'fetch',async (input:string|URL)=>{
+    const url=new URL(input);
+    if(url.hostname!==new URL(ownUrl).hostname)visited.push(url.hostname);
+    assert.equal(url.pathname,'/robots.txt');
+    return new Response('User-agent: *\nDisallow: /');
+  });
+  const analyze=(family:string,label:string)=>{
+    const site={...own,title:label+' 전문 쇼핑몰',keywords:label,description:label+' 판매가 5000원',h1:[label],bodyText:label+' 구매하기 장바구니',ctaButtons:['장바구니','구매하기']};
+    return analyzeCompetitors({...site,scope:{...buildCompetitionScope(site),kind:'commerce',profile:'commerce',specialties:[family],retailItems:['장난감']}});
+  };
+  const pets=await analyze('반려동물 용품','강아지 장난감');
+  assert.ok(queries.some(q=>q.some(x=>x.includes('반려동물 용품 강아지 장난감'))));
+  assert.ok(visited.includes('dingdonge.com')&&visited.includes('dogcatmall.com'));
+  assert.equal(pets?.competitors.length,0);
+  visited.length=0;
+  await analyze('유아동 용품','어린이 장난감');
+  assert.deepEqual(visited,[]);
+});

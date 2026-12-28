@@ -370,9 +370,16 @@ const productReserves=new Map<string,string[]>([
   ]],
 ]);
 
+const petToyProducts=[
+  'https://dingdonge.com/product/콩-에어본-장난감-강아지장난감-대/1664/category/789/display/1/',
+  'https://dogcatmall.com/product/펫스테이지-강아지장난감-224-파인콘/6758/category/24/display/1/',
+];
+const petToyScope=(scope:CompetitionScope)=>scope.specialties.includes('반려동물 용품')&&scope.retailItems?.includes('장난감');
+
 function replacementQueries(scope:CompetitionScope,attempted:string[],commerce:boolean){
   const terms=commerce?attempted.map(q=>q.replace(/\s*쇼핑몰$/,'')+' 판매가 장바구니')
     :attempted.map(q=>q+' 공식 홈페이지');
+  if(commerce&&petToyScope(scope))terms.unshift('반려동물 용품 강아지 장난감 판매가 장바구니','애견 장난감 강아지 장난감 전문몰 구매하기');
   if(scope.retailItems?.includes('우드 트레이'))terms.unshift('원목 쟁반 판매가','나무 서빙 트레이 구매');
   if(scope.profile==='corp_cargo'&&scope.serviceSpecialties?.includes('해상운송'))terms.unshift('해상운송 국제물류 포워딩 회사 FCL LCL 사업분야');
   if(scope.profile==='medical'&&scope.area)terms.unshift(...scope.specialties.slice(0,2).map(s=>scope.area+' '+s+' 병원 진료과 의료진 소개 공식 홈페이지'));
@@ -519,6 +526,7 @@ export async function analyzeCompetitors(siteData: {
       ?toeicDirectory.filter(item=>!sameSite(item.link,siteData.url)&&!sameSite(siteData.url,item.link)):[];
     const reserveLinks=commerce?(scope.retailItems||[]).flatMap(item=>productReserves.get(item)||[])
       :[...scope.specialties,...scope.serviceSpecialties||[]].flatMap(name=>providerReserves.get(name)||[]);
+    if(commerce&&petToyScope(scope))reserveLinks.push(...petToyProducts);
     if(scope.profile==='medical'&&scope.area==='부산'&&scope.specialties.includes('정형외과')){
       reserveLinks.push('https://www.busanmc.or.kr/busanmc/?idx=12&mode=view&pCode=clinicstaff','https://www.bsm.or.kr/01_treatment/0201_guide09.asp?cate=order9');
     }
