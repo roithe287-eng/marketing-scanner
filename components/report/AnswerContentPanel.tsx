@@ -84,7 +84,7 @@ export default function AnswerContentPanel({plan,opportunityFirst=false,placeRev
   return <>
     <section className="report-card answer-content briefing-panel" id="answer-content" aria-labelledby="answer-content-title">
       <header className="briefing-heading"><span className="briefing-symbol"><BriefIcon kind="answer"/></span><div>
-        <h3 className="answer-header" id="answer-content-title">{ANSWER_CONTENT_TITLE}</h3><p>홈페이지에 넣을 질문과 답변 초안입니다. 네이버에 실제로 노출됐는지는 별도로 확인하세요.</p>
+        <h3 className="answer-header" id="answer-content-title">{ANSWER_CONTENT_TITLE}</h3><p>홈페이지에 넣을 질문과 답변 초안입니다. <ReportJumpLink id="report-view-geo-naver-briefing">네이버 AI 브리핑 확인 방법</ReportJumpLink></p>
       </div></header>
       {!plan?<><p className="briefing-unavailable">고객이 먼저 궁금해할 두 가지를 질문으로 적어 보세요. 누가 이용할 수 있고, 어떤 조건이 필요한가요?</p>
         <details className="briefing-details"><summary className="report-caption-fold"><span>콘텐츠 분석 기록</span><ReadingToggle variant="report"/></summary><div><p>이 주소의 질문·답변 분석 기록이 없습니다. 다시 진단하면 홈페이지 내용에 맞는 초안을 볼 수 있습니다.</p></div></details>

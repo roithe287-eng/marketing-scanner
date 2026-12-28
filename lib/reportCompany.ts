@@ -51,7 +51,7 @@ export function reportNotes(report:MarketingReport,data:ReportInsights,site:stri
  const names=[...new Set(data.messageRows.filter(r=>!r.isOwn&&r.available&&!r.collectionFailed).map(r=>clean(r.name)).filter(Boolean))];
  return {
   overview:primary?site+' · '+primary+' 우선 점검':site+' · 홈페이지에서 확인한 내용',
-  geo:summary.verified?(site+' · AI 답변 '+summary.verified+'건 확인 · 브랜드 언급 '+summary.brandMentioned+'건'+(summary.unknownMention?' · 언급 여부 미확인 '+summary.unknownMention+'건':'')):(data.questions[0]?.question?'확인 질문 · '+data.questions[0].question:site+' · AI 답변과 연결 출처'),
+  geo:summary.verified?(site+' · OpenAI 답변 '+summary.verified+'건 확인 · 브랜드 언급 '+summary.brandMentioned+'건'+(summary.unknownMention?' · 언급 여부 미확인 '+summary.unknownMention+'건':'')):(data.questions[0]?.question?'확인 질문 · '+data.questions[0].question:site+' · AI 답변과 연결 출처'),
   search:title?'수집한 제목 · '+title:site+' · 페이지 문구와 검색 설정',
   competition:names.length?[site,...names.slice(0,3)].join(' · ')+(names.length>3?' 외 '+(names.length-3)+'곳':''):site+' · 비교 후보와 수집 범위',
   actions:report.criticalIssues[0]?.title?('주요 검토 항목 · '+report.criticalIssues[0].title):site+' · 담당자별 작업과 완료 기준',
