@@ -92,3 +92,7 @@
   .ms-review .ms-picture .ms-paste::placeholder {font-size:14px}
   .ms-review .ms-picture .ms-toolbar button {flex-basis:90px}
 }
+.ms-review.ms-live-shot {margin-block:12px 18px;max-width:100%}
+.ms-live-shot .ms-preview {max-height:min(52vh,520px);background:#e8edf6}
+.ms-live-shot .ms-switch {max-width:440px;margin-inline:auto}
+.ms-live-shot .ms-picture .ms-toolbar {max-width:520px;margin-inline:auto}

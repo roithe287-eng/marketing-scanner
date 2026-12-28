@@ -129,6 +129,9 @@ export function readPoints(value: unknown) {
   return points;
 }
 export function reportResult(data: any, requested: string) {
+  if(data?.kind==='restricted_website'&&data.url===requested&&data.version===1&&
+    ['forbidden','rate_limited','robots','not_acceptable','browser_check'].includes(data.reason))
+    return {status:'limited' as const};
   if (
     data?.industryDecision?.status === 'review' &&
     ['restricted', 'redirected'].includes(data.industryDecision.reason)
