@@ -216,7 +216,8 @@ function meterPath(total: number) {
   return `M${60 - dx} ${y} A50 50 0 ${total === 1 ? 1 : 0} 1 ${60 + dx} ${y}`;
 }
 
-export function SectorMeter({now, metric, set, heading, children}: {
+export function SectorMeter({now, metric, set, heading, children, showCounts=false}: {
+  showCounts?: boolean;
   now: SampleTotals;
   metric: keyof SampleTotals;
   set: (key: keyof SampleTotals) => void;
@@ -228,7 +229,7 @@ export function SectorMeter({now, metric, set, heading, children}: {
   const cells = types.flatMap(([key]) => Array<keyof SampleTotals>(now[key]).fill(key));
   const title = types.find(([key]) => key === metric)![1];
   return (
-    <div className="sd-scan">
+    <div className="sd-scan" data-counts={showCounts||undefined}>
       <div className="sd-wheel" role="img" aria-label={'전체 ' + total + '개 중 ' + title + ' ' + now[metric] + '개'}>
         <svg viewBox="0 0 120 120" aria-hidden="true">
           {cells.map((type, i) => (
@@ -249,14 +250,15 @@ export function SectorMeter({now, metric, set, heading, children}: {
         <div className="sd-legend" role="group" aria-label="비교할 진단 기준">
           {types.map(([key, label]) => (
             <button key={key} type="button" data-type={key} aria-pressed={metric === key} onClick={() => set(key)}>
-              <i aria-hidden="true" />{label}
+              {showCounts ? <><span><i aria-hidden="true" />{label}</span><b>{now[key]}개</b></> : <><i aria-hidden="true" />{label}</>}
             </button>
           ))}
         </div>
+        {showCounts ? <span className="sd-sr" role="status">{title} {now[metric]}개 선택</span> :
         <div className="sd-values" aria-live="polite" aria-atomic="true">
           <span className="sd-sr">{title}</span>
           {children}
-        </div>
+        </div>}
       </div>
     </div>
   );
@@ -426,7 +428,7 @@ export function SectorReview({checks, totals, source, edits, step, mask, update,
       <div className="sd-review">
         {checks.length ? (
           <div className="sd-source">
-            <SectorMeter now={totals} metric={metric} set={pick} heading={source + ' ' + checks.length + '개 항목'}>
+            <SectorMeter showCounts={live} now={totals} metric={metric} set={pick} heading={source + ' ' + checks.length + '개 항목'}>
               <div>보완<b>{totals.check}개</b></div>
               <div>단서<b>{totals.seen}개</b></div>
               <div>직접 확인<b>{totals.manual}개</b></div>
