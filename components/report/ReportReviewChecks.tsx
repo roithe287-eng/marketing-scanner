@@ -1,4 +1,5 @@
 'use client';
+import ReadingText from './ReadingText';
 import React,{useState} from 'react';
 import {readReviewed,type ReviewCheck} from '@/lib/reportReviewChecks';
 
@@ -42,7 +43,7 @@ export default function ReportReviewChecks({checks,storageKey,current,open,onTog
         const done=reviewed.includes(panel);
         return <div className="review-row" key={panel} data-checked={done||undefined}>
           <a href={'#'+panel} aria-current={current===panel?'location':undefined}>
-            <strong>{title}</strong><small>{detail}</small>
+            <strong>{title}</strong><small><ReadingText>{detail}</ReadingText></small>
           </a>
           <label>
             <input type="checkbox" checked={done} aria-label={title+' · 확인 완료'}

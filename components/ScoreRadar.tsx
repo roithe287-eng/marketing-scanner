@@ -1,4 +1,5 @@
 "use client";
+import ReadingText from './report/ReadingText';
 import ReportJumpLink,{revealReportTarget} from './report/ReportJumpLink';
 import type {ExecutionPlan} from '@/lib/reportExecution';
 import React,{useId,useState,type CSSProperties} from 'react';
@@ -40,11 +41,11 @@ export default function ScoreRadar({diagnosis,plan,review,featured=false,siteNam
       <div className="report-axis-detail" id={detailId} style={{'--axis-color':current.color,'--axis-surface':current.surface} as CSSProperties}>
         <div className="report-axis-detail-heading"><div><h4 aria-live="polite">{current.label} <span className="axis-help">{unmeasured?'확인 방법':'개선 방법'}</span></h4></div><strong className="report-selected-score">{unmeasured?'미측정':current.score}{!unmeasured&&<small>/100</small>}</strong></div>
         {currentReview?.status==='unmeasured'&&<p className="report-radar-scope">실제 화면과 동작은 별도로 확인하세요.</p>}
-        <div key={current.key} className="report-guide-enter"><p>{current.action}</p><div className="report-completion-check"><span>완료 확인</span><p>{current.check}</p></div></div>
+        <div key={current.key} className="report-guide-enter"><p><ReadingText mode="step">{current.action}</ReadingText></p><div className="report-completion-check"><span>완료 확인</span><p><ReadingText mode="check">{current.check}</ReadingText></p></div></div>
         <ReportJumpLink className="report-next-action" id={target} ariaLabel={task&&!(unmeasured&&featured)?`${task.title} · 작업 상세 보기`:undefined}>{unmeasured&&featured?'수집 범위 보기':task?'관련 작업 보기':'수정안 보기'}</ReportJumpLink>
       </div>
     </div>
     {!featured&&!unmeasured&&<><div className="report-priority-heading"><h4>먼저 검토할 3개 영역</h4><span>점수가 낮은 순서 · 동점은 표시 순서 기준</span></div>
-    <ol className="report-priority-trio">{ordered.slice(0,3).map((s,i)=><li key={s.key}><span>{String(i+1).padStart(2,'0')}</span><div><strong>{s.label} · {s.score}점</strong><p>{s.action}</p></div><button type="button" onClick={()=>selectAndShow(s.key)} aria-controls={detailId} aria-label={`${s.label} 개선 방법 열기`}>개선 방법 열기 →</button></li>)}</ol></>}
+    <ol className="report-priority-trio">{ordered.slice(0,3).map((s,i)=><li key={s.key}><span>{String(i+1).padStart(2,'0')}</span><div><strong>{s.label} · {s.score}점</strong><p><ReadingText mode="step">{s.action}</ReadingText></p></div><button type="button" onClick={()=>selectAndShow(s.key)} aria-controls={detailId} aria-label={`${s.label} 개선 방법 열기`}>개선 방법 열기 →</button></li>)}</ol></>}
   </section>;
 }

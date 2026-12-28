@@ -1,4 +1,5 @@
 "use client";
+import ReadingText from './report/ReadingText';
 import {activeCitation} from '@/lib/activeCitation';
 import {citationActionAnchor} from '@/lib/reportVisuals';
 import ReportJumpLink from './report/ReportJumpLink';
@@ -37,8 +38,8 @@ export default function GeoFocusPanel({report,linkToDetails=false}: {report: Mar
       <details open className="mt-4 border-t pt-3"><summary className="simple-report-summary cursor-pointer text-xs font-bold"><span>판단 근거와 작업 완료 기준 보기</span></summary><div className="report-role-stack"><RoleBox role="current" label="관측 근거"><p>{task.evidence}</p></RoleBox><RoleBox role="proposal" label="실행 제안">
         {actionIndex>=0?<ReportJumpLink id={citationActionAnchor(actionIndex)}>이 질문에 맞는 수정 방법 열기</ReportJumpLink>
           :linkToDetails&&task.id==='page-readiness'?<ReportJumpLink id="report-page-readiness-priorities">페이지에서 먼저 보강할 항목 열기</ReportJumpLink>
-          :<p>{task.nextStep}</p>}
-      </RoleBox><RoleBox role="verify" label="완료 확인"><p>{task.completion}</p></RoleBox></div></details>
+          :<p><ReadingText>{task.nextStep}</ReadingText></p>}
+      </RoleBox><RoleBox role="verify" label="완료 확인"><p><ReadingText mode="check">{task.completion}</ReadingText></p></RoleBox></div></details>
     </li>;
     })}</ol>
     {!focus.tasks.length&&<p className="report-empty">우선 작업을 정할 자료가 부족합니다. 질문별 답변과 수정 기준을 확인하세요.</p>}

@@ -1,3 +1,4 @@
+import ReadingText from './ReadingText';
 import EvidenceSource from './EvidenceSource';
 import DraftText from './DraftText';
 import React from 'react';
@@ -15,8 +16,8 @@ export default function LogisticsBriefingPanel({plan}:{plan:LogisticsBriefing}){
   return <section className="report-card service-strategy logistics-briefing" aria-label="해외이사 AI 브리핑 대응 설계">
     <p className="report-eyebrow">SEARCH CONTENT · 사례 기반 제안</p>
     <h3>해외이사 검색 고객의 질문에 먼저 답하세요</h3>
-    <p className="service-strategy-lead">{plan.strategy}</p>
-    <aside className="logistics-briefing-reference"><strong>참고한 검색 화면의 구조</strong><p>{plan.reference}</p><p>{plan.scope}</p></aside>
+    <p className="service-strategy-lead"><ReadingText>{plan.strategy}</ReadingText></p>
+    <aside className="logistics-briefing-reference"><strong>참고한 검색 화면의 구조</strong><p>{plan.reference}</p><p><ReadingText>{plan.scope}</ReadingText></p></aside>
     <h4 className="service-strategy-section-title">검색 사례의 구성 → 현재 원문 → 보완안</h4>
     <StrategyReadingTools scopeId="logistics-answer-comparison"/>
     <div className="brief-placement-map" id="logistics-answer-comparison" data-reading-topic="검색 사례·자사 원문 비교" data-reading-terms="해외이사 브리핑 초안 조건 원문" data-reading-graphic="source-gap-map">{plan.blocks.map(s=><article key={s.id}>
@@ -36,17 +37,17 @@ export default function LogisticsBriefingPanel({plan}:{plan:LogisticsBriefing}){
       <caption className="sr-only">단계마다 고객과 업체가 할 일</caption>
       <thead><tr><th scope="col">단계</th><th scope="col">고객이 준비할 일</th><th scope="col">업체가 설명할 일</th></tr></thead>
       <tbody>{plan.steps.map((s,i)=><tr key={i}><th scope="row"><strong>{i+1}. {s.title}</strong>
-        <StrategyDetail label="작성 전 확인·원문" subject={s.title}><p>{s.verify}</p><Evidence sources={s.evidence}/></StrategyDetail></th>
+        <StrategyDetail label="작성 전 확인·원문" subject={s.title}><p><ReadingText mode="check">{s.verify}</ReadingText></p><Evidence sources={s.evidence}/></StrategyDetail></th>
         <td><span className="strategy-mobile-label" aria-hidden="true">고객이 준비할 일</span>{s.customer}</td>
         <td><span className="strategy-mobile-label" aria-hidden="true">업체가 설명할 일</span>{s.operator}</td></tr>)}</tbody>
     </table>
     <h4 className="service-strategy-section-title">홈페이지·블로그·사진에 맡길 역할</h4>
-    <div className="service-strategy-grid">{plan.channels.map(c=><article key={c.name}><h4>{c.name}</h4><p className="service-strategy-role">{c.role}</p><h5>제작 내용</h5><p>{c.deliverable}</p><h5>원문과 상담 연결</h5><p>{c.connection}</p></article>)}</div>
+    <div className="service-strategy-grid">{plan.channels.map(c=><article key={c.name}><h4>{c.name}</h4><p className="service-strategy-role">{c.role}</p><h5>제작 내용</h5><p><ReadingText>{c.deliverable}</ReadingText></p><h5>원문과 상담 연결</h5><p><ReadingText>{c.connection}</ReadingText></p></article>)}</div>
     <h4 className="service-strategy-section-title">실제 자료를 갖춰 작성할 블로그 6편</h4>
     <p>아래 제목과 목차는 기획 초안입니다. 제공 국가·작업 기록·운영 기준을 확인해 채우세요. 주제마다 고객 질문 하나를 정해 답변하세요.</p>
-    <div className="service-strategy-grid">{plan.articles.map(a=><article key={a.title}><h4>{a.title}</h4><p className="service-strategy-role">{a.intent}</p><ol>{a.outline.map(o=><li key={o}>{o}</li>)}</ol><h5>준비할 자료</h5><p>{a.asset}</p><h5>다음 행동</h5><p>{a.cta}</p></article>)}</div>
+    <div className="service-strategy-grid">{plan.articles.map(a=><article key={a.title}><h4>{a.title}</h4><p className="service-strategy-role"><ReadingText>{a.intent}</ReadingText></p><ol>{a.outline.map(o=><li key={o}>{o}</li>)}</ol><h5>준비할 자료</h5><p><ReadingText>{a.asset}</ReadingText></p><h5>다음 행동</h5><p>{a.cta}</p></article>)}</div>
     <h4 className="service-strategy-section-title">발행·검색 반영·인용·상담을 따로 확인하세요</h4>
-    <div className="service-strategy-grid">{plan.verification.map(v=><article key={v.title}><h4>{v.title}</h4><p>{v.action}</p><h5>기록할 지표</h5><p>{v.metric}</p></article>)}</div>
+    <div className="service-strategy-grid">{plan.verification.map(v=><article key={v.title}><h4>{v.title}</h4><p><ReadingText mode="step">{v.action}</ReadingText></p><h5>기록할 지표</h5><p><ReadingText mode="check">{v.metric}</ReadingText></p></article>)}</div>
     <details className="logistics-briefing-evidence"><summary className="simple-report-summary"><span>공식 안내와 이 제안의 적용 범위</span></summary>{plan.references.map(r=><p key={r.url}><Link url={r.url}>{r.label}</Link><br/>{r.scope}</p>)}</details>
   </section>;
 }

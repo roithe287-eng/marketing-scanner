@@ -1,3 +1,4 @@
+import ReadingText from './ReadingText';
 import React from 'react';
 import type {ExecutionPlan} from '@/lib/reportExecution';
 import ReportJumpLink from './ReportJumpLink';
@@ -44,7 +45,7 @@ export default function ReportFirstAction(props:Props){
         {step.owner&&<span>{step.owner}</span>}
       </div>
       <h2>{step.title}</h2>
-      <p>{step.note}</p>
+      <p><ReadingText>{step.note}</ReadingText></p>
     </div>
     <ReportJumpLink className="first-link" id={step.target}>{step.link}</ReportJumpLink>
   </section>;

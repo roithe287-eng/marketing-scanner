@@ -1,4 +1,5 @@
 'use client';
+import ReadingText from './ReadingText';
 import React,{useState} from 'react';
 import {reviseIndustry,type PeerEvidence} from '@/lib/industryRevision';
 import ReviewCopy from './ReviewCopy';
@@ -57,7 +58,7 @@ export default function IndustryChoice({peers=[],correction=false,conflict=false
         <ol style={{paddingInlineStart:'1.4em',margin:'8px 0',lineHeight:1.75,textAlign:'left'}}>
           {fields.map(field=><li key={field}>{field}</li>)}
         </ol>
-        <p>{company?.firstStep||service?.firstStep||profile?.criteria[0].action}</p>
+        <p><ReadingText mode="step">{company?.firstStep||service?.firstStep||profile?.criteria[0].action}</ReadingText></p>
         {plan&&<div className="ms-review" key={value}>
           <strong>새 비교 후보 · {label}</strong>
           {plan.urls.length?<><p>수집한 페이지에서 새 업종과 일치하는 표현을 찾았습니다. 같은 상품이나 서비스를 제공하는지 확인하세요.</p>

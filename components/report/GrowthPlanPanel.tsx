@@ -1,4 +1,5 @@
 'use client';
+import ReadingText from './ReadingText';
 import ReadingDisclosure from '../ReadingDisclosure';
 import ReportJumpLink from './ReportJumpLink';
 import ReportItemPanels from './ReportItemPanels';
@@ -37,12 +38,12 @@ export default function GrowthPlanPanel({report}:{report:MarketingReport}) {
           <RoleBox role="location" label="어디를 수정하나요?"><CompactText text={task.location}/></RoleBox>
         </div>
         <div className="report-role-pair">
-          <RoleBox role="verify" label="변화를 확인할 지표"><p>{task.kpi}</p></RoleBox>
+          <RoleBox role="verify" label="변화를 확인할 지표"><p><ReadingText mode="check">{task.kpi}</ReadingText></p></RoleBox>
           <RoleBox role="verify" label="완료 확인"><CompactText text={task.verify}/></RoleBox>
         </div>
         <ReadingDisclosure title="실행 순서와 공식 문서" className="report-supporting-detail">
           <h5>실행 순서 · {task.steps.length}단계</h5>
-          <ol className="growth-steps">{task.steps.map((step,n)=><li key={step}><span>{n+1}</span><p>{step}</p></li>)}</ol>
+          <ol className="growth-steps">{task.steps.map((step,n)=><li key={step}><span>{n+1}</span><p><ReadingText mode="step">{step}</ReadingText></p></li>)}</ol>
           <RoleBox role="proposal" label="사이트에서 기대하는 변화"><CompactText text={task.change}/></RoleBox>
           <Guidebook compact title={task.title} evidence={task.evidence} instructions={task.steps} topic={growthGuideTopic(task.id)} proposal={task.toBe}/>
           <div className="naver-sources">{task.sources.map(id=><a href={GROWTH_SOURCES[id].url} key={id} target="_blank" rel="noopener noreferrer">{GROWTH_SOURCES[id].title} ↗</a>)}</div>

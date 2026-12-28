@@ -1,3 +1,4 @@
+import ReadingText from './ReadingText';
 import CaptureTime from './CaptureTime';
 import ReportAnchorNavigation from './ReportAnchorNavigation';
 import React from 'react';
@@ -31,7 +32,7 @@ export default function RestrictedWebsiteReportView({report}:{report:RestrictedW
     {report.communityCandidate&&<section className="jm-card p-6 md:p-10" aria-label="커뮤니티 분석 범위 안내">
       <h2 className="mt-2 text-xl font-black">커뮤니티·정보 포털 분석 범위</h2>
       <p className="mt-2 text-sm leading-7 text-jm-gray">메인 검색 요약에서 커뮤니티·포털 성격을 확인했습니다. 아래는 원문을 읽을 수 있을 때 적용할 점검 기준이며, 현재 기능의 유무는 미확인입니다.</p>
-      <div className="mt-6 grid gap-4 md:grid-cols-2">{COMMUNITY_REVIEW_AREAS.map((item,index)=><div key={item.title} className="rounded-xl border border-slate-200 p-5"><p className="text-xs font-bold text-jm-gray">0{index+1} · 미확인</p><h3 className="mt-2 font-bold">{item.title}</h3><p className="mt-3 text-sm leading-7 text-jm-gray">{item.detail}</p></div>)}</div>
+      <div className="mt-6 grid gap-4 md:grid-cols-2">{COMMUNITY_REVIEW_AREAS.map((item,index)=><div key={item.title} className="rounded-xl border border-slate-200 p-5"><p className="text-xs font-bold text-jm-gray">0{index+1} · 미확인</p><h3 className="mt-2 font-bold">{item.title}</h3><p className="mt-3 text-sm leading-7 text-jm-gray"><ReadingText>{item.detail}</ReadingText></p></div>)}</div>
     </section>}
     <section id="scanner-collection-guide" className="jm-card scroll-mt-8 p-6 md:p-10">
       <h2 className="text-xl font-black">전체 진단을 진행하려면</h2>

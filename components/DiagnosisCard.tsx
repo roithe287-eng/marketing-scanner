@@ -27,7 +27,7 @@ export default function DiagnosisCard({issue,index,number=index+1,aliases=[],tas
         {!after&&!afterSample&&<p>{issue.recommendation?'위에서 확인한 내용을 기준으로 실제 적용 여부를 결정하세요.':'실제 운영 정보를 확인한 뒤 수정안을 정하세요.'}</p>}
         {exampleNote&&<small>{exampleNote}</small>}
       </>},
-      {label:'기대효과',role:'verify',content:<p>{issueExpectedEffect(issue.title)}</p>},
+      {label:'기대효과',role:'verify',content:<p><DraftText mode="check" text={issueExpectedEffect(issue.title)}/></p>},
     ]}/>
     {taskAnchor?<p className="report-related-link"><ReportJumpLink id={taskAnchor}>이 이슈의 수정 위치와 완료 기준</ReportJumpLink></p>:
       <ReadingDisclosure title="수정 위치와 완료 기준" className="report-supporting-detail"><Guidebook title={issue.title} current={issue.badExample} evidence={issue.problem} proposal={issue.goodExample||issue.recommendation} hideRepeatedProposal/></ReadingDisclosure>}

@@ -1,4 +1,5 @@
 'use client';
+import ReadingText from './ReadingText';
 import DraftText from './DraftText';
 import {competitionScopeLabel} from '@/lib/competitionScope';
 import ReadingDisclosure,{ReadingToggle} from '../ReadingDisclosure';
@@ -148,7 +149,7 @@ export default function CompetitorLandscape({report,productContextInScope,linkTo
     </figure>
     <div className="position-site-list" role="group" aria-label="도표에서 근거를 확인할 사이트">{rows.map((r,i)=><button type="button" key={r.id} aria-pressed={active.id===r.id} aria-controls={`${id}-evidence`} onClick={()=>choose(r.id)}><span className={r.own?'is-own':''}>{r.own?'자사':i}</span><strong>{r.name}</strong><small>{r.x===null?'판정 보류':`X ${r.x} · Y ${r.y} · 단서 ${r.signalCount}`}</small></button>)}</div>
     <article id={`${id}-evidence`} className="position-evidence"><div className="position-evidence-heading"><div><span>{active.own?'자사 원문 확인':'비교 후보 원문 확인'}</span><h4 aria-live="polite">{active.name}</h4></div><strong>{active.x===null?'판정 보류':`X ${active.x} / Y ${active.y}`}</strong></div>
-      {active.x===null?<p>{active.reason}</p>:<dl className="report-purpose-overview">
+      {active.x===null?<p><ReadingText>{active.reason}</ReadingText></p>:<dl className="report-purpose-overview">
         <div><dt>검색어에 포함된 단어</dt><dd>제목 {active.termFields[0].matched.length}/{active.terms.length}개 · 설명 {active.termFields[1].matched.length}/{active.terms.length}개</dd></div>
         <div><dt>확인한 정보 단서</dt><dd>정보 유형 {active.checks.filter(c=>c.found).length}/4개 · 표현 {active.signalCount}/8개</dd></div>
       </dl>}
@@ -157,7 +158,7 @@ export default function CompetitorLandscape({report,productContextInScope,linkTo
       <PositionEvidenceReview row={active}/>
       {linkToCandidateCards&&!active.own&&<p className="report-related-link"><ReportJumpLink id={`report-competitor-page-${active.id.split('-')[1]}`}>후보의 대표 제목·버튼 문구와 저장된 해석 보기</ReportJumpLink></p>}
     </article>
-    <details className="position-method"><summary className="report-caption-fold"><span>좌표 계산 기준</span><ReadingToggle variant="report"/></summary><div><p>선택한 업종의 네 가지 정보 기준으로 계산합니다. 가로축은 앞의 두 기준, 세로축은 뒤의 두 기준에서 찾은 표현 수를 각각 0~100으로 환산합니다. 각 기준은 다른 표현을 최대 2개까지 반영합니다. 분석용 비교 규칙이며 업종 평균이나 성과 지표가 아닙니다.</p><ul>{model.profile.criteria.map(c=><li key={c.id}><strong>{c.label}</strong> · {c.action}</li>)}</ul><p>{POSITION_SIZE_NOTE} 같은 기준의 표현은 서로 달라도 최대 2개만 반영합니다. 단서가 0개인 업체도 선택할 수 있도록 작은 원으로 표시합니다.</p><p>제목과 설명을 모두 수집한 업체만 표시합니다. 정보가 부족한 업체는 도표에서 제외합니다. 좌표는 본문·이미지·실제 가격·품질을 평가하지 않습니다.</p></div></details>
+    <details className="position-method"><summary className="report-caption-fold"><span>좌표 계산 기준</span><ReadingToggle variant="report"/></summary><div><p>선택한 업종의 네 가지 정보 기준으로 계산합니다. 가로축은 앞의 두 기준, 세로축은 뒤의 두 기준에서 찾은 표현 수를 각각 0~100으로 환산합니다. 각 기준은 다른 표현을 최대 2개까지 반영합니다. 분석용 비교 규칙이며 업종 평균이나 성과 지표가 아닙니다.</p><ul>{model.profile.criteria.map(c=><li key={c.id}><strong>{c.label}</strong> · <ReadingText mode="step">{c.action}</ReadingText></li>)}</ul><p>{POSITION_SIZE_NOTE} 같은 기준의 표현은 서로 달라도 최대 2개만 반영합니다. 단서가 0개인 업체도 선택할 수 있도록 작은 원으로 표시합니다.</p><p>제목과 설명을 모두 수집한 업체만 표시합니다. 정보가 부족한 업체는 도표에서 제외합니다. 좌표는 본문·이미지·실제 가격·품질을 평가하지 않습니다.</p></div></details>
     <div className="position-actions"><p className="report-eyebrow">NEXT EDIT FOR YOUR PAGE</p><h4>자사에서 바로 검토할 작업</h4><p>고객이 선택하기 전에 실제로 알아야 할 조건을 골라 페이지에 보완하세요.</p>{actions.map((a,i)=><article key={a.title}><span className="position-step">{String(i+1).padStart(2,'0')}</span><div><h5>{a.title}</h5><EvidenceFlow label={`${a.title} 근거와 실행`} items={[{label:'확인한 근거',role:'current',kicker:'AS-IS',content:a.evidence},{label:'실행 방향',role:'proposal',content:a.action},{label:'확인할 지표',role:'verify',content:a.metric}]}/><div className="position-template"><strong>수정 문구 초안 · 실제 정보 확인 후 사용</strong><p><DraftText text={a.template}/></p></div><Guidebook compact title={a.title} evidence={a.evidence} proposal={a.template}/></div></article>)}<button type="button" className="report-secondary-button" onClick={copy}>자사 개선 작업 복사</button><span role="status">{status}</span>{fallback&&<label className="growth-copy-fallback">선택해서 복사할 작업 지시서<textarea readOnly value={fallback} rows={10}/></label>}</div>
   </section>;
 }

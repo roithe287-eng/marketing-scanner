@@ -1,0 +1,55 @@
+/* Inline phrases inherit the surrounding type scale, even inside metric cards. */
+#report-area strong.reading-focus[data-focus] {
+  display: inline !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  font-family: inherit;
+  font-size: inherit !important;
+  font-weight: 800 !important;
+  line-height: inherit !important;
+  letter-spacing: inherit !important;
+  color: #193e72 !important;
+  background: none;
+  white-space: inherit;
+  word-break: inherit;
+  overflow-wrap: inherit;
+  text-decoration: none;
+}
+#report-area strong.reading-focus[data-focus="check"] {
+  color: #075f55 !important;
+  text-decoration: underline solid #56aa96 .115em;
+  text-underline-offset: .21em;
+  text-decoration-skip-ink: auto;
+}
+#report-area #report-platform-application .apply-location .platform-menu-path>li:last-child {
+  font-weight: 750;
+  color: #193e72;
+}
+#report-area #report-platform-application .apply-setup-card>ol>li,
+#report-area #report-platform-application .apply-check p,
+#report-area .report-reading-points>li {
+  line-height: 1.72;
+  text-align: start;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+#report-area #report-platform-application .apply-setup-card>ol>li+li,
+#report-area .report-reading-points>li+li {margin-top: .54em}
+#report-area #report-platform-application .apply-setup-card>ol>li::marker,
+#report-area .report-reading-points>li::marker {color: #335881; font-weight: 800}
+@media (max-width: 767px) {
+  #report-area #report-platform-application :is(.apply-location,.apply-check,.apply-setup-card>h5) {
+    text-align: start;
+  }
+  #report-area #report-platform-application .platform-menu-path {justify-content: flex-start}
+}
+@media print {
+  #report-area strong.reading-focus[data-focus="check"] {text-decoration-color: currentColor}
+  #report-area .apply-setup-card>ol>li {break-inside: avoid}
+}
+#report-area #report-platform-application .apply-setup-card .reading-focus[data-short] {
+  white-space: nowrap;
+}
+@media (max-width: 767px) {
+  #report-area #report-platform-application .apply-setup-card>ol {padding-inline: 2.18rem 1rem}
+}

@@ -1,4 +1,5 @@
 'use client';
+import ReadingText from './ReadingText';
 import React,{useState} from 'react';
 import {actionGroups,type PageAction} from '@/lib/pageActions';
 import {interfaceGroups,type InterfaceAction} from '@/lib/interfaceActions';
@@ -36,7 +37,7 @@ export default function PageActionList({items,extra=[]}:{items:PageAction[];extr
       <ol>{visible.map(row=><li key={row.id} data-check={row.id} data-state={row.state}>
         <div className="scanner-item"><strong>{row.title}</strong><span>{detail&&row.state==='seen'?'표본 확인':status[row.state]}</span></div>
         <div className="scanner-fact">{row.fact}</div>
-        <div className="scanner-advice">{row.action}</div>
+        <div className="scanner-advice"><ReadingText mode="step">{row.action}</ReadingText></div>
       </li>)}</ol>
     </div>
     {filtered&&need.length>5&&<div className="scanner-paging" role="group" aria-label="보완 후보 페이지">

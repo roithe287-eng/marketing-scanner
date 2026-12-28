@@ -1,4 +1,5 @@
 'use client';
+import ReadingText from './ReadingText';
 import EvidenceSource from './EvidenceSource';
 import {CopyWork} from './CopyWork';
 import DraftText from './DraftText';
@@ -69,9 +70,9 @@ function BriefingQuestion({q,targetUrl}:{q:AnswerQuestion;targetUrl:string}){
 
 function BriefingFollowup({q,index}:{q:AnswerQuestion;index:number}){
   return <><details className="briefing-details" id={`report-question-check-${q.id}`}><summary className="report-caption-fold"><span>적용 위치와 작성 순서</span><ReadingToggle variant="report"/></summary><div className="report-pair-grid briefing-steps">
-      <div><strong><BriefIcon kind="source"/>적용 위치</strong><p>{q.placement}</p></div>
+      <div><strong><BriefIcon kind="source"/>적용 위치</strong><p><ReadingText>{q.placement}</ReadingText></p></div>
 
-      {!!q.steps.length&&<div><strong><BriefIcon kind="question"/>작성 순서</strong><ol>{q.steps.map(step=><li key={step}>{step}</li>)}</ol></div>}
+      {!!q.steps.length&&<div><strong><BriefIcon kind="question"/>작성 순서</strong><ol>{q.steps.map(step=><li key={step}><ReadingText mode="step">{step}</ReadingText></li>)}</ol></div>}
       {q.draft&&q.missingFacts.length>0&&<div><strong><BriefIcon kind="answer"/>추가 작성 형식</strong><p><DraftText text={q.template}/></p></div>}
     </div></details>
     <CopyText text={answerQuestionText(q)} label={'질문 '+(index+1)+' · 답변 초안 복사'}/>
@@ -97,8 +98,8 @@ export default function AnswerContentPanel({plan,opportunityFirst=false,placeRev
         </>:<p className="briefing-unavailable">수집한 내용이 부족해 페이지의 대표 주제를 정하기 어렵습니다. {opportunityFirst?'누구에게 무엇을 제공하는지 설명한 페이지의 주소를 확인하세요.':'개별 상품이나 서비스를 소개하는 페이지로 다시 진단하세요.'}</p>}
         <div className="report-pair-grid briefing-pair">
           {keyword&&<details className="briefing-details briefing-keywords"><summary className="report-caption-fold"><span>이 질문의 근거가 된 문구</span><ReadingToggle variant="report"/></summary><div>{[keyword,...plan.secondaryKeywords].map(k=>
-            <section key={k.term}><h4>{k.term}</h4><p>{k.reason}</p>{k.evidence.map(e=><blockquote key={e.id}><strong>{e.location}</strong>{e.text}</blockquote>)}</section>)}</div></details>}
-          <details className="briefing-details answer-scope-detail"><summary className="report-caption-fold"><span>질문 선정 방법과 분석 범위</span><ReadingToggle variant="report"/></summary><div><p className="answer-tags">{plan.mode==='ai-assisted'?'페이지 맞춤 질문':plan.mode==='limited'&&opportunityFirst?'페이지 주제 기반 가이드':'기본 질문 가이드'} · {plan.scope==='submitted-page-and-business'?'페이지·서비스 상세 기반':plan.scope==='submitted-page-and-products'?'페이지·상품 표본 기반 질문':'입력 페이지 기반'} · 실제 네이버 노출 미측정</p><p>{plan.notice}</p>
+            <section key={k.term}><h4>{k.term}</h4><p><ReadingText>{k.reason}</ReadingText></p>{k.evidence.map(e=><blockquote key={e.id}><strong>{e.location}</strong>{e.text}</blockquote>)}</section>)}</div></details>}
+          <details className="briefing-details answer-scope-detail"><summary className="report-caption-fold"><span>질문 선정 방법과 분석 범위</span><ReadingToggle variant="report"/></summary><div><p className="answer-tags">{plan.mode==='ai-assisted'?'페이지 맞춤 질문':plan.mode==='limited'&&opportunityFirst?'페이지 주제 기반 가이드':'기본 질문 가이드'} · {plan.scope==='submitted-page-and-business'?'페이지·서비스 상세 기반':plan.scope==='submitted-page-and-products'?'페이지·상품 표본 기반 질문':'입력 페이지 기반'} · 실제 네이버 노출 미측정</p><p><ReadingText>{plan.notice}</ReadingText></p>
             {plan.mode!=='ai-assisted'&&<p>{plan.mode==='limited'?'수집한 본문이 적어 기본 질문을 보여 줍니다.':'페이지 주제에 맞춘 기본 질문입니다.'} 게시하기 전에 비용·기간 등 실제 운영 조건을 확인하세요.</p>}
           </div></details>
         </div>

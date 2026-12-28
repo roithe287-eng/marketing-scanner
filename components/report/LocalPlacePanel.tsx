@@ -1,3 +1,4 @@
+import ReadingText from './ReadingText';
 import React from 'react';
 import {LOCAL_PLACE_TITLE,type LocalPlaceReview} from '@/lib/localPlaceReview';
 import {HIRA_LICENSE,type SourceRow} from '@/lib/localSourceRows';
@@ -45,7 +46,7 @@ export default function LocalPlacePanel({review:r}:{review:LocalPlaceReview}){
       <article className="lp-fold lp-fold-body"><h4>네이버 플레이스 원문</h4><SourceRows rows={r.place}/></article>
       <article className="lp-fold lp-fold-body"><h4>{confirmed===r.checks.length&&confirmed>0?'홈페이지에 계속 안내할 내용':'홈페이지에서 보완할 안내'}</h4>
         <p className="lp-source">마케팅스캐너 자체 진단 · {source} 기준</p>
-        <ol>{(confirmed===r.checks.length?r.checks:r.checks.filter(c=>c.status!=='홈페이지 확인')).slice(0,3).map(c=><li key={c.key}>{c.action}</li>)}</ol>
+        <ol>{(confirmed===r.checks.length?r.checks:r.checks.filter(c=>c.status!=='홈페이지 확인')).slice(0,3).map(c=><li key={c.key}><ReadingText mode="step">{c.action}</ReadingText></li>)}</ol>
         {!!r.regional.length&&<p>출장 지역별 페이지 주제 · {r.regional.join(' · ')}</p>}
         {r.seasonal&&<p>시즌 방문 안내 · {r.seasonal.profiles.map(p=>p.label).join(' · ')}</p>}
       </article>

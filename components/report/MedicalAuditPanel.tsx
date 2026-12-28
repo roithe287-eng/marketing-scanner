@@ -1,4 +1,5 @@
 'use client';
+import ReadingText from './ReadingText';
 import DraftText from './DraftText';
 import EvidenceSource from './EvidenceSource';
 import React from 'react';
@@ -32,16 +33,16 @@ export default function MedicalAuditPanel({audit}:{audit?:MedicalAudit}){
       {audit.profiles.length>0&&<details className="medical-topic medical-profile-topic">
         <TopicSummary title="진료분야별 안내" status={audit.profiles.length===1?audit.profiles[0].label:audit.profiles.length+'개 분야'}/>
         <div className="medical-topic-body"><div className="medical-profile-grid">{audit.profiles.map(profile=><article className="medical-profile" key={profile.id}>
-          <h4>{profile.label}</h4><p>{profile.focus}</p>
+          <h4>{profile.label}</h4><p><ReadingText>{profile.focus}</ReadingText></p>
           <strong>방문 전 답할 질문 · {profile.questions.length}개</strong><ul>{profile.questions.map(q=><li key={q}>{q}</li>)}</ul>
-          <p className="report-note">{profile.schemaHint}</p>
+          <p className="report-note"><ReadingText>{profile.schemaHint}</ReadingText></p>
           <div className="naver-sources">{profile.evidence.map((e,i)=><EvidenceSource key={i} url={e.url} text={e.text} locator={e.locator}/>)}</div>
         </article>)}</div></div>
       </details>}
       {audit.checks.map(check=><details key={check.id} id={'medical-check-'+check.id} className="medical-topic medical-topic-check" data-status={check.status}>
         <TopicSummary title={check.label} status={MEDICAL_STATUS_LABELS[check.status]}/>
         <div className="medical-topic-body">
-          <p className="medical-topic-detail">{check.detail}</p>
+          <p className="medical-topic-detail"><ReadingText mode="check">{check.detail}</ReadingText></p>
           {check.evidence.length>0&&<EvidenceFlow items={check.evidence.map(e=>({label:'원문 · '+e.locator,role:'current' as const,content:e.text}))}/>}
           <RoleBox role="proposal" label="실행·완료 확인"><p><DraftText text={check.action}/></p></RoleBox>
           {(check.evidence.length>0||check.sources.length>0)&&<div className="naver-sources medical-topic-sources">

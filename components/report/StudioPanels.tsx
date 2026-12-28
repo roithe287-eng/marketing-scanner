@@ -1,4 +1,5 @@
 'use client';
+import ReadingText from './ReadingText';
 import React, { useRef, useEffect, useState } from 'react';
 import { shareText, type ScannerBrief } from '@/lib/briefText';
 import {
@@ -90,7 +91,7 @@ export function Landing({
         <div key={i}>
           <span>0{i + 1}</span>
           <strong>{title}</strong>
-          {detail && <p>{detail}</p>}
+          {detail && <p><ReadingText>{detail}</ReadingText></p>}
         </div>
       ))}
     </div>

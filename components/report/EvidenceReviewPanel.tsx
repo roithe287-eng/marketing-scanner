@@ -1,4 +1,5 @@
 'use client';
+import ReadingText from './ReadingText';
 import React from 'react';
 import ReadingDisclosure from '../ReadingDisclosure';
 import ReportJumpLink,{revealReportTarget} from './ReportJumpLink';
@@ -45,13 +46,13 @@ export default function EvidenceReviewPanel({review}:{review:EvidenceReview}) {
       </ul>
     </div>}
     <ReadingDisclosure title={`HTML 항목 충족률의 산식과 원문 근거 · ${review.criteria.length}개`} className="report-supporting-detail">
-      <p className="report-note">{review.note}</p>
+      <p className="report-note"><ReadingText>{review.note}</ReadingText></p>
       <p className="report-note">수집 시각(한국시간) {Number.isFinite(Date.parse(review.capturedAt))?<time dateTime={review.capturedAt}>{new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',dateStyle:'medium',timeStyle:'short'}).format(new Date(review.capturedAt))}</time>:'기록 없음'}</p>
       <p className="report-note"><ReportJumpLink id="report-site-guide">원문·링크 모음</ReportJumpLink></p>
       <div className="report-evidence-criteria">
         {review.criteria.map((criterion,i) => <article key={criterion.id} id={`${criterionId}-${i}`}>
           <h4>{criterion.label} · {criterionLabels[criterion.status]}</h4>
-          <dl className="criterion-basis"><div><dt>판정 기준</dt><dd>{criterion.rule}</dd></div><div><dt>수집한 HTML에서 확인한 값</dt><dd>{criterion.evidence}</dd></div></dl>
+          <dl className="criterion-basis"><div><dt>판정 기준</dt><dd><ReadingText>{criterion.rule}</ReadingText></dd></div><div><dt>수집한 HTML에서 확인한 값</dt><dd>{criterion.evidence}</dd></div></dl>
         </article>)}
       </div>
     </ReadingDisclosure>
