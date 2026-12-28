@@ -1,4 +1,4 @@
-import {recoverySummary} from './competitorSchema';
+import {directoryNote,recoverySummary} from './competitorSchema';
 import {competitionScopeLabel} from './competitionScope';
 import type {MarketingReport} from './reportSchema';
 import type {ReportBlock} from './reportDocument';
@@ -14,7 +14,7 @@ export function buildCompetitorDocument(report:MarketingReport):ReportBlock[] {
   if(r?.recovery)add('body',recoverySummary(r));
   if(r?.selectionMessage)add('body',r.selectionMessage);
   if(r?.provider==='official_wig_stores'||r?.provider==='public_web'){
-    if(r.officialSources?.length)add('body',analysis.ourSite?.scope?.kind==='commerce'?'같은 품목을 판매하는 쇼핑몰의 상품 상세 주소도 확인했습니다.':r.webLookupFailed?'웹 검색 응답을 받지 못해 등록된 학원 공식 주소를 조회했습니다.':'웹 검색 결과와 등록된 학원 공식 주소를 함께 조회했습니다.');
+    if(r.officialSources?.length)add('body',directoryNote(r,analysis.ourSite?.scope?.kind,analysis.ourSite?.scope?.profile));
     if(analysis.competitors.length)add('subheading',r.provider==='official_wig_stores'?'같은 상품군을 판매하는 공식몰':'원문으로 확인한 경쟁사');
     for(const store of analysis.competitors){
       add('body',[store.metaTitle||store.title,store.selectionEvidence].filter(Boolean).join(' · '));

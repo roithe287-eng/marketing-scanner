@@ -56,6 +56,8 @@ export function retailItems(identity:string,products:OwnProductSource[],url:stri
   const source=productEvidence(products,url).map(p=>p.name);
   const values=(source.length?source:[identity]).map(v=>classificationText(v).replace(/\s/gu,''));
   const items=merchandise.filter(item=>values.some(value=>item.pattern.test(value))).map(item=>item.label);
+  if(items.includes('세럼')&&values.some(v=>/(?:선|썬|자외선차단)세럼/u.test(v))&&!values.some(v=>/세럼/u.test(v)&&!/(?:선|썬|자외선차단)세럼/u.test(v)))
+    items[items.indexOf('세럼')]='선 세럼';
   if(values.some(value=>woodTray.test(value)))items.unshift('우드 트레이');
   return items.slice(0,24);
 }

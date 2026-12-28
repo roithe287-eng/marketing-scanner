@@ -349,20 +349,24 @@ const toeicDirectory=[
 
 // These are fallback discovery URLs, not trusted evidence or guaranteed matches.
 // Like the course directory, every page must pass all live checks on every run.
-const productReserves:Record<string,string[]>={
-  '우드 트레이':[
+const providerReserves=new Map<string,string[]>([
+  ['해상운송',['https://www.lxpantos.com/kr/business/sea-freight.do','https://kbridges.co.kr/business/marine']],
+  ['기업·직무교육',['https://www.kshrd.com/page/sub01_03']],
+]);
+const productReserves=new Map<string,string[]>([
+  ['우드 트레이',[
     'https://www.decoview.co.kr/product/내츄럴-우드트레이/17280/',
     'https://jubangtong.com/product/원목-손잡이-쟁반-3사이즈/5794/category/401/display/1/',
     'https://anothertable.co.kr/product/앤틱감성-사각-우드트레이2size/2083/',
-  ],
-};
+  ]],
+]);
 
 function replacementQueries(scope:CompetitionScope,attempted:string[],commerce:boolean){
-  const base=attempted[0]||'';
   const terms=commerce?attempted.map(q=>q.replace(/\s*쇼핑몰$/,'')+' 판매가 장바구니')
     :attempted.map(q=>q+' 공식 홈페이지');
   if(scope.retailItems?.includes('우드 트레이'))terms.unshift('원목 쟁반 판매가','나무 서빙 트레이 구매');
-  if(scope.profile==='corp_cargo'&&scope.serviceSpecialties?.includes('해상운송'))terms.unshift(base+' 해상 포워딩');
+  if(scope.profile==='corp_cargo'&&scope.serviceSpecialties?.includes('해상운송'))terms.unshift('해상운송 국제물류 포워딩 회사 FCL LCL 사업분야');
+  if(scope.specialties.includes('기업·직무교육'))terms.unshift(scope.area+' 기업교육 직무교육 리더십 출강 교육과정 문의');
   return [...new Set(terms)].filter(q=>q.trim()&&!attempted.includes(q)).slice(0,3);
 }
 
@@ -494,6 +498,7 @@ export async function analyzeCompetitors(siteData: {
     if(provider==='public_web'){
       const alternatives=availableAlternatives().slice(0,2).flatMap(candidate=>searchQueries(candidate.keyword).slice(0,1));
       attemptedKeywords.splice(0,attemptedKeywords.length,...[...new Set([...searchQueries(keyword),...alternatives])].slice(0,3));
+      if(scope.profile==='corp_cargo'&&scope.serviceSpecialties?.includes('해상운송'))attemptedKeywords.splice(0,attemptedKeywords.length,'해상운송 국제물류 포워딩 회사 해상운송 서비스 FCL LCL 한국 사업분야');
       try{response=await searchPublicCompetitorLinks(attemptedKeywords,scope,siteData.url);}catch{response=undefined;}
     }
     if(!response){
@@ -502,8 +507,9 @@ export async function analyzeCompetitors(siteData: {
     }
     const directory=provider==='public_web'&&academy&&scope.specialties.includes('토익')&&/^(토익|toeic)\s*학원$/i.test(keyword)
       ?toeicDirectory.filter(item=>!sameSite(item.link,siteData.url)&&!sameSite(siteData.url,item.link)):[];
-    const additionalUrls=provider==='public_web'&&commerce?(scope.retailItems||[])
-      .flatMap(item=>productReserves[item]||[])
+    const reserveLinks=commerce?(scope.retailItems||[]).flatMap(item=>productReserves.get(item)||[])
+      :[...scope.specialties,...scope.serviceSpecialties||[]].flatMap(name=>providerReserves.get(name)||[]);
+    const additionalUrls=provider==='public_web'?reserveLinks
       .map(link=>({link:new URL(link).href,title:new URL(link).hostname,description:''}))
       .filter(item=>!sameSite(item.link,siteData.url)&&!sameSite(siteData.url,item.link)):[];
     const firstPool=[...directory,...response.items.filter(item=>!directory.some(page=>page.link===item.link))];

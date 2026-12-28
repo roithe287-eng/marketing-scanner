@@ -177,3 +177,24 @@ test('a no-code sentence is not a coding school, and a shipping service heading 
   assert.equal(marketKeywordCandidates({title:'해상운송',scope:cargo})[0]?.keyword,'해상운송');
   assert.ok(competitionMismatch(cargo,{...cargo,serviceSpecialties:['항공운송']}));
 });
+
+test('directories, press, downloads and temporary links do not take the places of provider pages',()=>{
+ const links=['https://ohou.se/shop','https://m.ohou.se/item','https://db.hospitalk.net/hospital/clinic','https://search.chungoose.kr/services/training/seoul','https://host.example/docs/plan.pdf?download=yes','https://kind.krx.co.kr/report.htm','https://file.example/a?X-Amz-Signature=temporary','https://news.yna.co.kr/amp/view/1','https://provider.example/business'];
+ const result=selectSearchCandidates(links.map(link=>({link,title:'기업교육',description:''})),'our.example','기업교육');
+ assert.deepEqual(result.candidates.map(item=>item.link),[links.at(-1)]);
+ assert.doesNotMatch(JSON.stringify(result),/temporary/);
+ assert.ok(unrelatedPageReason({domain:'listing.example',link:'https://listing.example/',title:'서울 직업훈련기관·기업교육 기관 찾기'},'기업교육'));
+});
+test('a freight operator has to show the requested mode of transport on its own page',()=>{
+ const sourceUrl='https://cargo.example/service';
+ const brief=captureCompetitorPage('<title>해상운송 | 남해물류</title><main><h1>해상운송</h1><p>국제물류 전문회사로 화물운송과 해상물류 서비스를 제공합니다.</p></main>',sourceUrl);
+ assert.equal(brief.verifiedOffering,true);
+ assert.deepEqual(brief.scope?.serviceSpecialties,['해상운송']);
+ const decision={status:'matched' as const,category:'logistics' as const,label:'물류·운송 서비스',sourceUrl,evidence:[{field:'title' as const,text:'해상운송',url:sourceUrl}]};
+ const ship=buildCompetitionScope({url:sourceUrl,title:'해상운송',industryDecision:decision});
+ const air=buildCompetitionScope({url:sourceUrl,title:'항공운송',industryDecision:{...decision,evidence:[{...decision.evidence[0],text:'항공운송'}]}});
+ assert.equal(ship.profile,'corp_cargo');
+ assert.deepEqual(ship.serviceSpecialties,['해상운송']);
+ assert.deepEqual(air.serviceSpecialties,['항공운송']);
+ assert.ok(competitionMismatch(ship,air));
+});

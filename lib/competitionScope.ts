@@ -62,7 +62,7 @@ const profileTerms:Record<string,RegExp>={
   medical_consulting:/(?:병원|의료기관)\s*(?:(?:개원|경영|전문)\s*)?(?:컨설팅|마케팅)|개원\s*컨설팅/iu,
   property_sales:/(?:아파트|오피스텔|상가|주택)\s*분양/iu,
   real_estate:/공인중개사|부동산\s*(?:중개|매물)|상가\s*(?:중개|임대)/iu,
-  legal:/법률\s*(?:상담|사무소)|법무법인|형사\s*사건/iu,
+  legal:/경영권\s*분쟁|기업\s*구조\s*변경|법률\s*(?:상담|사무소)|법무법인|형사\s*사건/iu,
   rehabilitation:/개인\s*(?:회생|파산)|채무\s*조정/iu,
   accounting:/세무사|세무\s*(?:상담|신고)|기장\s*대행|회계\s*(?:사무소|법인)/iu,
   franchise:/프랜차이즈|가맹\s*(?:모집|상담|창업|본부)/iu,
@@ -124,6 +124,13 @@ export function buildCompetitionScope(input:Input):CompetitionScope{
   }
   if(visitor)return {version:1,sourceUrl:data.finalUrl,kind:visitor.kind,profile:visitor.id,label:visitor.label,specialties:[],area:'',destinations:[],nationwide:false};
   const company=companyFor(data.industryDecision);
+  if(company?.id==='corp_cargo'||data.industryDecision?.status==='matched'&&data.industryDecision.category==='logistics'){
+    const modes=serviceSpecialties('corp_cargo',providerIdentity(data),providerBody(data));
+    if(company?.id==='corp_cargo'||modes.length)return {
+      version:1,sourceUrl:data.finalUrl,kind:'organization',profile:'corp_cargo',label:'물류·운송 서비스',specialties:[],
+      ...(modes.length?{serviceSpecialties:modes}:{}),area:'',destinations:[],nationwide:false,
+    };
+  }
   if(company)return {version:1,sourceUrl:data.finalUrl,kind:'organization',profile:company.id,label:company.label,specialties:[],area:'',destinations:[],nationwide:false};
   const pageType=data.industryDecision?.status==='page_type'?data.industryDecision.kind:!data.communityContext&&isEditorialPage(data)?'editorial':undefined;
   if(pageType)return {version:1,sourceUrl:data.finalUrl,kind:pageType==='editorial'?'content':'public_service',profile:pageType,
