@@ -333,10 +333,13 @@ export function staticHomeDestination(html:string,url:string,robots:RobotsObserv
   const $=cheerio.load(html);
   if($('script').length!==1||$('script[src],script[type=module],base,meta[http-equiv=refresh],meta[name=robots]').length||
      $('body').clone().find('script').remove().end().html()?.trim())return;
+  if(!/^(?:(?:text|application)\/javascript)?$/i.test(($('script').attr('type')||'').trim()))return;
   const path=$('script').text().trim().match(/^(?:window\.)?location(?:\.href)?\s*=\s*(['"])(\/(?:(?:main|home|ko|kr|kor)\/)?(?:main|home|index)(?:\.(?:asp|aspx|php|jsp|html?))?\/?)\1\s*;?$/i)?.[2];
   if(!path)return;
   if(robots.status==='ok'){
     if([base.pathname,path].some(p=>evaluateRobots(robots.text||'','JinjjaScanner',p).allowed!==true))return;
+  }else if(robots.status==='non_text'){
+    if(robots.httpStatus!==200||robots.missingPageHome!==path)return;
   }else if(robots.status!=='missing'||![404,410].includes(robots.httpStatus??0))return;
   return new URL(path,base).href;
 }

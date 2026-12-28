@@ -16,7 +16,7 @@ export function blocksAllCrawling(text:string):boolean {
 }
 
 export type RobotsObservation = {
-  url:string; observedAt:string; httpStatus?:number;
+  url:string; observedAt:string; httpStatus?:number; missingPageHome?:string;
   status:'ok'|'missing'|'http_error'|'unavailable'|'non_text'|'too_large'; text?:string;
 };
 type Rule={allow:boolean;path:string};

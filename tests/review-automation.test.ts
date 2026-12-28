@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {load} from 'cheerio';
 import {auditProductOffer} from '../lib/productOfferAudit';
 import {compareLabel} from '../lib/productLabel';
+import {missingPageHome} from '../lib/observeRobots';
 import {staticHomeDestination} from '../lib/extractWebsite';
 import {reviewDefaults,measurementBrand,seoulDay,suggestScreen} from '../lib/reviewDefaults';
 import {readTrafficTable} from '../lib/trafficImport';
@@ -82,3 +83,14 @@ test('only the current exact URL is imported and missing values are never zeroed
 for(const [why,table] of Object.entries({duplicate:header+line+'\n'+line,other:header+line.replace(url,url+'?q=1'),plain:'URL,클릭수\n'+url+',5',day:header+line.replace('12-27','02-30'),period:header+line.replace('12-27','12-29'),negative:header+line.replace(',0,',',-5,'),missingDates:'URL\tAI 추천 방문\n'+url+'\t15',columns:header+line+',3',missing:header+url+',20261227,20261228,,',over:' '.repeat(1000001)})){
   test('traffic import refuses '+why,()=>assert.throws(()=>readTrafficTable(table,url)));
 }
+
+test('a missing-file HTML response only confirms the exact home link and remains non-text',()=>{
+  const html='<html><body>요청하신 페이지를 찾을 수 없습니다.<a href="/main/main.asp">첫 화면으로 이동</a></body></html>';
+  const policy={url:robots.url,observedAt:robots.observedAt,status:'non_text' as const,httpStatus:200,missingPageHome:missingPageHome(html)};
+  assert.equal(staticHomeDestination(shell,url,policy),url+'main/main.asp');
+  assert.equal(staticHomeDestination(shell.replace('<script>','<script type="application/json">'),url,policy),undefined);
+  for(const invalid of [html.replace('/main/main.asp','/home'),html.replace('첫 화면','상담'),html.replace('페이지를 찾을 수 없습니다','접근 제한'),html+'Disallow: /main/',html+'<form></form>',html.replace('/main/main.asp','https://other.example/home')]){
+    assert.equal(staticHomeDestination(shell,url,{...policy,missingPageHome:missingPageHome(invalid)}),undefined);
+  }
+  assert.equal(staticHomeDestination(shell,url,{...policy,httpStatus:403}),undefined);
+});
