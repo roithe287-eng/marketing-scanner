@@ -112,7 +112,7 @@ async function fetchPublicCandidate(link:string,followLocalRedirects:boolean){
   throw new Error('후보의 최종 URL 확인 제한');
 }
 
-async function fetchCompetitorMeta(competitor:Competitor,provider:'naver_web'|'public_web'|'official_wig_stores'='naver_web'):Promise<void>{
+async function fetchCompetitorMeta(competitor:Competitor,provider:'naver_web'|'public_web'|'official_wig_stores'='naver_web',requestedItems?:string[]):Promise<void>{
   try {
     const timeout=Math.max(1,Math.min(10000,remainingBudget()-1100));
     const result=await withBudget(timeout,()=>fetchPublicCandidate(competitor.link,provider!=='official_wig_stores'));
@@ -156,7 +156,7 @@ async function fetchCompetitorMeta(competitor:Competitor,provider:'naver_web'|'p
       html = new TextDecoder("utf-8", { fatal: false }).decode(bytes);
     }
 
-    Object.assign(competitor,captureCompetitorPage(html,res.url||finalUrl,res.headers));
+    Object.assign(competitor,captureCompetitorPage(html,res.url||finalUrl,res.headers,requestedItems));
     if(provider!=='official_wig_stores'&&!competitor.fetchError&&!competitor.verifiedOffering)competitor.fetchError='후보 원문에서 직접 제공하는 상품·서비스를 확인하지 못함';
 
   } catch (err: any) {
@@ -167,7 +167,7 @@ async function fetchCompetitorMeta(competitor:Competitor,provider:'naver_web'|'p
 }
 
 /** Candidate facts are parsed from its own fetched page, never from the search snippet. */
-export function captureCompetitorPage(html:string,url:string,headers=new Headers()):Pick<Competitor,'finalUrl'|'metadataTruncated'|'metaTitle'|'metaDescription'|'h1'|'ctaTexts'|'bodySnippet'|'offerPhrases'|'scope'|'fetchError'|'sourceExcerpt'|'verifiedOffering'|'canonicalUrl'>{
+export function captureCompetitorPage(html:string,url:string,headers=new Headers(),requestedItems?:string[]):Pick<Competitor,'finalUrl'|'metadataTruncated'|'metaTitle'|'metaDescription'|'h1'|'ctaTexts'|'bodySnippet'|'offerPhrases'|'scope'|'fetchError'|'sourceExcerpt'|'verifiedOffering'|'canonicalUrl'>{
   const $=cheerio.load(html);
   restoreStreamedHtml($);
   if($('meta[name="robots" i],meta[name="JinjjaScanner" i]').toArray().some(e=>/\b(?:noindex|none)\b/i.test($(e).attr('content')||'')))return {finalUrl:url,fetchError:'페이지 검색 수집 제한'};
@@ -186,8 +186,14 @@ export function captureCompetitorPage(html:string,url:string,headers=new Headers
   const scope=buildCompetitionScope(industry.status==='review'?input:{...input,industryDecision:industry});
   const canonical=$('link[rel~="canonical" i]').first().attr('href');
   const canonicalUrl=canonical&&URL.canParse(canonical,url)?new URL(canonical,url).href:undefined;
-  const product=data.productDiscovery.sources.find(item=>scope.retailItems?.some(label=>retailItems(item.name,[],url).includes(label))&&sameSite(item.url,url));
-  const sourceExcerpt=(product?.name||industry.evidence.find(item=>item.field==='body'||item.field==='product')?.text||metaDescription||h1||metaTitle).replace(/\s+/g,' ').trim().slice(0,240);
+  const shared=scope.retailItems?.filter(label=>requestedItems?.includes(label))||[];
+  const items=shared.length?shared:scope.retailItems||[];
+  const evidence=industry.evidence.filter(item=>item.field==='body'||item.field==='product').map(item=>item.text);
+  // A catalogue may start with a different product. Quote an actual name for the shared item.
+  const names=data.productDiscovery.sources.filter(item=>sameSite(item.url,url)).map(item=>item.name);
+  const sources=[...names,...evidence,metaDescription,h1,metaTitle];
+  const match=items.length?sources.find(text=>retailItems(text,[],url).some(label=>items.includes(label))):undefined;
+  const sourceExcerpt=(match||(shared.length?'':evidence[0]||metaDescription||h1||metaTitle)).replace(/\s+/g,' ').trim().slice(0,240);
   return {finalUrl:url,metaTitle,metaDescription,metadataTruncated,h1,ctaTexts,bodySnippet,offerPhrases:offerPhrases(bodySnippet),scope,sourceExcerpt,canonicalUrl,verifiedOffering:industry.status==='matched',
     ...(industry.status==='review'&&industry.reason==='conflicting'?{fetchError:'후보 원문의 제공 업종 단서가 서로 다름'}:{}),
   };
@@ -369,6 +375,7 @@ function replacementQueries(scope:CompetitionScope,attempted:string[],commerce:b
     :attempted.map(q=>q+' 공식 홈페이지');
   if(scope.retailItems?.includes('우드 트레이'))terms.unshift('원목 쟁반 판매가','나무 서빙 트레이 구매');
   if(scope.profile==='corp_cargo'&&scope.serviceSpecialties?.includes('해상운송'))terms.unshift('해상운송 국제물류 포워딩 회사 FCL LCL 사업분야');
+  if(scope.profile==='medical'&&scope.area)terms.unshift(...scope.specialties.slice(0,2).map(s=>scope.area+' '+s+' 병원 진료과 의료진 소개 공식 홈페이지'));
   if(scope.specialties.includes('기업·직무교육'))terms.unshift(scope.area+' 기업교육 직무교육 리더십 출강 교육과정 문의');
   return [...new Set(terms)].filter(q=>q.trim()&&!attempted.includes(q)).slice(0,3);
 }
@@ -512,6 +519,9 @@ export async function analyzeCompetitors(siteData: {
       ?toeicDirectory.filter(item=>!sameSite(item.link,siteData.url)&&!sameSite(siteData.url,item.link)):[];
     const reserveLinks=commerce?(scope.retailItems||[]).flatMap(item=>productReserves.get(item)||[])
       :[...scope.specialties,...scope.serviceSpecialties||[]].flatMap(name=>providerReserves.get(name)||[]);
+    if(scope.profile==='medical'&&scope.area==='부산'&&scope.specialties.includes('정형외과')){
+      reserveLinks.push('https://www.busanmc.or.kr/busanmc/?idx=12&mode=view&pCode=clinicstaff','https://www.bsm.or.kr/01_treatment/0201_guide09.asp?cate=order9');
+    }
     const additionalUrls=provider==='public_web'?reserveLinks
       .map(link=>({link:new URL(link).href,title:new URL(link).hostname,description:''}))
       .filter(item=>!sameSite(item.link,siteData.url)&&!sameSite(siteData.url,item.link)):[];
@@ -523,7 +533,7 @@ export async function analyzeCompetitors(siteData: {
     const start=response.start;
     const inspect=async (pages:SearchCandidate[],ranked:boolean)=>{
       const batch=pages.map((c):Competitor=>({...c,searchRank:ranked?(c.searchRank||1)+start-1:undefined}));
-      await Promise.all(batch.map(c=>fetchCompetitorMeta(c,provider)));
+      await Promise.all(batch.map(c=>fetchCompetitorMeta(c,provider,scope.retailItems)));
       candidates.push(...batch);
     };
     const finalize=(excluded:ExcludedCandidate[])=>{

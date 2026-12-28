@@ -170,3 +170,12 @@ test('enough other operators in the first response reuse its reserve without a s
   assert.equal(result?.research.budgetDeferredCount,4);
   assert.deepEqual(result?.competitors.map(c=>c.domain),['erp6.example']);
 });
+
+test('the quoted catalogue item proves the shared product even when the store lists other goods first',async()=>{
+  const {captureCompetitorPage}=await import('../lib/competitorAnalysis');
+  const html='<title>커피 원두 드립백 쇼핑몰</title><main><h1>원두 커피와 드립백</h1><script type="application/ld+json">'+JSON.stringify(['예가체프 원두','제주 드립백 10개입'].map((name,i)=>({'@type':'Product',name,url:'https://coffee.example/product/'+i+'/'})))+'</script><button>장바구니</button><button>구매하기</button></main>';
+  const capture=(item:string)=>captureCompetitorPage(html,'https://coffee.example/',new Headers(),[item]);
+  assert.equal(capture('드립백').sourceExcerpt,'제주 드립백 10개입');
+  assert.equal(capture('원두').sourceExcerpt,'예가체프 원두');
+  assert.deepEqual(capture('드립백').scope,capture('원두').scope);
+});
