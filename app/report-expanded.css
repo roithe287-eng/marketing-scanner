@@ -174,3 +174,28 @@
   }
   #report-area .diagnostic-addresses span[aria-hidden=true] {flex:none; color:#31625e}
 }
+
+#report-area .report-expand-all {
+  display:flex; align-items:center; justify-content:center; gap:.55rem; min-height:44px;
+  max-width:100%; padding:.55rem .9rem; border:1px solid #91c6bf; border-radius:.68rem;
+  background:#eff9f6; color:#155b53; font-weight:700; font-size:.94rem; line-height:1.5;
+  word-break:keep-all; overflow-wrap:anywhere; cursor:pointer;
+}
+#report-area .report-expand-all::after {
+  content:""; width:.5rem; height:.5rem; flex:none; border:solid currentColor; border-width:0 2px 2px 0;
+  transform:translateY(-.12rem) rotate(45deg);
+}
+#report-area .report-expand-all[aria-expanded=true]::after {transform:translateY(.12rem) rotate(225deg)}
+#report-area .report-expand-all:focus-visible {outline:2px solid #176860;outline-offset:2px}
+#report-area .report-expand-all:hover {background:#dff3ed}
+#report-area .report-chapter-band .report-expand-all {margin:0 auto .8rem}
+@media(max-width:600px) {
+  #report-area .report-reading-tools>:is(.report-expand-all,.report-section-finder) {flex:1 1 100%}
+  #report-area .report-section-finder>button {width:100%}
+}
+@media print {#report-area .report-expand-all {display:none}}
+
+#report-area .work-today-grid>li>.msb-task {
+  grid-column:1/-1; min-width:0; margin-top:0; align-self:end;
+  word-break:keep-all; overflow-wrap:anywhere; text-wrap:balance;
+}

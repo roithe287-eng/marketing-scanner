@@ -302,6 +302,7 @@ export function analyzeWebsitePurpose(data:PurposeInput):WebsitePurpose{
   const fortuneTools=business?.id==='fortune_digital'?firstPartyFortuneTools(data.finalUrl||data.url,ctaElements):[];
   const goalPattern=business?.id==='fortune_consultation'?/예약|(?:상담|전화|카톡|카카오톡|채팅)\s*(?:문의|신청|하기)|^상담$/u:business? actionPatterns[business.goalKey]:undefined;
   const matchesGoal=(text:string,key?:keyof typeof actionPatterns)=>{
+    if(sector?.id==='legal'&&key==='application'&&!/(?:방문|상담|자문|의뢰|면담|수임|예약)\s*(?:신청|접수|등록)/.test(text))return false;
     if(franchise)return key==='contact'&&!/내역|불가|마감|취소|완료|후기|예약조회/.test(text)&&/(?:창업|가맹(?:점)?|점포\s*개설)\s*(?:문의|신청|상담|접수)/.test(text);
     if(trade)return key==='contact'&&!/채용|제휴|주주|불가|취소|내역/.test(text)&&/(?:제품|대량|납품|견적|거래|구매|상담|온라인|사업|생산|제조)?\s*(?:문의|상담\s*신청|견적\s*요청)/.test(text);
     if(kind==='public_service'&&/시스템\s*고객문의|광고\s*문의|제휴\s*문의|웹진\s*신청|뉴스레터\s*신청|채용\s*지원/.test(text))return false;

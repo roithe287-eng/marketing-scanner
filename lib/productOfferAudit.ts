@@ -39,7 +39,8 @@ export function auditProductOffer($:CheerioAPI,objects:Record<string,unknown>[],
     const link=normalizeId(raw,url).split('#')[0],page=normalizeId(url,url).split('#')[0];
     if(link===page)return true;
     const declared=$('link[rel="canonical"]');
-    return !!link&&declared.length===1&&normalizeId(declared.attr('href'),url)===link&&link.replace(/\/$/,'')===page.replace(/\/$/,'');
+    return !!link&&declared.length===1&&normalizeId(declared.attr('href'),url)===link&&
+      link.replace(/\/$/,'')===page.replace(/(\/product\/[^/?]+\/\d+)\/category\/\d+\/display\/\d+\/?$/i,'$1').replace(/\/$/,'');
   };
   const ambiguous=candidates.length>1 || !!offer&&(
     type(offer['@type'],'AggregateOffer')||Array.isArray(offer.priceSpecification)||
@@ -55,20 +56,41 @@ export function auditProductOffer($:CheerioAPI,objects:Record<string,unknown>[],
     return node.closest('script,style,template,noscript,head,meta,.displaynone,[hidden],[aria-hidden="true"],del,s,[style*="display:none" i],[style*="display: none" i]').length?[]:[clean(node.clone().find('.displaynone,[hidden],[aria-hidden="true"],script,style').remove().end().text())];
   });
   const prices=visible('[itemprop="price"],[data-product-price],#span_product_price_text,#product_price_text,.product-price,.sale-price,.price-sale,.current-price,.selling-price,.sale_price');
+  // Preserve separate list, discounted and conditional prices. Never pick the lowest value as the normal offer.
+  const labelled=new Map<string,Set<string>>();
+  $('dt,th').slice(0,160).each((_,el)=>{
+    const node=$(el),name=clean(node.text()).replace(/\s/g,'');
+    if(!/^(판매가|할인판매가|쿠폰적용가)$/.test(name))return;
+    const next=node.next(node.is('dt')?'dd':'td');
+    const hidden='.displaynone,[hidden],[aria-hidden=true],del,s,strike,script,style,template,noscript,[style*="display:none" i],[style*="display: none" i]';
+    if(!next.length||node.closest(hidden).length||next.closest(hidden).length)return;
+    const value=clean(next.clone().find(hidden+',a,button').remove().end().text());
+    const match=value.match(/^(\d{1,3}(?:,\d{3})+|\d{1,12})\s*원(?:\s*\[\s*\d{1,3}%\s*\]|\s*\(\s*[\d,]+원\s*할인\s*\))?$/);
+    if(!match)return;
+    const amounts=labelled.get(name)||new Set<string>();
+    amounts.add(match[1].replace(/,/g,''));labelled.set(name,amounts);
+  });
+  const tiers=['판매가','할인판매가','쿠폰적용가'].flatMap(name=>{
+    const amounts=labelled.get(name);
+    return amounts?.size===1?[{name,amount:[...amounts][0]}]:[];
+  });
+  const tiered=tiers.length===labelled.size&&tiers[0]?.name==='판매가'&&tiers.length>1&&
+    new Set(tiers.map(t=>t.amount)).size>1&&prices.every(v=>!priceFromText(v)||tiers.some(t=>t.amount===priceFromText(v)));
+  const listed=tiered?tiers.map(t=>t.name+' '+Number(t.amount).toLocaleString('ko-KR')+'원').join(' · '):'';
   const inventory=visible('[itemprop="availability"],[data-stock-status],.stock-status,.inventory-status,.soldout,.sold-out');
   const fields=[
-    {id:'price',label:'판매가',page:unique(prices.map(priceFromText)),markup:offeredPrice},
-    {id:'currency',label:'통화',page:unique(prices.map(currencyFromText)),markup:/^[A-Z]{3}$/.test(offeredCurrency)?offeredCurrency:''},
+    {id:'price',label:'판매가',page:listed||unique(prices.map(priceFromText)),markup:offeredPrice},
+    {id:'currency',label:'통화',page:tiered?'KRW':unique(prices.map(currencyFromText)),markup:/^[A-Z]{3}$/.test(offeredCurrency)?offeredCurrency:''},
     {id:'inventory',label:'재고',page:unique(inventory.map(x=>visibleStocks[x.toLowerCase()]||'')),markup:offeredInventory},
   ] as const;
   const name=clean(product.name);
   const heading=unique(visible('h1,[itemprop="name"].product-name,#span_product_name_text,.headingArea h2,.infoArea .product_title,.infoArea .product_name_css .con'));
   const hasVariants=product.hasVariant||product.isVariantOf||product['@type']==='ProductGroup'||
     $('select[name*="option"],select[id*="option"],[itemprop="hasVariant"],.discount-price,[data-sale-price],del,s').length;
-  const labelCheck=!ambiguous&&!hasVariants&&offer&&!priceSpec&&singleAmount(heading)&&singleAmount(name)&&
+  const labelCheck=!tiered&&!ambiguous&&!hasVariants&&offer&&!priceSpec&&singleAmount(heading)&&singleAmount(name)&&
     prices.length===1&&priceFromText(prices[0])&&currencyFromText(prices[0])==='KRW'&&offeredCurrency==='KRW'&&offeredPrice;
   return {product:name,...(labelCheck?{visibleProduct:heading}:{}),fields:fields.map(field=>{
-    const state=ambiguous||!field.page?'review':!field.markup?'missing':field.page===field.markup?'match':'mismatch';
+    const state=ambiguous||!field.page||(tiered&&field.id==='price')?'review':!field.markup?'missing':field.page===field.markup?'match':'mismatch';
     return {...field,state};
   })};
 }

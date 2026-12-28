@@ -9,7 +9,7 @@ const families:[string,RegExp][]=[
   ['반려동물 용품',/(?:반려동물|반려견|강아지|고양이|애견)\s*(?:용품|사료|간식|모래|하네스)|캣타워/iu],
   ['교재·학습용품',/교재|학습지|문제집|참고서|학습\s*키트|코딩\s*키트/iu],
   ['가구·리빙',/가구|홈데코|수납장|책장|책상|소파|쇼파|식탁|거실\s*조명/iu],
-  ['화장품·뷰티용품',/화장품|스킨케어|(?:커버|파운데이션|메이크업|매트)\s*쿠션|쿠션\s*퍼프|립\s*틴트|선크림|마스카라|립스틱|샴푸|토너|로션|네일\s*(?:제품|용품|폴리시)/iu],
+  ['화장품·뷰티용품',/화장품|스킨케어|(?:커버|파운데이션|메이크업|매트)\s*쿠션|쿠션\s*퍼프|립\s*틴트|선크림|마스카라|립스틱|샴푸|토너|로션|세럼|네일\s*(?:제품|용품|폴리시)/iu],
   ['건강식품·영양제',/건강\s*(?:기능\s*)?식품|영양제|종합비타민|비타민|유산균|오메가\s*[36]/iu],
   ['식품·음료',/(?<![\p{L}])식품(?!의약품)|식재료|원두|커피\s*캡슐|디저트\s*(?:세트|판매)|과자|과일\s*주스|녹차|홍차|티백/iu],
   ['스포츠용품',/(?:스포츠|골프|헬스|스키|수영|테니스|캠핑)\s*(?:용품|장비)|골프채|테니스\s*라켓/iu],
@@ -20,7 +20,7 @@ const families:[string,RegExp][]=[
   ['유아동 용품',/유아동\s*(?:제품|용품)|유아용\s*카시트|유모차|(?:어린이\s*)?장난감|젖병|기저귀/iu],
   ['신발·가방',/신발|운동화|러닝화|구두|백팩|핸드백|숄더백|가방/iu],
   ['주얼리·시계',/주얼리|귀금속|목걸이|귀걸이|(?:커플|웨딩)\s*반지|손목\s*시계/iu],
-  ['도서·문구',/도서(?!\s*지역)|문구\s*용품|소설책|만년필|다이어리|색연필/iu],
+  ['도서·문구',/도서(?!\s*지역)|문구\s*용품|소설책|만년필|다이어리|색연필|달력\s*스티커|탁상\s*달력/iu],
   ['꽃·원예',/꽃다발|꽃\s*배달|화분|원예\s*(?:용품|도구)|모종|몬스테라/iu],
   ['취미·공예',/공예\s*(?:키트|재료|용품)|뜨개질|뜨개\s*키트|자수\s*키트|비즈\s*공예/iu],
   ['홈패브릭',/홈\s*패브릭|암막\s*커튼|침구|이불|베개\s*커버|러그/iu],
@@ -69,6 +69,18 @@ export function verifiedRetailCollection(data:Partial<ExtractedWebsiteData>&{url
   const headings=[...(data.h1||[]),data.title||''].join(' ');
   const role=ownBusinessRole({title:headings});
   if(role&&role!=='retail')return false;
+  // A single product can have the same name as its H1. Require an offer and a purchase path as well.
+  const types=purposeSchemaTypes(data);
+  if(data.productDiscovery?.commerce&&types.includes('Product')&&types.includes('Offer')&&!types.includes('ProductGroup')&&
+     /장바구니|add to cart/i.test(data.bodyText||'')&&/구매하기|바로\s*구매|주문수량|buy now/i.test(data.bodyText||'')){
+    const detail=data.productDiscovery.sources.filter(p=>p.kind==='structured_product');
+    const product=detail[0];
+    if(detail.length===1&&product.name.length>=3&&sameSite(product.url,url)){
+      const page=new URL(url);
+      page.pathname=page.pathname.replace(/^(\/product\/[^/]+\/\d+\/)category\/\d+\/display\/\d+\/?$/i,'$1');
+      if(product.url===url||product.url===page.href)return true;
+    }
+  }
   // Shops without CollectionPage markup may still publish a priced catalogue.
   // Require two named products on distinct internal detail URLs plus cart navigation.
   const body=data.bodyText||'';
@@ -100,6 +112,8 @@ export function retailFamilies(identity:string,products:OwnProductSource[],url:s
   const retailText=(text:string)=>classificationText(text).replace(/건강\s*(?:기능\s*)?식품/gu,'영양제');
   const primary=retailText(identity);
   const items=productEvidence(products,url).map(item=>retailText([item.name,...item.categories].join(' ')));
+  const petToy=/(?:반려동물|반려견|반려묘|강아지|고양이|애견|애묘)(?:용)?\s*(?:장난감|노즈워크|간식볼|터그놀이)/u;
+  if((items.length?items:[primary]).every(item=>petToy.test(item)&&!/어린이|아동용|유아용|인형놀이/u.test(item)))return ['반려동물 용품'];
   // A pet shop's toys and carriers do not imply a nursery or handbag store.
   if(/(?:반려동물|반려견|강아지|고양이|애견)\s*용품\s*(?:전문|쇼핑몰|공식몰)/u.test(primary)&&
      !/유아동|출산|아기용품|키즈|베이비/u.test(primary)&&!/(?:전문몰|쇼핑몰)\s*(?:제작|광고|개발)/u.test(primary))return ['반려동물 용품'];

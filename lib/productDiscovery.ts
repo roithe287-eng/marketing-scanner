@@ -5,6 +5,11 @@ import type {OwnProductSource} from './ownProductSchema';
 import {restoreStreamedHtml} from './streamedHtml';
 
 const clean=(v:unknown,max:number)=>typeof v==='string'?v.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim().slice(0,max):'';
+function productTitle(value:unknown){
+  const title=clean(value,300);
+  if(/\{[#\$][^{}]+\}|\{\{[^{}]+\}\}|^(?:추천\s*메일\s*보내기|친구에게\s*추천|공유하기|링크\s*복사|장바구니에\s*담기|뒤로\s*가기|이전\s*페이지|상품\s*상세(?:정보|보기)?|전체\s*메뉴|메인으로|목록으로|카테고리|게시판|미니샵\s*홈|mini\s*shop\s*home|back|go\s*back|home)$/iu.test(title))return '';
+  return title;
+}
 const host=(url:URL)=>url.hostname.toLowerCase().replace(/^www\./,'');
 const privatePath=/\/(?:auth|admin|api|exec|protected|order|cart|basket|mypage|myshop|account|login|search|careers|jobs|checkout|members?)(?:\/|[._-]|$)/i;
 
@@ -49,7 +54,7 @@ export function productSourcesFromHtml(html:string,url:string):OwnProductSource[
 function collectProductSources($:cheerio.CheerioAPI,url:string):OwnProductSource[]{
   const sources:OwnProductSource[]=[],seen=new Set<string>();
   const add=(name:unknown,description:unknown,category:unknown,kind:OwnProductSource['kind'],link?:unknown)=>{
-    const value=clean(name,300);
+    const value=productTitle(name);
     // An explicit reference identifies the product. Only unaddressed records belong to the capture by default.
     const reference=typeof link==='object'&&link!==null?(link as Record<string,unknown>)['@id']:link;
     if(reference!=null&&typeof reference!=='string')return;
@@ -92,14 +97,16 @@ function collectProductSources($:cheerio.CheerioAPI,url:string):OwnProductSource
     const body=$('body').clone();body.find('script,style,nav,header,footer,aside').remove();
     const text=body.text();
     if(/장바구니|구매하기|바로구매|add to cart|buy now/i.test(text)&&/배송|상품정보|product|shipping/i.test(text)){
-      const title=$('meta[property="og:title"]').attr('content')||$('title').text();
-      add($('h1').first().text()||title,$('meta[name="description"]').attr('content')||$('meta[property="og:description"]').attr('content'),$('[itemprop="category"]').map((_,el)=>$(el).text()).get(),'product_page');
+      const title=[body.find('.headingArea h2, .infoArea .product_title, #span_product_name_text').first().text(),
+        body.find('h1').first().text(),$('meta[property="og:title"]').attr('content'),$('title').text()].map(productTitle).find(Boolean);
+      add(title,$('meta[name="description"]').attr('content')||$('meta[property="og:description"]').attr('content'),$('[itemprop="category"]').map((_,el)=>$(el).text()).get(),'product_page');
     }
   }
+  const currentDetail=ownProductUrl(url,url);
   // Visible product cards are public catalog evidence, not detail-page or pricing observations.
   $('a[href]').slice(0,500).each((_,el)=>{
     const a=$(el),link=ownProductUrl(a.attr('href')||'',url);
-    if(!link||sources.some(p=>p.url===link)||a.closest('nav,header,footer,aside,[hidden],[aria-hidden="true"]').length)return;
+    if(!link||sources.some(p=>p.url===link)||link===currentDetail&&sources.some(p=>p.kind!=='catalog_product')||a.closest('nav,header,footer,aside,[hidden],[aria-hidden="true"]').length)return;
     const card=a.closest('li,article,[class*="product"],[class*="goods"],[class*="item"]');
     const name=clean(a.find('[itemprop="name"],.name,.prdName,.goods_name,.product-name,h2,h3').first().text()||a.attr('title')||a.find('img[alt]').first().attr('alt')||a.text(),300);
     if(!name||/^(?:자세히|상세보기|바로가기|구매하기|장바구니|관심상품|찜하기|후기|리뷰|후기쓰기|리뷰작성|문의하기|상품문의|write|reviews?|q\s*&?\s*a|view|more|상품|product)$/i.test(name)||name.length>200)return;
