@@ -12,7 +12,7 @@ import {aggregateCitation} from '../lib/citationMeasurement';
 import {competitorGaps,factConflicts,verifiedAnswers} from '../lib/citationReview';
 import {verifyHeadline} from '../lib/reportChanges';
 import {offerPhrases} from '../lib/offerFacts';
-import {citationCounts,observedCount,repeatedScreens} from '../lib/observationChecks';
+import {citationCounts,observedCount} from '../lib/observationChecks';
 import {auditProductOffer} from '../lib/productOfferAudit';
 import {compareLabel,singleAmount} from '../lib/productLabel';
 import {captureCompetitorPage} from '../lib/competitorAnalysis';
@@ -136,14 +136,6 @@ test('flag only explicit disagreements for a confirmed branch on and after the e
   assert.equal(factConflicts(rows('해솔가구 부산점의 납기는 4영업일입니다.'),lead).length,1);
   assert.equal(factConflicts(rows('해솔가구 부산점의 납기는 3영업일입니다.'),lead).length,0);
   assert.equal(factConflicts(rows('해솔가구 부산점은 해운대구 배송 불가입니다.'),{...fact,type:'서비스 지역',value:'해운대구'}).length,1);
-});
-
-test('screen observations never merge with API results or count failures as absence',()=>{
-  assert.equal(repeatedScreens(['failed','hidden','empty']).rate,null);
-  assert.equal(repeatedScreens(['hidden','failed','absent']).rate,0);
-  assert.equal(repeatedScreens(['mentioned','cited','cited']).rate,67);
-  assert.equal(repeatedScreens(['absent','cited','hidden']).changed,null);
-  assert.equal(repeatedScreens(['cited','cited','cited']).changed,false);
 });
 
 test('only verified same-URL citations in the date range count, including the correct KST day',()=>{

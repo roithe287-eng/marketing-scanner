@@ -44,12 +44,6 @@
 @media (max-width:540px) {.ms-review {padding:10px 12px}}
 .ms-review .ms-preview {display:block; width:100%; max-height:240px; object-fit:contain; margin:8px 0; background:var(--scanner-panel); border-radius:8px}
 
-/* A selected prompt can span several lines. Retain the native picker affordance. */
-.ms-review textarea.ms-query {
-  field-sizing:content; min-height:76px; max-height:60vh; overflow-y:auto;
-  white-space:pre-wrap; word-break:normal; overflow-wrap:anywhere; resize:vertical;
-  text-overflow:clip; line-height:1.6; height:auto;
-}
 .ms-review select:not([multiple]) {-webkit-appearance:menulist; appearance:auto; padding-inline-end:12px}
 .ms-review :is(input,select,textarea,button,summary) {scroll-margin-block:150px 24px}
 .ms-review.ms-quick {max-width:760px; margin:16px auto; padding:8px 18px; background:#fff; border:1px solid var(--scanner-line); box-shadow:0 3px 12px #14375a08}
@@ -66,9 +60,6 @@
 .ms-review .ms-picture .ms-sub {margin:8px auto 0; line-height:1.6; text-align:center}
 .ms-review .ms-result p {white-space:pre-wrap; font-size:16px; line-height:1.65; text-align:left}
 
-.ms-review .ms-search {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr)); gap:8px; margin:16px 0}
-.ms-review .ms-search a {display:flex; align-items:center; justify-content:center; background:#fff; border:1px solid var(--scanner-line-strong); color:var(--scanner-cobalt-dark); padding:10px; min-height:46px; font-size:15px; font-weight:700; text-align:center; line-height:1.5; text-decoration:none; border-radius:10px}
-.ms-review .ms-search a:hover,.ms-review .ms-search a:focus-visible {background:var(--scanner-tint)}
 .ms-review fieldset {border:0; padding:0; margin:16px 0; min-width:0}
 .ms-review fieldset+fieldset {padding-top:10px; border-top:1px solid var(--scanner-line)}
 .ms-review fieldset legend {padding-right:10px; font-size:16px; color:var(--scanner-ink)}

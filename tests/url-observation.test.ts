@@ -1,32 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {captureTarget,permittedMedia,sameCaptureSite} from '../lib/capturePolicy';
-import {interpretSources} from '../lib/naverObservation';
 import {reportResult} from '../lib/scanVerification';
 import {domesticBusiness} from '../lib/domesticBusiness';
 
 const target='https://www.hyundai-wia.com/';
-const answer='현대위아는 등속조인트, 엔진, 사륜구동 시스템과 함께 샤시·액슬·타이어 모듈을 생산합니다.';
-const urls=['autopart','auto_cvj_01','auto_engine_04'].map(path=>target+'business/'+path+'.asp');
-const selection={answer,urls,opened:true,ready:true,expected:3};
-const inspect=(change:Partial<typeof selection>)=>interpretSources({...selection,...change},target,'현대위아');
-test('source attestation never treats two initially visible cards as a complete list',()=>{
-  assert.equal(inspect({expected:5,urls:urls.slice(0,2)}).state,'incomplete');
-  assert.equal(inspect({opened:false}).state,'incomplete');
-  assert.equal(inspect({ready:false}).state,'incomplete');
-  assert.equal(inspect({answer:'맞춤 정보 확인 중...'}).state,'incomplete');
-  assert.equal(inspect({urls:[]}).state,'incomplete');
-  assert.equal(inspect({expected:5}).state,'incomplete');
-});
-test('one attribution per link, no redirect guesses, no sibling seller attribution',()=>{
-  const r=inspect({urls:[...urls,urls[0]+'#details',urls[0]+'?utm_source=test']});
-  assert.equal(r.state,'cited');assert.equal(r.links.length,3);
-  assert.equal(inspect({urls:['https://search.naver.com/link?url='+target],expected:1}).state,'incomplete');
-  assert.equal(inspect({urls:['https://external.example/'],expected:1}).state,'mentioned');
-  assert.equal(interpretSources({...selection,urls:['https://smartstore.naver.com/sellerB'],expected:1},'https://smartstore.naver.com/sellerA','테스트').state,'absent');
-});
 test('capture drops tracking data and refuses private or unrelated destinations',()=>{
-  assert.equal(captureTarget(target+'business/autopart.asp?utm_source=qa#faq').href,urls[0]);
+  assert.equal(captureTarget(target+'business/autopart.asp?utm_source=qa#faq').href,target+'business/autopart.asp');
   for(const path of ['login','account','pay/order','admin','invoice','?token=1','?email=test','%61dmin'])assert.throws(()=>captureTarget(target+path));
   for(const value of ['https://search.naver.com/','http://127.0.0.1/','https://user:pass@a.com','file:///private','https://mktscanner.com/'])assert.throws(()=>captureTarget(value));
   assert.equal(sameCaptureSite(new URL(target),new URL('https://other.example/')),false);

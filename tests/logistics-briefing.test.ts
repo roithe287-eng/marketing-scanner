@@ -27,7 +27,7 @@ test('briefing plans distinguish the supplied search example, own evidence, prop
   assert.ok(p.blocks.every(b=>b.evidence.every(e=>sources.some(s=>s.url===e.url&&s.text===e.text))));
   assert.doesNotMatch(JSON.stringify(p),/2~3개월|상위 노출 보장|blog\.naver\.com\/[^\s"]+|인용 확률|인용률 \d/);
   assert.ok(p.references.every(r=>/^https:\/\/(searchadvisor\.naver\.com|www\.navercorp\.com)\//.test(r.url)));
-  assert.match(p.verification[2].metric,/브랜드 언급.*홈페이지 URL 인용.*블로그 URL 인용/);
+  assert.match(p.verification[2].metric,/공식 출처와 적용일/);assert.doesNotMatch(JSON.stringify(p.verification),/출처 전체보기|브리핑 직접 관측/);
 });
 
 test('missing facets remain scoped review items; generic headings cannot establish content coverage',()=>{

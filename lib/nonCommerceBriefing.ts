@@ -32,7 +32,7 @@ export function buildNonCommerceBriefing(book:NonCommercePlaybook,sources:Strate
     verification:[
       {title:'원문 완성·검수',action:'담당자가 적용 대상·예외·근거·갱신일과 연결 경로를 확인합니다.',metric:'주요 질문별 검수 완료 문서 수'},
       {title:'수집·검색 표시 확인',action:'수정 URL의 공개 접근·본문 텍스트·제목·설명·색인 상태를 확인합니다. 수집 허용은 노출 보장이 아닙니다.',metric:'점검한 URL과 확인 시점·관측 상태'},
-      {title:'AI 브리핑 실제 관측',action:'같은 질문을 정해 검색 시점·환경·답변·출처 URL을 기록합니다. 브리핑 미생성과 자사 미인용을 별도 상태로 남깁니다.',metric:'브리핑 생성 횟수·자사 출처 확인 횟수·관측 분모'},
+      {title:'답변과 출처 대조',action:'자주 묻는 질문의 답변과 연결한 공식 자료의 조건이 일치하는지 점검합니다.',metric:'출처와 적용 조건이 일치하는 답변 수'},
       {title:'이용 행동 확인',action:`원문 방문 이후 ${book.outcome} 단계와의 연결을 실제 운영 자료로 검토합니다. 외부 도메인의 미측정 행동은 미확인으로 남깁니다.`,metric:'유입 경로별 확인 가능한 후속 행동 · 성과 수치 미측정'},
     ],references:[{label:'네이버 콘텐츠 작성 권장 사항',url:'https://searchadvisor.naver.com/guide/content-basic'},{label:'네이버 AI 브리핑 서비스 설명',url:'https://www.navercorp.com/service/search'}],
   });

@@ -6,7 +6,7 @@ export async function searchNaverWeb(query:string,display=15){
   const clientId=process.env.NAVER_CLIENT_ID,clientSecret=process.env.NAVER_CLIENT_SECRET;
   if(!naverReportSearchAllowed()||!clientId||!clientSecret)throw new Error('NAVER 환경변수 미설정');
   const res=await budgetFetch(`https://openapi.naver.com/v1/search/webkr.json?query=${encodeURIComponent(query)}&display=${display}`,{
-    headers:{'X-Naver-Client-Id':clientId,'X-Naver-Client-Secret':clientSecret},signal:AbortSignal.timeout(8000),
+    redirect:'error',cache:'no-store',headers:{'X-Naver-Client-Id':clientId,'X-Naver-Client-Secret':clientSecret},signal:AbortSignal.timeout(8000),
   });
   if(!res.ok)throw new Error(`네이버 API HTTP ${res.status}`);
   const data=await res.json();
@@ -20,7 +20,7 @@ export async function searchNaverShop(query:string,display=50){
   const clientId=process.env.NAVER_CLIENT_ID,clientSecret=process.env.NAVER_CLIENT_SECRET;
   if(!naverReportSearchAllowed()||!clientId||!clientSecret)throw new Error('NAVER 환경변수 미설정');
   const res=await budgetFetch(`https://openapi.naver.com/v1/search/shop.json?query=${encodeURIComponent(query)}&display=${display}`,{
-    headers:{'X-Naver-Client-Id':clientId,'X-Naver-Client-Secret':clientSecret},signal:AbortSignal.timeout(5000),
+    redirect:'error',cache:'no-store',headers:{'X-Naver-Client-Id':clientId,'X-Naver-Client-Secret':clientSecret},signal:AbortSignal.timeout(5000),
   });
   if(!res.ok)throw new Error(`네이버 쇼핑 API HTTP ${res.status}`);
   const data=await res.json();if(!Array.isArray(data.items))throw new Error('네이버 쇼핑 검색 응답 형식 오류');
