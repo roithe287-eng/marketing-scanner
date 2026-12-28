@@ -1,0 +1,33 @@
+.report-v2 .nb-review {min-width:0; container-type:inline-size; overflow-wrap:anywhere; word-break:keep-all; text-align:start; color:var(--scanner-ink)}
+.nb-review .nb-picker,.nb-review .nb-custom {display:grid; gap:8px; margin:16px 0; font-size:15px; font-weight:700}
+.nb-review .nb-custom input {min-width:0; width:100%; padding:10px 12px; border:1px solid #94a3b8; border-radius:8px; min-height:46px; font-size:16px; font-weight:400}
+.nb-review .nb-evidence {margin:16px 0; padding:16px 18px; border-radius:12px; background:var(--scanner-tint)}
+.nb-review .nb-evidence strong {color:var(--scanner-cobalt-dark)}
+.nb-review .nb-evidence p {margin:8px 0; line-height:1.7}
+.nb-review .nb-evidence .nb-gap {color:var(--scanner-body); font-size:15px; font-weight:600}
+.nb-review .nb-action {display:flex; gap:14px; align-items:center; margin:16px 0}
+.nb-review .nb-action a {display:inline-flex; flex-shrink:0; gap:10px; align-items:center; justify-content:center; min-height:46px; padding:10px 16px; border-radius:10px; background:#174e98; color:white; font-size:15px; line-height:1.5; font-weight:700; text-decoration:none}
+.nb-review .nb-action a:hover {background:#123975}
+.nb-review .nb-action>span,.nb-review .nb-custom span,.nb-review .nb-trial legend span {font-size:14px; line-height:1.6; font-weight:400; color:var(--scanner-muted)}
+.nb-review .nb-trials {margin-bottom:0}
+.nb-review .nb-trials h4 {font-size:17px; font-weight:800; margin:4px 0}
+.nb-review .nb-trials h4 span {font-size:14px; font-weight:500; color:var(--scanner-muted); margin-left:6px}
+.nb-review .nb-trial legend {font-size:15px; font-weight:700}
+.nb-review .nb-trial legend span {margin-left:8px}
+.nb-review .nb-trial .ms-fields {grid-template-columns:1.25fr 1fr 1fr; margin:6px 0; gap:10px}
+.nb-review select:disabled {color:var(--scanner-muted); background:var(--scanner-panel); border-color:var(--scanner-line); opacity:1}
+.nb-review :focus-visible {outline:3px solid #2563eb; outline-offset:2px}
+@container (max-width:520px) {
+  .nb-review .nb-action {display:grid; gap:8px}
+  .nb-review .nb-trial .ms-fields {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .nb-review .nb-trial label:first-child {grid-column:1/-1}
+  .nb-review .nb-evidence {padding:12px}
+}
+@container (max-width:520px) {
+  .nb-review .nb-trial:not([data-display=shown]) label:not(:first-child) {display:none}
+  .nb-review .nb-trial legend span {display:block; margin-left:0; font-size:13px}
+}
+@container (max-width:210px) {
+  .nb-review .nb-trial .ms-fields {grid-template-columns:1fr}
+}
+@media print {.nb-review [data-hide-on-export] {display:none!important}}

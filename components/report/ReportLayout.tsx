@@ -1,4 +1,5 @@
 "use client";
+import NaverBriefingPanel from './NaverBriefingPanel';
 import {TrafficCheck} from './ObservationChecks';
 import {FactReview,GapReview} from './CitationReview';
 import LiveReportTools from './LiveReportTools';
@@ -156,6 +157,7 @@ export default function ReportLayout({report:storedReport,interactive=false,foll
     </Chapter>
     <Chapter id="geo" number="02" title="AI 답변과 출처" note={notes.geo}>
       <ReportSections chapter="geo" diagrams={diagrams} briefs={briefs} facts={facts} items={[
+        {id:'geo-naver-briefing',label:'네이버 AI 브리핑',children:<NaverBriefingPanel report={report} canReview={allowAiBrief}/>},
         ...(report.serviceStrategy?.briefing?[{id:'geo-logistics-briefing',label:'네이버 AI 브리핑 대응',children:<LogisticsBriefingPanel plan={report.serviceStrategy.briefing}/>}]:[]),
         ...(report.serviceStrategy?.briefingPlan?[{id:'geo-noncommerce-briefing',label:'업종별 AI 브리핑 대응',children:<NonCommerceBriefingPanel plan={report.serviceStrategy.briefingPlan}/>}]:[]),
         {id:'geo-observations',label:'OpenAI API 답변',children:report.llmCitationTest?.results.some(row=>row.engine==='chatgpt')

@@ -159,7 +159,7 @@ export function buildReportDocument(report:MarketingReport):ReportBlock[] {
       for(const metric of GEO_METRICS) blocks.push({kind:'body',text:`${metric.title}: ${metric.description}`});
     }
     if (data === report.llmCitationTest) blocks.push({kind:'body',text:report.llmCitationTest?.measurementVersion === 2
-      ? '정상 응답 기준 브랜드 언급과 검색 출처 기준 자사 인용을 분리했습니다. 실패·미설정·검색 또는 출처 미확인은 인용률 분모에서 제외합니다. API 관측은 일반 AI 화면이나 시장 전체 노출률과 다릅니다.'
+      ? 'OpenAI API의 정상 응답 기준 브랜드 언급과 검색 출처 기준 자사 인용을 분리했습니다. 실패·미설정·검색 또는 출처 미확인은 인용률 분모에서 제외합니다. API 관측은 일반 AI 화면이나 시장 전체 노출률과 다릅니다.'
       : '구버전의 브랜드 언급 기반 측정입니다. 실제 URL 인용률로 해석하지 마세요.'});
     if (data === report.llmCitationTest) {
       const focus = buildGeoFocus(report);
