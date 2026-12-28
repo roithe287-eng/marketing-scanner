@@ -1,3 +1,4 @@
+import {offerPhrases} from './offerFacts';
 import {repairAreaLabel,repairSearchAreas,repairServices} from './homeRepair';
 import {localSearchTerms,withoutAreaPrefix} from './localArea';
 import {clipMetadata,METADATA_LIMITS,type MetadataTruncation} from './metadataCoverage';
@@ -51,6 +52,7 @@ export type Competitor = SearchCandidate & {
   ctaTexts?: string[];
   bodySnippet?: string;
   sourceExcerpt?: string;
+  offerPhrases?: string[];
   verifiedOffering?: boolean;
   canonicalUrl?:string;
   fetchError?: string;
@@ -152,7 +154,7 @@ async function fetchCompetitorMeta(competitor:Competitor,provider:'naver_web'|'p
 }
 
 /** Candidate facts are parsed from its own fetched page, never from the search snippet. */
-export function captureCompetitorPage(html:string,url:string,headers=new Headers()):Pick<Competitor,'finalUrl'|'metadataTruncated'|'metaTitle'|'metaDescription'|'h1'|'ctaTexts'|'bodySnippet'|'scope'|'fetchError'|'sourceExcerpt'|'verifiedOffering'|'canonicalUrl'>{
+export function captureCompetitorPage(html:string,url:string,headers=new Headers()):Pick<Competitor,'finalUrl'|'metadataTruncated'|'metaTitle'|'metaDescription'|'h1'|'ctaTexts'|'bodySnippet'|'offerPhrases'|'scope'|'fetchError'|'sourceExcerpt'|'verifiedOffering'|'canonicalUrl'>{
   const $=cheerio.load(html);
   restoreStreamedHtml($);
   if($('meta[name="robots" i],meta[name="JinjjaScanner" i]').toArray().some(e=>/\b(?:noindex|none)\b/i.test($(e).attr('content')||'')))return {finalUrl:url,fetchError:'페이지 검색 수집 제한'};
@@ -171,7 +173,7 @@ export function captureCompetitorPage(html:string,url:string,headers=new Headers
   const canonical=$('link[rel~="canonical" i]').first().attr('href');
   const canonicalUrl=canonical&&URL.canParse(canonical,url)?new URL(canonical,url).href:undefined;
   const sourceExcerpt=(industry.evidence.find(item=>item.field==='body'||item.field==='product')?.text||metaDescription||h1||metaTitle).replace(/\s+/g,' ').trim().slice(0,240);
-  return {finalUrl:url,metaTitle,metaDescription,metadataTruncated,h1,ctaTexts,bodySnippet,scope,sourceExcerpt,canonicalUrl,verifiedOffering:industry.status==='matched',
+  return {finalUrl:url,metaTitle,metaDescription,metadataTruncated,h1,ctaTexts,bodySnippet,offerPhrases:offerPhrases(bodySnippet),scope,sourceExcerpt,canonicalUrl,verifiedOffering:industry.status==='matched',
     ...(industry.status==='review'&&industry.reason==='conflicting'?{fetchError:'후보 원문의 제공 업종 단서가 서로 다름'}:{}),
   };
 }

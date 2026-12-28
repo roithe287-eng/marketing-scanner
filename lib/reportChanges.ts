@@ -91,3 +91,14 @@ export function compareSnapshot(current: MarketingReport, previous: PreviousSnap
   });
   return {fields, axes, items:result.items, methodMatched:result.methodMatched,screen,applied};
 }
+
+/** A single title can only be checked against an unambiguous proposed edit.
+ * Do not infer that a page was updated from another AI measurement. */
+export function verifyHeadline(before:string, proposal:string, observed:string, methodMatched:boolean){
+  const clean=(v:string)=>v.normalize('NFKC').replace(/\s+/g,' ').trim();
+  const [old,target,current]=[before,proposal,observed].map(clean);
+  if(!methodMatched||!target||!current||!old||/[\[\]]|미확인/.test(target)||
+     [before,observed].some(v=>/[\r\n]/.test(v.trim())||v.length>=500))return '판정 보류';
+  if(old===current)return '미변경';
+  return current===target?'제안대로 변경':'다른 문구로 변경';
+}

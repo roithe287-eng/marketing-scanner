@@ -1,0 +1,14 @@
+.ms-review {min-width:0; margin:16px 0; padding:16px; color:#1e293b; border:1px solid #dce3ec; border-radius:14px; background:#f8fafc; overflow-wrap:anywhere; font-size:14px; line-height:1.7; text-align:left}
+.ms-review > summary {cursor:pointer; font-weight:750; padding:4px; color:#1e293b}
+.ms-review p,.ms-review ol,.ms-review blockquote {margin:8px 0; line-height:1.7}
+.ms-review ol {list-style:decimal; padding-left:1.4em}
+.ms-review a {color:#174e98; text-decoration:underline; text-underline-offset:3px}
+.ms-review button {padding:10px 14px; min-height:44px; border-radius:10px; background:#18253a; color:white; font-size:14px; font-weight:700}
+.ms-review label {display:block; margin:8px 0; min-width:0; font-weight:600}
+.ms-review :is(input:not([type=checkbox]),textarea,select) {display:block; border:1px solid #94a3b8; color:#18253a; background:white; font-weight:400; font-size:16px; width:100%; min-width:0; min-height:44px; margin-top:4px; border-radius:8px; padding:8px; box-sizing:border-box}
+.ms-review input[type=checkbox] {width:18px; height:18px; margin-right:8px; vertical-align:middle; accent-color:#18253a}
+.ms-review .ms-result {background:white; border-left:3px solid #315ba0; padding:12px; margin:12px 0; white-space:pre-wrap}
+.ms-review .ms-fields {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr)); gap:0 12px}
+.ms-review .ms-sub {font-size:13px; color:#475569}
+.ms-review :focus-visible {outline:3px solid #2563eb; outline-offset:2px}
+@media print {.ms-review {display:none!important}}

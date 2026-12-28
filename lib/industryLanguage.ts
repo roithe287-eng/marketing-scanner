@@ -52,6 +52,7 @@ export function withoutThirdPartyRoles(text:string):string{
   }
   if(listedTags.test(value.trim()))return '';
   value=hideRecipientPhrases(value)
+    .replace(/(?:병원|병의원|약국|식당|카페|학교|호텔|학원)\s*용(?=\s*(?:가구|테이블|식탁|의자|수납장|침대|소파))/gu,' ')
     .replace(recipient,' ').replace(proximity,' ')
     .replace(intendedAudience,' ')
     .replace(/(?:병원|병의원|의료진|약국|학교|학원)\s*(?:전용|납품용|근무자용)|(?:병원|병의원|약국|학교|학원)(?=\s*(?:유니폼|가운|근무복|단체복|포장재|홍보물|관리\s*(?:솔루션|시스템)))/gu,' ');

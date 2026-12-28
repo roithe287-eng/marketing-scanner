@@ -46,7 +46,7 @@ test('every result section has a diagram or an integrated page model without cha
    if(fold.length){
     if(el.attr('data-visual-treatment')==='inline')assert.match(fold.children('summary').text(),/상세 보기/);
     else assert.ok(fold.find('>summary .reading-preview').text().trim());
-    assert.equal(fold.attr('open'),id==='overview-questions'?'open':undefined);
+    assert.equal(fold.attr('open'),undefined);
    }
   }
   for(const el of $('.report-section-diagram').toArray()){

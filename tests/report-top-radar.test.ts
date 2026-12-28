@@ -22,8 +22,8 @@ test('a report with evidence review still draws the eight saved AI scores and la
  selectors.each((_,el)=>assert.equal($(`[id="${$(el).attr('aria-controls')}"]`).length,1));
  const description=$('.diagnosis-radar-graphic').attr('aria-label')!;
  for(const a of diagnosisAxes)assert.ok(description.includes(`${a.label} ${report.diagnosis[a.key]}점`));
- assert.match(description,/AI 참고 평가/);assert.match($.text(),/실제 전환율·모바일 동작을 측정한 점수가 아닙니다/);
- assert.equal($('.diagnosis-radar-average-note').text(),'AI 평균');
+ assert.match(description,/AI 참고 평가/);assert.match($.text(),/수집 문서 기준입니다. 실제 전환율과 모바일 동작은 별도로 확인하세요/);
+ assert.match($.text(),/중앙은 평균 점수입니다/);
  assert.equal($('.report-priority-trio').length,0,'the opening stays focused on the chart and axis selection');
  assert.equal(JSON.stringify(report),before);
 });

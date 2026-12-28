@@ -1,3 +1,4 @@
+import {singleAmount} from './productLabel';
 import type {CheerioAPI} from 'cheerio';
 import type {ProductOfferAudit} from './searchEvidenceSchema';
 
@@ -52,7 +53,13 @@ export function auditProductOffer($:CheerioAPI,objects:Record<string,unknown>[],
     {id:'currency',label:'통화',page:unique(prices.map(currencyFromText)),markup:/^[A-Z]{3}$/.test(offeredCurrency)?offeredCurrency:''},
     {id:'inventory',label:'재고',page:unique(inventory.map(x=>visibleStocks[x.toLowerCase()]||'')),markup:offeredInventory},
   ] as const;
-  return {product:clean(product.name),fields:fields.map(field=>{
+  const name=clean(product.name);
+  const heading=unique(visible('h1,[itemprop="name"].product-name,#span_product_name_text,.headingArea h2'));
+  const hasVariants=product.hasVariant||product.isVariantOf||product['@type']==='ProductGroup'||
+    $('select[name*="option"],select[id*="option"],[itemprop="hasVariant"],.discount-price,[data-sale-price],del,s').length;
+  const labelCheck=!ambiguous&&!hasVariants&&offer&&!priceSpec&&singleAmount(heading)&&singleAmount(name)&&
+    prices.length===1&&priceFromText(prices[0])&&currencyFromText(prices[0])==='KRW'&&offeredCurrency==='KRW'&&offeredPrice;
+  return {product:name,...(labelCheck?{visibleProduct:heading}:{}),fields:fields.map(field=>{
     const state=ambiguous||!field.page?'review':!field.markup?'missing':field.page===field.markup?'match':'mismatch';
     return {...field,state};
   })};

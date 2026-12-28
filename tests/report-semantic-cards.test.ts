@@ -76,7 +76,7 @@ test('sections show a brief before opening their evidence and copy instructions'
    assert.ok(folds.length>0,chapter);
    for(const el of folds.toArray()){
      const fold=$(el);
-     assert.equal(fold.attr('open'),fold.parent().attr('data-report-panel')==='overview-questions'?'open':undefined);
+     assert.equal(fold.attr('open'),undefined);
      const lead=fold.parent().attr('data-visual-treatment')==='inline'
        ? fold.prev('[data-diagram-inline=true]').find('figcaption').text()
        : fold.children('summary').find('.reading-preview').text();

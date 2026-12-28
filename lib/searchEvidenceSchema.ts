@@ -11,6 +11,7 @@ export const InternalLinkAuditSchema=z.object({
 });
 export type InternalLinkAudit=z.infer<typeof InternalLinkAuditSchema>;
 export const ProductOfferAuditSchema=z.object({
+  visibleProduct:z.string().max(200).optional(),
   product:z.string().max(200),
   fields:z.array(z.object({
     id:z.enum(['price','currency','inventory']), label:z.string(), page:z.string(), markup:z.string(),
