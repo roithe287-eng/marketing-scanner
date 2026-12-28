@@ -1,3 +1,4 @@
+import {observedOperator} from './observedLabels';
 import {providerIdentity,isOtherBranch,providerBody,isSecondarySection} from './websiteIdentity';
 import {sameSite} from './siteIdentity';
 import {verifyReportEvidence} from './reportIntegrity';
@@ -224,8 +225,9 @@ function buildShareMeta(data: ExtractedWebsiteData): {
 
   // 업체명 추출 우선순위
   let siteName = "";
-  if ((data as any).ogSiteName) {
-    siteName = (data as any).ogSiteName;
+  const operator=observedOperator(data);
+  if (operator) {
+    siteName = operator;
   } else if (data.ogTitle) {
     // "업체명 - 설명" 구조에서 앞부분 추출
     siteName = data.ogTitle.split(/[-|:|–|—||｜]/)[0].trim();

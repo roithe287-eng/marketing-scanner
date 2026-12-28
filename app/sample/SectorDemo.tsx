@@ -1,6 +1,7 @@
 'use client';
 
 import React, {useEffect, useState} from 'react';
+import {ReportExpanded} from '@/components/report/ReportChapter';
 import ScannerIcon from '@/components/report/ScannerIcon';
 import {profiles, type SampleId} from '@/lib/sampleProfiles';
 import type {Sample} from '@/lib/scannerSamples';
@@ -474,7 +475,9 @@ export function SectorEvidence({checks,metric,change}:{
   const [area,setArea]=useState('');
   const [term,search]=useState('');
   const [page,setPage]=useState(0);
-  const [expanded,expand]=useState(false);
+  const [localExpanded,expand]=useState(false);
+  const allOpen=React.useContext(ReportExpanded);
+  const expanded=allOpen||localExpanded;
   const areas=Array.from(new Set(checks.map(c=>c.group)));
   const words=term.toLowerCase().split(/\s+/).filter(Boolean);
   function matches(c:Observation){
@@ -520,7 +523,7 @@ export function SectorEvidence({checks,metric,change}:{
         <p><ScannerIcon name="arrow" size={16}/><span>{item.action}</span></p>
       </li>)}
     </ol>:<p className="sd-nomatch">조건에 맞는 항목이 없습니다. 필터를 해제하거나 검색어를 바꿔 보세요.</p>}
-    {last>0 && <div className="sd-pagination">
+    {last>0 && !allOpen && <div className="sd-pagination">
       {!expanded && <>
         <button type="button" disabled={!p} onClick={()=>setPage(p-1)} aria-label="이전 점검 항목"><ScannerIcon name="arrow" size={16}/></button>
         <span aria-live="polite">{p+1} / {last+1}</span>

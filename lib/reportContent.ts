@@ -1,4 +1,4 @@
-import {checkoutNotice,customerVoice,pressOrNews,isCatalogQuote,retailPrice,focusPaths,type ReadingFocus} from './reportReadingFocus';
+import {separateCharge,checkoutNotice,customerVoice,pressOrNews,isCatalogQuote,retailPrice,focusPaths,type ReadingFocus} from './reportReadingFocus';
 import {sameSite} from './siteIdentity';
 import {elementLocation,excerptLocation,evidenceExcerpt,type SourcePosition} from './sourceLocation';
 import type {MarketingReport} from './reportSchema';
@@ -116,6 +116,10 @@ function explainSelection(focus:ReadingFocus,facet:ContentFacetId,label:string,g
  if(focus==='shop'){
    const amount=group.text.match(retailPrice)?.[0];
    if(facet==='offer'&&amount&&term!==amount)return cue+' 문구와 '+amount+'이 함께 표시돼 상품과 가격을 대조할 수 있습니다.';
+   if(facet==='conditions'&&amount&&separateCharge(group.text)){
+     if(/배송|반품|교환|택배|운송/.test(group.text))return cue+'은 배송·교환 조건에 표시된 금액입니다. 적용 기준을 확인하세요.';
+     return cue+'은 할인·적립 조건에 표시된 금액입니다. 적용 기간과 대상을 확인하세요.';
+   }
    if(facet==='conditions'&&amount)return cue+'은 표시 금액입니다. 옵션과 배송비를 포함한 결제액은 주문 단계에서 확인하세요.';
    if(facet==='conditions'&&/할인|쿠폰|적립/.test(term))return cue+' 혜택을 받으려면 어떤 조건을 충족해야 하는지 확인할 문구입니다.';
    if(facet==='audience')return cue+' 표현은 상품을 고를 때 비교할 수 있는 기준입니다.';
@@ -149,7 +153,7 @@ export function buildContentFacets(library:SourceLibrary,focus:ReadingFocus='gen
    const testimonial=customerVoice.test(source);
    if(f.id!=='proof'&&(testimonial||pressOrNews.test(source)))return '';
    if(focus==='giving'&&pressOrNews.test(source))return '';
-   if(f.id==='offer'&&focus==='shop'&&/배송비|반품비|교환비|쿠폰|적립금|이상 구매|무료배송/.test(g.text)&&!isCatalogQuote(g.text))return '';
+   if(f.id==='offer'&&focus==='shop'&&separateCharge(g.text))return '';
    if(f.id==='offer'&&/^(?:보도자료|고객센터|개인정보|서비스 이용약관|결제 안내)/.test(g.text))return '';
    const token=g.text.match(f.match)?.[0];
    if(token==='사업'&&/인사업무|사업자등록/.test(g.text))return '';

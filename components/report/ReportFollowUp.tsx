@@ -1,5 +1,6 @@
 'use client';
 
+import {ReportExpanded} from './ReportChapter';
 import ReadingText from './ReadingText';
 import React, { forwardRef, useEffect, useId, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import type { MarketingReport } from '@/lib/reportSchema';
@@ -41,7 +42,11 @@ const ReportFollowUp = forwardRef<FollowUpHandle, Props>(function ReportFollowUp
   { report, access, plan, edits, pending, canRead },
   ref
 ) {
+  const allOpen=React.useContext(ReportExpanded);
+  const [collapsed,collapse]=useState<Partial<Record<Panel,boolean>>>({});
+  useEffect(()=>{ if(!allOpen)collapse({}); },[allOpen]);
   const [panel, setPanel] = useState<Panel>();
+  const isOpen=(key:Panel)=>allOpen&&(key==='brief'||key==='changes')?!collapsed[key]:panel===key;
   const [visited, setVisited] = useState<Partial<Record<Panel, boolean>>>({});
   const [drafts, setDrafts] = useState<BriefDrafts>({});
   const [selected, setSelected] = useState('');
@@ -57,11 +62,11 @@ const ReportFollowUp = forwardRef<FollowUpHandle, Props>(function ReportFollowUp
     reference: stage.item && taskReference(source,'page-'+stage.item.id,stage.item.title,stage.item.fact),
   })), [checks, source]);
   const items = useMemo(
-    () => (Object.keys(visited).length ? reportBriefs(plan, edits, checks) : []),
-    [visited, plan, edits, checks]
+    () => (allOpen||Object.keys(visited).length ? reportBriefs(plan, edits, checks) : []),
+    [allOpen, visited, plan, edits, checks]
   );
-  const editorItems = useMemo(() => visited.brief ? items.map(row=>sourceBrief(row,source)) : items,
-    [items, source, visited.brief]);
+  const editorItems = useMemo(() => allOpen||visited.brief ? items.map(row=>sourceBrief(row,source)) : items,
+    [allOpen, items, source, visited.brief]);
   const active = items.find((i) => i.id === selected) ?? items[0];
   const reference = active && taskReference(source,active.id,active.title,active.evidence);
   const action = active && shareText(drafts[active.id]?.action ?? active.action);
@@ -78,7 +83,8 @@ const ReportFollowUp = forwardRef<FollowUpHandle, Props>(function ReportFollowUp
   );
   const canFill = target && !new URL(target.url).search && canonicalPage(report.url) === target.url;
   function show(next: Panel, focus = false) {
-    setPanel(next);
+    if(allOpen&&(next==='brief'||next==='changes'))collapse(last=>({...last,[next]:false}));
+    else setPanel(next);
     setVisited((prev) => (prev[next] ? prev : { ...prev, [next]: true }));
     if (focus)
       requestAnimationFrame(() => {
@@ -144,9 +150,13 @@ const ReportFollowUp = forwardRef<FollowUpHandle, Props>(function ReportFollowUp
                 data-step={key}
                 aria-controls={id + key}
                 aria-pressed={i < 3 ? panel === key : undefined}
-                aria-expanded={i >= 3 ? panel === key : undefined}
-                data-current={panel === key}
-                onClick={() => (panel === key ? setPanel(undefined) : show(key))}
+                aria-expanded={i >= 3 ? isOpen(key) : undefined}
+                data-current={isOpen(key)}
+                onClick={() => {
+                  if(allOpen&&i>=3)collapse(last=>({...last,[key]:!last[key]}));
+                  else if(panel===key)setPanel(undefined);
+                  else show(key);
+                }}
               >
                 <ScannerIcon name={icon} size={19} />
                 <span>{label}</span>
@@ -182,8 +192,8 @@ const ReportFollowUp = forwardRef<FollowUpHandle, Props>(function ReportFollowUp
         <div className="studio-pane" id={id + 'impact'} hidden={panel !== 'impact'}>
           {visited.impact && <Impact />}
         </div>
-        <div className="studio-pane studio-brief-pane" id={id + 'brief'} hidden={panel !== 'brief'}>
-          {panel === 'brief' &&
+        <div className="studio-pane studio-brief-pane" id={id + 'brief'} hidden={!isOpen('brief')}>
+          {isOpen('brief') &&
             (active ? (
               <>
                 {picker('전달할 작업')}
@@ -212,8 +222,8 @@ const ReportFollowUp = forwardRef<FollowUpHandle, Props>(function ReportFollowUp
               <p>현재 전달할 작업이 없습니다.</p>
             ))}
         </div>
-        <div className="studio-pane" id={id + 'changes'} hidden={panel !== 'changes'}>
-          {visited.changes && (
+        <div className="studio-pane" id={id + 'changes'} hidden={!isOpen('changes')}>
+          {(allOpen||visited.changes) && (
             <>
               <Journal
                 key={receipt?.id ?? 'current'}

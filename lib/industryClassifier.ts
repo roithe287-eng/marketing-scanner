@@ -309,7 +309,9 @@ export function reviewIndustry(input:IndustryInput):IndustryDecision{
     if(description&&!evidence.includes(description)&&evidence.length<4)evidence.push(description);
   }
   const retail=families[0]==='종합 쇼핑'?'종합 쇼핑몰':families.length===1?`${families[0]} 판매`:undefined;
-  const label=(local&&place?.repair?.services[0])||purpose.business?.label||purpose.sector?.label||(purpose.community?'커뮤니티':retail||local||INDUSTRY_LABELS[candidate]);
+  const training=candidate==='education'&&purpose.kind==='education'&&
+    [data.title,...data.h1].some(s=>/(?:기업|임직원|재직자)\s*(?:맞춤(?:형)?\s*)?(?:교육|연수)/.test(s));
+  const label=(local&&place?.repair?.services[0])||(training?'기업·직무교육':undefined)||purpose.business?.label||purpose.sector?.label||(purpose.community?'커뮤니티':retail||local||INDUSTRY_LABELS[candidate]);
   if(catalog&&candidate==='ecommerce'&&!families.length&&!purpose.business&&!purpose.sector&&!purpose.community)return catalog;
   return retailEvidence(data,{status:'matched',category:candidate,sourceUrl,label,evidence,...(items.length?{retailItems:items}:{}),...(families.length>1?{retailSpecialties:families.slice(0,8)}:{})});
 }

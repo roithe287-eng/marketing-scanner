@@ -1,3 +1,4 @@
+import {primaryActions} from './observedLabels';
 import {readWebsiteSchema} from './websiteSchema';
 import {restoreStreamedHtml} from './streamedHtml';
 import {websiteHttp} from './security/safeFetch';
@@ -700,24 +701,28 @@ export async function extractWebsite(
     .filter(Boolean)
     .slice(0, 20);
 
-  const buttons = $("button, a, [role='button'], input[type='submit']")
+  const hiddenControl='[hidden],[aria-hidden="true"],.displaynone,[style*="display: none" i],[style*="display:none" i]';
+  const buttonLabels = $("button, a, [role='button'], input[type='submit']")
+    .slice(0, 800)
     .map((_, el) => {
       const $el = $(el);
+      if($el.closest(hiddenControl).length)return "";
+      const visible=$el.find(hiddenControl).length?$el.clone().find(hiddenControl).remove().end():$el;
       const text =
-        $el.text().replace(/\s+/g, " ").trim() ||
+        visible.text().replace(/\s+/g, " ").trim() ||
         $el.attr("value")?.trim() ||
         $el.attr("aria-label")?.trim() ||
         "";
       return text;
     })
     .get()
-    .filter((text) => text.length > 0 && text.length < 40)
-    .slice(0, 80);
-
-  const ctaButtons = buttons.filter((b) => {
+    .filter((text) => text.length > 0 && text.length < 40);
+  const buttons = buttonLabels.slice(0, 80);
+  const product = Boolean(productDiscovery?.commerce);
+  const ctaButtons = primaryActions((product?buttonLabels:buttons).filter((b) => {
     const lower = b.toLowerCase();
     return CTA_KEYWORDS.some((k) => lower.includes(k.toLowerCase()));
-  });
+  }),product).slice(0,80);
 
   // 링크 분류
   const allLinks = $("a")
