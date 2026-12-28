@@ -76,7 +76,8 @@ test('a clinic hours title stays ahead of the hospital brand and excludes schedu
   function topic(title:string){
     const data={url,finalUrl:url,title,h1:['예시일신병원'],h2:['병원 진료시간'],description:'',ogDescription:'',isJsHeavy:false,
       bodyText:'진료예약\n의료진/진료시간표\n첫방문 진료예약\n병원 진료시간',ctaButtons:['진료예약']};
-    return buildAnswerContentPlan({...data,industryDecision:reviewIndustry(data)}).primaryKeyword;
+    const page={...data,industryDecision:reviewIndustry(data)};
+    return buildAnswerContentPlan(page).primaryKeyword;
   }
   const result=topic('병원 진료시간 안내 | 부산 예시일신병원');
   assert.equal(result?.term,'병원 진료시간 안내');
