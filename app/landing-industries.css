@@ -1,6 +1,6 @@
-.scanner-landing--gate h2.scanner-example-title {margin:0;font-size:clamp(27px,3vw,39px);font-weight:600;color:#43516a;line-height:1.5;letter-spacing:-.04em;text-align:center;word-break:keep-all}
-.scanner-example-title>span {font-weight:850;color:#203a60;text-decoration:underline;text-decoration-thickness:5px;text-underline-offset:9px;text-decoration-color:#94a9cb}
-.scanner-common-examples .scanner-example-title>span {color:#273c5d;text-decoration-color:#a3b2cd}
+.scanner-landing--gate h2.scanner-example-title {margin:0;font-size:clamp(27px,3vw,39px);font-weight:600;color:var(--scanner-body);line-height:1.5;letter-spacing:-.035em;text-align:center;word-break:keep-all}
+.scanner-example-title>span {font-weight:800;color:var(--scanner-ink);text-decoration:underline;text-decoration-thickness:5px;text-underline-offset:9px;text-decoration-color:#94a9cb}
+.scanner-common-examples .scanner-example-title>span {color:var(--scanner-body);text-decoration-color:#a3b2cd}
 .scanner-landing--gate .scanner-common-examples .scanner-features-heading {margin-bottom:26px}
 .scanner-common-examples .scanner-feature-grid {align-items:start}
 .scanner-landing--gate .scanner-common-examples .scanner-feature-card {padding:20px;}
@@ -8,17 +8,17 @@
 .scanner-landing--gate .scanner-common-examples .scanner-common-graphic {display:grid;place-items:center;height:auto;aspect-ratio:200/96;margin-bottom:14px;color:var(--feature-accent)}
 .scanner-common-graphic>svg {display:block;width:100%;height:100%;max-height:112px;font-family:var(--font-sans)}
 .scanner-common-graphic text {letter-spacing:0;font-variant-numeric:tabular-nums}
-.scanner-landing--gate .scanner-common-examples .scanner-feature-card h3 {font-size:26px;line-height:1.5;margin:0 0 16px;font-weight:850;color:#1e2e45;letter-spacing:-.045em}
+.scanner-landing--gate .scanner-common-examples .scanner-feature-card h3 {font-size:26px;line-height:1.5;margin:0 0 16px;font-weight:800;color:var(--scanner-ink);letter-spacing:-.035em}
 .scanner-common-examples .scanner-feature-card h3>span {padding-inline:2px;background:linear-gradient(transparent 72%,color-mix(in srgb,var(--feature-accent) 18%,white) 72%,color-mix(in srgb,var(--feature-accent) 18%,white) 94%,transparent 94%);box-decoration-break:clone;-webkit-box-decoration-break:clone}
 .scanner-common-examples .feature-reading {margin-top:0}
 .scanner-landing--gate .scanner-common-examples .feature-reading>.reading-summary {padding:10px 2px;min-height:44px}
 .scanner-common-examples .scanner-feature-description {margin-bottom:0;word-break:keep-all;overflow-wrap:anywhere}
-.scanner-common-examples .scanner-feature-description strong {color:var(--feature-accent);font-weight:750}
+.scanner-common-examples .scanner-feature-description strong {color:var(--feature-accent);font-weight:700}
 @media(max-width:599px){
  .scanner-example-title>span {text-decoration-thickness:4px;text-underline-offset:8px}
  .scanner-common-examples .scanner-feature-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
- .scanner-landing--gate .scanner-common-examples .scanner-feature-card {padding:12px 10px;border-radius:13px}
- .scanner-landing--gate .scanner-common-examples .scanner-feature-card h3 {display:block;min-height:0;font-size:19px;margin-bottom:8px;letter-spacing:-.04em}
+ .scanner-landing--gate .scanner-common-examples .scanner-feature-card {padding:12px 10px;border-radius:12px}
+ .scanner-landing--gate .scanner-common-examples .scanner-feature-card h3 {display:block;min-height:0;font-size:19px;margin-bottom:8px;letter-spacing:-.035em}
  .scanner-landing--gate .scanner-common-examples .scanner-common-graphic {margin-bottom:12px;border-radius:8px}
  .scanner-common-examples .feature-reading .scanner-feature-description {font-size:14px}
 }

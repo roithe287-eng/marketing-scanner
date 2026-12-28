@@ -37,8 +37,8 @@
   font-size:clamp(12px,1.55vw,17px);
   letter-spacing:-.032em;
   line-height:1.3;
-  font-weight:690;
-  color:#314e73;
+  font-weight:700;
+  color:var(--scanner-body);
 }
 .scan-drawing .scan-tag svg {color:var(--home-blue)}
 .scan-drawing .scan-top {top:29.032%}

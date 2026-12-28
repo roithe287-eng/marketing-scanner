@@ -22,7 +22,7 @@ export function compareLabel(audit:ProductOfferAudit,printed:string){
   const comparable=!!audit.visibleProduct&&!!price&&['match','mismatch'].includes(price.state)&&
     currency?.state==='match'&&currency.markup==='KRW'&&prices.length===1&&!!fromPage&&!!fromSchema&&!!image&&
     image.dimension===fromPage.dimension&&image.dimension===fromSchema.dimension&&
-    !/할인|쿠폰|회원|정가|정기|특가|적립|부터|최대|배송|%/.test(printed);
+    !/소비자가|정상가|취소선|기존가|할인|쿠폰|회원|정가|정기|특가|적립|부터|최대|배송|%/.test(printed);
   if(!comparable)return;
   const won=Number(prices[0][1].replace(/,/g,''));
   return [
@@ -31,4 +31,37 @@ export function compareLabel(audit:ProductOfferAudit,printed:string){
     {name:'판매가(원)',image:String(won),page:price.page,markup:price.markup,
       match:won===Number(price.page)&&won===Number(price.markup)},
   ];
+}
+
+// Separate printed amounts from calculations. A single price or a promotion
+// without both labels cannot establish a discount or an ordinary selling price.
+export function labelFacts(raw:string){
+  const value=raw.normalize('NFKC').replace(/~(\d[\d,]*\s*원)~/g,'$1').replace(/\*\*/g,'');
+  const amount=singleAmount(value);
+  const results:string[]=[];
+  if(amount)results.push('용량·중량 '+amount.label);
+  const won=Array.from(value.matchAll(/(?:^|[^\d.,-])(\d{1,3}(?:,\d{3})+|\d{1,8})\s*원/g));
+  if(won.length!==2||/회원|포인트|쿠폰|적립|구독|정기|옵션|세트|최대|부터|배송|증정|묶음|[+~×]/.test(value))return results;
+  const field=(key:string)=>{
+    const hits=Array.from(value.matchAll(new RegExp('(?:^|\\s)(?:'+key+')\\s*[:：]?\\s*(\\d{1,3}(?:,\\d{3})+|\\d{1,8})\\s*원','g')));
+    return hits.length===1?Number(hits[0][1].replaceAll(',','')):0;
+  };
+  const listing=field('소비자가|정가|정상가'),sale=field('판매가');
+  if(!listing||!sale||sale>=listing)return results;
+  const percent=(listing-sale)*100/listing;
+  results.push('판매가 '+sale.toLocaleString('ko-KR')+'원','가격 차이 '+(listing-sale).toLocaleString('ko-KR')+'원',
+    '계산 할인율 '+Number(percent.toFixed(1))+'%');
+  const printed=Array.from(value.matchAll(/(?<![\d.,-])(\d{1,3}(?:\.\d+)?)\s*%/g));
+  if(printed.length===1&&Number(printed[0][1])<=100){
+    results.push('이미지 표기 '+printed[0][1]+'%');
+    if(Math.abs(Number(printed[0][1])-percent)>1)results.push('할인 조건 확인 필요');
+  }
+  return results;
+}
+
+export function compareAmount(audit:ProductOfferAudit,printed:string){
+  const page=singleAmount(audit.visibleProduct||''),markup=singleAmount(audit.product),image=singleAmount(printed);
+  if(!image||!page||!markup||image.dimension!==page.dimension||image.dimension!==markup.dimension)return;
+  return {name:'용량·중량',image:image.label,page:page.label,markup:markup.label,
+    match:image.amount===page.amount&&image.amount===markup.amount};
 }

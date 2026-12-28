@@ -13,10 +13,10 @@
 .ms-result-tools strong {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   color: #183965;
   font-size: 16px;
-  font-weight: 750;
+  font-weight: 700;
 }
 .ms-results .ms-result-tools .ms-motion {
   position: static;

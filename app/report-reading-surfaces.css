@@ -12,11 +12,11 @@
 .report-section-finder :is(.finder-suggestions button,.finder-more) {
   padding:.45rem .8rem;
   min-height:44px;
-  border:1px solid #b7cbd4;
-  background:#f3f7f9;
+  border:1px solid var(--scanner-line-strong);
+  background:var(--scanner-panel);
   border-radius:.45rem;
-  color:#254960;
-  font-weight:650
+  color:var(--scanner-body);
+  font-weight:600
 }
 @media screen and (max-width:40rem) {
   .report-v2 .section-finder-body input { font-size:16px }
@@ -24,7 +24,7 @@
 .report-v2 .section-finder-body a strong {
   word-break:keep-all;
   overflow-wrap:anywhere;
-  line-height:1.45
+  line-height:1.5
 }
 /* 장 제목과 세부 항목 */
 @media screen and (max-width:32rem) {
@@ -85,7 +85,7 @@
   inline-size:100%;
   resize:vertical;
   padding:.6rem;
-  line-height:1.65;
+  line-height:1.7;
   text-align:start;
   box-sizing:border-box
 }
@@ -137,14 +137,14 @@
   align-items:center;
   justify-content:center;
   min-block-size:44px;
-  line-height:1.45;
+  line-height:1.5;
   padding:.35rem .65rem
 }
 /* 지역 페이지와 의료 근거 */
 #report-area .local-page-plan strong {
   word-break:keep-all;
   overflow-wrap:anywhere;
-  line-height:1.55
+  line-height:1.6
 }
 #report-area .local-priority-refs>a {
   display:inline-flex;
@@ -178,7 +178,7 @@
 }
 .report-v2 .readout-rows .readout-next {
   max-inline-size:62ch;
-  line-height:1.65;
+  line-height:1.7;
   text-align:start
 }
 .report-v2 .report-diagram-example>span {
@@ -231,8 +231,8 @@
 .report-v2 .work-map-detail li>p {
   margin-block:.25rem .55rem;
   font-size:.88rem;
-  color:#415c6b;
-  line-height:1.55
+  color:var(--scanner-muted);
+  line-height:1.6
 }
 .report-v2 .goal-summary dd {
   font-variant-numeric:tabular-nums;
@@ -274,12 +274,12 @@
 .report-v2 .brief-customer-question>strong {
   display:block;
   font-size:.82rem;
-  color:#416071;
+  color:var(--scanner-muted);
   margin-block-end:.2rem
 }
 .report-v2 .brief-channel-roles dd p {
   margin-block:.35rem 0;
-  line-height:1.65;
+  line-height:1.7;
   text-align:start
 }
 /* 확대·키보드·인쇄 */
@@ -290,7 +290,7 @@
 .scanner-scan-feedback .scanner-feedback-url b {
   display:block;
   overflow-wrap:anywhere;
-  font-weight:650
+  font-weight:600
 }
 @media (pointer:coarse) {
   .report-v2 :is(.simple-kpi-help,.growth-kpi-controls)>button {min-block-size:44px}
@@ -299,5 +299,5 @@
 @media print { .lp-credit {break-inside:avoid} }
 @media print { .report-competitor-url-card h4,.medical-profile h4 {break-after:avoid} }
 
-.report-share .share-manual {display:grid; gap:.3rem; font-size:.875rem; color:#344f69; text-align:start}
-.report-share .share-manual input {width:100%; min-width:0; padding:.45rem .6rem; border:1px solid #bdccd5; border-radius:.4rem; background:white; color:#203d54}
+.report-share .share-manual {display:grid; gap:.3rem; font-size:.875rem; color:var(--scanner-body); text-align:start}
+.report-share .share-manual input {width:100%; min-width:0; padding:.45rem .6rem; border:1px solid var(--scanner-line-strong); border-radius:.4rem; background:white; color:var(--scanner-body)}
