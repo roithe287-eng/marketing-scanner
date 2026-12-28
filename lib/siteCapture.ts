@@ -1,3 +1,5 @@
+import {publicAcademyPage} from './security/academyGuest';
+import {publicAcademyHome,readPublicAcademyPage} from './publicAcademyPage';
 import {readFile} from 'node:fs/promises';
 import path from 'node:path';
 import {load} from 'cheerio';
@@ -19,7 +21,7 @@ async function readDocument(input:string){
     const robots=await observeRobots(url.href,agent,'manual');
     if(robots.httpStatus===401||robots.httpStatus===403||robots.httpStatus===429||robots.status==='ok'&&evaluateRobots(robots.text||'','JinjjaScanner',url.pathname+url.search).allowed!==true)
       throw limited();
-    const res=await safeFetch(url,{headers,redirect:'manual',signal:AbortSignal.timeout(6500)});
+    const res=publicAcademyPage(url)?await readPublicAcademyPage(url.href,robots,agent):await safeFetch(url,{headers,redirect:'manual',signal:AbortSignal.timeout(6500)});
     if(res.status>=300&&res.status<400&&res.headers.get('location')){
       url=captureTarget(new URL(res.headers.get('location')!,url).href);
       if(!sameCaptureSite(start,url))throw limited();
@@ -30,7 +32,7 @@ async function readDocument(input:string){
     const {html}=decodeHtml(await res.arrayBuffer(),type);
     const $=load(html);
     if(/noimageindex|noarchive|nosnippet/i.test($('meta[name=robots]').attr('content')||'')||/access denied|just a moment|로봇이 아닙니다|비정상적인 접근|보안 확인|captcha/i.test($('title').text()))throw limited();
-    const home=staticHomeDestination(html,url.href,robots);
+    const home=publicAcademyHome(html,url.href)||staticHomeDestination(html,url.href,robots);
     if(home){url=captureTarget(home);continue;}
     $('script,object,embed,iframe,frame,frameset,base,link:not([rel~="stylesheet" i]),meta[http-equiv],meta[charset],template,noscript,video,audio,canvas,input[type=hidden],svg foreignObject').remove();
     $('input').removeAttr('value');$('textarea').empty();

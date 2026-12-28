@@ -1,3 +1,5 @@
+import {publicAcademyPage,academyHome} from './security/academyGuest';
+import {readPublicAcademyPage} from './publicAcademyPage';
 import {retailItems} from './retailOffer';
 import {academyId,academyIdentity} from './languageAcademy';
 import {offerPhrases} from './offerFacts';
@@ -99,6 +101,7 @@ async function fetchPublicCandidate(link:string,followLocalRedirects:boolean){
       const rule=evaluateRobots(policy.text||'','JinjjaScanner',target.pathname+target.search);
       if(rule.allowed!==true)throw new Error(rule.allowed===false?'사이트 수집 규칙에서 접근 제한':'수집 규칙의 경로 판정 보류');
     }
+    if(publicAcademyPage(target))return {response:await readPublicAcademyPage(target.href,policy,crawlerHeaders['User-Agent']),finalUrl:target.href};
     const response=await websiteHttp.fetch(target.href,{headers:crawlerHeaders,cache:'no-store',redirect:'manual',signal:AbortSignal.timeout(8000)});
     const location=response.headers.get('location');
     if(!followLocalRedirects||![301,302,303,307,308].includes(response.status)||!location)return {response,finalUrl:target.href};
@@ -342,7 +345,7 @@ async function compareWigStores(site:QuerySite&{url:string;title:string;descript
 // course evidence, subject, locality, ownership and duplicate checks as a web hit.
 const toeicDirectory=[
   {title:'YBM어학원 토익 실제문제로 수업중',link:'https://www.ybmedu.com/toeic'},
-  {title:'토익 | 파고다어학원',link:'https://www.pagoda21.com/pagoda21/register/class/Step1Page.do?lsubjcode=01&subjcode=260'},
+  {title:'파고다어학원',link:academyHome},
   {title:'이지투 어학원 | 대구토익학원',link:'https://www.ez2toeic.co.kr/'},
   {title:'해커스어학원',link:'https://www.hackers.ac/'},
 ].map(entry=>({...entry,description:''}));
@@ -515,7 +518,7 @@ export async function analyzeCompetitors(siteData: {
     const firstPool=[...directory,...response.items.filter(item=>!directory.some(page=>page.link===item.link))];
     const sourceUrls=new Set([...directory,...additionalUrls].map(item=>item.link));
     const term=localSearch?withoutAreaPrefix(keyword,scope):keyword;
-    const primary=selectSearchCandidates(firstPool,ourDomain,keyword,8,commerce,scope,true);
+    const primary=selectSearchCandidates(firstPool,ourDomain,keyword,8,commerce,scope,true,directory.length?sourceUrls:undefined);
     const candidates:Competitor[]=[];
     const start=response.start;
     const inspect=async (pages:SearchCandidate[],ranked:boolean)=>{

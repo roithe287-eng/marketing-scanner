@@ -57,6 +57,22 @@ export function academyEvidence(data:Page,url:string):IndustryEvidence[]|undefin
   return [...new Set([identity,subject,operation,...(support?[support]:[])])];
 }
 
+const campusName=/(?:^|\s)(강남역?|종로|신촌|건대|홍대|여의도|신림|잠실|구로|수원|분당|일산|평촌|인천|부평|대전|대구|부산대?|서면|광주|울산|서울|제주|경기|동성로|송도)(?:학원|점|센터|캠퍼스)?(?:\s|$)/u;
+export function hasCampusOptions(options:string[]){
+  const labels=options.map(v=>v.trim().match(campusName)?.[1]).filter(Boolean);
+  return new Set(labels).size>=2;
+}
+
+/** A footer address must not localize a network. Use the campus selector or
+ * a list in identity metadata. Preserve explicit branch pages and filters. */
+export function multiCampusAcademy(title:string,description:string,url:string,campusMenu=false){
+  const multiple=(text:string)=>hasCampusOptions(text.split(/[,·ㆍ|/]/u))||/전국\s*(?:캠퍼스|지점)/u.test(text);
+  if(/(?:^|[?&/])(?:brancode|campus|branch|loc)(?:=|\/)/i.test(url))return false;
+  if(multiple(title))return true;
+  if(/(?:지점|캠퍼스|센터|[가-힣]{2,}점)(?:\s|$|[|·,])/u.test(title))return false;
+  return campusMenu||multiple(description);
+}
+
 export function academyKeywords(subjects:string[],text:string){
   const terms=subjects.flatMap(subject=>{
     const literal=topics.find(([name])=>name===subject)?.[1].exec(text)?.[0];
