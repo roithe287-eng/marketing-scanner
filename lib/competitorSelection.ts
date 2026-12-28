@@ -53,7 +53,7 @@ export function nonProviderReason(title: string, query: string, description = ''
 }
 
 const commerceText=/쇼핑몰|공식몰|전문몰|온라인몰|스토어|쇼핑|\bshop\b|\bstore\b|장바구니|바로구매|구매하기|주문하기|구매하러|\bcheckout\b|\badd to cart\b|\bbuy now\b/i;
-export function selectSearchCandidates(items: SearchItem[], ourDomain: string, query: string, limit = 8, preferCommerce=false, ownScope?:CompetitionScope, allowDetails=false) {
+export function selectSearchCandidates(items: SearchItem[], ourDomain: string, query: string, limit = 8, preferCommerce=false, ownScope?:CompetitionScope, allowDetails=false, priorityPages?:ReadonlySet<string>) {
   const candidates: SearchCandidate[] = [];
   const excluded: ExcludedCandidate[] = [];
   const seen = new Set<string>();
@@ -87,7 +87,9 @@ export function selectSearchCandidates(items: SearchItem[], ourDomain: string, q
   }));
   const unique=candidates.sort((a,b)=>{
     const x=scores.get(a)!,y=scores.get(b)!;
-    return y.fit-x.fit||y.locality-x.locality||y.seller-x.seller||y.coverage-x.coverage||(a.searchRank??0)-(b.searchRank??0);
+    // Keep the verified landing-page candidate ahead of snippets for individual
+    // classes on its domain. It must still pass every original-source check.
+    return Number(!!priorityPages?.has(b.link))-Number(!!priorityPages?.has(a.link))||y.fit-x.fit||y.locality-x.locality||y.seller-x.seller||y.coverage-x.coverage||(a.searchRank??0)-(b.searchRank??0);
   }).filter(c=>{
     if(seenUrls.has(c.link)){excluded.push({...c,reason:'이미 확인한 주소의 중복 페이지'});return false;}
     seenUrls.add(c.link);

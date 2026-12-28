@@ -27,7 +27,7 @@ export const LocalPlaceEvidenceSchema=z.object({
   repair:RepairContextSchema.optional(),
   seasonal:SeasonalPlaceEvidenceSchema.optional(),
   sector:z.string().max(40),name:z.string().max(120),legalNames:z.array(z.string().max(120)).max(4).optional(),identity:z.string().max(500),address:z.string().max(300),
-  branch:z.string().max(80),franchise:z.boolean(),branchHosts:z.array(z.string().max(253)).max(12).optional(),
+  branch:z.string().max(80),franchise:z.boolean(),campusMenu:z.boolean().optional(),branchHosts:z.array(z.string().max(253)).max(12).optional(),
   journeyLinks:z.array(z.object({kind:z.enum(['offer','hours','booking','visit']),url})).max(4).optional(),
   links:z.array(z.object({url,kind:z.enum(['place','short'])})).max(8),
   terms:z.array(z.object({group:z.enum(['상품·서비스','방문·이용 조건','고객·목적','지역·지점']),term:z.string().max(80)})).max(32),

@@ -1,3 +1,4 @@
+import {AcademyGuest,academyOrigin,publicAcademyPage} from './academyGuest';
 import {scopedSignal} from '../runtime/budget';
 import { lookup } from "node:dns/promises";
 import { request as httpRequest } from "node:http";
@@ -6,6 +7,8 @@ import { isIP } from "node:net";
 import { gunzipSync, inflateSync, brotliDecompressSync } from "node:zlib";
 import ipaddr from "ipaddr.js";
 import { AccessError } from "./request";
+// No request-supplied cookies. Only the closed, single-origin guest reader below can bind state.
+const guestRequests=new WeakMap<RequestInit,AcademyGuest>();
 const MAX_BYTES = 4 * 1024 * 1024;
 export function publicAddress(value: string) {
   try {
@@ -91,6 +94,9 @@ async function pinnedRequest(
       "proxy-authorization",
     ])
       headers.delete(name);
+    const guest=guestRequests.get(init);
+    const state=guest?.forPage(url);
+    if(state)headers.set("cookie",state);
     headers.set("accept-encoding", "identity");
     const request = (url.protocol === "https:" ? httpsRequest : httpRequest)(
       url,
@@ -107,7 +113,9 @@ async function pinnedRequest(
       (res) => {
         const responseHeaders = new Headers();
         for (const [name, value] of Object.entries(res.headers))
-          if (value !== undefined)
+          if(name==="set-cookie"&&guest){
+            for(const item of Array.isArray(value)?value:[value])if(item)responseHeaders.append(name,item);
+          }else if (value !== undefined)
             responseHeaders.set(
               name,
               Array.isArray(value) ? value.join(", ") : value,
@@ -202,3 +210,18 @@ export async function safeFetch(
 
 /** Explicit transport boundary for extraction tests; never selected by request data. */
 export const websiteHttp = { fetch: safeFetch };
+
+/** One reader per fresh visit. Fixed public paths only, with no automatic redirects. */
+export function publicAcademyReader(){
+  const state=new AcademyGuest();
+  return async (url:URL,agent:string)=>{
+    if(!publicAcademyPage(url)&&!(url.origin===academyOrigin&&url.pathname==='/sso/sso_identify.do'))
+      throw new AccessError(422,'공개 학원 경로만 확인할 수 있습니다.');
+    const init:RequestInit={headers:{'User-Agent':agent,'Accept-Language':'ko-KR,ko;q=0.9'},cache:'no-store',redirect:'manual',signal:AbortSignal.timeout(6500)};
+    guestRequests.set(init,state);
+    const response=await websiteHttp.fetch(url.href,init);
+    state.remember(url,response.headers);
+    response.headers.delete('set-cookie');
+    return response;
+  };
+}
