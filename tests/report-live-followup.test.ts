@@ -6,7 +6,7 @@ import {load} from 'cheerio';
 import {captureProductSeed,productSourcesFromHtml} from '../lib/productDiscovery';
 import {auditProductOffer} from '../lib/productOfferAudit';
 import {retailFamilies,verifiedRetailCollection} from '../lib/retailOffer';
-import {buildAnswerContentPlan,type AnswerPageData} from '../lib/answerContent';
+import {buildAnswerContentPlan} from '../lib/answerContent';
 import {reviewIndustry} from '../lib/industryClassifier';
 import {analyzeWebsitePurpose} from '../lib/websitePurpose';
 import {ExpandableReport,ExpandReportButton,ReportExpanded} from '../components/report/ReportChapter';
@@ -56,8 +56,8 @@ test('canonical category suffix is allowed only for the same URL and declared pr
 });
 test('a museum visitor guide can outrank an operator heading in the recommendation',()=>{
   const data={url:'https://museum.example/',finalUrl:'https://museum.example/',title:'지역미술관',h1:['문화재단법인'],h2:['관람안내'],description:'지역 미술관',bodyText:'기획전\n관람시간\n전시해설',ctaButtons:['관람시간']};
-  const page={...data,industryDecision:reviewIndustry(data)};
-  assert.equal(buildAnswerContentPlan(page as AnswerPageData).primaryKeyword?.term,'관람안내');
+  const page={...data,ogDescription:'',isJsHeavy:false,industryDecision:reviewIndustry(data)};
+  assert.equal(buildAnswerContentPlan(page).primaryKeyword?.term,'관람안내');
 });
 test('full disclosure shows both checklists without changing the initial filtered view',()=>{
   const h=React.createElement;
