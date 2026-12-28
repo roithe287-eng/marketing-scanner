@@ -57,6 +57,22 @@ export function academyEvidence(data:Page,url:string):IndustryEvidence[]|undefin
   return [...new Set([identity,subject,operation,...(support?[support]:[])])];
 }
 
+/** A corporate footer address must not localize an entire campus network.
+ * Only a list of locations in identity metadata counts, never unrelated footer text or reviews. */
+export function multiCampusAcademy(title:string,description:string,url:string,campusMenu=false){
+  const sites=/(?:강남역?|종로|신촌|건대|홍대|여의도|신림|잠실|구로|수원|분당|일산|평촌|인천|부평|대전|대구|부산대?|서면|광주|울산|서울|제주|경기|동성로|송도)/gu;
+  const list=(text:string)=>text.split(/[,·ㆍ|/]/u).filter((v,_,all)=>all.length>1)
+    .flatMap(v=>v.trim().match(sites)||[]);
+  const multiple=(text:string)=>new Set(list(text)).size>=2;
+  if(multiple(title)||/전국\s*(?:캠퍼스|지점)/u.test(title))return true;
+  if(/(?:지점|캠퍼스|센터|[가-힣]{2,}점)(?:\s|$|[|·,])/u.test(title)||/(?:^|[?&/])(?:brancode|campus|branch|loc)(?:=|\/)/i.test(url))return false;
+  return campusMenu||multiple(description)||/전국\s*(?:캠퍼스|지점)/u.test(description);
+}
+
+export function hasCampusOptions(options:string[]){
+  return multiCampusAcademy('',options.filter(v=>/^[가-힣]{2,8}$/.test(v)).join(','),'');
+}
+
 export function academyKeywords(subjects:string[],text:string){
   const terms=subjects.flatMap(subject=>{
     const literal=topics.find(([name])=>name===subject)?.[1].exec(text)?.[0];

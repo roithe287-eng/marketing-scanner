@@ -1,3 +1,4 @@
+import {academyIdentity,hasCampusOptions} from './languageAcademy';
 import {koreanRoadAddress} from './koreanRoadAddress';
 import {captureRepairContext} from './homeRepair';
 import {placeFromDescription} from './placeIndustry';
@@ -150,6 +151,9 @@ export function captureLocalPlaceEvidence(html:string,url:string):LocalPlaceEvid
   }
   const branch=clean((name+' '+h1).split(/\s+/u).find(v=>/^[가-힣A-Za-z0-9]+(?:본점|지점|점)$/u.test(v)&&!/(?:음식점|제과점|소매점|판매점|대리점|전문점|가맹점)$/.test(v)),80);
   const branchHosts=linkedBranches($,url,branch);
+  const campusMenu=academyIdentity.test(identity)&&$('select').slice(0,40).toArray().some(node=>
+    hasCampusOptions($(node).find('option').slice(0,60).toArray().map(o=>clean($(o).text(),32)))
+  );
   const franchise=/프랜차이즈|가맹\s*(?:점|문의|창업)|전국\s*매장|매장\s*찾기/.test(text);
   const terms:LocalPlaceEvidence['terms']=[];
   const add=(group:LocalPlaceEvidence['terms'][number]['group'],term:string)=>{if(term&&!terms.some(t=>t.group===group&&t.term===term)&&terms.length<32)terms.push({group,term:term.slice(0,80)});};
@@ -162,5 +166,5 @@ export function captureLocalPlaceEvidence(html:string,url:string):LocalPlaceEvid
   const signals=specs.flatMap(([key,label,re])=>{const line=[...detailed,...lines].filter(v=>re.test(v)).sort((a,b)=>Number(b.length>=15)-Number(a.length>=15)||Number(/\d/.test(b))-Number(/\d/.test(a)))[0];if(!line)return [];const at=line.search(re);const section=primarySections.find(section=>section.text===line);return [{key,label,excerpt:line.slice(Math.max(0,at-35),at+110).trim(),...(section?.anchor?{anchor:section.anchor}:{}),...(section?.mobileAnchor?{mobileAnchor:section.mobileAnchor}:{}),...(section?.anchorScope?{anchorScope:section.anchorScope}:{})}];});
   const images=root.find('img').slice(0,200).toArray();
   const seasonal=captureSeasonalEvidence({sector:sector.id,identity,description,headings:root.find('h2,h3').slice(0,20).toArray().map(e=>clean($(e).text(),160)),lines});
-  return {contextVersion:2,contextReviewed:true,...(repair?{repair}:{}),...(seasonal?{seasonal}:{}),sector:sector.id,journeyLinks,name,...(legalNames.size?{legalNames:[...legalNames].slice(0,4)}:{}),identity,address,branch,franchise,...(branchHosts.length?{branchHosts}:{}),links,terms,signals,media:{images:images.length,described:images.filter(e=>!!clean($(e).attr('alt'))).length,videos:Math.min(100,root.find('video,iframe[src*="youtube"],iframe[src*="vimeo"]').length)}};
+  return {contextVersion:2,contextReviewed:true,...(repair?{repair}:{}),...(seasonal?{seasonal}:{}),sector:sector.id,journeyLinks,name,...(legalNames.size?{legalNames:[...legalNames].slice(0,4)}:{}),identity,address,branch,franchise,...(campusMenu?{campusMenu}:{}),...(branchHosts.length?{branchHosts}:{}),links,terms,signals,media:{images:images.length,described:images.filter(e=>!!clean($(e).attr('alt'))).length,videos:Math.min(100,root.find('video,iframe[src*="youtube"],iframe[src*="vimeo"]').length)}};
 }
