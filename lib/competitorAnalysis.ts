@@ -350,7 +350,7 @@ async function compareWigStores(site:QuerySite&{url:string;title:string;descript
 // Discovery only. A result must pass the same live robots, HTTP, first-party
 // course evidence, subject, locality, ownership and duplicate checks as a web hit.
 const toeicDirectory=[
-  {title:'YBM어학원 토익 실제문제로 수업중',link:'https://www.ybmedu.com/toeic'},
+  {title:'YBM어학원 토익 실제문제로 수업중',link:'https://www.ybmedu.com/'},
   {title:'파고다어학원',link:academyHome},
   {title:'이지투 어학원 | 대구토익학원',link:'https://www.ez2toeic.co.kr/'},
   {title:'해커스어학원',link:'https://www.hackers.ac/'},
