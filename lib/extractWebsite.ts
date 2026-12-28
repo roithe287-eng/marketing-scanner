@@ -1,3 +1,4 @@
+import {academyIdentity,enrollment} from './languageAcademy';
 import {primaryActions} from './observedLabels';
 import {readWebsiteSchema} from './websiteSchema';
 import {restoreStreamedHtml} from './streamedHtml';
@@ -717,6 +718,10 @@ export async function extractWebsite(
     })
     .get()
     .filter((text) => text.length > 0 && text.length < 40);
+  // Preserve late enrollment actions in both the checklist and the AI input.
+  if(academyIdentity.test([title,...h1].join(' '))){
+    buttonLabels.sort((a,b)=>Number(enrollment.test(b))-Number(enrollment.test(a)));
+  }
   const buttons = buttonLabels.slice(0, 80);
   const product = Boolean(productDiscovery?.commerce);
   const ctaButtons = primaryActions((product?buttonLabels:buttons).filter((b) => {

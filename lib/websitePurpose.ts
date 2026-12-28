@@ -1,3 +1,4 @@
+import {academyId} from './languageAcademy';
 import {industryGuide} from './industryGuides';
 import {shopOverview} from './shopOverview';
 import {visitorFor} from './visitorProfiles';
@@ -137,7 +138,7 @@ export function analyzeWebsitePurpose(data:PurposeInput):WebsitePurpose{
     const goal={key:primary.length?visitor.key:'read',label:primary.length?visitor.cta:visitor.fallback+(actions.length?'':' · 경로 점검'),
       observed:actions.length>0,evidence:actions};
     return WebsitePurposeSchema.parse({version:1,kind:visitor.kind,label:visitor.label,sourceUrl:industry.sourceUrl,
-      capturedAt:data.seoEvidence?.capturedAt,evidence,goal,pricingObserved:/이용료|관람료|운임표|요금표|등록금/.test(data.bodyText),
+      capturedAt:data.seoEvidence?.capturedAt,evidence,goal,pricingObserved:/이용료|관람료|운임표|요금표|등록금/.test(data.bodyText)||visitor.id===academyId&&/(?:수강료|교습비|강의료)\s*(?:[:：]|[0-9])/.test(data.bodyText),
       checks:[{id:'scope',label:visitor.fields[0],status:'observed',evidence:evidence.slice(0,3),guide:visitor.firstStep},
         {id:'proof',label:visitor.fields[1],status:'review',evidence:[],guide:'대상과 이용 조건이 바뀌면 관련 안내와 연결된 신청 화면을 함께 수정하세요.'},
         {id:'goal',label:goal.label,status:actions.length?'observed':'review',evidence:actions,guide:visitor.firstStep}],

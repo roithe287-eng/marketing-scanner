@@ -1,3 +1,4 @@
+import {academyId} from './languageAcademy';
 import {visitorProfiles} from './visitorProfiles';
 import {companyFields} from './companyFields';
 import {services} from './serviceProfiles';
@@ -109,6 +110,12 @@ export function nonCommercePlaybook(p:WebsitePurpose,identity='',place?:LocalPla
 /** Templates are editorial tasks, never provider facts or live search observations. */
 export function nonCommerceQuestionGuides(p:WebsitePurpose,identity='',place?:LocalPlaceEvidence){
   const book=nonCommercePlaybook(p,identity,place),focus=editorialFocus(book),scope=p.sector?.label||book.label;
+  const academyGuides=book.id===academyId?[
+    {intent:'scope' as const,question:'목표 점수와 현재 실력에 맞는 반은 어떻게 고르나요?',fields:['과목과 목표 수준','반별 난이도','레벨 테스트 방법'],placement:'강좌 선택 화면',match:/목표|입문|중급|정규반|레벨|배치\s*고사/},
+    {intent:'location' as const,question:'캠퍼스별 개강일과 평일·주말 시간표는 어디서 확인하나요?',fields:['캠퍼스','개강일','수업 요일과 시간'],placement:'캠퍼스 선택 메뉴',match:/개강|시간표|평일반|주말반|강의\s*시간/},
+    {intent:'price' as const,question:'수강료에 교재비가 포함되나요? 개강 후 환불 기준은 어떻게 되나요?',fields:['수강료','교재비 포함 여부','환불 기준'],placement:'수강료 안내',match:/수강료|교재비|환불/},
+    {intent:'process' as const,question:'강좌를 고른 뒤 수강 신청이 완료됐는지 어떻게 확인하나요?',fields:['강좌 선택','수강 신청 방법','등록 확인 방법'],placement:'수강 신청 버튼 근처',match:/수강\s*신청|수강\s*등록|등록\s*확인/},
+  ]:[];
   const base=p.sector?p.sector.questions.map(q=>{const c=sectorProfile(p.sector!.id).checks.find(c=>c.id===q.checkId)!;return {intent:q.intent as AnswerIntent,question:q.question,fields:q.fields,placement:q.placement,match:c.match,explanation:c.guide};}):p.business?businessProfile(p.business.id).questions.map(q=>({...q,explanation:q.explanation||businessProfile(p.business!.id).caution})):p.community?[
     {intent:'scope' as const,question:'커뮤니티에서 어떤 게시판과 공개 정보를 찾아볼 수 있나요?',fields:['게시판별 주제','공개 열람 범위'],placement:'게시판 탐색 안내',match:/게시판|커뮤니티|정보/,explanation:'운영자의 게시판·이용 안내를 기준으로 설명합니다. 회원 글에 등장하는 사업과 성과를 운영사 제공 범위로 합치지 않습니다.'},
     {intent:'process' as const,question:'회원가입·질문 작성·댓글 참여는 어떤 순서로 진행하나요?',fields:['비회원 열람 조건','가입·참여 절차'],placement:'가입·참여 안내 앞',match:/회원|가입|질문|댓글/,explanation:'공개 열람과 회원 참여 경로를 나눠 설명하고 실제 이용 약관·운영 정책과 대조합니다.'},
@@ -134,7 +141,7 @@ export function nonCommerceQuestionGuides(p:WebsitePurpose,identity='',place?:Lo
     const fields=intent==='price'?['산정 기준과 적용 대상','포함·별도 항목','변경 조건']:reference.fields;
     return {...reference,intent,question,fields,match,placement:locations[intent]||'관련 설명 문단'};
   });
-  const guides=[...base,...extra.filter(q=>!base.some(b=>b.intent===q.intent)).map(q=>({...q,placement:locations[q.intent]||'관련 설명 문단'}))];
+  const guides=academyGuides.length?academyGuides:[...base,...extra.filter(q=>!base.some(b=>b.intent===q.intent)).map(q=>({...q,placement:locations[q.intent]||'관련 설명 문단'}))];
   return [...localGuides,...guides.filter(q=>!localGuides.some(l=>l.intent===q.intent))].slice(0,8).map(q=>{
     const fields=q.intent==='choice'?[focus.fields[0],focus.fields[2]]:q.intent==='proof'?[focus.fields[1],'원자료·확인일']:q.fields;
     return {...q,fields,question:q.question,

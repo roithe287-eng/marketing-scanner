@@ -1,3 +1,4 @@
+import {academyLabel,academySubjects} from './languageAcademy';
 import {providerIdentity,isContextOnlyEvidence,isSecondarySection,isOtherBranch} from './websiteIdentity';
 import {z} from 'zod';
 import type {ExtractedWebsiteData} from './extractWebsite';
@@ -170,7 +171,8 @@ export function buildAnswerContentPlan(data:AnswerPageData,suggestion?:unknown):
     const term=pool.map(p=>p.text.match(re)?.[0]).find(Boolean);const candidate=term&&keyword(term,pool);return candidate?[candidate]:[];
   }).filter((k,i,a)=>a.findIndex(v=>compact(v.term)===compact(k.term))===i):[];
   const businessKeywords=(purpose.business?.keywords||[]).map(k=>keyword(k,pool)).filter((k):k is AnswerKeyword=>!!k);
-  const fallback=detail?fallbackKeywords(pool):businessKeywords.length?businessKeywords:productKeywords.length?productKeywords:sectorKeywords.length?sectorKeywords:fallbackKeywords(pool);
+  const courseKeywords=purpose.label===academyLabel?academySubjects(data).map(k=>keyword(k,pool)).filter((k):k is AnswerKeyword=>!!k):[];
+  const fallback=courseKeywords.length?courseKeywords:detail?fallbackKeywords(pool):businessKeywords.length?businessKeywords:productKeywords.length?productKeywords:sectorKeywords.length?sectorKeywords:fallbackKeywords(pool);
   // Prefer the submitted page's subject over a generic heading, operator logo or navigation term.
   const headline=pool.filter(s=>!s.url&&(s.kind==='title'||s.kind==='heading'));
   const phrase=purpose.label==='박물관·미술관·과학관'?/^(?:전시|관람)\s*(?:안내|시간|예약|일정)$/
@@ -186,7 +188,7 @@ export function buildAnswerContentPlan(data:AnswerPageData,suggestion?:unknown):
   const parsed=AnswerSuggestionSchema.safeParse(suggestion);
   const ai=parsed.success&&!purpose.community?parsed.data:null;
   const proposed=ai&&keyword(ai.primaryKeyword,pool);
-  const primary=(pageTopic&&keyword(pageTopic,pool))||(fixedBusiness?fallback[0]||null:(proposed&&(!products.length||proposed.evidence.some(e=>e.kind==='product'))?proposed:null)||fallback[0]||null);
+  const primary=courseKeywords[0]||(pageTopic&&keyword(pageTopic,pool))||(fixedBusiness?fallback[0]||null:(proposed&&(!products.length||proposed.evidence.some(e=>e.kind==='product'))?proposed:null)||fallback[0]||null);
   const assisted=!!(ai&&primary&&compact(primary.term)===compact(ai.primaryKeyword));
   const secondaries=(assisted?ai!.secondaryKeywords.map(k=>keyword(k,pool)).filter((k):k is AnswerKeyword=>!!k):fallback.slice(1)).filter((k,i,a)=>(!products.length||k.evidence.some(e=>e.kind==='product'))&&compact(k.term)!==compact(primary?.term||'')&&a.findIndex(v=>compact(v.term)===compact(k.term))===i).slice(0,2);
   const limited=(data.bodyText||'').trim().length<80||data.isJsHeavy===true;

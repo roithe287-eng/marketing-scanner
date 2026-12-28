@@ -1,3 +1,4 @@
+import {academyId,academyBrand} from './languageAcademy';
 import {repairAreaMatch} from './competitionScope';
 import {areaPriority,observedArea,areaLabel} from './localArea';
 import {buildCompetitionScope,competitionMismatch,eligibleMetadata,type CompetitionScope} from './competitionScope';
@@ -102,8 +103,11 @@ export function sharedCompetitorOffering(own:CompetitionScope|undefined,candidat
 }
 
 export function finalizeSearchCandidates<T extends SearchCandidate & {metaTitle?:string;metaDescription?:string;h1?:string;fetchError?:string;ctaTexts?:string[];bodySnippet?:string;finalUrl?:string;canonicalUrl?:string;scope?:CompetitionScope}>(
-  candidates:T[],query:string,excluded:ExcludedCandidate[],limit=5,requireCommerce=false,ownScope?:CompetitionScope,ourDomain='', matchVerifiedScope=false,
+  candidates:T[],query:string,excluded:ExcludedCandidate[],limit=5,requireCommerce=false,ownScope?:CompetitionScope,ourDomain='', matchVerifiedScope=false,ownTitle='',
 ){
+  const brands=new Set<string>();
+  const ownBrand=ownScope?.profile===academyId?academyBrand(ownTitle):undefined;
+  if(ownBrand)brands.add(ownBrand);
   const kept:(T&SearchCandidate)[]=[],seen=new Set<string>(),canonicals=new Set<string>();
   // Competing branches can share a domain. Deduplicate after preferring the locally verified page.
   const rankArea=(scope:CompetitionScope|undefined)=>ownScope?.repair&&scope?.repair?repairAreaMatch(ownScope.repair,scope.repair)?.rank||0:areaPriority(ownScope,scope);
@@ -131,7 +135,10 @@ export function finalizeSearchCandidates<T extends SearchCandidate & {metaTitle?
     if(!reason&&(!hasPage||(!matches&&!(matchVerifiedScope&&overlap.length))))reason=!hasPage?(candidate.fetchError||'페이지 원문 근거 부족'):'후보 원문에서 비교할 상품·서비스 일치를 확인하지 못함';
     if(!reason&&requireCommerce&&!(matchVerifiedScope&&scope.kind==='commerce')&&!commerceText.test([metadata,...candidate.ctaTexts||[]].join(' ')))reason='후보 원문에서 쇼핑몰·구매 동작을 확인하지 못함';
     if(!reason&&ownScope)reason=competitionMismatch(ownScope,scope);
+    const brand=ownScope?.profile===academyId?academyBrand(candidate.metaTitle||candidate.h1||''):undefined;
+    if(!reason&&brand&&brands.has(brand))reason='자사 또는 이미 확인한 어학원의 다른 페이지';
     if(reason){excluded.push({domain,link,title,reason});continue;}
+    if(brand)brands.add(brand);
     seen.add(domain);
     canonicals.add(canonical||domain);
     const relevanceBasis=matches&&metaMatch.matched.length===metaMatch.terms.length?'page_metadata' as const:'page_content' as const;

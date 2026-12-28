@@ -1,3 +1,4 @@
+import {academyId,academyIdentity} from './languageAcademy';
 import {offerPhrases} from './offerFacts';
 import {repairAreaLabel,repairSearchAreas,repairServices} from './homeRepair';
 import {localSearchTerms,withoutAreaPrefix} from './localArea';
@@ -166,7 +167,8 @@ export function captureCompetitorPage(html:string,url:string,headers=new Headers
   const h1=$('h1').first().text().replace(/\s+/g,' ').trim().slice(0,200);
   const ctaTexts=[...new Set(siteEditing.elements.filter(e=>e.kind==='cta'&&!isSecondarySection(e.section?.label||e.heading,e.text,e.href)).map(e=>e.text))].slice(0,12);
   const bodySnippet=providerBody({siteEditing}).slice(0,4000);
-  const data={...readWebsiteSchema($),communityContext:captureCommunityContext($,url),url,finalUrl:url,title:metaTitle,description:metaDescription,h1:h1?[h1]:[],h2:[],bodyText:bodySnippet,siteEditing,ctaButtons:ctaTexts,productDiscovery:captureProductSeed(html,url)};
+  const h2=academyIdentity.test(title+' '+h1)?siteEditing.elements.filter(e=>e.tag==='h2'&&!isSecondarySection(e.text,'')).map(e=>e.text):[];
+  const data={...readWebsiteSchema($),communityContext:captureCommunityContext($,url),url,finalUrl:url,title:metaTitle,description:metaDescription,h1:h1?[h1]:[],h2,bodyText:bodySnippet,siteEditing,ctaButtons:ctaTexts,productDiscovery:captureProductSeed(html,url)};
   const input={...data,localPlaceEvidence:place};
   const industry=reviewIndustry(input);
   const scope=buildCompetitionScope(industry.status==='review'?input:{...input,industryDecision:industry});
@@ -299,6 +301,15 @@ async function compareWigStores(site:QuerySite&{url:string;title:string;descript
   });
 }
 
+// Discovery only. A result must pass the same live robots, HTTP, first-party
+// course evidence, subject, locality, ownership and duplicate checks as a web hit.
+const toeicDirectory=[
+  {title:'YBM어학원 토익 실제문제로 수업중',link:'https://www.ybmedu.com/toeic'},
+  {title:'토익 | 파고다어학원',link:'https://www.pagoda21.com/pagoda21/register/class/Step1Page.do?lsubjcode=01&subjcode=260'},
+  {title:'이지투 어학원 | 대구토익학원',link:'https://www.ez2toeic.co.kr/'},
+  {title:'해커스어학원',link:'https://www.hackers.ac/'},
+].map(entry=>({...entry,description:''}));
+
 export async function analyzeCompetitors(siteData: {
   metadataTruncated?:MetadataTruncation;
   scope?:CompetitionScope;
@@ -322,14 +333,15 @@ export async function analyzeCompetitors(siteData: {
     if(!canUseNaver&&!publicCompetitorSearchAvailable())return null;
     // Known service journeys use service evidence rather than a product collection attempt.
     const base={...siteData,finalUrl:siteData.url,h2:siteData.h2||[],bodyText:siteData.bodyText||''};
-    const initialBusiness=analyzeBusinessContext({...base,description:base.description||base.bodyText.slice(0,500)});
+    const academy=initialScope.profile===academyId&&initialScope.kind==='education';
+    const initialBusiness=academy?undefined:analyzeBusinessContext({...base,description:base.description||base.bodyText.slice(0,500)});
     const skipProductCollection=!!siteData.communityContext||initialBusiness?.kind==='service'||!['commerce','mixed','unknown'].includes(initialScope.kind);
     const [productContext,businessDocuments]:[OwnProductContext,Awaited<ReturnType<typeof collectBusinessDocuments>>]=await Promise.all([
       skipProductCollection?Promise.resolve({status:'not_observed' as const,discovery:'input_page' as const,attemptedPages:0,sources:[],commerce:false,note:siteData.communityContext?'커뮤니티는 게시글 탐색·회원 참여를 확인합니다.':'서비스의 이용 조건과 상담·예약 경로를 확인합니다.'}):collectOwnProductContext(siteData.url),
-      collectBusinessDocuments(siteData.url,{budgetMs:6000}),
+      academy?Promise.resolve([]):collectBusinessDocuments(siteData.url,{budgetMs:6000}),
     ]);
     const scopedDocuments=industryDocuments(initialScope.sourceUrl,businessDocuments);
-    const business=analyzeBusinessContext({...base,businessDocuments:scopedDocuments,productContext})||initialBusiness;
+    const business=academy?undefined:analyzeBusinessContext({...base,businessDocuments:scopedDocuments,productContext})||initialBusiness;
     const businessKeywords=[...new Set([...(initialBusiness?.id===business?.id?initialBusiness?.keywords||[]:[]),...business?.keywords||[]])];
     const needsScope=initialScope.kind==='unknown'||(initialScope.profile==='commerce'&&business?.id==='hairpieces_wigs');
     const scope=needsScope?buildCompetitionScope({...base,productContext,businessDocuments:scopedDocuments}):initialScope;
@@ -341,7 +353,7 @@ export async function analyzeCompetitors(siteData: {
     if(repair)businessKeywords.unshift(...repair.services.filter(s=>!repair.areas.length||repairSearchAreas(repair,s).length));
     const querySite:QuerySite={...siteData,scope,productSources:productContext.sources,businessDocuments:scopedDocuments,businessKeywords};
     // Source labels describe the path actually used; business rules are not AI output.
-    let keyword:string|null|undefined=(siteData.communityContext?marketKeywordCandidates(querySite)[0]?.keyword:undefined)||businessKeywords.find(k=>usableMarketKeyword(k,querySite));
+    let keyword:string|null|undefined=(academy||siteData.communityContext?marketKeywordCandidates(querySite)[0]?.keyword:undefined)||businessKeywords.find(k=>usableMarketKeyword(k,querySite));
     let keywordSource:"ai"|"fallback"='fallback';
     if(!keyword&&!canUseNaver&&scope.serviceSpecialties?.length){
       const subjects=new Set(scope.serviceSpecialties);
@@ -433,20 +445,28 @@ export async function analyzeCompetitors(siteData: {
       lookupUnavailable=true;
       response={items:[],capturedAt:new Date().toISOString(),start:1,total:null};
     }
-    const selection=selectSearchCandidates(response.items,ourDomain,keyword,8,commerce,scope,true);
+    const directory=provider==='public_web'&&academy&&scope.specialties.includes('토익')&&/^(토익|toeic)\s*학원$/i.test(keyword)
+      ?toeicDirectory.filter(item=>!sameSite(item.link,siteData.url)&&!sameSite(siteData.url,item.link)):[];
+    const pool=[...directory,...response.items.filter(item=>!directory.some(page=>page.link===item.link))];
+    const selection=selectSearchCandidates(pool,ourDomain,keyword,8,commerce,scope,true);
     const start=response.start;
     const candidates:Competitor[]=selection.candidates.map(c=>({...c,searchRank:provider==='naver_web'&&!(localSearch&&attemptedKeywords.length>1)?(c.searchRank||1)+start-1:undefined}));
     await Promise.all(candidates.map(candidate=>fetchCompetitorMeta(candidate,provider)));
-    const competitors=finalizeSearchCandidates(candidates,localSearch?withoutAreaPrefix(keyword,scope):keyword,selection.excluded,5,commerce,scope,ourDomain,true);
+    // If both a branch and the operator's own course page were readable, let
+    // the latter represent the school. Failed or irrelevant pages cannot win.
+    const sourceUrls=new Set(directory.map(item=>item.link));
+    if(directory.length)candidates.sort((a,b)=>Number(sourceUrls.has(b.link))-Number(sourceUrls.has(a.link)));
+    const competitors=finalizeSearchCandidates(candidates,localSearch?withoutAreaPrefix(keyword,scope):keyword,selection.excluded,5,commerce,scope,ourDomain,true,rawSite.title);
 
+    const failed=lookupUnavailable&&!competitors.length;
     return reviewCandidateCoverage<CompetitorAnalysisResult>({
       searchKeyword: scope.repair&&localSearch?attemptedKeywords[0]:keyword,
       keywordSource,
-      research:{version:2,provider,capturedAt:response.capturedAt,requestedCount:limit,returnedCount:response.items.length,apiStart:response.start,totalDocuments:response.total,
-        ...(!skipProductCollection?{productContext}:{}),searchVolumeStatus:'not_measured',keywordReason:business?'현재 원문에서 확인한 업종·서비스와 고객의 이용 목적에 맞는 검색어를 사용합니다. 검색량이나 주력 매출 순위는 측정하지 않았습니다.':productContext?.sources.length?'자사 상품 원문에서 여러 상품명에 공통으로 확인되는 구체적인 품목을 우선했습니다. 한 상품의 넓은 분류보다 상품명 근거를 우선하며, 전체 쇼핑몰의 매출·주력 순위를 뜻하지 않습니다.':keywordSource==='ai'?'페이지에 실제 있는 상품·서비스 표현으로 AI가 업종 검색어를 제안하고 원문 포함 여부와 회사명 단독 검색 여부를 확인했습니다.':'제목·설명·H1·H2·메타 키워드·수집 본문의 상품·서비스 관련성을 규칙으로 비교하고 회사명 단독 검색어는 제외했습니다.',
+      research:{version:2,provider,capturedAt:response.capturedAt,...(directory.length?{officialSources:candidates.filter(c=>sourceUrls.has(c.link)).map(c=>c.link),webLookupFailed:lookupUnavailable}:{}),requestedCount:limit,returnedCount:response.items.length,apiStart:response.start,totalDocuments:response.total,
+        ...(!skipProductCollection?{productContext}:{}),searchVolumeStatus:'not_measured',keywordReason:academy?'입력 페이지에서 확인한 어학 과목으로 검색하고, 후보 학원의 원문에 공통 과목과 수강 정보가 있는지 대조했습니다.':business?'현재 원문에서 확인한 업종·서비스와 고객의 이용 목적에 맞는 검색어를 사용합니다. 검색량이나 주력 매출 순위는 측정하지 않았습니다.':productContext?.sources.length?'자사 상품 원문에서 여러 상품명에 공통으로 확인되는 구체적인 품목을 우선했습니다. 한 상품의 넓은 분류보다 상품명 근거를 우선하며, 전체 쇼핑몰의 매출·주력 순위를 뜻하지 않습니다.':keywordSource==='ai'?'페이지에 실제 있는 상품·서비스 표현으로 AI가 업종 검색어를 제안하고 원문 포함 여부와 회사명 단독 검색 여부를 확인했습니다.':'제목·설명·H1·H2·메타 키워드·수집 본문의 상품·서비스 관련성을 규칙으로 비교하고 회사명 단독 검색어는 제외했습니다.',
         keywordEvidence:keywordEvidence(keyword,querySite).evidence,alternatives:marketKeywordCandidates(querySite).filter(c=>c.keyword!==keyword).slice(0,3).map(c=>({keyword:c.keyword,fields:[...new Set(c.evidence.map(e=>e.field))]})),attemptedKeywords,
         eligibleCount:selection.eligibleCount,budgetDeferredCount:selection.budgetDeferredCount,successfulPages:candidates.filter(c=>!c.fetchError).length,selectedCount:competitors.length,
-        selectionStatus:lookupUnavailable?'lookup_unavailable':competitors.length?'matched':'no_relevant_candidates',selectionMessage:lookupUnavailable?'경쟁사 URL 검색 응답을 확인하지 못했습니다. 잠시 뒤 다시 조회해 주세요.':competitors.length?'같은 상품·서비스를 제공한다고 원문에서 확인한 URL입니다.':'이번 조회에서 같은 상품·서비스를 확인한 URL이 없습니다.'},
+        selectionStatus:failed?'lookup_unavailable':competitors.length?'matched':'no_relevant_candidates',selectionMessage:failed?'경쟁사 URL 검색 응답을 확인하지 못했습니다. 잠시 뒤 다시 조회해 주세요.':competitors.length?'같은 상품·서비스를 제공한다고 원문에서 확인한 URL입니다.':'이번 조회에서 같은 상품·서비스를 확인한 URL이 없습니다.'},
       competitors,
       filtering: {policyVersion: 3, reviewedCount: selection.reviewedCount, metadataCheckedCount: candidates.length, excluded: selection.excluded},
       ourSite: {

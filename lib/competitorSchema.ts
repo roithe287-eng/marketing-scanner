@@ -5,6 +5,7 @@ import {OwnProductContextSchema} from './ownProductSchema';
 export const CompetitorResearchSchema=z.object({
   version:z.literal(2),capturedAt:z.string(),provider:z.enum(['naver_web','official_wig_stores','public_web']),requestedCount:z.number().int().nonnegative(),
   returnedCount:z.number().int().nonnegative(),apiStart:z.number().int().positive(),totalDocuments:z.number().int().nonnegative().nullable(),
+  officialSources:z.array(z.string().url().max(2048)).max(8).optional(),webLookupFailed:z.boolean().optional(),
   searchVolumeStatus:z.literal('not_measured'),keywordReason:z.string(),
   keywordEvidence:z.array(z.object({field:z.string(),text:z.string(),matched:z.array(z.string())})),
   alternatives:z.array(z.object({keyword:z.string(),fields:z.array(z.string())})),

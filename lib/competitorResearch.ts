@@ -1,3 +1,4 @@
+import {academyId,academyKeywords} from './languageAcademy';
 import {eligibleMetadata,scopeAllowsKeyword,scopedSearchTerms,type CompetitionScope} from './competitionScope';
 import {providerBody,isSecondarySection,isOtherBranch,classificationText} from './websiteIdentity';
 import {fortuneKeywords} from './fortuneService';
@@ -85,6 +86,7 @@ function productKeywordSeeds(site:QuerySite):string[]{
 export function usableMarketKeyword(query:string,site:QuerySite):boolean {
   const q=normalizeSearchText(query),evidence=keywordEvidence(query,site);
   if(!scopeAllowsKeyword(query,site.scope))return false;
+  if(site.scope?.profile===academyId)return evidence.grounded&&evidence.evidence.some(e=>['페이지 제목','H1'].includes(e.field)&&e.matched.includes('학원'));
   if(/(?:하세요|합니다|입니다|드립니다|바로가기|더보기|가입하기|한\s*방울|함께\s*더\s*행복|sign\s*up|where\s+.*meets|add\s+one\s+drop|welcome|learn\s*more)/i.test(query))return false;
   if(!evidence.grounded||query.length>40||queryTerms(query).length>5||/https?:|[<>]|채용공고|연봉|기업리뷰/.test(query))return false;
   if(site.productSources?.length&&productStop.test(q))return false;
@@ -101,6 +103,10 @@ export function usableMarketKeyword(query:string,site:QuerySite):boolean {
   return exactCategoryHeading||evidence.evidence.some(e=>['메타 설명','메타 키워드','수집된 본문'].includes(e.field)||/^(?:상품(?:명| 분류| 설명)|보완 원문(?: 제목)?) · /.test(e.field));
 }
 export function marketKeywordCandidates(site:QuerySite){
+  if(site.scope?.profile===academyId){
+    const text=queryFields(site).filter(f=>!f.label.startsWith('보완 원문')&&f.label!=='메타 키워드').map(f=>f.text).join(' ');
+    return academyKeywords(site.scope.specialties,text).filter(term=>usableMarketKeyword(term,site)).map(term=>keywordEvidence(term,site)).slice(0,5);
+  }
   if(site.communityContext){
     const identity=site.communityContext.evidence.map(e=>e.text).join(' ');
     const topics=[...new Set((identity.match(/(?:[가-힣]{2,12})(?=\s*(?:커뮤니티|포럼|정보|포털))/g)||[]))].filter(t=>!/온라인|디지털|실무|전문|제공/.test(t));
