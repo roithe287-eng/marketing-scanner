@@ -15,14 +15,14 @@
     border:1px solid var(--ms-line); background:var(--soft); border-radius:.82rem; padding:.32rem;
   }
   #report-area .studio .studio-handoff .studio-choice {
-    line-height:1.45; padding:.52rem .3rem; border-radius:.56rem; letter-spacing:-.01em;
+    line-height:1.5; padding:.52rem .3rem; border-radius:.56rem; letter-spacing:-.01em;
   }
   #report-area .studio .studio-handoff .studio-choice:not([aria-pressed=true]):not(:hover) {
     background:transparent; border-color:transparent;
   }
   #report-area .studio .studio-task {padding:1.15rem clamp(.8rem,2.5cqi,1.45rem) .5rem}
   #report-area .studio .studio-task > strong {
-    display:block; font-size:1.13rem; line-height:1.5; letter-spacing:-.02em; text-wrap:balance;
+    display:block; font-size:1.13rem; line-height:1.5; letter-spacing:-.015em; text-wrap:balance;
   }
   #report-area .studio .studio-task > span {margin:.32rem 0 1rem; line-height:1.5}
   #report-area .studio .studio-task dl {display:grid;gap:0;margin:0;padding:0}
@@ -30,7 +30,7 @@
     grid-template-columns:clamp(6rem,15cqi,9rem) minmax(0,1fr);
     gap:.85rem; padding:.86rem .75rem; line-height:1.65; text-align:start;
   }
-  #report-area .studio .studio-task dt {font-size:.94rem; line-height:1.55; letter-spacing:-.01em}
+  #report-area .studio .studio-task dt {font-size:.94rem; line-height:1.6; letter-spacing:-.01em}
   #report-area .studio .studio-task dd {
     font-size:1rem; line-height:1.7; letter-spacing:-.005em; text-align:start;
   }
@@ -39,7 +39,7 @@
   }
   #report-area .studio .studio-task [data-field="제안"] {
     background:#edf8f4; color:#145a50; border-radius:.6rem; border-color:transparent;
-    margin-block:.3rem; font-weight:650;
+    margin-block:.3rem; font-weight:600;
   }
   #report-area .studio .studio-task [data-field="제안"] dt {color:inherit}
   #report-area .studio .studio-task [data-field="제안"]+div {border-top-color:transparent}
@@ -82,7 +82,7 @@
   #report-area .studio .studio-brief-pane .msb-check {background:#edf8f4;border-color:#cde5dc}
   #report-area .studio .studio-brief-pane :is(.msb-source,.msb-check) p {margin-top:.35rem;line-height:1.7}
   #report-area .studio .studio-brief-pane .msb-hint {margin-top:.65rem;line-height:1.6;font-size:.89rem}
-  #report-area .studio .studio-brief-pane .msb-edit textarea {line-height:1.65;letter-spacing:0}
+  #report-area .studio .studio-brief-pane .msb-edit textarea {line-height:1.7;letter-spacing:0}
   #report-area .studio .studio-brief-pane .msb-full {
     white-space:pre-line; line-height:1.72; letter-spacing:0; padding:1rem; text-align:start;
     background:#fff; border:1px solid var(--ms-line);
@@ -90,12 +90,12 @@
   #report-area .ad-review .ad-stage {display:flex;gap:.55rem;align-items:baseline;justify-content:center}
   #report-area .ad-review .ad-stage b {font-variant-numeric:tabular-nums}
   #report-area .ad-review .ad-reference {
-    display:grid; gap:.3rem; width:100%; padding:.75rem; border-radius:.65rem; color:#203f61;
-    background:white; border:1px solid #dbe6f2; line-height:1.65; letter-spacing:0;
+    display:grid; gap:.3rem; width:100%; padding:.75rem; border-radius:.65rem; color:var(--scanner-body);
+    background:white; border:1px solid var(--scanner-line); line-height:1.7; letter-spacing:0;
   }
-  #report-area .ad-review .ad-reference span {font-size:.85rem;font-weight:700;color:#46617e}
+  #report-area .ad-review .ad-reference span {font-size:.85rem;font-weight:700;color:var(--scanner-muted)}
   #report-area .ad-review .ad-reference q {overflow-wrap:anywhere;word-break:keep-all;font-size:.95rem;quotes:"“" "”"}
-  #report-area .ad-review details[open] p {padding:.6rem .25rem .75rem;border-top:1px solid #dae4ee;text-align:start}
+  #report-area .ad-review details[open] p {padding:.6rem .25rem .75rem;border-top:1px solid var(--scanner-line);text-align:start}
   /* Share row heights across the three cards. Stacked cards keep their own natural height. */
   @supports (grid-template-rows:subgrid) {
     @container ad-review (width > 690px) {
@@ -119,7 +119,7 @@
     #report-area .studio .studio-task dl>div {
       grid-template-columns:minmax(0,1fr); gap:.35rem; padding:.8rem .58rem;
     }
-    #report-area .studio .studio-task dt {text-align:start;color:#426487;font-size:.9rem}
+    #report-area .studio .studio-task dt {text-align:start;color:var(--scanner-muted);font-size:.9rem}
     #report-area .studio .studio-handoff > .msb-buttons {grid-template-columns:minmax(0,1fr)}
     #report-area .studio .studio-handoff .studio-choice {font-size:.9rem; padding-inline:.17rem; min-height:44px}
     #report-area .studio .studio-handoff .studio-choices {gap:.2rem;padding:.25rem}

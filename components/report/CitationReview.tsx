@@ -27,11 +27,11 @@ export function GapReview({report}:{report:MarketingReport}){
   const gaps=competitorGaps(report);
   if(!gaps.length)return verifiedAnswers(report).length?<details className="ms-review" data-hide-on-export>
     <summary>경쟁사 인용 대조 · 보강 후보 보류</summary>
-    <p>질문과 관련된 누락 조건을 자사 원문과 외부 인용 원문 양쪽에서 대조할 근거가 부족합니다. 경쟁 우위나 열위로 판정하지 않습니다.</p>
+    <p>자사와 외부 출처를 비교할 근거가 부족합니다.</p>
   </details>:null;
   return <details className="ms-review" data-hide-on-export>
     <summary>자사 대신 외부 페이지가 인용된 질문 · 보강 후보 {gaps.length}건</summary>
-    <p>자사명이 없는 질문 중 실제 인용 주소와 비교 후보의 수집 주소가 일치한 경우입니다. 경쟁사 여부를 확인하고 담당자에게 전달하세요.</p>
+    <p>브랜드명 없이 검색한 결과입니다. 인용된 주소가 경쟁사 공식 페이지인지 확인하세요.</p>
     {gaps.map(item=><GapAction item={item} key={JSON.stringify(item)}/>)}
     <p className="ms-sub">수집한 범위만 비교합니다. 특정 문구가 인용의 원인인지는 알 수 없습니다.</p>
   </details>;
@@ -71,6 +71,6 @@ export function FactReview({report}:{report:MarketingReport}){
       <strong>상충 가능성 · {type} {value}{type==='납기'?'영업일':''}</strong>
       <blockquote>“{c.sentence}”</blockquote><p>{c.question} · {comparisonTime(c.date)}</p>
     </div>):<p>조건에 맞는 상충 문장을 찾지 못했습니다. 정확성 판정은 보류합니다.</p>:<p>사업장과 적용 시작일, 기준값을 확인하세요.</p>}</div>
-    <p className="ms-sub">적용일 이후 답변에서 업체와 선택한 사업장에 해당하는 일부 표현을 찾습니다. 해당 지점과 날짜를 다시 확인하세요. 연결된 출처가 오류의 원인인지는 확인할 수 없습니다.</p>
+    <p className="ms-sub">해당 지점의 적용일 이후 답변만 비교합니다. 오류 원인은 별도 확인이 필요합니다.</p>
   </details>;
 }

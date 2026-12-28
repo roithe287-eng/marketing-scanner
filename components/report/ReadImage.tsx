@@ -1,5 +1,6 @@
 'use client';
 import React,{useEffect,useRef,useState} from 'react';
+import {labelFacts} from '@/lib/productLabel';
 import {inlineRaster} from '@/lib/pastedImage';
 import ReviewCopy from './ReviewCopy';
 import {takeTab} from '@/lib/takeTab';
@@ -37,11 +38,11 @@ export default function ReadImage({purpose,onRead,unlimited=false,onChange,onBus
     if(!file||running.current)return;
     running.current=true;setBusy(true);onBusy?.(true);say('글자를 읽고 있습니다.');
     try{
-      const image=await compressImage(file);
+      const image=await compressImage(file,false,true);
       const {lines}=await postLab<{lines:string[]}>({action:'read',purpose,image,consent:true});
       const value=lines.join('\n').trim();
       if(!value||value.length>(purpose==='product'?160:500))throw Error('판독 범위가 넓습니다. 필요한 부분만 잘라 확인하세요.');
-      onRead(value);setFile(undefined);if(picker.current)picker.current.value='';say('인식 완료 · 원본과 대조하세요.');
+      onRead(value);setFile(undefined);if(picker.current)picker.current.value='';say('원본과 대조하세요.');
     }catch(e){say(message(e));}
     finally{running.current=false;setBusy(false);onBusy?.(false);}
   }
@@ -67,7 +68,7 @@ export default function ReadImage({purpose,onRead,unlimited=false,onChange,onBus
       <p className="ms-sub">JPG · PNG · WebP, 최대 8MB</p>
     </>}
     {file&&<>{preview&&<><img className="ms-preview" src={preview} alt="전송 전 확인할 이미지"/>
-      <p className="ms-sub">사용 권한이 있는 공개 이미지만 선택하세요. 개인정보를 제외하고 전체 이미지를 OpenAI로 전송하는 데 동의하면 인식을 시작합니다.</p></>}
+      <p className="ms-sub">이미지 전체를 OpenAI에 전송합니다. 개인정보가 없는 사용 가능한 공개 이미지만 선택하세요.</p></>}
       <div className="ms-toolbar">
         <button type="button" className="ms-secondary" disabled={busy} onClick={()=>choose()}>다시 선택</button>
         {preview&&<button type="button" disabled={busy} onClick={read}>{busy?'인식 중…':unlimited?'동의하고 인식하기':'동의하고 인식 · 상세 분석 1회'}</button>}
@@ -79,6 +80,7 @@ export default function ReadImage({purpose,onRead,unlimited=false,onChange,onBus
 export function QuickImage({unlimited=false}:{unlimited?:boolean}){
   const [mode,change]=useState<'headline'|'product'>('headline');
   const [value,set]=useState(''),[busy,lock]=useState(false);
+  const facts=mode==='product'?labelFacts(value):[];
   return <details className="ms-review ms-quick">
     <summary>이미지에서 제목·상품 정보 읽기</summary>
     <div className="ms-switch" role="group" aria-label="이미지 유형">
@@ -87,7 +89,8 @@ export function QuickImage({unlimited=false}:{unlimited?:boolean}){
     </div>
     <ReadImage key={mode} purpose={mode} onChange={()=>set('')} onBusy={lock} onRead={set} unlimited={unlimited}/>
     {value&&<div className="ms-result"><strong>인식 결과</strong><p>{value}</p>
-      <ReviewCopy key={value} label="결과 복사" value={value}/>
+      {!!facts.length&&<ul className="ms-facts">{facts.map(v=><li key={v}>{v}</li>)}</ul>}
+      <ReviewCopy key={value} label="결과 복사" value={[value,...facts].join('\n')}/>
       <button className="ms-secondary" type="button" onClick={()=>set('')}>지우기</button></div>}
   </details>;
 }

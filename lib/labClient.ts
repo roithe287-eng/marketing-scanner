@@ -36,7 +36,7 @@ export function toolHeaders(): Record<string, string> {
   } catch {}
   return {};
 }
-export async function compressImage(file: File, cut = false) {
+export async function compressImage(file: File, cut = false, textCrop = false) {
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 8 * 1024 * 1024)
     throw Error('8MB 이하의 JPG, PNG 또는 WebP 이미지를 선택하세요.');
   const src = URL.createObjectURL(file);
@@ -44,19 +44,21 @@ export async function compressImage(file: File, cut = false) {
     const img = new Image();
     img.src = src;
     await img.decode();
-    if (Math.min(img.width, img.height) < 100 || img.width * img.height > 30000000)
+    if (Math.min(img.width, img.height) < (textCrop ? 36 : 100) || img.width * img.height > 30000000)
       throw Error('이미지 크기를 확인하세요. 첫 화면만 잘라 올리면 더 잘 보입니다.');
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d')!;
     const height = cut ? Math.min(img.height, Math.round((img.width * 16) / 9)) : img.height;
     for (const size of [1280, 1024, 880, 720]) {
-      const ratio = Math.min(1, size / Math.max(img.width, height));
-      canvas.width = Math.round(img.width * ratio);
-      canvas.height = Math.round(height * ratio);
+      const edge = textCrop ? 16 : 0;
+      const ratio = Math.min(textCrop ? 2 : 1, (size - 2*edge) / Math.max(img.width, height));
+      const widthOut = Math.round(img.width * ratio), heightOut = Math.round(height * ratio);
+      canvas.width = Math.max(100, widthOut + edge*2);
+      canvas.height = Math.max(100, heightOut + edge*2);
       ctx.fillStyle = '#fff';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(img, 0, 0, img.width, height, 0, 0, canvas.width, canvas.height);
-      const data = canvas.toDataURL('image/jpeg', 0.85);
+      ctx.drawImage(img, 0, 0, img.width, height, Math.floor((canvas.width-widthOut)/2), Math.floor((canvas.height-heightOut)/2), widthOut, heightOut);
+      const data = canvas.toDataURL('image/jpeg', textCrop ? 0.93 : 0.85);
       if (data.length <= 450000 && Math.min(canvas.width, canvas.height) >= 100) return data;
     }
     throw Error('첫 화면만 잘라 다시 올려 주세요.');

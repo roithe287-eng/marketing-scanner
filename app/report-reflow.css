@@ -46,7 +46,7 @@
       block-size: auto;
       clip-path: none;
       white-space: normal;
-      color: #365273;
+      color: var(--scanner-body);
       font-weight: 700;
     }
   }
@@ -121,7 +121,7 @@
   .report-v2.report-focused :is(.report-card-heading .report-eyebrow, .report-roadmap-grid > li > header p,
     .report-hero-main .report-origin-time, .lp-fold .lp-source, .briefing-heading p) {
     font-size: .875rem;
-    line-height: 1.55;
+    line-height: 1.5;
   }
 
   .scanner-pricing-summary .scanner-pricing-summary-copy small,
@@ -133,7 +133,7 @@
     .access-muted, .inquiry-signal-map small, .inquiry-priorities small, .inquiry-copy-grid small,
     .inquiry-copy-grid p, .inquiry-preview-header p) {
     font-size: max(.875rem, 14px);
-    line-height: 1.55;
+    line-height: 1.5;
   }
 }
 

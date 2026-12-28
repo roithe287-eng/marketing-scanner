@@ -3,14 +3,15 @@ import React,{useEffect,useState,useRef} from 'react';
 import type {MarketingReport} from '@/lib/reportSchema';
 import {canonicalPage} from '@/lib/geoComparison';
 import {citationCounts,observedCount,repeatedScreens,screenLabels,type ScreenResult} from '@/lib/observationChecks';
-import {reviewDefaults,seoulDay,suggestScreen} from '@/lib/reviewDefaults';
+import {reviewDefaults,seoulDay} from '@/lib/reviewDefaults';
 import {verifiedAnswers} from '@/lib/citationReview';
 import {readTrafficTable} from '@/lib/trafficImport';
+import {naverEvidence,naverSearchLinks,pastedQuery} from '@/lib/naverClipboard';
 import ReviewCopy from './ReviewCopy';
 
-function Trials({name,context,brand,target}:{name:string;context:string;brand:string;target:string}){
+function Trials({name,context,brand,target,question}:{question:string;name:string;context:string;brand:string;target:string}){
   const [values,update]=useState<ScreenResult[]>(['empty','empty','empty']);
-  const [suggestion,suggest]=useState<ScreenResult>();
+  const [suggestion,suggest]=useState<ReturnType<typeof naverEvidence>>();
   const next=values.indexOf('empty');
   const result=repeatedScreens(values);
   const text='첫 화면 · '+screenLabels[values[0]]+'\n유효 답변 '+result.valid+'건 중 자사 인용 '+
@@ -20,20 +21,23 @@ function Trials({name,context,brand,target}:{name:string;context:string;brand:st
   const record=[context,name,...values.map((v,i)=>(i+1)+'회 · '+screenLabels[v]),text].join('\n');
   return <fieldset className="min-w-0 my-3"><legend className="font-bold">{name}</legend>
     {next>=0&&<><label>{next+1}회 답변·출처 붙여넣기
-      <input value="" onChange={()=>{}} placeholder="복사한 내용을 붙여 넣으세요" onPaste={e=>{
-        e.preventDefault();const raw=e.clipboardData.getData('text/plain');
-        suggest(raw.length>30000?'empty':suggestScreen(raw,target,brand));
+      <input value="" onChange={()=>{}} placeholder="AI 답변과 출처만 붙여넣기" onPaste={e=>{
+        e.preventDefault();
+        suggest(naverEvidence(e.clipboardData.getData('text/plain'),e.clipboardData.getData('text/html'),target,brand,question,name));
       }}/></label>
-      {suggestion==='empty'?<p role="status">자사명·링크를 확인하기 어렵습니다. 아래에서 직접 선택하세요.</p>:suggestion&&
-        <button type="button" onClick={()=>{update(values.map((old,j)=>j===next?suggestion:old));suggest(undefined);}}>
-          {next+1}회 · {screenLabels[suggestion]} 확인
-        </button>}</>}
+      {suggestion&&<div className="ms-hint" role="status">
+        {suggestion.reason}
+        {suggestion.links.slice(0,3).map(link=><div key={link}>{link}</div>)}
+        {suggestion.kind!=='empty'&&<button type="button" onClick={()=>{
+          update(values.map((old,j)=>j===next?suggestion.kind:old));suggest(undefined);
+        }}>{next+1}회 · {screenLabels[suggestion.kind]} 확인</button>}
+      </div>}</>}
     <div className="ms-fields">{values.map((v,i)=><label key={i}>{i+1}회
       <select value={v} onChange={e=>{suggest(undefined);update(values.map((old,j)=>i===j?e.target.value as ScreenResult:old));}}>
         {Object.entries(screenLabels).map(([key,label])=><option key={key} value={key}>{label}</option>)}
       </select>
     </label>)}</div>
-    <div className="ms-result" role="status">{text}</div>
+    {values.some(v=>v!=='empty')&&<div className="ms-result" role="status">{text}</div>}
     {!values.includes('empty')&&<ReviewCopy key={record} value={record} label={name+' 결과 복사'}/>}
   </fieldset>;
 }
@@ -43,31 +47,37 @@ export function NaverChecks({report}:{report:MarketingReport}){
   const [question,ask]=useState(questions[0]||''),[device,setDevice]=useState('모바일');
   const [region,setRegion]=useState(''),[date,setDate]=useState('');
   const defaults=reviewDefaults(report);
-  const screen={brand:defaults.brand,target:report.pageEvidence?.finalUrl||report.url};
+  const links=naverSearchLinks(question);
+  const screen={question,brand:defaults.brand,target:report.pageEvidence?.finalUrl||report.url};
   useEffect(()=>{
     setDate(seoulDay(Date.now()));
     setDevice(window.matchMedia('(pointer: coarse) and (max-width: 1024px)').matches?'모바일':'PC');
   },[]);
-  const context=[date,device,region.trim(),question.trim()].join(' · ');
+  const context=[date,device,region.trim()||'지역 미지정',question.trim()].join(' · ');
   return <details className="ms-review" data-hide-on-export>
-    <summary>네이버 AI 브리핑과 AI 탭 · 직접 본 결과 비교</summary>
-    <p>같은 질문을 같은 조건으로 세 번 확인하세요. 화면에서 확인한 상태만 입력하며 조건을 바꾸면 결과가 초기화됩니다.</p>
+    <summary>네이버 AI 브리핑과 AI 탭 비교</summary>
+    <p>같은 질문으로 각각 3회 확인하세요. 조건을 변경하면 기록이 초기화됩니다.</p>
     {!!questions.length&&<label>진단 질문 불러오기<select value={questions.includes(question)?question:''} onChange={e=>ask(e.target.value)}>
       <option value="">직접 입력</option>{questions.map((q,i)=><option key={q} value={q}>{i+1}. {q}</option>)}
     </select></label>}
-    <label>네이버에서 확인할 질문<textarea className="ms-query" rows={4} value={question} onChange={e=>ask(e.target.value.replace(/[\r\n]+/g,' '))} autoComplete="off" maxLength={250}/></label>
+    <label>질문 또는 네이버 검색 주소<textarea className="ms-query" rows={2}
+      placeholder="검색어 입력 또는 네이버 검색 주소 붙여넣기"
+      onPaste={e=>{const q=pastedQuery(e.clipboardData.getData('text/plain'));if(q){e.preventDefault();ask(q);}}} value={question} onChange={e=>ask(e.target.value.replace(/[\r\n]+/g,' '))} autoComplete="off" maxLength={250}/></label>
     <div className="ms-fields">
       <label>확인일<input type="date" value={date} onChange={e=>setDate(e.target.value)}/></label>
-      <label>지역<input value={region} autoComplete="off" placeholder="예) 부산" maxLength={32} onChange={e=>setRegion(e.target.value)}/></label>
+      <label>지역 (선택)<input value={region} autoComplete="off" placeholder="미지정" maxLength={32} onChange={e=>setRegion(e.target.value)}/></label>
       <label>기기<select value={device} onChange={e=>setDevice(e.target.value)}><option>모바일</option><option>PC</option></select></label>
     </div>
     {defaults.region&&region!==defaults.region&&<button type="button" onClick={()=>setRegion(defaults.region)}>사업장 지역에서 확인 · {defaults.region}</button>}
-    {question.trim()&&<p><a target="_blank" rel="noopener noreferrer" href={'https://search.naver.com/search.naver?query='+encodeURIComponent(question.trim())}>이 질문으로 네이버 검색 ↗</a></p>}
-    {question.trim()&&region.trim()&&date?<div key={JSON.stringify([date,device,region,question])}>
-      <p className="ms-sub">공개 답변을 붙여 넣으면 자사명·URL을 이 화면에서만 찾아 분류를 제안합니다. 링크가 실제 출처인지 확인한 뒤 적용하세요.</p>
+    {question.trim()&&date?<div key={JSON.stringify([date,device,region,question])}>
+      <nav className="ms-search" aria-label="네이버 검색 화면">
+        <a target="_blank" rel="noopener noreferrer" href={links.brief}>통합검색 · 브리핑 ↗</a>
+        <a target="_blank" rel="noopener noreferrer" href={links.tab}>AI 탭 열기 ↗</a>
+      </nav>
+      <p className="ms-sub">답변이 모두 뜨면 출처를 펼쳐 함께 복사하세요. 자사명과 링크는 여기서만 확인합니다.</p>
       <Trials name="AI 브리핑" context={context} {...screen}/><Trials name="AI 탭" context={context} {...screen}/>
-    </div>:<p>질문과 확인일, 지역을 입력하면 두 화면을 따로 기록할 수 있습니다.</p>}
-    <p className="ms-sub">조회 실패와 영역 미출현은 비율에서 제외합니다. 직접 확인한 값은 저장하거나 API 관측에 합치지 않습니다.</p>
+    </div>:<p>질문과 확인일을 입력하세요.</p>}
+    <p className="ms-sub">미출현·실패는 비율에서 제외합니다. 결과는 저장되지 않습니다.</p>
   </details>;
 }
 
@@ -105,9 +115,9 @@ function TrafficInputs({report,page}:{report:MarketingReport;page:string}){
   const record=[page,start+' ~ '+end+' (한국시간)','OpenAI API 인용 · '+(result?result.total+'개 유효 질문 중 '+result.cited+'개':'해당 기간 관측 없음'),
     'Google AI 클릭 · '+observedCount(google),'AI 추천 방문 · '+observedCount(ai)].join('\n');
   return <>
-    <p>AI 답변 실측일을 기본 기간으로 채웁니다. 원본 기간에 맞게 수정하세요. 기간을 바꾸거나 동의를 해제하면 수치가 지워집니다.</p>
+    <p>기간을 바꾸거나 동의를 해제하면 입력값이 지워집니다.</p>
     <div className="ms-import">
-      <p>표 첫 줄에 URL, 시작일, 종료일, Google AI 클릭, AI 추천 방문을 적어 주세요. 기간 열이 없으면 아래 날짜를 사용합니다. 일반 검색 클릭은 제외합니다.</p>
+      <p>필수 열은 URL과 Google AI 클릭 또는 AI 추천 방문입니다. 시작일·종료일이 없으면 아래 기간을 사용합니다.</p>
       <label>유입 집계표 불러오기 · 1MB 이하<input type="file" accept=".csv,.tsv,text/csv,text/tab-separated-values" onChange={e=>{
         const file=e.currentTarget.files?.[0];e.currentTarget.value='';if(file)void read(file);
       }}/></label>
@@ -126,6 +136,6 @@ function TrafficInputs({report,page}:{report:MarketingReport;page:string}){
       <div className="ms-result" role="status">{record}</div>
       {(google.trim()||ai.trim())&&!record.includes('정수 확인 필요')&&<ReviewCopy value={record} key={record} label="대조 내역 복사"/>}
     </>)}
-    <p className="ms-sub">현재 보고서의 실측 일자를 사용합니다. 직접 입력한 클릭·방문 수는 이 화면에서만 사용합니다. 세 지표는 집계 기준이 달라 합산하거나 매출 기여도로 환산하지 않습니다.</p>
+    <p className="ms-sub">입력값은 저장하지 않습니다. 인용·클릭·방문은 집계 기준이 달라 각각 표시합니다.</p>
   </>;
 }

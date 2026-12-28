@@ -6,7 +6,7 @@
   color: var(--ms-ink);
   font: inherit;
   text-align: center;
-  letter-spacing: -0.018em;
+  letter-spacing: -.015em;
   container: studio / inline-size;
 }
 #report-area .studio [hidden] {
@@ -24,7 +24,7 @@
 #report-area .studio p,
 .studio-checks p {
   font-size: 15px;
-  line-height: 1.65;
+  line-height: 1.7;
   color: var(--ms-quiet);
   margin: 0;
   text-wrap: pretty;
@@ -43,16 +43,16 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
+  gap: 8px;
   color: var(--ms-accent);
   font-size: 15px;
-  font-weight: 750;
+  font-weight: 800;
 }
 #report-area .studio-heading h3 {
   font-size: clamp(22px, 3cqi, 28px);
   font-weight: 800;
-  letter-spacing: -0.045em;
-  line-height: 1.35;
+  letter-spacing: -.035em;
+  line-height: 1.4;
   text-align: center;
   margin: 6px 0;
   color: var(--ms-ink);
@@ -71,14 +71,14 @@
   justify-content: center;
   gap: 7px;
   min-height: 46px;
-  border: 1px solid #d4dfed;
+  border: 1px solid var(--scanner-line);
   border-radius: 12px;
   padding: 10px 12px;
-  color: #354d6a;
+  color: var(--scanner-body);
   background: #fff;
   text-align: center;
   font-size: 15px;
-  font-weight: 690;
+  font-weight: 700;
   line-height: 1.45;
 }
 #report-area .studio-steps button {
@@ -89,8 +89,8 @@
   flex: none;
 }
 #report-area .studio :is(.studio-steps button, .studio-choice):hover:not(:disabled) {
-  background: #eef4ff;
-  color: #153995;
+  background: var(--scanner-tint);
+  color: var(--scanner-cobalt-dark);
   border-color: #8daaf1;
 }
 #report-area .studio-steps button[data-current='true'],
@@ -103,7 +103,7 @@
 #report-area .studio .studio-choice[aria-pressed='true'],
 #report-area .studio .studio-choice[aria-pressed='true']:hover:not(:disabled) {
   background: var(--panel);
-  color: #143eb4;
+  color: var(--scanner-cobalt-dark);
   border-color: #6d91e4;
   opacity: 1;
 }
@@ -220,10 +220,10 @@
 #report-area .studio :is(.studio-side, .studio-impact, .studio-journal, .studio-task, .studio-recheck) > strong {
   display: block;
   font-size: 20px;
-  font-weight: 780;
-  line-height: 1.45;
+  font-weight: 800;
+  line-height: 1.5;
   color: var(--ms-ink);
-  letter-spacing: -0.03em;
+  letter-spacing: -.015em;
 }
 #report-area .studio-drafts {
   display: grid;
@@ -252,7 +252,7 @@
   --brand: #1745d1;
   --wash: #e8f1ff;
   background: white;
-  border: 1px solid #d5e0ed;
+  border: 1px solid var(--scanner-line);
   border-radius: 18px;
   box-shadow: 0 7px 23px #1129540a;
   container: mock / inline-size;
@@ -282,13 +282,13 @@
   border-radius: 999px;
   flex: none;
   font-size: 14px;
-  font-weight: 730;
+  font-weight: 700;
 }
 #report-area .studio-hero {
   padding: clamp(25px, 5cqi, 52px) 7%;
   display: grid;
   justify-items: center;
-  gap: 17px;
+  gap: 16px;
   text-align: center;
   background:
     radial-gradient(ellipse at 90% 12%, #ffffffbd, transparent 54%), linear-gradient(115deg, var(--wash), #f7fbff);
@@ -296,7 +296,7 @@
 #report-area .studio-hero strong {
   font-size: clamp(24px, 4.2cqi, 38px);
   line-height: 1.27;
-  font-weight: 830;
+  font-weight: 800;
   color: var(--navy);
   letter-spacing: -0.046em;
   max-width: 19em;
@@ -305,7 +305,7 @@
 #report-area .studio-hero p {
   font-size: clamp(16px, 2cqi, 19px);
   max-width: 34em;
-  color: #334d67;
+  color: var(--scanner-body);
   text-wrap: balance;
   text-align: center;
 }
@@ -314,14 +314,14 @@
   align-items: center;
   justify-content: center;
   gap: 12px;
-  line-height: 1.45;
+  line-height: 1.5;
   padding: 14px 24px;
   background: var(--brand);
   color: #fff;
   font-size: 17px;
-  font-weight: 730;
+  font-weight: 700;
   max-width: 100%;
-  border-radius: 13px;
+  border-radius: 12px;
 }
 #report-area .studio-action-bottom {
   padding: 0 20px 24px;
@@ -336,18 +336,18 @@
 #report-area .studio-blocks > div {
   display: grid;
   align-content: start;
-  gap: 5px;
+  gap: 6px;
 }
 #report-area .studio-blocks span {
   font-variant-numeric: tabular-nums;
   color: var(--brand);
   font-size: 14px;
-  font-weight: 760;
+  font-weight: 700;
 }
 #report-area .studio-blocks strong {
   font-size: 18px;
   line-height: 1.4;
-  letter-spacing: -0.025em;
+  letter-spacing: -.015em;
 }
 #report-area .studio-mock[data-layout='guide'] .studio-hero {
   padding-block: 22px;
@@ -385,7 +385,7 @@
   font-size: 16px;
   font-weight: 700;
   text-align: center;
-  line-height: 1.55;
+  line-height: 1.5;
   color: #264676;
 }
 #report-area .studio .studio-fold[open] > * + * {
@@ -425,7 +425,7 @@
   padding: 21px 14px;
   display: grid;
   align-content: center;
-  gap: 7px;
+  gap: 8px;
 }
 #report-area .studio .studio-metrics > div:nth-child(2) {
   background: var(--panel);
@@ -435,10 +435,10 @@
 }
 #report-area .studio .studio-metrics strong {
   font-size: clamp(21px, 2.7cqi, 30px);
-  font-weight: 820;
+  font-weight: 800;
   line-height: 1.3;
   color: var(--navy);
-  letter-spacing: -0.03em;
+  letter-spacing: -.015em;
 }
 #report-area .studio .studio-metrics > div:last-child strong {
   color: var(--ms-mint);
@@ -466,7 +466,7 @@
 #report-area .studio .studio-task > span {
   display: block;
   color: var(--ms-accent);
-  font-weight: 690;
+  font-weight: 700;
   margin: 4px 0 16px;
 }
 #report-area .studio .studio-task dl > div {
@@ -481,7 +481,7 @@
   font-size: 16px;
 }
 #report-area .studio .studio-task dt {
-  font-weight: 730;
+  font-weight: 700;
   color: #284c76;
   text-align: center;
 }
@@ -498,14 +498,14 @@
   gap: 12px;
   background: var(--soft);
   padding: 18px;
-  border-radius: 15px;
+  border-radius: 16px;
   margin: 16px 0;
 }
 #report-area .studio .studio-checks h4 {
   text-align: center;
 }
 #report-area .studio .studio-checks summary {
-  font-weight: 720;
+  font-weight: 700;
 }
 #report-area .studio .studio-checks strong {
   color: var(--ms-accent);

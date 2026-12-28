@@ -1,36 +1,36 @@
-.ms-review {min-width:0; margin:16px 0; padding:16px; color:#1e293b; border:1px solid #dce3ec; border-radius:14px; background:#f8fafc; overflow-wrap:anywhere; font-size:14px; line-height:1.7; text-align:left}
-.ms-review > summary {cursor:pointer; font-weight:750; padding:4px; color:#1e293b}
+.ms-review {min-width:0; margin:16px 0; padding:16px; color:var(--scanner-ink); border:1px solid var(--scanner-line); border-radius:14px; background:var(--scanner-panel); overflow-wrap:anywhere; font-size:14px; line-height:1.7; text-align:left}
+.ms-review > summary {cursor:pointer; font-weight:800; padding:4px; color:var(--scanner-ink)}
 .ms-review p,.ms-review ol,.ms-review blockquote {margin:8px 0; line-height:1.7}
 .ms-review ol {list-style:decimal; padding-left:1.4em}
 .ms-review a {color:#174e98; text-decoration:underline; text-underline-offset:3px}
 .ms-review button {padding:10px 14px; min-height:44px; border-radius:10px; background:#18253a; color:white; font-size:14px; font-weight:700}
 .ms-review label {display:block; margin:8px 0; min-width:0; font-weight:600}
-.ms-review :is(input:not([type=checkbox]),textarea,select) {display:block; border:1px solid #94a3b8; color:#18253a; background:white; font-weight:400; font-size:16px; width:100%; min-width:0; min-height:44px; margin-top:4px; border-radius:8px; padding:8px; box-sizing:border-box}
+.ms-review :is(input:not([type=checkbox]),textarea,select) {display:block; border:1px solid #94a3b8; color:var(--scanner-ink); background:white; font-weight:400; font-size:16px; width:100%; min-width:0; min-height:44px; margin-top:4px; border-radius:8px; padding:8px; box-sizing:border-box}
 .ms-review input[type=checkbox] {width:18px; height:18px; margin-right:8px; vertical-align:middle; accent-color:#18253a}
 .ms-review .ms-result {background:white; border-left:3px solid #315ba0; padding:12px; margin:12px 0; white-space:pre-wrap}
 .ms-review .ms-fields {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr)); gap:0 12px}
-.ms-review .ms-sub {font-size:13px; color:#475569}
+.ms-review .ms-sub {font-size:13px; color:var(--scanner-body)}
 .ms-review :focus-visible {outline:3px solid #2563eb; outline-offset:2px}
 @media print {.ms-review {display:none!important}}
 
 /* Keep labels and controls aligned inside narrow cards as well as full reports. */
 .ms-review {container-type:inline-size; padding:12px 16px; max-width:100%; box-sizing:border-box; word-break:keep-all}
-.ms-review > summary {display:flex; align-items:center; justify-content:space-between; min-height:44px; gap:12px; padding:6px 0; font-size:15px; line-height:1.55; text-align:left; list-style:none}
+.ms-review > summary {display:flex; align-items:center; justify-content:space-between; min-height:44px; gap:12px; padding:6px 0; font-size:15px; line-height:1.5; text-align:left; list-style:none}
 .ms-review > summary::-webkit-details-marker {display:none}
 .ms-review > summary::after {content:""; flex:0 0 9px; width:9px; height:9px; border:solid #476184; border-width:0 2px 2px 0; transform:translateY(-2px) rotate(45deg); margin-inline:4px}
 .ms-review[open] > summary::after {transform:translateY(2px) rotate(225deg)}
-.ms-review[open] > summary {margin-bottom:12px; padding-bottom:12px; border-bottom:1px solid #dce3ec}
+.ms-review[open] > summary {margin-bottom:12px; padding-bottom:12px; border-bottom:1px solid var(--scanner-line)}
 .ms-review .ms-fields {align-items:end; gap:12px; margin:12px 0}
-.ms-review .ms-fields label {margin:0; text-align:left; line-height:1.55}
+.ms-review .ms-fields label {margin:0; text-align:left; line-height:1.6}
 .ms-review :is(input:not([type=checkbox]),textarea,select) {padding:9px 10px; max-width:100%; line-height:1.45; margin:6px 0 0; text-align:left; text-overflow:ellipsis}
 .ms-review :is(input:not([type=checkbox]):not([type=file]),select) {height:46px}
 .ms-review :is(input[type=file],textarea) {overflow:auto}
-.ms-review label:has(>input[type=checkbox]) {display:flex; align-items:flex-start; gap:10px; padding-block:9px; margin:4px 0; line-height:1.65; text-align:left}
+.ms-review label:has(>input[type=checkbox]) {display:flex; align-items:flex-start; gap:10px; padding-block:9px; margin:4px 0; line-height:1.6; text-align:left}
 .ms-review label > input[type=checkbox] {flex:0 0 18px; margin:3px 0 0}
 .ms-review button {display:inline-flex; align-items:center; justify-content:center; max-width:100%; gap:6px; text-align:center; line-height:1.45; vertical-align:middle; margin:4px 0; white-space:normal; min-height:46px}
 .ms-review button+button {margin-inline-start:8px}
 .ms-review button:disabled {opacity:.68}
-.ms-review .ms-import {margin:12px 0; padding:10px 14px; border:1px solid #dbe5f1; background:#fff; border-radius:10px; min-width:0}
+.ms-review .ms-import {margin:12px 0; padding:10px 14px; border:1px solid var(--scanner-line); background:#fff; border-radius:10px; min-width:0}
 .ms-review .ms-import span[role=status]:not(:empty) {display:block; margin:8px 0; color:#174e98}
 .ms-review .ms-result {text-align:left; border-radius:0 10px 10px 0; line-height:1.7; overflow-wrap:anywhere; word-break:normal}
 .ms-review fieldset {padding:0; min-inline-size:0}
@@ -42,7 +42,7 @@
   .ms-review .ms-import {padding:8px 10px}
 }
 @media (max-width:540px) {.ms-review {padding:10px 12px}}
-.ms-review .ms-preview {display:block; width:100%; max-height:240px; object-fit:contain; margin:8px 0; background:#f1f5f9; border-radius:8px}
+.ms-review .ms-preview {display:block; width:100%; max-height:240px; object-fit:contain; margin:8px 0; background:var(--scanner-panel); border-radius:8px}
 
 /* A selected prompt can span several lines. Retain the native picker affordance. */
 .ms-review textarea.ms-query {
@@ -52,16 +52,33 @@
 }
 .ms-review select:not([multiple]) {-webkit-appearance:menulist; appearance:auto; padding-inline-end:12px}
 .ms-review :is(input,select,textarea,button,summary) {scroll-margin-block:150px 24px}
-.ms-review.ms-quick {max-width:760px; margin:16px auto; padding:8px 18px; background:#fff; border:1px solid #d5e1ee; box-shadow:0 3px 12px #14375a08}
+.ms-review.ms-quick {max-width:760px; margin:16px auto; padding:8px 18px; background:#fff; border:1px solid var(--scanner-line); box-shadow:0 3px 12px #14375a08}
 .ms-review .ms-picture input[hidden] {display:none!important}
-.ms-review .ms-picture {padding:14px; border-color:#dce6ef; background:#f7faff; border-radius:14px}
-.ms-review textarea.ms-paste {margin:0; padding:20px 14px; resize:none; height:auto; border:1.5px dashed #7a97b5; border-radius:12px; line-height:1.6; text-align:center; color:#142b46; background:#fff}
-.ms-review textarea.ms-paste::placeholder {color:#52677e; opacity:1}
+.ms-review .ms-picture {padding:14px; border-color:var(--scanner-line); background:var(--scanner-panel); border-radius:14px}
+.ms-review textarea.ms-paste {margin:0; padding:20px 14px; resize:none; height:auto; border:1.5px dashed #7a97b5; border-radius:12px; line-height:1.6; text-align:center; color:var(--scanner-ink); background:#fff}
+.ms-review textarea.ms-paste::placeholder {color:var(--scanner-muted); opacity:1}
 .ms-review .ms-toolbar,.ms-review .ms-switch {display:flex; align-items:stretch; gap:8px; flex-wrap:wrap; margin:10px 0 0}
 .ms-review .ms-switch {padding:4px; border-radius:12px; background:#eaf0f7}
-.ms-review .ms-toolbar button,.ms-review .ms-switch button {margin:0; flex:1 1 105px; min-width:0; padding:10px; border-radius:9px}
-.ms-review .ms-switch button {background:transparent;color:#496176}
+.ms-review .ms-toolbar button,.ms-review .ms-switch button {margin:0; flex:1 1 105px; min-width:0; padding:10px; border-radius:8px}
+.ms-review .ms-switch button {background:transparent;color:var(--scanner-muted)}
 .ms-review .ms-switch button[aria-pressed=true] {background:white;color:#104d94;box-shadow:0 1px 5px #13395a1f}
-.ms-review button.ms-secondary {background:#fff; color:#263f5d; border:1px solid #c3d1df}
-.ms-review .ms-picture .ms-sub {margin:8px auto 0; line-height:1.55; text-align:center}
+.ms-review button.ms-secondary {background:#fff; color:var(--scanner-body); border:1px solid var(--scanner-line-strong)}
+.ms-review .ms-picture .ms-sub {margin:8px auto 0; line-height:1.6; text-align:center}
 .ms-review .ms-result p {white-space:pre-wrap; font-size:16px; line-height:1.65; text-align:left}
+
+.ms-review .ms-search {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr)); gap:8px; margin:16px 0}
+.ms-review .ms-search a {display:flex; align-items:center; justify-content:center; background:#fff; border:1px solid var(--scanner-line-strong); color:var(--scanner-cobalt-dark); padding:10px; min-height:46px; font-size:15px; font-weight:700; text-align:center; line-height:1.5; text-decoration:none; border-radius:10px}
+.ms-review .ms-search a:hover,.ms-review .ms-search a:focus-visible {background:var(--scanner-tint)}
+.ms-review fieldset {border:0; padding:0; margin:16px 0; min-width:0}
+.ms-review fieldset+fieldset {padding-top:10px; border-top:1px solid var(--scanner-line)}
+.ms-review fieldset legend {padding-right:10px; font-size:16px; color:var(--scanner-ink)}
+.ms-review .ms-hint {margin:12px 0; padding:12px; background:#fff; border-radius:10px; overflow-wrap:anywhere}
+.ms-review .ms-hint div {color:var(--scanner-muted); word-break:break-all; font-size:14px}
+.ms-review .ms-hint button {display:flex; margin:10px 0 0}
+.ms-review .ms-facts {display:flex; flex-wrap:wrap; gap:6px; list-style:none; padding:0; margin:12px 0; text-align:left}
+.ms-review .ms-facts li {margin:0; padding:6px 10px; border-radius:8px; background:var(--scanner-tint); color:var(--scanner-cobalt-dark); line-height:1.5; font-size:14px; font-weight:600; font-variant-numeric:tabular-nums}
+.ms-review .ms-toolbar button+button,.ms-review .ms-switch button+button {margin-inline-start:0}
+.ms-review .ms-picture span[role=status]:empty {display:none}
+.ms-review .ms-picture span[role=status]:not(:empty) {margin:10px 0 0; text-align:center}
+.ms-review .ms-picture textarea.ms-paste {padding:14px 10px; line-height:1.5; text-align:center}
+.ms-review .ms-result button {margin-block:6px}

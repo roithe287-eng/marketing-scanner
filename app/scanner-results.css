@@ -10,7 +10,7 @@
     --result-mint:#80efdf;
     --result-radius:16px;
     --result-space:clamp(12px,1.4vw,18px);
-    background:#f6f9fe;
+    background:var(--scanner-panel);
   }
   .mss-page.scanner-home-page {background:linear-gradient(white 22rem,#f6f9fe 48rem)}
   .mss-page.scanner-home-page .mss-main {
@@ -32,7 +32,7 @@
     height:calc(100% - 10px);background:var(--result-ink);border-radius:11px;box-shadow:0 2px 5px #102e5c18;
   }
   :is(.mss-page,#report-area) .ms-hubnav :is(a,button) {
-    min-height:44px;border-radius:11px;font-weight:730;letter-spacing:-.032em;
+    min-height:44px;border-radius:12px;font-weight:700;letter-spacing:-.02em;
   }
   :is(.mss-page,#report-area) .ms-hubnav [aria-current] {color:white;text-shadow:none}
   :is(.mss-page,#report-area) .ms-hubnav [aria-current] svg {color:var(--result-mint)}
@@ -49,7 +49,7 @@
     margin:var(--result-space) auto 12px;text-wrap:balance;word-break:keep-all;overflow-wrap:anywhere;
   }
   :is(.mss-page,#report-area) .ms-hub :is(.sf-heading,.ms-report-intro) h2 {
-    font-size:clamp(21px,2.3vw,29px);font-weight:810;letter-spacing:-.045em;line-height:1.34;color:var(--result-ink);
+    font-size:clamp(21px,2.3vw,29px);font-weight:800;letter-spacing:-.035em;line-height:1.3;color:var(--result-ink);
   }
   :is(.mss-page,#report-area) .ms-hub :is(.sf-heading,.ms-report-intro) p,
   .mss-page .ms-hub .cs-lead p {
@@ -57,8 +57,8 @@
   }
   .mss-page .cs-shell .cs-lead {padding:8px 0 14px}
   .mss-page .ms-hub .cs-lead h1 {
-    min-height:0;font-size:clamp(26px,3.2vw,40px);font-weight:820;line-height:1.26;
-    letter-spacing:-.056em;color:var(--result-ink);
+    min-height:0;font-size:clamp(26px,3.2vw,40px);font-weight:800;line-height:1.3;
+    letter-spacing:-.035em;color:var(--result-ink);
   }
   .mss-page .ms-hub .cs-lead h1 em {color:var(--result-blue)}
   .mss-page .ms-hub .cs-lead h1 em::after {height:.13em;bottom:0;background:#c5ddff}
@@ -77,13 +77,13 @@
     border-radius:10px;border-color:var(--result-line);min-height:44px;
   }
   .mss-page .ms-hub .cs-toolbar .cs-see {background:var(--result-wash);color:var(--result-blue)}
-  .mss-page .cs-showcase .cs-apply {border-radius:var(--result-radius);margin:12px 0 22px;padding:12px 16px;background:#eaf2ff}
-  .mss-page .cs-recap h2,.mss-page #mss-plan-title {letter-spacing:-.045em;font-weight:810;text-wrap:balance}
+  .mss-page .cs-showcase .cs-apply {border-radius:var(--result-radius);margin:12px 0 22px;padding:12px 16px;background:var(--scanner-tint)}
+  .mss-page .cs-recap h2,.mss-page #mss-plan-title {letter-spacing:-.035em;font-weight:800;text-wrap:balance}
   .mss-page .cs-recap nav a,.mss-page .cs-workshop,.mss-page .mss-paid {border-radius:var(--result-radius);box-shadow:none}
   .mss-page .cs-workshop {margin-top:14px}
   .mss-page .cs-workshop summary {padding-block:14px}
   .mss-page .mss-paid {margin-top:22px;padding:clamp(20px,3vw,36px)}
-  .mss-page .mss-paid .mss-paid-inner>p {margin-block:8px 16px;line-height:1.55;text-wrap:balance}
+  .mss-page .mss-paid .mss-paid-inner>p {margin-block:8px 16px;line-height:1.6;text-wrap:balance}
 
   /* The radar, summary, tool panels and chapters share one outside edge. */
   .report-page #report-area {
@@ -104,15 +104,15 @@
   }
   #report-area .report-first-action .first-context {
     display:flex;align-items:center;gap:5px 10px;flex-wrap:wrap;
-    color:#d2e3fa;font-size:14px;font-weight:620;line-height:1.45;
+    color:#d2e3fa;font-size:14px;font-weight:600;line-height:1.5;
   }
   #report-area .first-context strong {
     font-weight:800;color:var(--result-mint);background:#154259;border-radius:6px;padding:3px 8px;
   }
   #report-area .first-context span+span {padding-inline-start:10px;border-inline-start:1px solid #526983}
   #report-area .report-first-action h2 {
-    margin:10px 0 4px;font-size:clamp(22px,2.4vw,32px);font-weight:820;
-    letter-spacing:-.046em;line-height:1.32;color:white;text-wrap:balance;text-align:start;
+    margin:10px 0 4px;font-size:clamp(22px,2.4vw,32px);font-weight:800;
+    letter-spacing:-.035em;line-height:1.3;color:white;text-wrap:balance;text-align:start;
   }
   #report-area .report-first-action p {
     font-size:clamp(14px,1.3vw,16px);margin:0;line-height:1.56;letter-spacing:-.012em;
@@ -120,7 +120,7 @@
   }
   #report-area .first-link,#report-area #report-header .hero-evidence-link {
     display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:44px;
-    font-size:15px;line-height:1.4;font-weight:770;border-radius:10px;
+    font-size:15px;line-height:1.4;font-weight:700;border-radius:10px;
     color:var(--result-ink);background:var(--result-mint);padding:10px 18px;text-decoration:none;
   }
   #report-area #report-header .hero-evidence-link {
@@ -135,7 +135,7 @@
   }
   #report-area #report-tools .sd-source-fold summary {
     display:flex;align-items:center;justify-content:space-between;gap:8px;
-    min-height:44px;cursor:pointer;list-style:none;padding:8px 14px;font-weight:720;font-size:14px;
+    min-height:44px;cursor:pointer;list-style:none;padding:8px 14px;font-weight:700;font-size:14px;
   }
   #report-area .sd-source-fold summary::-webkit-details-marker {display:none}
   #report-area .sd-source-fold summary span {color:var(--result-blue);font-size:18px;line-height:1}
@@ -204,14 +204,14 @@
   #report-area .report-axis-grid .report-axis .report-axis-icon {grid-area:icon;width:22px;height:22px;border-radius:6px}
   #report-area .report-axis-grid .report-axis .report-axis-icon svg {width:16px;height:16px}
   #report-area .report-axis-grid .report-axis .report-axis-title {
-    grid-area:title;min-width:0;text-align:left;line-height:1.32;font-size:15px;font-weight:730;letter-spacing:-.032em;
+    grid-area:title;min-width:0;text-align:left;line-height:1.3;font-size:15px;font-weight:700;letter-spacing:-.032em;
   }
   #report-area .report-axis-grid .report-axis .report-axis-scoreline {
     grid-area:score;display:flex;flex-flow:row wrap;justify-content:space-between;align-items:center;
     width:100%;min-width:0;gap:2px;margin:0;
   }
   #report-area .report-axis-grid .report-axis .report-axis-scoreline strong {
-    display:inline-flex;align-items:baseline;gap:2px;font-size:22px;letter-spacing:-.04em;
+    display:inline-flex;align-items:baseline;gap:2px;font-size:22px;letter-spacing:-.015em;
     line-height:1.24;color:var(--result-ink);font-variant-numeric:tabular-nums;
   }
   #report-area .report-axis-grid .report-axis-scoreline small {font-size:12px;color:var(--result-muted)}
@@ -221,14 +221,14 @@
   #report-area .report-radar-featured .report-axis-detail-heading {margin:0 0 8px;padding-bottom:8px}
   #report-area .report-axis-detail .report-radar-scope {padding:6px 9px;margin:0 0 8px;font-size:13px;line-height:1.5}
   #report-area .report-axis-detail :is(.report-guide-enter,.report-completion-check,.report-next-action) {margin-top:8px}
-  #report-area .report-axis-detail .report-guide-enter p {margin-block:3px 0;line-height:1.52}
+  #report-area .report-axis-detail .report-guide-enter p {margin-block:3px 0;line-height:1.5}
   #report-area #report-header {--hero-gutter:var(--report-panel-inset);margin-bottom:var(--result-space)}
   #report-area #report-header .report-hero-main {padding-block:var(--result-space)}
-  #report-area #report-header .report-hero-conclusion {margin-top:8px;padding:10px 12px;border-radius:11px}
+  #report-area #report-header .report-hero-conclusion {margin-top:8px;padding:10px 12px;border-radius:12px}
   #report-area #report-header .report-hero-bottom {padding-block:var(--result-space);gap:12px}
   #report-area #report-header .report-outcome-visuals {gap:8px}
   #report-area #report-header .report-outcome-visuals>a {
-    --visual-accent:var(--result-blue);padding:12px 9px;gap:7px;border-radius:12px;border:1px solid var(--result-line);
+    --visual-accent:var(--result-blue);padding:12px 9px;gap:8px;border-radius:12px;border:1px solid var(--result-line);
   }
   #report-area #report-header .report-outcome-visuals>a:is(:hover,:focus-visible) {border-color:var(--result-blue);background:var(--result-wash)}
   #report-area #report-header .report-outcome-visual-heading {color:var(--result-ink)}
@@ -240,11 +240,11 @@
   #report-area .report-chapter-band .report-chapter-heading {margin:0;padding:0;gap:10px;background:none;border:0}
   #report-area .report-chapter-heading[data-long-note] h2 {grid-area:1/2;margin:0}
   #report-area .report-chapter-band .report-chapter-heading h2 {
-    font-size:clamp(21px,2.1vw,28px);line-height:1.33;color:var(--result-ink);letter-spacing:-.045em;
+    font-size:clamp(21px,2.1vw,28px);line-height:1.3;color:var(--result-ink);letter-spacing:-.035em;
   }
-  #report-area .report-chapter-band .report-chapter-heading p:last-child {font-size:15px;line-height:1.52;color:var(--result-muted)}
+  #report-area .report-chapter-band .report-chapter-heading p:last-child {font-size:15px;line-height:1.5;color:var(--result-muted)}
   #report-area .report-chapter-band .chapter-expand {
-    min-height:44px;font-weight:720;color:var(--result-blue);background:var(--result-wash);border-color:var(--result-line);border-radius:10px;
+    min-height:44px;font-weight:700;color:var(--result-blue);background:var(--result-wash);border-color:var(--result-line);border-radius:10px;
   }
   #report-area .report-chapter-band .chapter-expand[aria-expanded=true] {color:white;background:var(--result-ink)}
   #report-area #report-toc a[aria-current=location],#report-area .report-section-nav a[aria-current=location] {color:white;background:var(--result-ink)}
@@ -306,12 +306,12 @@
   .mss-page .cs-shell .cs-choose {
     display:flex;align-items:center;gap:8px;text-align:start;word-break:keep-all;overflow-wrap:anywhere;
     width:100%;min-height:50px;padding:7px 10px;background:white;color:var(--result-ink);
-    border:1px solid var(--result-line);border-radius:12px;cursor:pointer;letter-spacing:-.025em;
-    font-size:14px;font-weight:730;line-height:1.4;
+    border:1px solid var(--result-line);border-radius:12px;cursor:pointer;letter-spacing:-.015em;
+    font-size:14px;font-weight:700;line-height:1.4;
   }
   .mss-page .cs-choose .case-photo {flex:none;width:34px;aspect-ratio:1;border-radius:8px}
-  .mss-page .cs-choose small {display:block;font-weight:620;color:var(--result-muted);font-size:12px}
-  .mss-page .cs-choose b {display:flex;align-items:center;gap:5px;flex:none;margin-left:auto;color:var(--result-blue);font-size:13px}
+  .mss-page .cs-choose small {display:block;font-weight:600;color:var(--result-muted);font-size:12px}
+  .mss-page .cs-choose b {display:flex;align-items:center;gap:6px;flex:none;margin-left:auto;color:var(--result-blue);font-size:13px}
   .mss-page .cs-choose[aria-expanded=true] svg {transform:rotate(180deg)}
   .mss-page .cs-choose:focus-visible {outline:3px solid var(--result-blue);outline-offset:2px}
   .mss-page .cs-choose[aria-expanded=false]+.cs-picker,.mss-page .cs-toolbar>div:first-child {display:none}
@@ -326,7 +326,7 @@
 @media screen and (max-width:380px) {
   #report-area .report-radar-featured .report-axis-grid .report-axis {padding:6px;gap:4px}
   #report-area .report-axis-grid .report-axis .report-axis-title {font-size:13px}
-  #report-area .report-axis-grid .report-axis-grade {font-size:11px;padding:2px}
+  #report-area .report-axis-grid .report-axis-grade {font-size:12px;padding:2px}
   .mss-page .cs-set a .case-photo {width:24px}
   .mss-page .cs-set a {padding-inline:2px}
   .mss-page .cs-set a strong {font-size:12px}

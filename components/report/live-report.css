@@ -37,7 +37,7 @@
   text-wrap: balance;
 }
 .ms-report-intro p {
-  color: #526884;
+  color: var(--scanner-muted);
   margin-top: 6px;
 }
 @media print {
@@ -83,11 +83,11 @@
 .ms-live-line b {
   font-size: 16px;
   color: #133c70;
-  font-weight: 760;
+  font-weight: 700;
 }
 .ms-live-line span {
   font-size: 14px;
-  color: #526984;
+  color: var(--scanner-muted);
   overflow-wrap: anywhere;
 }
 .ms-report-tools.ms-hub .ms-live-line .ms-motion {
@@ -99,15 +99,15 @@
 }
 .ms-report-tools .ms-live-line .ms-motion:disabled {
   opacity: 1;
-  color: #475f7e;
+  color: var(--scanner-muted);
 }
 .ms-report-tools .ms-report-intro {
   margin: 14px auto 20px;
 }
 .ms-report-tools .ms-report-intro h2 {
   font-size: clamp(22px, 2.6vw, 30px);
-  font-weight: 805;
-  letter-spacing: -0.041em;
+  font-weight: 800;
+  letter-spacing: -.035em;
 }
 .ms-report-tools .ms-report-intro p {
   font-size: 15px;
