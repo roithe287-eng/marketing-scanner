@@ -6,8 +6,8 @@ import ReviewCopy from './ReviewCopy';
 import {takeTab} from '@/lib/takeTab';
 import {compressImage,message,postLab} from '@/lib/labClient';
 
-export default function ReadImage({purpose,onRead,unlimited=false,onChange,onBusy}:{unlimited?:boolean;onChange?:()=>void;onBusy?:(state:boolean)=>void;purpose:'product'|'headline';onRead:(text:string)=>void}){
-  const [file,setFile]=useState<File>(),[busy,setBusy]=useState(false),[feedback,say]=useState('');
+export default function ReadImage({purpose,onRead,unlimited=false,onChange,onBusy,initial}:{initial?:File;unlimited?:boolean;onChange?:()=>void;onBusy?:(state:boolean)=>void;purpose:'product'|'headline';onRead:(text:string)=>void}){
+  const [file,setFile]=useState<File|undefined>(initial),[busy,setBusy]=useState(false),[feedback,say]=useState('');
   const running=useRef(false);
   const [preview,setPreview]=useState(''),[capturable,enable]=useState(false);
   const picker=useRef<HTMLInputElement>(null);
@@ -42,7 +42,7 @@ export default function ReadImage({purpose,onRead,unlimited=false,onChange,onBus
       const {lines}=await postLab<{lines:string[]}>({action:'read',purpose,image,consent:true});
       const value=lines.join('\n').trim();
       if(!value||value.length>(purpose==='product'?160:500))throw Error('판독 범위가 넓습니다. 필요한 부분만 잘라 확인하세요.');
-      onRead(value);setFile(undefined);if(picker.current)picker.current.value='';say('원본과 대조하세요.');
+      onRead(value);if(!initial)setFile(undefined);if(picker.current)picker.current.value='';say('원본과 대조하세요.');
     }catch(e){say(message(e));}
     finally{running.current=false;setBusy(false);onBusy?.(false);}
   }

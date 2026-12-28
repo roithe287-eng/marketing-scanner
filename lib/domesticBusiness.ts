@@ -147,6 +147,13 @@ export function domesticBusiness(input:Input):Result|undefined{
     return {status:'matched',category,label,sourceUrl:url,evidence:proof.map(r=>r.e)};
   }
   const shop=!!(input.productContext?.commerce||input.productDiscovery?.commerce||find(/장바구니|바로구매|주문조회|상품목록|구매하기|판매가\d+/));
+  // An explicit in-house assembly line is more specific than generic component supply.
+  const assembly=top(/pcbassy|pcbassembly|회로기판조립|전자부품실장/);
+  if(assembly&&!shop&&/자체공정|자체생산|자사생산라인|직접생산|자체제조/.test(assembly.k)&&
+    /smt|표면실장|양산/.test(assembly.k)&&!/장비판매|장비제조|고객사|실장기판매|생산설비공급|채용|하지않|외주/.test(headline)){
+    const identity=home.find(r=>r!==assembly&&/회사소개|사업소개|제품소개|공정소개|설비현황|회사개요/.test(r.k));
+    if(identity)return result('manufacturing','전자회로·기판 조립',assembly,identity);
+  }
   const sharedSpace=top(/공유오피스|비상주사무실/)&&find(/회의실|우편물관리|독립실/);
   const offer=!(sharedSpace&&/파트너서비스|업체연결/.test(headline))&&top(/온라인광고|광고대행|마케팅대행|홈페이지제작|웹에이전시|영업관리솔루션|업무관리시스템|고객관리프로그램|예약관리솔루션|병원전산|전문직대상|전문가비교|사무소전용|사무소를위한|사무소홈페이지|변호사를위한|세무사를위한/);
   const inquiry=/가맹(?:점)?(?:문의|상담|창업|절차|개설|신청|모집|안내|비용|사업|점주)|창업(?:가맹|비용|문의|안내|상담|절차|신청|개설|지원|가이드)|개설(?:절차|비용|문의)|franchise/;

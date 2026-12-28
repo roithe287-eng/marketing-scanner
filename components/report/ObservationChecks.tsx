@@ -7,11 +7,16 @@ import {reviewDefaults,seoulDay} from '@/lib/reviewDefaults';
 import {verifiedAnswers} from '@/lib/citationReview';
 import {readTrafficTable} from '@/lib/trafficImport';
 import {naverEvidence,naverSearchLinks,pastedQuery} from '@/lib/naverClipboard';
+import {NaverReading,useNaverRun} from './NaverRun';
 import ReviewCopy from './ReviewCopy';
 
 function Trials({name,context,brand,target,question}:{question:string;name:string;context:string;brand:string;target:string}){
   const [values,update]=useState<ScreenResult[]>(['empty','empty','empty']);
   const [suggestion,suggest]=useState<ReturnType<typeof naverEvidence>>();
+  function inspect(data:DataTransfer){
+    const raw=data.getData('text/plain')||data.getData('text/uri-list');
+    suggest(naverEvidence(raw,data.getData('text/html'),target,brand,question,name));
+  }
   const next=values.indexOf('empty');
   const result=repeatedScreens(values);
   const text='첫 화면 · '+screenLabels[values[0]]+'\n유효 답변 '+result.valid+'건 중 자사 인용 '+
@@ -20,11 +25,9 @@ function Trials({name,context,brand,target,question}:{question:string;name:strin
     (result.changed===null?'\n3회 비교 보류':result.changed?'\n세 번의 결과가 달라 추가 확인 권장':'\n세 번 모두 동일한 결과');
   const record=[context,name,...values.map((v,i)=>(i+1)+'회 · '+screenLabels[v]),text].join('\n');
   return <fieldset className="min-w-0 my-3"><legend className="font-bold">{name}</legend>
-    {next>=0&&<><label>{next+1}회 답변·출처 붙여넣기
-      <input value="" onChange={()=>{}} placeholder="AI 답변과 출처만 붙여넣기" onPaste={e=>{
-        e.preventDefault();
-        suggest(naverEvidence(e.clipboardData.getData('text/plain'),e.clipboardData.getData('text/html'),target,brand,question,name));
-      }}/></label>
+    {next>=0&&<><label>{next+1}회 출처 확인
+      <input value="" onChange={()=>{}} placeholder="출처 링크 끌어놓기" onDrop={e=>{e.preventDefault();inspect(e.dataTransfer)}} onDragOver={e=>e.preventDefault()} onPaste={e=>{e.preventDefault();inspect(e.clipboardData)}}/>
+    </label>
       {suggestion&&<div className="ms-hint" role="status">
         {suggestion.reason}
         {suggestion.links.slice(0,3).map(link=><div key={link}>{link}</div>)}
@@ -43,8 +46,10 @@ function Trials({name,context,brand,target,question}:{question:string;name:strin
 }
 
 export function NaverChecks({report}:{report:MarketingReport}){
+  const auto=useNaverRun();
   const questions=Array.from(new Set(report.llmCitationTest?.results.filter(r=>r.engine==='chatgpt').map(r=>r.question)||[]));
-  const [question,ask]=useState(questions[0]||''),[device,setDevice]=useState('모바일');
+  const [custom,ask]=useState<string>(),[device,setDevice]=useState('모바일');
+  const question=custom??auto?.query??questions[0]??'';
   const [region,setRegion]=useState(''),[date,setDate]=useState('');
   const defaults=reviewDefaults(report);
   const links=naverSearchLinks(question);
@@ -55,8 +60,9 @@ export function NaverChecks({report}:{report:MarketingReport}){
   },[]);
   const context=[date,device,region.trim()||'지역 미지정',question.trim()].join(' · ');
   return <details className="ms-review" data-hide-on-export>
-    <summary>네이버 AI 브리핑과 AI 탭 비교</summary>
-    <p>같은 질문으로 각각 3회 확인하세요. 조건을 변경하면 기록이 초기화됩니다.</p>
+    <summary>네이버 AI 브리핑과 AI 탭 비교{auto?.result?' · '+(auto.result.brief.state==='cited'||auto.result.tab.state==='cited'?'자사 인용':'결과 보기'):''}</summary>
+    <NaverReading/>
+    <p>직접 확인 · 최대 3회. 조건을 바꾸면 기록이 지워집니다.</p>
     {!!questions.length&&<label>진단 질문 불러오기<select value={questions.includes(question)?question:''} onChange={e=>ask(e.target.value)}>
       <option value="">직접 입력</option>{questions.map((q,i)=><option key={q} value={q}>{i+1}. {q}</option>)}
     </select></label>}
@@ -74,7 +80,7 @@ export function NaverChecks({report}:{report:MarketingReport}){
         <a target="_blank" rel="noopener noreferrer" href={links.brief}>통합검색 · 브리핑 ↗</a>
         <a target="_blank" rel="noopener noreferrer" href={links.tab}>AI 탭 열기 ↗</a>
       </nav>
-      <p className="ms-sub">답변이 모두 뜨면 출처를 펼쳐 함께 복사하세요. 자사명과 링크는 여기서만 확인합니다.</p>
+      <p className="ms-sub">출처 전체보기를 열고 링크를 끌어놓거나 답변과 출처를 붙여넣으세요.</p>
       <Trials name="AI 브리핑" context={context} {...screen}/><Trials name="AI 탭" context={context} {...screen}/>
     </div>:<p>질문과 확인일을 입력하세요.</p>}
     <p className="ms-sub">미출현·실패는 비율에서 제외합니다. 결과는 저장되지 않습니다.</p>
