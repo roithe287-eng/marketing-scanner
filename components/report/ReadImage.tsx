@@ -6,7 +6,7 @@ import ReviewCopy from './ReviewCopy';
 import {takeTab} from '@/lib/takeTab';
 import {compressImage,message,postLab} from '@/lib/labClient';
 
-export default function ReadImage({purpose,onRead,unlimited=false,onChange,onBusy,initial}:{initial?:File;unlimited?:boolean;onChange?:()=>void;onBusy?:(state:boolean)=>void;purpose:'product'|'headline';onRead:(text:string)=>void}){
+export default function ReadImage({purpose,onRead,unlimited=false,onChange,onBusy,initial,offerTab}:{offerTab?:boolean;initial?:File;unlimited?:boolean;onChange?:()=>void;onBusy?:(state:boolean)=>void;purpose:'product'|'headline';onRead:(text:string)=>void}){
   const [file,setFile]=useState<File|undefined>(initial),[busy,setBusy]=useState(false),[feedback,say]=useState('');
   const running=useRef(false);
   const [preview,setPreview]=useState(''),[capturable,enable]=useState(false);
@@ -71,6 +71,7 @@ export default function ReadImage({purpose,onRead,unlimited=false,onChange,onBus
       <p className="ms-sub">이미지 전체를 OpenAI에 전송합니다. 개인정보가 없는 사용 가능한 공개 이미지만 선택하세요.</p></>}
       <div className="ms-toolbar">
         <button type="button" className="ms-secondary" disabled={busy} onClick={()=>choose()}>다시 선택</button>
+        {offerTab&&file===initial&&capturable&&<button type="button" className="ms-secondary" disabled={busy} onClick={capture}>실제 화면 선택</button>}
         {preview&&<button type="button" disabled={busy} onClick={read}>{busy?'인식 중…':unlimited?'동의하고 인식하기':'동의하고 인식 · 상세 분석 1회'}</button>}
       </div></>}
     <span role="status">{feedback}</span>

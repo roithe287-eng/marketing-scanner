@@ -48,3 +48,24 @@ test('an exact repeated order row, delivery and empty cart do not replace the pr
   for(const x of [raw.replace('11,900\n','12,900\n'),raw.replace('택배','택배 쿠폰 적용'),raw.replace('TOTAL: 0','TOTAL: 300'),raw.replace('배송비','회원 배송비'),raw.replace('200ml','500ml'),raw+'\n옵션 3,500원'])
     assert.ok(!labelFacts(x).some(y=>y.includes('계산')),x);
 });
+
+import {compactOrderRows} from '../lib/productLabel';
+import {sparseBody} from '../lib/captureQuality';
+test('two-size bundles keep both quantities and never report a unit price',()=>{
+  const title='1025 독도 토너 200ml + 독도 토너 500ml 2종 세트';
+  const price=[title,'소비자가 45,000원 (취소선)','판매가 40,000원','배송방법 택배','배송비 2,500원 (30,000원 이상 구매 시 무료)'];
+  const cart=[...price,title,'40,000원','TOTAL : 0원 (0개)'];
+  assert.deepEqual(compactOrderRows(cart),price);
+  assert.deepEqual(compactOrderRows([...price,title+' 40000']),price);
+  assert.equal(compactOrderRows([...price,title+' 39,000원']).at(-1),title+' 39,000원');
+  const text=price.join('\n');
+  assert.deepEqual(labelFacts(text),['세트 구성 200 ml + 500 ml','세트 판매가 40,000원']);
+  for(const v of [text+' 쿠폰',text+'\n옵션 4,000원',text+'\n판매가 39,000원',text.replace('2종','12종'),text.replace('500ml','500g'),text.replace('500ml','500ml × 2')])assert.deepEqual(labelFacts(v),[]);
+});
+test('a toolbar on an otherwise blank screen does not prove the page was rendered',()=>{
+  const px=new Uint8ClampedArray(480*300*4).fill(255);
+  px.fill(0,0,480*50*4);
+  assert.equal(sparseBody(px,480,300),true);
+  px.fill(70,480*110*4,480*140*4);
+  assert.equal(sparseBody(px,480,300),false);
+});

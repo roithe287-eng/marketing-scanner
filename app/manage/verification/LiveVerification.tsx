@@ -12,6 +12,7 @@ import {
   type VerificationPack,
 } from '@/lib/scanVerification';
 import { RequestError, requestJson } from '@/lib/client/request';
+import { sparseBody } from '@/lib/captureQuality';
 import { inlineRaster } from '@/lib/pastedImage';
 import { surfaces } from '@/lib/studio';
 
@@ -202,13 +203,7 @@ export default function LiveVerification({ revision }: { revision: string }) {
                 if(!ctx)throw Error('미리보기 생성 실패');
                 ctx.drawImage(img,0,0,480,300);
                 const bytes=ctx.getImageData(0,0,480,300).data;
-                let sum=0,squares=0;
-                for(let i=0;i<bytes.length;i+=4){
-                  const v=(bytes[i]+bytes[i+1]+bytes[i+2])/3;
-                  sum+=v;squares+=v*v;
-                }
-                const n=bytes.length/4;
-                row.status=result.partial||squares/n-(sum/n)**2<36?'partial':'captured';
+                row.status=result.partial||sparseBody(bytes,480,300)?'partial':'captured';
                 const jpeg=thumb.toDataURL('image/jpeg',0.83);
                 show(old=>({...old,[key]:jpeg}));
                 row.label=img.width+' × '+img.height;
