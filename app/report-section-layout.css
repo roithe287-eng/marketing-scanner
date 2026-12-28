@@ -12,11 +12,13 @@
     margin:0; padding:0; border-block-start:0;
   }
   @container section-list (min-width:44rem) {
-    .report-section-workspace>.report-section-panel:not([data-visual-treatment=inline],[data-report-panel=search-scope],[data-report-panel=search-checklist]):has(>.section-reading:not([open])) {
+    /* A leading place brief owns its own row. A closed disclosure must never borrow its height. */
+    .report-section-workspace>.report-section-panel:not([data-visual-treatment=inline],[data-report-panel=search-scope],[data-report-panel=search-checklist]):has(>.section-reading:only-child:not([open])) {
       flex:1 0 calc((100% - var(--section-gap)) / 2);
+      display:grid;grid-template-columns:minmax(0,1fr);
     }
-    .report-section-panel:not([data-visual-treatment=inline])>.section-reading:not([open]) {
-      display:grid; align-content:start; min-block-size:100%;
+    .report-section-panel>.section-reading:only-child:not([open]) {
+      display:grid; align-content:center;
     }
   }
 

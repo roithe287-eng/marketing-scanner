@@ -138,7 +138,7 @@
   /* Compare the captured data, interpretation and next step across a single row. */
   #report-area #report-checklist .report-checklist-rows {gap:.82rem}
   #report-area #report-checklist .report-checklist-rows>article {
-    display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,2.24fr);align-items:start;
+    display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;
     gap:.64rem .74rem;padding:.94rem;min-width:0;
   }
   #report-area #report-checklist .report-checklist-rows>article>header {grid-column:1/-1;align-items:center;margin:0}
@@ -146,10 +146,14 @@
   #report-area #report-checklist .report-check-current {margin:0;grid-column:1}
   #report-area #report-checklist .report-check-current:last-child {grid-column:1/-1}
   #report-area #report-checklist .report-evidence-flow {
-    margin:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.26fr);
-    gap:.74rem;align-items:start;min-width:0;grid-column:1/-1;
+    margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:.74rem;align-items:stretch;min-width:0;grid-column:1/-1;
   }
-  #report-area #report-checklist .report-check-current + .report-evidence-flow {grid-column:2}
+  #report-area #report-checklist .report-check-current + .report-evidence-flow {grid-column:2/-1}
+  #report-area #report-checklist .report-checklist-rows>article:not([data-extended]):has(>.report-evidence-flow[data-columns="1"]) {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  #report-area #report-checklist .report-checklist-rows>article:not(:has(>.report-evidence-flow))>.report-check-current {grid-column:1/-1}
   #report-area #report-checklist .report-evidence-flow>div:only-child {grid-column:1/-1}
   #report-area #report-checklist :is(.report-check-current,.report-evidence-flow>div) {
     display:block;min-width:0;min-height:0;padding:.72rem .85rem;
@@ -341,7 +345,7 @@
   #report-area .naver-document-list summary {min-height:2.7rem;padding-block:.66rem}
   #report-area .citation-question h4 {letter-spacing:-.024em;line-height:1.4;text-wrap:balance}
   #report-area :is(.guide-outcomes,.work-before-after,.report-evidence-flow)>.report-role-box {
-    height:auto;align-self:start;
+    height:auto;align-self:stretch;
   }
   #report-area .report-purpose-checks {
     grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:.78rem;
@@ -421,9 +425,9 @@
   #report-area .report-competitor-exclusions {margin-top:.75rem;overflow-wrap:anywhere}
   #report-area .report-competitor-exclusions li {overflow-wrap:anywhere;word-break:normal}
   #report-area #report-execution-board .work-detail .report-evidence-flow[data-columns="4"] {
-    grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:.7rem;
+    grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:.7rem;
   }
-  #report-area #report-execution-board .report-evidence-flow>div {align-self:start;min-height:0}
+  #report-area #report-execution-board .report-evidence-flow>div {align-self:stretch;min-height:0}
   #report-area #report-execution-board .report-role-content {margin-top:.36rem}
 }
 
