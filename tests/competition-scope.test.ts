@@ -202,7 +202,19 @@ test('a freight operator has to show the requested mode of transport on its own 
 test('medical directory results stay out even on a new host while a hospital department is allowed',()=>{
  const candidate=(title:string,path:string)=>unrelatedPageReason({domain:'another.example',link:'https://another.example'+path,title},'정형외과');
  assert.ok(candidate('병원모아','/'));
+ assert.ok(candidate('새봄의원','/hospital/hospital-3539cb9c8acd'));
+ assert.ok(candidate('새봄의원 병원 진료과목·진료시간 | 부산 연제구 | 지역 안내','/view'));
+ assert.equal(candidate('우리병원 진료과목·진료시간 | 우리병원','/hospital/orthopedics'),undefined);
  assert.ok(candidate('한빛의원 진료시간·위치 (부산 연제구) | 정보','/listing'));
  assert.ok(candidate('부산 한빛의원','/병원/A1200099/'));
  assert.equal(candidate('진료과/의료진 - 정형외과 | 부산광역시의료원','/busanmc/?idx=12&mode=view&pCode=clinicstaff'),undefined);
+});
+
+test('giveaway-only items do not qualify as a standalone offer but a sale with a gift can qualify',()=>{
+ const check=(title:string)=>unrelatedPageReason({domain:'shop.example',link:'https://shop.example/product/101',title},'세럼');
+ assert.match(check('사은품_수딩 세럼 - 스토어')||'',/사은품/);
+ assert.ok(check('[증정품] 수딩 세럼'));
+ assert.equal(check('진정 세럼 50ml + 사은품 증정'),undefined);
+ assert.equal(check('[사은품 증정] 세럼 30ml'),undefined);
+ assert.equal(check('사은품 제작 전문몰'),undefined);
 });
