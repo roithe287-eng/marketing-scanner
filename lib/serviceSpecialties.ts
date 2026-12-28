@@ -21,9 +21,16 @@ const law:[string,RegExp][]=[
   ['개인회생·파산',/개인\s*(?:회생|파산)|채무\s*조정/u],
   ['부동산·임대차 분쟁',/(?:임대차|부동산)\s*(?:분쟁|소송)|명도\s*소송/u],
 ];
+const freight:[string,RegExp][]=[
+  ['해상운송',/해상\s*(?:화물\s*)?(?:운송|물류|포워딩)|ocean\s*freight/iu],
+  ['항공운송',/항공\s*(?:화물\s*)?(?:운송|물류|포워딩)|air\s*freight/iu],
+  ['육상운송',/육상\s*(?:화물\s*)?(?:운송|물류)/iu],
+];
 const rules:Record<string,[string,RegExp][]>= {
   insurance,travel,travel_booking:travel,legal:law,rehabilitation:law,
+  corp_cargo:freight,
   international_logistics:[
+    ...freight,
     ['해외·귀국 이사',/해외\s*이사|귀국\s*이사|국제\s*이삿짐|international\s*(?:moving|relocation)/iu],
     ['기업 화물·포워딩',/포워딩|기업\s*화물|해상\s*화물|항공\s*화물|freight\s*forwarding/iu],
   ],

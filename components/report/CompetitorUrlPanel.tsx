@@ -1,3 +1,4 @@
+import {recoverySummary} from '@/lib/competitorSchema';
 import React from 'react';
 import type {MarketingReport} from '@/lib/reportSchema';
 import {safeHttpUrl} from '@/lib/citationMeasurement';
@@ -26,7 +27,7 @@ export default function CompetitorUrlPanel({analysis:stored,linkToDetails=false}
   }
   const lookupIncomplete=research?.selectionStatus==='lookup_unavailable';
   const regional=scope?.area&&!scope.nationwide?scope:undefined;
-  if(lookupIncomplete&&!excluded.length&&!regional)return null;
+  if(lookupIncomplete&&!excluded.length&&!regional&&!research?.recovery)return null;
   const basis=scope?competitionScopeLabel(scope):analysis.searchKeyword;
   const checked=analysis.filtering?.metadataCheckedCount;
   const steps=[
@@ -36,7 +37,8 @@ export default function CompetitorUrlPanel({analysis:stored,linkToDetails=false}
   ];
   return <section className="report-card report-competitor-urls" data-page-model="competitor-urls" aria-label={official?'가발·헤어피스 경쟁사':'경쟁사 원문 URL'}>
     <header><h3>{!candidates.length?'경쟁사 후보 확인 결과':official?'같은 상품군을 판매하는 공식몰':confirmed?'원문으로 확인한 경쟁사':'저장된 경쟁사 후보'}</h3></header>
-    {!!research?.officialSources?.length&&<p className="report-note">
+    {!!research?.officialSources?.length&&scope?.kind==='commerce'&&<p className="report-note">같은 품목을 판매하는 쇼핑몰의 상품 상세 주소도 확인했습니다.</p>}
+    {!!research?.officialSources?.length&&scope?.kind!=='commerce'&&<p className="report-note">
       {research.webLookupFailed?'웹 검색 응답을 받지 못해 등록된 학원 공식 주소를 조회했습니다.':'웹 검색 결과와 등록된 학원 공식 주소를 함께 조회했습니다.'} 양쪽 원문에서 공통 과목과 수강 정보를 확인한 학원만 표시합니다.
     </p>}
     {regional&&<div className="competitor-local-area"><div><span>비교 기준 지역</span><strong>{areaLabel(regional)}</strong></div>
@@ -44,6 +46,7 @@ export default function CompetitorUrlPanel({analysis:stored,linkToDetails=false}
     <ol className="report-competitor-flow" aria-label="경쟁사 선정 과정">
       {steps.map(({label,value})=><li key={label}><span>{label}</span><strong>{value}</strong></li>)}
     </ol>
+    {research?.recovery&&<p className="report-note"><strong>추가 탐색</strong> · {recoverySummary(research)}</p>}
     {candidates.length?<ul className={`report-competitor-url-grid${official?' wig-store-list':''}`}>
       {candidates.map((candidate,index)=>{
         const name=(official?candidate.title:candidate.metaTitle||candidate.h1||candidate.domain).trim()||candidate.domain;

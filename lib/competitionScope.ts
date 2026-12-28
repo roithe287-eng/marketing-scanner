@@ -42,7 +42,7 @@ const facetRules:Record<string,[string,RegExp][]>={
   medical:[['한방',/한방|한의원/],['치과',/치과|치아|임플란트/],['피부과',/피부과/],['안과',/안과|라식|라섹/],['정형외과',/정형외과/],['성형외과',/성형외과/],['내과',/내과/],['소아',/소아청소년과|소아과/],['산부인과',/산부인과/],['이비인후과',/이비인후과/]],
   legal:[['변호사',/법무법인|법률사무소|변호사/],['세무',/세무/],['회계',/회계/],['노무',/노무/],['법무사',/법무사/]],
   professional:[['세무',/세무/],['회계',/회계/],['노무',/노무/],['변리',/변리/]],
-  education:[['미용',/미용|헤어|네일/],['외국어',/영어|어학|외국어/],['코딩',/코딩|프로그래밍/],['음악',/음악|피아노|보컬/],['마케팅',/마케팅|광고/]],
+  education:[['기업·직무교육',/(?:기업|임직원|재직자|직무|사내)\s*(?:맞춤(?:형)?\s*)?(?:교육|연수)/],['미용',/미용|헤어|네일/],['외국어',/영어|어학|외국어/],['코딩',/(?<!노)(?:코딩|프로그래밍)(?!\s*(?:없이|없는|불필요|이?\s*필요\s*없))/],['음악',/음악|피아노|보컬/],['마케팅',/마케팅|광고/]],
   home:[['시공',/인테리어|리모델링|시공/],['청소',/청소/],['방역·해충 방제',/해충\s*(?:방제|퇴치)|방역|소독/],['이사',/이사/],['수리',/수리|누수/]],
   fitness:[['필라테스',/필라테스/],['요가',/요가/],['골프',/골프/],['헬스',/헬스|피트니스|\bPT\b/i],['수영',/수영/],['테니스',/테니스/]],
   automotive:[['정비',/정비|수리|카센터/],['세차',/세차|디테일링/],['판매',/중고차|자동차\s*매장/]],
@@ -69,7 +69,8 @@ const profileTerms:Record<string,RegExp>={
   startup:/창업\s*(?:상담|컨설팅|지원)|사업화\s*멘토링/iu,
   insurance:/(?:자동차|운전자|기업|여행자|실손|건강|종신|정기|실비|배상책임)\s*보험|보험\s*(?:상담|대리점|중개)/iu,
   study_abroad:/유학원|유학\s*(?:수속|상담)|어학\s*연수/iu,
-  education:/(?:코딩|외국어|영어|미용|네일|음악|피아노|보컬|직무)\s*(?:학원|수업|교육|강의|과정)|수강\s*과정/iu,
+  corp_cargo:/(?:해상|항공|육상|국제)\s*(?:화물\s*)?(?:운송|운수|물류|포워딩)|화물\s*운송|포워딩/iu,
+  education:/(?:기업|사내|임직원|재직자)\s*(?:맞춤(?:형)?\s*)?(?:교육|연수)|(?:코딩|외국어|영어|미용|네일|음악|피아노|보컬|직무)\s*(?:학원|수업|교육|강의|과정)|수강\s*과정/iu,
   home:/(?:입주|이사)\s*청소|인테리어\s*시공|리모델링|누수\s*(?:수리|탐지)|해충\s*(?:방제|퇴치)/iu,
   home_service:/(?:입주|이사)\s*청소|인테리어\s*시공|리모델링|누수\s*(?:수리|탐지)|해충\s*(?:방제|퇴치)/iu,
   event:/웨딩\s*(?:촬영|스튜디오)|촬영\s*스튜디오|사진관|행사\s*대관|예식장/iu,
@@ -173,7 +174,7 @@ export function refineStoredCompetitionScope(saved:CompetitionScope|undefined,in
     ...(focus.length?{serviceSpecialties:focus}:{})};
 }
 
-const equivalent=[['home','home_service'],['legal','accounting','professional'],['hospitality','lodging'],['travel','travel_booking'],['medical_consulting','agency']];
+const equivalent=[['corp_cargo','international_logistics'],['home','home_service'],['legal','accounting','professional'],['hospitality','lodging'],['travel','travel_booking'],['medical_consulting','agency']];
 const known=(scope:CompetitionScope)=>!['service','unknown','mixed','organization'].includes(scope.profile)&&scope.kind!=='unknown';
 export function competitionMismatch(own:CompetitionScope,candidate:CompetitionScope,strict=true):string|undefined{
   if(candidate.profile==='public_service'&&own.kind!=='public_service')return '후보 URL에 자사의 제공 방식과 다른 공공·지원 안내가 확인됨';

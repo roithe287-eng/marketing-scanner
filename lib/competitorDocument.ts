@@ -1,3 +1,4 @@
+import {recoverySummary} from './competitorSchema';
 import {competitionScopeLabel} from './competitionScope';
 import type {MarketingReport} from './reportSchema';
 import type {ReportBlock} from './reportDocument';
@@ -10,9 +11,10 @@ export function buildCompetitorDocument(report:MarketingReport):ReportBlock[] {
   const b:ReportBlock[]=[];const add=(kind:ReportBlock['kind'],text:string,href?:string,emphasis?:string[])=>{b.push({kind,text,href,...(emphasis?.length?{emphasis}:{})});};
   const {analysis,rows,own}=model,r=analysis.research;
   if(analysis.ourSite?.scope)add('body',`비교 기준: ${competitionScopeLabel(analysis.ourSite.scope)}`);
+  if(r?.recovery)add('body',recoverySummary(r));
   if(r?.selectionMessage)add('body',r.selectionMessage);
   if(r?.provider==='official_wig_stores'||r?.provider==='public_web'){
-    if(r.officialSources?.length)add('body',r.webLookupFailed?'웹 검색 응답을 받지 못해 등록된 학원 공식 주소를 조회했습니다.':'웹 검색 결과와 등록된 학원 공식 주소를 함께 조회했습니다.');
+    if(r.officialSources?.length)add('body',analysis.ourSite?.scope?.kind==='commerce'?'같은 품목을 판매하는 쇼핑몰의 상품 상세 주소도 확인했습니다.':r.webLookupFailed?'웹 검색 응답을 받지 못해 등록된 학원 공식 주소를 조회했습니다.':'웹 검색 결과와 등록된 학원 공식 주소를 함께 조회했습니다.');
     if(analysis.competitors.length)add('subheading',r.provider==='official_wig_stores'?'같은 상품군을 판매하는 공식몰':'원문으로 확인한 경쟁사');
     for(const store of analysis.competitors){
       add('body',[store.metaTitle||store.title,store.selectionEvidence].filter(Boolean).join(' · '));
@@ -30,8 +32,8 @@ export function buildCompetitorDocument(report:MarketingReport):ReportBlock[] {
   add('body','X 상품·서비스 설명 = 업종별 앞의 두 기준의 표현 수 ÷ 4 × 100. Y 선택·이용 근거 = 뒤의 두 기준의 표현 수 ÷ 4 × 100. 각 기준은 중복을 제외하고 최대 2개 표현을 반영합니다. 업종 평균이나 성과 점수가 아닙니다.');
   add('body','제목·설명이 모두 있어야 좌표를 표시합니다. 0·100도 내부 여백을 두어 배치하고, 같은 좌표는 묶으며 버블 크기는 해당 업체들의 평균 단서 수를 사용합니다. 50은 안내선이며 합격·평균 기준이 아닙니다. 오른쪽 위나 비어 있는 영역이 성과 우위·시장 수요를 뜻하지 않습니다. 구버전은 설명의 OG 대체 여부가 미기록되어 엄밀한 비교에는 재진단이 필요합니다.');
   if(r){add('subheading','키워드 선정 및 검색 기록');add('body',r.keywordReason);add('body',`검색 시각(UTC): ${r.capturedAt} · 요청 ${r.requestedCount}건 · 응답 ${r.returnedCount}건 · API 시작 위치 ${r.apiStart}`);
-    add('body',`1차 통과 ${r.eligibleCount}개 · 수집 시도 ${analysis.filtering?.metadataCheckedCount??0}개 · HTTP 수집 성공 ${r.successfulPages}개 · 수집 한도 보류 ${r.budgetDeferredCount}개 · 최종 비교 ${r.selectedCount}개`);
-    add('body',`조회한 키워드: ${r.attemptedKeywords.join(' → ')}. 마지막 키워드의 결과만 비교합니다. 검색 결과 총 문서 수는 검색량이 아니므로 비교 수요로 사용하지 않습니다.`);
+    add('body',`1차 통과 ${r.eligibleCount}개 · 수집 시도 ${analysis.filtering?.metadataCheckedCount??0}개 · 원문 확인 ${r.successfulPages}개 · 수집 한도 보류 ${r.budgetDeferredCount}개 · 최종 비교 ${r.selectedCount}개`);
+    add('body',`조회한 키워드: ${r.attemptedKeywords.join(' → ')}. 업체 원문에서 제공 업무를 확인한 후보만 비교합니다. 검색 결과 총 문서 수는 검색량이 아니므로 비교 수요로 사용하지 않습니다.`);
     for(const e of r.keywordEvidence){add('body',`${e.field} · 확인 표현: ${e.matched.join(' · ')}`);add('body',e.text);}
     for(const a of r.alternatives)add('body',`미조회 대체 키워드 후보: ${a.keyword} · 근거 필드 ${a.fields.join(' / ')}`);
   }else add('body','이전 보고서에는 키워드 선정 근거와 검색 시각이 저장되지 않았습니다. 현재 보고서에 저장된 후보만 비교합니다.');
