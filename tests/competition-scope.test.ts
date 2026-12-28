@@ -179,7 +179,7 @@ test('a no-code sentence is not a coding school, and a shipping service heading 
 });
 
 test('directories, press, downloads and temporary links do not take the places of provider pages',()=>{
- const links=['https://db.hospitalk.net/hospital/clinic','https://search.chungoose.kr/services/training/seoul','https://host.example/docs/plan.pdf?download=yes','https://kind.krx.co.kr/report.htm','https://file.example/a?X-Amz-Signature=temporary','https://news.yna.co.kr/amp/view/1','https://provider.example/business'];
+ const links=['https://ohou.se/shop','https://m.ohou.se/item','https://db.hospitalk.net/hospital/clinic','https://search.chungoose.kr/services/training/seoul','https://host.example/docs/plan.pdf?download=yes','https://kind.krx.co.kr/report.htm','https://file.example/a?X-Amz-Signature=temporary','https://news.yna.co.kr/amp/view/1','https://provider.example/business'];
  const result=selectSearchCandidates(links.map(link=>({link,title:'기업교육',description:''})),'our.example','기업교육');
  assert.deepEqual(result.candidates.map(item=>item.link),[links.at(-1)]);
  assert.doesNotMatch(JSON.stringify(result),/temporary/);
