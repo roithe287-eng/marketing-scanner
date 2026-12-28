@@ -52,3 +52,16 @@
 }
 .ms-review select:not([multiple]) {-webkit-appearance:menulist; appearance:auto; padding-inline-end:12px}
 .ms-review :is(input,select,textarea,button,summary) {scroll-margin-block:150px 24px}
+.ms-review.ms-quick {max-width:760px; margin:16px auto; padding:8px 18px; background:#fff; border:1px solid #d5e1ee; box-shadow:0 3px 12px #14375a08}
+.ms-review .ms-picture input[hidden] {display:none!important}
+.ms-review .ms-picture {padding:14px; border-color:#dce6ef; background:#f7faff; border-radius:14px}
+.ms-review textarea.ms-paste {margin:0; padding:20px 14px; resize:none; height:auto; border:1.5px dashed #7a97b5; border-radius:12px; line-height:1.6; text-align:center; color:#142b46; background:#fff}
+.ms-review textarea.ms-paste::placeholder {color:#52677e; opacity:1}
+.ms-review .ms-toolbar,.ms-review .ms-switch {display:flex; align-items:stretch; gap:8px; flex-wrap:wrap; margin:10px 0 0}
+.ms-review .ms-switch {padding:4px; border-radius:12px; background:#eaf0f7}
+.ms-review .ms-toolbar button,.ms-review .ms-switch button {margin:0; flex:1 1 105px; min-width:0; padding:10px; border-radius:9px}
+.ms-review .ms-switch button {background:transparent;color:#496176}
+.ms-review .ms-switch button[aria-pressed=true] {background:white;color:#104d94;box-shadow:0 1px 5px #13395a1f}
+.ms-review button.ms-secondary {background:#fff; color:#263f5d; border:1px solid #c3d1df}
+.ms-review .ms-picture .ms-sub {margin:8px auto 0; line-height:1.55; text-align:center}
+.ms-review .ms-result p {white-space:pre-wrap; font-size:16px; line-height:1.65; text-align:left}

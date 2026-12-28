@@ -1,9 +1,11 @@
 'use client';
 import React,{useEffect,useRef,useState} from 'react';
+import {inlineRaster} from '@/lib/pastedImage';
+import ReviewCopy from './ReviewCopy';
 import {takeTab} from '@/lib/takeTab';
 import {compressImage,message,postLab} from '@/lib/labClient';
 
-export default function ReadImage({purpose,onRead}:{purpose:'product'|'headline';onRead:(text:string)=>void}){
+export default function ReadImage({purpose,onRead,unlimited=false,onChange,onBusy}:{unlimited?:boolean;onChange?:()=>void;onBusy?:(state:boolean)=>void;purpose:'product'|'headline';onRead:(text:string)=>void}){
   const [file,setFile]=useState<File>(),[busy,setBusy]=useState(false),[feedback,say]=useState('');
   const running=useRef(false);
   const [preview,setPreview]=useState(''),[capturable,enable]=useState(false);
@@ -16,37 +18,76 @@ export default function ReadImage({purpose,onRead}:{purpose:'product'|'headline'
     const src=URL.createObjectURL(file);setPreview(src);
     return ()=>URL.revokeObjectURL(src);
   },[file]);
+  function choose(next?:File){
+    if(running.current)return;
+    if(picker.current)picker.current.value='';
+    setPreview('');say('');setFile(next);onChange?.();
+  }
   async function capture(){
     if(running.current)return;
-    running.current=true;setBusy(true);say('');
+    choose();running.current=true;setBusy(true);onBusy?.(true);
     if(picker.current)picker.current.value='';
     setFile(undefined);
     try{setFile(await takeTab());}
     catch{say('탭 하나만 선택하거나 이미지 파일을 이용하세요.');}
-    finally{running.current=false;setBusy(false);}
+    finally{running.current=false;setBusy(false);onBusy?.(false);}
   }
   const name=purpose==='product'?'상품 라벨':'화면 대표 제목';
   async function read(){
     if(!file||running.current)return;
-    running.current=true;setBusy(true);say('이미지에서 글자를 읽고 있습니다.');
+    running.current=true;setBusy(true);onBusy?.(true);say('글자를 읽고 있습니다.');
     try{
       const image=await compressImage(file);
       const {lines}=await postLab<{lines:string[]}>({action:'read',purpose,image,consent:true});
       const value=lines.join('\n').trim();
       if(!value||value.length>(purpose==='product'?160:500))throw Error('판독 범위가 넓습니다. 필요한 부분만 잘라 확인하세요.');
-      onRead(value);setFile(undefined);if(picker.current)picker.current.value='';say('인식한 글자를 채웠습니다. 원본과 대조하세요.');
+      onRead(value);setFile(undefined);if(picker.current)picker.current.value='';say('인식 완료 · 원본과 대조하세요.');
     }catch(e){say(message(e));}
-    finally{running.current=false;setBusy(false);}
+    finally{running.current=false;setBusy(false);onBusy?.(false);}
   }
-  return <div className="ms-import">
-    <label>{name} 이미지로 자동 입력
-      <input ref={picker} type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={e=>{setFile(e.target.files?.[0]);say('');}}/>
-    </label>
-    {capturable&&<button type="button" disabled={busy} onClick={capture}>공개 탭 한 장 캡처</button>}
-    <p className="ms-sub">사용 권한이 있는 공개 이미지 · 8MB 이하. 개인정보와 다른 상품은 제외하세요. 전송에 동의하면 선택한 이미지 전체가 OpenAI로 전송됩니다.</p>
-    {file&&preview&&<><img className="ms-preview" src={preview} alt="전송 전 확인할 이미지"/>
-      <button type="button" disabled={busy} onClick={()=>{setFile(undefined);if(picker.current)picker.current.value='';say('');}}>선택 취소</button></>}
-    {file&&preview&&<button type="button" disabled={busy} onClick={read}>{busy?'판독 중…':'전송에 동의하고 읽기 · 상세 분석 1회 사용'}</button>}
+  return <div className="ms-import ms-picture" aria-busy={busy}
+    onDragOver={e=>e.preventDefault()}
+    onDrop={e=>{e.preventDefault();if(!busy&&e.dataTransfer.files.length===1)choose(e.dataTransfer.files[0]);}}
+    onPaste={e=>{
+      const files=e.clipboardData.files;
+      e.preventDefault();
+      const image=files.length===1?files[0]:!files.length?inlineRaster(e.clipboardData.getData('text/plain')):undefined;
+      if(!busy&&image?.type.startsWith('image/'))choose(image);
+      else if(!busy)say('이미지 한 장을 복사해 붙여 넣으세요.');
+    }}>
+    {!file&&<>
+      <textarea className="ms-paste" rows={2} aria-label={name+' 이미지 붙여넣기'} disabled={busy}
+        value="" onChange={()=>{}} placeholder="캡처를 붙여넣거나 이미지를 끌어오세요"/>
+      <div className="ms-toolbar">
+        <input hidden ref={picker} type="file" accept="image/jpeg,image/png,image/webp" disabled={busy}
+          aria-label={name+' 파일'} onChange={e=>choose(e.currentTarget.files?.[0])}/>
+        <button type="button" disabled={busy} onClick={()=>picker.current?.click()}>이미지 선택</button>
+        {capturable&&<button type="button" disabled={busy} onClick={capture}>탭 캡처</button>}
+      </div>
+      <p className="ms-sub">JPG · PNG · WebP, 최대 8MB</p>
+    </>}
+    {file&&<>{preview&&<><img className="ms-preview" src={preview} alt="전송 전 확인할 이미지"/>
+      <p className="ms-sub">사용 권한이 있는 공개 이미지만 선택하세요. 개인정보를 제외하고 전체 이미지를 OpenAI로 전송하는 데 동의하면 인식을 시작합니다.</p></>}
+      <div className="ms-toolbar">
+        <button type="button" className="ms-secondary" disabled={busy} onClick={()=>choose()}>다시 선택</button>
+        {preview&&<button type="button" disabled={busy} onClick={read}>{busy?'인식 중…':unlimited?'동의하고 인식하기':'동의하고 인식 · 상세 분석 1회'}</button>}
+      </div></>}
     <span role="status">{feedback}</span>
   </div>;
+}
+
+export function QuickImage({unlimited=false}:{unlimited?:boolean}){
+  const [mode,change]=useState<'headline'|'product'>('headline');
+  const [value,set]=useState(''),[busy,lock]=useState(false);
+  return <details className="ms-review ms-quick">
+    <summary>이미지에서 제목·상품 정보 읽기</summary>
+    <div className="ms-switch" role="group" aria-label="이미지 유형">
+      {(['headline','product'] as const).map(key=><button type="button" key={key} disabled={busy} aria-pressed={mode===key}
+        onClick={()=>{if(mode!==key){change(key);set('');}}}>{key==='product'?'상품 정보':'대표 제목'}</button>)}
+    </div>
+    <ReadImage key={mode} purpose={mode} onChange={()=>set('')} onBusy={lock} onRead={set} unlimited={unlimited}/>
+    {value&&<div className="ms-result"><strong>인식 결과</strong><p>{value}</p>
+      <ReviewCopy key={value} label="결과 복사" value={value}/>
+      <button className="ms-secondary" type="button" onClick={()=>set('')}>지우기</button></div>}
+  </details>;
 }

@@ -1,3 +1,4 @@
+import {QuickImage} from './report/ReadImage';
 import LabLinks from '@/components/LabLinks';
 import ScannerIcon from './report/ScannerIcon';
 import LandingScan from './LandingScan';
@@ -15,6 +16,7 @@ type Props = {
   checking?: boolean;
   compact?: boolean;
   singleUse?: boolean;
+  imageAccess?: "metered"|"unlimited";
   showOverview?: boolean;
   submittedUrl?: string;
   feedback?: ReactNode;
@@ -33,7 +35,7 @@ function revealFeature(event: React.MouseEvent<HTMLAnchorElement>) {
   if (details) details.open = true;
 }
 
-export default function LandingHero({ onSubmit, loading, allowed = false, checking = false, compact = false, singleUse = false, showOverview = !compact, submittedUrl, feedback }: Props) {
+export default function LandingHero({ imageAccess, onSubmit, loading, allowed = false, checking = false, compact = false, singleUse = false, showOverview = !compact, submittedUrl, feedback }: Props) {
   return <section className={`scanner-landing scanner-landing--gate${compact ? ' scanner-landing--compact' : ''}`} aria-labelledby="scanner-heading">
     <div className="jm-container">
       <div className="scanner-gate-hero">
@@ -64,6 +66,7 @@ export default function LandingHero({ onSubmit, loading, allowed = false, checki
           <ScanNotice inline={!compact} />
         </div>
       </div>
+      {showOverview&&!loading&&imageAccess&&<QuickImage unlimited={imageAccess==='unlimited'}/>}
       {showOverview && !loading && <LabLinks home/>}
       {showOverview && <LandingActivityPanel />}
       {showOverview && <div className="scanner-gate-details">
