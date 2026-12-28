@@ -161,6 +161,8 @@ export default function HomePage() {
     previousUrl={report?.url||storeReport?.url||restrictedReport?.url}
   />;
   const entry = <LandingHero
+    imageAccess={access.kind==='internal'?'unlimited':allowed&&plan==='monthly'&&access.account?.features.deepdive?
+      access.account.role==='admin'?'unlimited':'metered':undefined}
     onSubmit={handleAnalyze}
     loading={loading}
     allowed={allowed}
