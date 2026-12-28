@@ -30,6 +30,22 @@ export default function UrlForm({onSubmit,loading,submittedUrl,feedback,singleUs
   const submitLabel=loading?'분석 중...':unsupportedStore?'일반 웹사이트 주소를 입력하세요':smartstore?'스토어 제한 분석 시작':'진단 시작';
   const compactStore=smartstore&&!loading&&!showOptions;
   const [questions,setQuestions]=useState('');
+  useEffect(()=>{
+    if(!showOptions||loading||smartstore)return;
+    function apply(e:Event){
+      const list=(e as CustomEvent<unknown>).detail;
+      const field=document.querySelector<HTMLTextAreaElement>('.scanner-retry textarea#geo-questions');
+      if(!field||!Array.isArray(list)||list.length!==3||!list.every(v=>typeof v==='string'&&v.length<=250&&v.length>=5&&!/[\r\n]/.test(v)))return;
+      const next=list.join('\n');
+      if(questions.trim()&&questions!==next&&!window.confirm('지금 입력한 질문을 선택한 업종의 질문으로 바꿀까요?'))return;
+      setQuestions(next);setQuestionError('');
+      field.closest('.scanner-retry')?.setAttribute('open','');
+      field.closest('details')?.setAttribute('open','');
+      requestAnimationFrame(()=>{field.focus({preventScroll:true});field.scrollIntoView({block:'center'});});
+    }
+    document.addEventListener('scanner:questions',apply);
+    return ()=>document.removeEventListener('scanner:questions',apply);
+  },[showOptions,loading,smartstore,questions]);
   const [message,setMessage]=useState('');
   const [questionError,setQuestionError]=useState('');
   const entries=questions.split('\n').map(line=>line.trim()).filter(Boolean);

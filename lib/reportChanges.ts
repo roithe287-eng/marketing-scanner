@@ -97,8 +97,9 @@ export function compareSnapshot(current: MarketingReport, previous: PreviousSnap
 export function verifyHeadline(before:string, proposal:string, observed:string, methodMatched:boolean){
   const clean=(v:string)=>v.normalize('NFKC').replace(/\s+/g,' ').trim();
   const [old,target,current]=[before,proposal,observed].map(clean);
-  if(!methodMatched||!target||!current||!old||/[\[\]]|미확인/.test(target)||
+  if(!methodMatched||!target||!current||/[\[\]]|미확인/.test(target)||
      [before,observed].some(v=>/[\r\n]/.test(v.trim())||v.length>=500))return '판정 보류';
+  if(!old)return current===target?'현재 제안과 일치 · 이전 상태 미확인':'판정 보류';
   if(old===current)return '미변경';
   return current===target?'제안대로 변경':'다른 문구로 변경';
 }

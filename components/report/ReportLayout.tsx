@@ -141,7 +141,7 @@ export default function ReportLayout({report:storedReport,interactive=false,foll
     </div>
     <ReportHeader report={report} focus={focus} data={data} firstTaskCount={execution.first.length} actions={actions} topAnchor={false}/>
     {interactive&&<LiveReportTools report={report}/>}
-    {(followUpAccess||allowAiBrief)&&<ReportFollowUp ref={followUp} report={storedReport} access={followUpAccess} plan={execution} edits={pageEdits} pending={competitorLoading}/>}
+    {(followUpAccess||allowAiBrief)&&<ReportFollowUp canRead={allowAiBrief&&canDeepDive} ref={followUp} report={storedReport} access={followUpAccess} plan={execution} edits={pageEdits} pending={competitorLoading}/>}
     <ReportNavigation chapters={chapters}/>
     <div className="report-reading-tools"><ReportReadingKey/><ReportSectionFinder report={report}/></div>
     <Chapter id="overview" number="01" title="핵심 요약" note={notes.overview}>
@@ -173,7 +173,7 @@ export default function ReportLayout({report:storedReport,interactive=false,foll
         {id:'search-keywords',label:'키워드',children:<><KeywordWorkspace key={`${report.url}:${report.pageEvidence?.capturedAt||'legacy'}`} report={report} data={data}/>{report.keywordRankTracking&&<KeywordRankCard tracking={report.keywordRankTracking}/>}<SearchConsoleEvidencePanel target={searchTarget}/>{allowAiBrief&&<TrafficCheck key={searchTarget+report.llmCitationTest?.measuredAt} report={report}/>}</>},
         ...(report.serviceStrategy?[{id:'search-intents',label:'검색어와 연결할 페이지',children:<ServiceStrategyPanel embedded plan={report.serviceStrategy} view="search" purpose={report.sitePurpose}/>}]:[]),
         {id:'search-naver',label:'네이버 운영 점검',children:<NaverOptimizationPanel optimization={report.naverOptimization} targetUrl={report.url}/>},
-        {id:'search-official',label:'검색엔진별 기준',children:<><OfficialSeoPanel audit={report.officialSeoAudit} targetUrl={report.url}/>{productPages.map(page=><ProductOfferAuditCard key={page.url} audit={page.productOffer} url={page.url}/>)}</>},
+        {id:'search-official',label:'검색엔진별 기준',children:<><OfficialSeoPanel audit={report.officialSeoAudit} targetUrl={report.url}/>{productPages.map(page=><ProductOfferAuditCard canRead={allowAiBrief&&canDeepDive} key={page.url} audit={page.productOffer} url={page.url}/>)}</>},
         {id:'search-technical',label:'페이지·기술 점검',children:<SiteDiagnosticsPanel audit={report.siteDiagnostics}/>},
         {id:'search-scope',label:'수집·분석 범위',children:scope},
         ...(report.checklist?.length?[{id:'search-checklist',label:'기본 체크리스트',children:<DiagnosisChecklist checklist={report.checklist} issues={report.criticalIssues}/>}]:[]),

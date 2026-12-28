@@ -44,11 +44,11 @@ export function competitorGaps(report:MarketingReport){
 }
 
 export type FactType='휴무일'|'납기'|'서비스 지역';
-export type BusinessFact={type:FactType; value:string;branch:string;since:string;brand:string};
+export type BusinessFact={type:FactType; value:string;branch:string;since:string;brand:string;singleSite?:boolean};
 const normalize=(value:string)=>value.normalize('NFKC').toLowerCase().replace(/\s+/g,'');
 export function factConflicts(rows:Row[],fact:BusinessFact){
   const branch=normalize(fact.branch),brand=normalize(fact.brand),value=normalize(fact.value);
-  if(!brand||!branch||!value||!/^\d{4}-\d\d-\d\d$/.test(fact.since)||!Number.isFinite(Date.parse(fact.since)))return [];
+  if(!brand||(!branch&&!fact.singleSite)||!value||!/^\d{4}-\d\d-\d\d$/.test(fact.since)||!Number.isFinite(Date.parse(fact.since))||new Date(fact.since).toISOString().slice(0,10)!==fact.since)return [];
   return rows.flatMap(row=>{
     const date=Date.parse(row.measuredAt||'');
     if(!row.brandMentioned||!row.responseText||!Number.isFinite(date)||
@@ -56,20 +56,21 @@ export function factConflicts(rows:Row[],fact:BusinessFact){
     return row.responseText.split(/[\n.!?。]/).flatMap(sentence=>{
       const s=normalize(sentence);
       if(!s.includes(brand)||!s.includes(branch)||s.length>200||
-         /(?:제외|과거|예정|이전|이후|공휴일|명절|한시|변경|임시|예외|휴가|경우|추정|수도있|따라|아닙|않|또는|일부|격주|주차|문의|확인필요|[0-9]년|[0-9]월|[0-9]일자|지난|내년|작년|부터|까지)/.test(s))return [];
+         /(?:불가(?:능)?하지|영업하지|없|약속|주중에만|제외|과거|예정|이전|이후|공휴일|명절|한시|변경|임시|예외|휴가|경우|추정|수도있|따라|아닙|않|또는|일부|격주|주차|문의|확인필요|[0-9]년|[0-9]월|[0-9]일자|지난|내년|작년|부터|까지)/.test(s))return [];
       const withoutBranch=s.replace(brand,'').replace(branch,'');
+      if(!branch&&/(?:[가-힣]{2,}점|지사|지점|분점|본점|본사|센터별|매장별)/.test(withoutBranch))return [];
       if(/(?:[가-힣]+점(?:은|는|이|과|의|도|에서)|지점|본사|본점)/.test(withoutBranch))return [];
       let conflict=false;
       if(fact.type==='휴무일'){
         const days=s.match(/[월화수목금토일]요일/g)||[];
-        conflict=days.length===1&&days[0]===value&&new RegExp(value+'(?:에도|은|도|에)?(?:정상)?영업(?:합니다|중|하고|시간|해요|$)').test(s)&&!/휴무|쉬는|휴점|휴업/.test(s);
+        conflict=/^[월화수목금토일]요일$/.test(value)&&days.length===1&&days[0]===value&&new RegExp(value+'(?:에도|은|도|에)?(?:정상)?(?:영업|진료)(?:합니다|중|하고|해요|$)').test(s)&&!/휴무|쉬는|휴점|휴업|휴진|제한|취소|종료|중단/.test(s);
       }else if(fact.type==='납기'){
         const lead=withoutBranch.match(/납기(?:는|가|:)?(\d{1,3})영업일(?:입니다|이에요|소요|$)/);
         conflict=!!lead&&/^[1-9]\d{0,2}$/.test(value)&&Number(lead[1])!==Number(value)&&
           (withoutBranch.match(/\d+/g)||[]).length===1&&!/평균|최대|최소|통상|약|대략|이내/.test(s);
       }else{
         const start=withoutBranch.indexOf(value);
-        conflict=value.length>=2&&start>=0&&/^(?:은|는|에서도|에서|에|도)?(?:출장|서비스|배송|방문)(?:이|가|은|는)?(?:불가|불가능|어렵습니다|를제공하지)/.test(withoutBranch.slice(start+value.length));
+        conflict=value.length>=2&&start>=0&&/^(?:은|는|에서도|에서|에|도)?(?:출장|서비스|배송|방문)(?:이|가|은|는)?(?:불가(?:능)?(?:합니다|해요|입니다|$)|어렵습니다|를제공하지못합니다)/.test(withoutBranch.slice(start+value.length));
       }
       return conflict?[{question:row.question,sentence:sentence.trim(),date:row.measuredAt}]:[];
     });

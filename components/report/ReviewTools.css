@@ -12,3 +12,34 @@
 .ms-review .ms-sub {font-size:13px; color:#475569}
 .ms-review :focus-visible {outline:3px solid #2563eb; outline-offset:2px}
 @media print {.ms-review {display:none!important}}
+
+/* Keep labels and controls aligned inside narrow cards as well as full reports. */
+.ms-review {container-type:inline-size; padding:12px 16px; max-width:100%; box-sizing:border-box; word-break:keep-all}
+.ms-review > summary {display:flex; align-items:center; justify-content:space-between; min-height:44px; gap:12px; padding:6px 0; font-size:15px; line-height:1.55; text-align:left; list-style:none}
+.ms-review > summary::-webkit-details-marker {display:none}
+.ms-review > summary::after {content:""; flex:0 0 9px; width:9px; height:9px; border:solid #476184; border-width:0 2px 2px 0; transform:translateY(-2px) rotate(45deg); margin-inline:4px}
+.ms-review[open] > summary::after {transform:translateY(2px) rotate(225deg)}
+.ms-review[open] > summary {margin-bottom:12px; padding-bottom:12px; border-bottom:1px solid #dce3ec}
+.ms-review .ms-fields {align-items:end; gap:12px; margin:12px 0}
+.ms-review .ms-fields label {margin:0; text-align:left; line-height:1.55}
+.ms-review :is(input:not([type=checkbox]),textarea,select) {padding:9px 10px; max-width:100%; line-height:1.45; margin:6px 0 0; text-align:left; text-overflow:ellipsis}
+.ms-review :is(input:not([type=checkbox]):not([type=file]),select) {height:46px}
+.ms-review :is(input[type=file],textarea) {overflow:auto}
+.ms-review label:has(>input[type=checkbox]) {display:flex; align-items:flex-start; gap:10px; padding-block:9px; margin:4px 0; line-height:1.65; text-align:left}
+.ms-review label > input[type=checkbox] {flex:0 0 18px; margin:3px 0 0}
+.ms-review button {display:inline-flex; align-items:center; justify-content:center; max-width:100%; gap:6px; text-align:center; line-height:1.45; vertical-align:middle; margin:4px 0; white-space:normal; min-height:46px}
+.ms-review button+button {margin-inline-start:8px}
+.ms-review button:disabled {opacity:.68}
+.ms-review .ms-import {margin:12px 0; padding:10px 14px; border:1px solid #dbe5f1; background:#fff; border-radius:10px; min-width:0}
+.ms-review .ms-import span[role=status]:not(:empty) {display:block; margin:8px 0; color:#174e98}
+.ms-review .ms-result {text-align:left; border-radius:0 10px 10px 0; line-height:1.7; overflow-wrap:anywhere; word-break:normal}
+.ms-review fieldset {padding:0; min-inline-size:0}
+.ms-review fieldset+fieldset {margin-top:20px}
+@container (max-width: 485px) {
+  .ms-review .ms-fields {grid-template-columns:minmax(0,1fr)}
+  .ms-review button {width:100%}
+  .ms-review button+button {margin-inline-start:0}
+  .ms-review .ms-import {padding:8px 10px}
+}
+@media (max-width:540px) {.ms-review {padding:10px 12px}}
+.ms-review .ms-preview {display:block; width:100%; max-height:240px; object-fit:contain; margin:8px 0; background:#f1f5f9; border-radius:8px}

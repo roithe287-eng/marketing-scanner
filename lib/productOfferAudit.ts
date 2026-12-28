@@ -33,10 +33,18 @@ export function auditProductOffer($:CheerioAPI,objects:Record<string,unknown>[],
     return id?objects.find(node=>normalizeId(node['@id'],url)===id&&type(node['@type'],'Offer')&&Object.keys(node).length>2)||o:o;
   };
   const offer=candidates.length===1?findReference(candidates[0]):undefined;
+  // A trailing slash can differ on a canonical product link. Require a
+  // matching declared canonical URL, path and query to treat it as the same SKU.
+  const sameOffer=(raw:string)=>{
+    const link=normalizeId(raw,url).split('#')[0],page=normalizeId(url,url).split('#')[0];
+    if(link===page)return true;
+    const declared=$('link[rel="canonical"]');
+    return !!link&&declared.length===1&&normalizeId(declared.attr('href'),url)===link&&link.replace(/\/$/,'')===page.replace(/\/$/,'');
+  };
   const ambiguous=candidates.length>1 || !!offer&&(
     type(offer['@type'],'AggregateOffer')||Array.isArray(offer.priceSpecification)||
     Object.keys(offer).every(field=>field==='@id'||field==='@type') ||
-    !!offer.url&&typeof offer.url==='string'&&normalizeId(offer.url,url).split('#')[0]!==normalizeId(url,url).split('#')[0]
+    !!offer.url&&typeof offer.url==='string'&&!sameOffer(offer.url)
   );
   const priceSpec=record(offer?.priceSpecification)?offer.priceSpecification:undefined;
   const offeredPrice=ambiguous?'':priceFromText(clean(offer?.price??priceSpec?.price));
@@ -44,7 +52,7 @@ export function auditProductOffer($:CheerioAPI,objects:Record<string,unknown>[],
   const offeredInventory=ambiguous?'':stocks[clean(offer?.availability).split('/').at(-1)?.toLowerCase()||'']||'';
   const visible=(selector:string)=>$(selector).slice(0,100).toArray().flatMap(el=>{
     const node=$(el);
-    return node.closest('script,style,template,noscript,head,meta,[hidden],[aria-hidden="true"],del,s,[style*="display:none" i],[style*="display: none" i]').length?[]:[clean(node.text())];
+    return node.closest('script,style,template,noscript,head,meta,.displaynone,[hidden],[aria-hidden="true"],del,s,[style*="display:none" i],[style*="display: none" i]').length?[]:[clean(node.clone().find('.displaynone,[hidden],[aria-hidden="true"],script,style').remove().end().text())];
   });
   const prices=visible('[itemprop="price"],[data-product-price],#span_product_price_text,#product_price_text,.product-price,.sale-price,.price-sale,.current-price,.selling-price,.sale_price');
   const inventory=visible('[itemprop="availability"],[data-stock-status],.stock-status,.inventory-status,.soldout,.sold-out');
@@ -54,7 +62,7 @@ export function auditProductOffer($:CheerioAPI,objects:Record<string,unknown>[],
     {id:'inventory',label:'재고',page:unique(inventory.map(x=>visibleStocks[x.toLowerCase()]||'')),markup:offeredInventory},
   ] as const;
   const name=clean(product.name);
-  const heading=unique(visible('h1,[itemprop="name"].product-name,#span_product_name_text,.headingArea h2'));
+  const heading=unique(visible('h1,[itemprop="name"].product-name,#span_product_name_text,.headingArea h2,.infoArea .product_title,.infoArea .product_name_css .con'));
   const hasVariants=product.hasVariant||product.isVariantOf||product['@type']==='ProductGroup'||
     $('select[name*="option"],select[id*="option"],[itemprop="hasVariant"],.discount-price,[data-sale-price],del,s').length;
   const labelCheck=!ambiguous&&!hasVariants&&offer&&!priceSpec&&singleAmount(heading)&&singleAmount(name)&&
