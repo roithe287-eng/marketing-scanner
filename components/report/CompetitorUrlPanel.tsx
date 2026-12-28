@@ -49,7 +49,7 @@ export default function CompetitorUrlPanel({analysis:stored,linkToDetails=false}
         const name=(official?candidate.title:candidate.metaTitle||candidate.h1||candidate.domain).trim()||candidate.domain;
         const common=candidate.matchedOffer?.length?candidate.matchedOffer:sharedCompetitorOffering(scope,candidate.scope);
         const terms=[...new Set(common.length?common:candidate.matchedTerms||[])];
-        const source=candidate.sourceExcerpt||candidate.metaDescription;
+        const source=candidate.sourceExcerpt??candidate.metaDescription;
         const url=new URL(candidate.url);
         // Keep the exact destination. Omit advertising parameters only in the readable caption.
         const visibleQuery=url.search.slice(1).split('&').filter(part=>part&&!/^(?:utm_[^=]*|fbclid|gclid|msclkid)=/i.test(part)).join('&');
