@@ -1,11 +1,13 @@
 import type {AnswerContentPlan,AnswerIntent} from './answerContentSchema';
 
+type ServiceRule={suffix:string;match:RegExp;prefer?:RegExp};
+
 // One shared rule for each generic question, for both new and retained reports.
 // A consultation audience is not a sequence. "추가 검증" is not a change policy.
 export const serviceQuestions={
   scope:{
     suffix:'에서 확인할 제공 범위와 제외 항목은 무엇인가요?',
-    match:/제공\s*(?:범위|대상|항목|서비스|내용|합니다|해|되는)|(?:작업|업무|실행|지원|운영|포함|적용|이용|서비스)\s*범위|포함|제외|커리큘럼|주제|게시판/,
+    match:/제공\s*(?:범위|대상|항목|서비스|내용|합니다|해|되는)|(?:작업|업무|실행|지원|검토|검수|진단|조사|운영|포함|적용|이용|서비스)\s*범위|포함|제외|커리큘럼|주제|게시판/,
     prefer:/포함.{0,30}(?:별도|제외)|(?:별도|제외).{0,30}포함/,
   },
   price:{
@@ -16,7 +18,7 @@ export const serviceQuestions={
   process:{
     suffix:' 이용은 어떤 절차로 확인하고 진행하나요?',
     prefer:/(?:신청|계약|예약|접수|상담|결제)\s*(?:[전후]|이후|이전|완료)|→/,
-    match:/(?:신청|상담|접수|예약|계약|제출|결제|확정|이용|시작|검토|배정|등록)\s*(?:하기\s*)?(?:이후|이전|직후|완료|방법|과정|부터|까지|[전후](?:에|에는|부터|\s|,|$))|(?:절차|단계|순서)\s*[:：].{0,30}(?:신청|상담|접수|예약|계약|진행|제출|방문)|(?:신청|접수|상담|예약|제출|방문|계약).{0,22}(?:배정|확정|안내를 받|→|한 (?:뒤|다음))|(?:단계|먼저|이후|다음으로|마지막으로).{0,24}(?:신청|접수|예약|계약|제출|방문|발송|배정|결제)/,
+    match:/(?:신청|상담|접수|예약|계약|제출|결제|확정|이용|시작|검토|배정|등록)\s*(?:하기\s*)?(?:이후|이전|직후|완료|방법|과정|부터|까지|[전후](?:에|에는|부터|\s|,|$))|(?:절차|단계|순서)\s*[:：].{0,30}(?:신청|상담|접수|예약|계약|진행|제출|방문)|(?:신청|접수|상담|예약|제출|방문|계약).{0,22}(?:배정|확정|안내를 받|→|한 (?:뒤|다음))|(?:정리|제출|신청|확인|준비|작성|선택|배정)한 (?:뒤|다음).{0,28}(?:확인|진행|검토|신청|접수|제출|상담)|(?:단계|먼저|이후|다음으로|마지막으로).{0,24}(?:신청|접수|예약|계약|제출|방문|발송|배정|결제)/,
   },
   proof:{
     suffix:' 안내의 근거와 최신 조건은 어디에서 확인하나요?',
@@ -31,10 +33,10 @@ export const serviceQuestions={
     suffix:' 이용 중 변경·중단·추가 확인은 어떻게 안내하나요?',
     match:/(?:취소|중단|해지|해약|환불|연기|철회|재개|갱신|변경)(?:은|는|이|가|을|를|도)?\s*(?:시(?:\s|,|에)|신청|방법|절차|요청|접수|조건|기한|규정|기준|가능|불가|안내|수수료|처리|정책|할|하려|된 경우|필요(?:하|한)|가능한|하실|됩니다|하시면|하시려면|해\s*주세요|원할|원하|희망)|(?:취소|중단|해지|환불|변경)(?:은|는|이|가|을|를)?[^.·]{0,42}(?:까지|전날|이내|영업일|신청서|가능합|불가합|협의|담당자에게|고객센터|문의해)|(?:전날|이전|이내|당일|까지|고객센터|담당자에게)[^.·]{0,20}(?:취소|해지|중단|변경|환불)|(?:수정|정정|추가)\s*(?:요청|신청|접수|절차|방법)/,
   },
-} satisfies Partial<Record<AnswerIntent,{suffix:string;match:RegExp;prefer?:RegExp}>>;
+} satisfies Partial<Record<AnswerIntent,ServiceRule>>;
 
 // Keep the best service answer independent of which detail page finished first.
-export function serviceRule(intent:AnswerIntent,question:string){
+export function serviceRule(intent:AnswerIntent,question:string):ServiceRule|undefined{
   if(!Object.hasOwn(serviceQuestions,intent))return;
   const rule=serviceQuestions[intent as keyof typeof serviceQuestions];
   if(question.endsWith(rule.suffix))return rule;

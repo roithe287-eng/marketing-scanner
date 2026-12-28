@@ -203,7 +203,7 @@ export function buildAnswerContentPlan(data:AnswerPageData,suggestion?:unknown):
     const relevance=(s:AnswerSource)=>{
       const detailPage=Number(!!s.url&&s.url!==data.finalUrl);
       const route=purpose.business?.id==='international_logistics'&&row.intent==='price'&&/출발지/.test(s.text)&&/도착지/.test(s.text);
-      const preferred=rule&&'prefer' in rule&&rule.prefer.test(s.text);
+      const preferred=rule?.prefer?.test(s.text);
       return detailPage+(route||preferred?2:0);
     };
     const matched=pool.filter(p=>p.kind==='body'&&p.text.length>=12&&match.test(p.text))
