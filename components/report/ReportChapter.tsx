@@ -84,7 +84,7 @@ export function ExpandableReport({children}:{children:React.ReactNode}){
   const root=useOpenDetails(expanded,false);
   return <ReportExpanded.Provider value={expanded}>
     <ToggleReport.Provider value={()=>setExpanded(v=>!v)}>
-      <div className="report-v2 report-focused report-continuous" id="report-area" ref={root}>
+      <div className="report-v2 report-focused report-continuous" id="report-area" data-expanded-report={expanded||undefined} ref={root}>
         {children}
       </div>
     </ToggleReport.Provider>

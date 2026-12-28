@@ -316,7 +316,7 @@
   #answer-content .briefing-pair {gap:.55rem;margin:.55rem 0 0;align-items:start}
   #answer-content .briefing-pair .briefing-details {margin:0}
   /* A full-width draft must not create empty columns next to the two instructions. */
-  #answer-content .briefing-steps {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:.55rem;align-items:stretch}
+  #answer-content .briefing-steps {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem;align-items:stretch}
   #answer-content .briefing-steps>div {border:1px solid var(--scanner-line);border-radius:.55rem;background:var(--scanner-panel)}
   #answer-content .briefing-steps>div>strong:first-child {display:flex;align-items:center;gap:.4rem;font-size:1.05rem;color:var(--scanner-body);margin-bottom:.38rem}
   #answer-content .briefing-steps :is(ol,ul) {list-style:decimal;padding-left:1.25rem}

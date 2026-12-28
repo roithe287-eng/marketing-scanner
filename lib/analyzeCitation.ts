@@ -1,3 +1,4 @@
+import {observedOperator} from './observedLabels';
 import {measurementBrand} from './reviewDefaults';
 import {repairAreaLabel,repairSearchAreas} from './homeRepair';
 import {budgetFetch,budgetSignal} from './runtime/budget';
@@ -166,7 +167,7 @@ async function measure(q:Question, brand:string, target:string): Promise<LlmCita
 export async function analyzeCitation(data: ExtractedWebsiteData, custom?: string[], options: {fixedQuestions?: CitationQuestion[]; fresh?: boolean; internalReview?: boolean} = {}): Promise<LlmCitationTest|null> {
   if (process.env.ENABLE_LLM_CITATION === 'false') return null;
   const target = data.finalUrl || data.url;
-  const brand = measurementBrand(target,data.ogSiteName,data.title,data.description);
+  const brand = measurementBrand(target,observedOperator(data),data.title,data.description);
   const purpose=analyzeWebsitePurpose(data);
   const identity = digest(JSON.stringify([VERSION,target,brand,purpose.kind,purpose.goal,data.title,data.description,data.bodyText.slice(0,1800),data.medicalAudit?.profiles.map(p=>p.id),data.productContext?.status==='observed'?data.productContext.sources.map(p=>[p.url,p.name,p.categories]):[],data.diagnosticSeed?.page.localPlaceEvidence?.repair,options.fixedQuestions || custom || [],process.env.OPENAI_CITATION_MODEL]));
   const redis = options.internalReview ? null : getRedisClient();

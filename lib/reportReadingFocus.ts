@@ -44,7 +44,9 @@ export const checkoutNotice=/본\s*결제\s*창|결제\s*진행\s*중에|에스�
 export const pressOrNews=/보도\s*자료|언론\s*보도|언론에 비친|뉴스룸|기사\s*보기|언론사|공지\s*사항|보도기사|(?:뉴스|신문)\s*기자/;
 export const customerVoice=/상품\s*후기|구매\s*후기|사용\s*후기|고객\s*(?:후기|사례|리뷰|의견)|이용\s*후기|수강\s*후기|리뷰\s*게시판|고객사\s*인터뷰|review\b|생각합니다[.!]?(\s|$)|구입했|구매했|써보니|사용해\s*보니|만족합니|맘에\s*들|[★⭐]{2,}|(?:정기\s*배송\s*)?\d+\s*회차\s*[가-힣][*＊]+[가-힣]?님|[가-힣][*＊]+[가-힣]님(?:\s|$)/i;
 const joinText=(g:SourceGroup)=>g.heading+' '+g.text;
-export const isCatalogQuote=(s:string)=>retailPrice.test(s)&&merchandise.test(s);
+const ancillaryCharge=/(?:배송|운송|반품|교환|택배)\s*(?:비(?:용)?|료|요금)|(?:구매|주문)\s*시\s*무료|무료\s*배송|할인(?!가)|적립|쿠폰|포인트|남은\s*시간|이상\s*(?:구매|주문)/;
+export const separateCharge=(s:string)=>ancillaryCharge.test(s)&&!/(?:판매가|할인가|정상가|소비자가|상품\s*가격)\s*[:：]?\s*\d/.test(s);
+export const isCatalogQuote=(s:string)=>retailPrice.test(s)&&merchandise.test(s)&&!separateCharge(s);
 export const givingAction=/정기\s*(?:기부|후원)|일시\s*(?:기부|후원)|(?:기부|후원|모금)\s*(?:하기|신청|참여|안내|방법|금액|분야|종류|내역)|기부자|나눔\s*참여|기부금\s*영수증/;
 const givingStep=/(?:기부|후원|모금)\s*(?:하기|하러|신청|참여|안내|방법|시작|절차|바로가기|하실|하시면|하려면)|(?:정기|일시|일회)\s*(?:기부|후원)(?!자|금|자님)|나눔\s*참여/;
 const deliveryPolicy=/출고|(?<!정기\s?)배송(?!지\s*입력)|정기\s*배송\s*(?:일정|주기|변경|해지|취소|비용|안내|주문|시작일)|반품|교환|환불|수거|도착\s*예정|발송일/;

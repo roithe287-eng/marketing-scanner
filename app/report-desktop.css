@@ -216,7 +216,7 @@
   #report-area #report-platform-application .apply-field p {font-size:var(--pc-body);line-height:1.6;word-break:keep-all;overflow-wrap:anywhere;margin:.2rem 0 0}
   #report-area #report-platform-application .apply-field strong {font-size:.92rem;font-weight:700;line-height:1.4}
   #report-area #report-platform-application .apply-field [role=status]:empty {display:none}
-  #report-area .report-roadmap-grid>li {align-self:start}
+  #report-area .report-roadmap-grid>li {align-self:stretch}
   #report-area .report-roadmap-grid .report-numbered-list>li {min-width:0;overflow-wrap:anywhere;word-break:keep-all}
 
   /* The examples control sits below the term. Expanded editors use all three columns. */
@@ -393,7 +393,7 @@
   }
   #report-area .report-competitor-url-grid {
     display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18.5rem),1fr));
-    align-items:start;gap:.85rem;margin-inline:auto;
+    align-items:stretch;gap:.85rem;margin-inline:auto;
   }
   #report-area .report-competitor-urls .report-competitor-url-card {
     max-width:none;min-width:0;gap:.54rem;padding:.86rem;line-height:1.5;

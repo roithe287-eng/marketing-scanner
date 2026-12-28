@@ -7,6 +7,44 @@
     --line-soft:#d9e3ed;
   }
 
+  #report-area :is(.report-roadmap-grid,.report-quickwin-grid,.report-competitor-url-grid) {
+    align-items:stretch;
+    gap:var(--row-gap);
+  }
+  #report-area :is(.report-roadmap-grid,.report-quickwin-grid,.report-competitor-url-grid)>:is(li,article) {
+    align-self:stretch;
+    align-content:start;
+    min-inline-size:0;
+    overflow-wrap:anywhere;
+  }
+  #report-area .report-roadmap-grid>li>header {padding:var(--card-inset)}
+  #report-area .report-competitor-url-grid>li:not(:only-child) {
+    display:flex;
+    flex-direction:column;
+    align-items:stretch;
+  }
+  #report-area .report-competitor-url-grid>li:not(:only-child)>.work-link {
+    margin-block-start:auto;
+    align-self:center;
+  }
+  #report-area #answer-content .briefing-pair {align-items:stretch}
+  #report-area #answer-content .briefing-steps>div {padding:var(--card-inset)}
+  #report-area[data-expanded-report] :is(.source-mobile-choice .report-choice-value>span,
+    .source-browser-list button>strong,.work-card-action>p) {
+    display:block;
+    -webkit-line-clamp:unset;
+    white-space:normal;
+    overflow:visible;
+    overflow-wrap:anywhere;
+    max-block-size:none;
+  }
+  #report-area[data-expanded-report] .source-mobile-choice .report-choice-value {
+    block-size:auto;
+    max-block-size:none;
+    white-space:normal;
+    overflow-wrap:anywhere;
+  }
+
   /* One selectable result per metric, with the figure in the same focus target. */
   #report-tools .sd-live {container:live-review / inline-size}
   #report-tools .sd-review {

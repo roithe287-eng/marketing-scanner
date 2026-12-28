@@ -1,3 +1,4 @@
+import {observedOperator} from './observedLabels';
 import {repairQueries} from './homeRepair';
 import {naverReportSearchAllowed} from './naverReportPolicy';
 import {siteIdentity} from './siteIdentity';
@@ -27,11 +28,11 @@ async function generateKeywords(
   if(repair&&data.industryDecision?.status==='matched')return repairQueries(repair);
   const business=analyzeBusinessContext(data);
   if(business?.id==='international_logistics'||business?.industry==='fortune'){
-    const brand=data.ogSiteName||data.title.split(/[|–·]/)[0].split(' - ')[0].trim();
+    const brand=observedOperator(data)||data.title.split(/[|–·]/)[0].split(' - ')[0].trim();
     return [...new Set([brand,...business.keywords].filter(k=>k.length>=2&&k.length<=30))].slice(0,MAX_KEYWORDS);
   }
   if(data.communityContext){
-    const brand=data.ogSiteName||data.title.split(/[|–·]/)[0].split(' - ')[0].trim();
+    const brand=observedOperator(data)||data.title.split(/[|–·]/)[0].split(' - ')[0].trim();
     return [...new Set([brand,...marketKeywordCandidates(data).map(k=>k.keyword)].filter((k):k is string=>typeof k==='string'&&k.length>=2&&k.length<=30))].slice(0,MAX_KEYWORDS);
   }
   const bodyPreview = (data.bodyText || "").slice(0, 2000);
