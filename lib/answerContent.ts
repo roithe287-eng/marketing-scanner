@@ -1,3 +1,4 @@
+import {serviceRule} from './serviceQuestionEvidence';
 import {academyLabel,academySubjects} from './languageAcademy';
 import {providerIdentity,isContextOnlyEvidence,isSecondarySection,isOtherBranch} from './websiteIdentity';
 import {z} from 'zod';
@@ -196,7 +197,20 @@ export function buildAnswerContentPlan(data:AnswerPageData,suggestion?:unknown):
   const guideFor=(intent:AnswerIntent):IntentGuide=>{const q=expanded?.find(q=>q.intent===intent);return detail?ANSWER_GUIDES[intent]:q?{...q,question:()=>q.question,template:()=>q.template}:purposeGuide(intent,purpose);};
   const intents:AnswerIntent[]=detail?['delivery','minimum','price']:expanded?.map(q=>q.intent)||defaultIntents(primary?.term||'',pool,purpose);
   const fallbackRows=intents.map(intent=>({question:guideFor(intent).question(primary?.term||'이 페이지'),intent,evidenceIds:[] as string[],missingFacts:guideFor(intent).fields}));
-  const rows=fixedBusiness||expanded?fallbackRows.map(row=>{const matched=pool.filter(p=>p.kind==='body'&&guideFor(row.intent).match.test(p.text)).sort((a,b)=>{const relevance=(s:AnswerSource)=>Number(!!s.url&&s.url!==data.finalUrl)+(purpose.business?.id==='international_logistics'&&row.intent==='price'&&/출발지/.test(s.text)&&/도착지/.test(s.text)?2:0);return relevance(b)-relevance(a);});const source=matched[0]?.url;return {...row,evidenceIds:matched.filter(p=>p.url===source).slice(0,2).map(p=>p.id)};}):assisted?ai!.questions.map((q,i)=>isNonCommerce(purpose)&&(!intents.includes(q.intent)||!detail&&outOfPurpose(q.question,purpose))?fallbackRows[i]:q):fallbackRows;
+  const rows=fixedBusiness||expanded?fallbackRows.map(row=>{
+    const {match}=guideFor(row.intent);
+    const rule=expanded&&serviceRule(row.intent,row.question);
+    const relevance=(s:AnswerSource)=>{
+      const detailPage=Number(!!s.url&&s.url!==data.finalUrl);
+      const route=purpose.business?.id==='international_logistics'&&row.intent==='price'&&/출발지/.test(s.text)&&/도착지/.test(s.text);
+      const preferred=rule&&'prefer' in rule&&rule.prefer.test(s.text);
+      return detailPage+(route||preferred?2:0);
+    };
+    const matched=pool.filter(p=>p.kind==='body'&&p.text.length>=12&&match.test(p.text))
+      .sort((a,b)=>relevance(b)-relevance(a)||(rule?(a.url||'').localeCompare(b.url||''):0));
+    const source=matched[0]?.url;
+    return {...row,evidenceIds:matched.filter(p=>p.url===source).slice(0,2).map(p=>p.id)};
+  }):assisted?ai!.questions.map((q,i)=>isNonCommerce(purpose)&&(!intents.includes(q.intent)||!detail&&outOfPurpose(q.question,purpose))?fallbackRows[i]:q):fallbackRows;
   const usedQuestions=new Set<string>();
   const questions:AnswerQuestion[]=primary?rows.map((row,i)=>{
     const guide=guideFor(row.intent);
