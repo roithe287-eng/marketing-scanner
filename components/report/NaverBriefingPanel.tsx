@@ -40,7 +40,7 @@ function TrialTable({question,site,rows,onChange}:{question:string;site:string;r
     })}
     <div role="status" aria-live="polite">
       {recorded&&<><ul className="ms-facts"><li>브랜드 언급 {counts.brand}</li><li>자사 출처 {counts.source}</li></ul>
-        <p className="ms-sub">브리핑 표시 {counts.shown}회 · 미표시 {counts.absent}회 · 확인 불가 {counts.failed}회<br/>브리핑이 표시된 회차 중 각 항목을 확인한 경우만 집계합니다.</p></>}
+        <p className="ms-sub">브리핑 표시 {counts.shown}회 · 미표시 {counts.absent}회 · 확인 불가 {counts.failed}회<br/>{counts.shown?'브리핑이 표시된 회차 중 각 항목을 확인한 경우만 집계합니다.':'계산 불가 · 브리핑이 표시된 회차가 없습니다.'}</p></>}
     </div>
     {recorded&&<ReviewCopy key={record} value={record} label="확인 기록 복사"/>}
     <p className="ms-sub">{briefingScope}</p>

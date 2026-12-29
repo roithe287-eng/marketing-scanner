@@ -16,7 +16,7 @@ export function ObservationOverview({citation}:{citation:LlmCitationTest}) {
     <div className="grid gap-3 md:grid-cols-2"><MetricRing label="브랜드 미포함 질문 · 자사 인용" value={data.unbrandedRate} numerator={data.unbrandedCount} denominator={data.unbrandedTotal} color="#3564a7"/><MetricRing label="브랜드 포함 질문 · 자사 인용" value={data.brandedRate} numerator={data.brandedCount} denominator={data.brandedTotal}/></div>
     <dl className="report-ai-metrics">
       <div><dt>우리 페이지를 출처로 연결</dt><dd>{data.sourceTotal?`${data.sourceTotal}건 중 ${data.sourceCount}건 (${data.citationRate}%)`:'출처를 판정할 답변이 없습니다.'}</dd></div>
-      <div><dt>답변에 우리 이름이 등장</dt><dd>{data.mentionTotal?`${data.mentionTotal}건 중 ${data.mentionCount}건 (${data.mentionRate}%)`:'브랜드 언급을 판정할 답변이 없습니다.'}</dd></div>
+      <div><dt>답변에 우리 이름이 등장</dt><dd>{data.mentionTotal?`${data.mentionTotal}건 중 ${data.mentionCount}건 (${data.mentionRate}%)`:'계산 불가 · 브랜드 언급을 판정할 답변이 없습니다.'}</dd></div>
       {data.unclassifiedTotal>0&&<div><dt>질문 유형 미분류</dt><dd>{data.unclassifiedTotal}건 · 전체 인용 집계에 포함</dd></div>}
     </dl>
     <p className="mt-2 text-sm leading-7 text-jm-gray">브랜드명·도메인을 지정한 질문과 일반 고객 질문을 분리합니다. 이 표본의 관측이며 시장 전체 노출률·검색 점유율이나 반복 측정으로 검증한 확률이 아닙니다.</p>
