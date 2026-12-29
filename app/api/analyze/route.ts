@@ -1,3 +1,4 @@
+import {measureBriefing,verifiedBriefing} from '@/lib/naverBriefingProvider';
 import {verifyOwnerRun} from '@/lib/verificationAccess';
 import {attributeReferral} from '@/lib/saas/lab';
 import {captureReading} from '@/lib/saas/labHistory';
@@ -171,12 +172,18 @@ export async function POST(req: NextRequest) {
     //    - Keyword Rank (v45-W2)
     const t1 = Date.now();
     const optionalBudget=Math.max(1,remainingBudget()-2500);
-    const [report, discoverability, llmCitation, keywordRank, answerContent, hospitalRegistry, storeRegistry, restaurantRegistry] = await Promise.all([
+    // Only generated questions grounded in this site are eligible. No free-form GEO input.
+    const answerTask=pageIdentified
+      ?optionalStage('answerContent','네이버 대응 콘텐츠 개선안',Math.min(26_000,optionalBudget),()=>analyzeAnswerContent(websiteData))
+      :Promise.resolve(deferred);
+    const briefingTask=answerTask.then(({value})=>value&&industryMatched
+      ?measureBriefing(websiteData,value):undefined).catch(()=>undefined);
+    const [report, discoverability, llmCitation, keywordRank, answerContent, naverBriefing, hospitalRegistry, storeRegistry, restaurantRegistry] = await Promise.all([
       analyzeMarketing(websiteData),
       pageIdentified?optionalStage('discoverability','AI 검색 준비도',Math.min(34_000,optionalBudget),()=>analyzeDiscoverability(websiteData)):deferred,
       pageIdentified?optionalStage('citation','GEO 답변·출처 관측',Math.min(34_000,optionalBudget),()=>analyzeCitation(websiteData,geoQuestions?.map((q:string)=>q.trim()),{internalReview})):deferred,
       pageIdentified?optionalStage('keywords','네이버 키워드 관측',Math.min(30_000,optionalBudget),()=>analyzeKeywordRank(websiteData)):deferred,
-      pageIdentified?optionalStage('answerContent','네이버 대응 콘텐츠 개선안',Math.min(26_000,optionalBudget),()=>analyzeAnswerContent(websiteData)):deferred,
+      answerTask, briefingTask,
       hasMedicalService?collectHospitalRegistry(websiteData.diagnosticSeed?.page.localPlaceEvidence,websiteData.finalUrl,!!websiteData.collectionNotice):undefined,
       checkStore?collectStoreRegistry(localBusiness,!!websiteData.collectionNotice):undefined,
       !hasMedicalService?collectRestaurantRegistry(localBusiness,!!websiteData.collectionNotice):undefined,
@@ -210,6 +217,9 @@ export async function POST(req: NextRequest) {
     if(websiteData.medicalAudit)report.siteDiagnostics.medicalAudit=withMedicalCitation(websiteData.medicalAudit,llmCitation.value,websiteData.finalUrl);
     report.keywordRankTracking = keywordRank.value;
     report.answerContentPlan = pageIdentified?(answerContent.value||buildAnswerContentPlan(websiteData)):null;
+    // Overwrite any such field supplied by generated marketing copy.
+    delete report.naverBriefing;
+    if(naverBriefing)report.naverBriefing=naverBriefing;
     report.serviceStrategy = pageIdentified?buildServiceStrategy(websiteData):undefined;
 
     report.adWasteSimulation=null; // Page scores cannot establish ad waste or savings.
@@ -229,7 +239,7 @@ export async function POST(req: NextRequest) {
     if(websiteData.collectionNotice)report.analysisWarnings.push({key:'source',label:websiteData.collectionNotice,status:'unavailable'});
     const reviewed=MarketingReportSchema.safeParse(finalizeReportEvidence(report,websiteData));
     if(!reviewed.success)throw new AccessError(502,'진단 결과의 필수 항목을 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.');
-    const reviewedReport=reviewed.data;
+    const reviewedReport=verifiedBriefing(reviewed.data);
 
     console.log(`[타이밍] 총 소요: ${Date.now() - t0}ms`);
 
