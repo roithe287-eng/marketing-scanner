@@ -363,6 +363,9 @@ const providerReserves=new Map<string,string[]>([
   ['기업·직무교육',['https://www.kshrd.com/page/sub01_03']],
 ]);
 const productReserves=new Map<string,string[]>([
+  ['달력스티커',[
+    'https://7321design.co.kr/product/2027-달력스티커-세트/9051/category/831/display/1/',
+  ]],
   ['드립백',[
     'https://www.dblcoffee.com/product/드립백-30개입-박스/472/category/24/display/1/',
     'https://www.jparkkorea.com/category/드립백/637/',
@@ -388,6 +391,7 @@ function replacementQueries(scope:CompetitionScope,attempted:string[],commerce:b
   const terms=commerce?attempted.map(q=>q.replace(/\s*쇼핑몰$/,'')+' 판매가 장바구니')
     :attempted.map(q=>q+' 공식 홈페이지');
   if(commerce&&petToyScope(scope))terms.unshift('반려동물 용품 강아지 장난감 판매가 장바구니','애견 장난감 강아지 장난감 전문몰 구매하기');
+  if(scope.retailItems?.includes('달력스티커'))terms.unshift('달력 스티커 세트 판매가 장바구니','캘린더 스티커 구매하기');
   if(scope.retailItems?.includes('우드 트레이'))terms.unshift('원목 쟁반 판매가','나무 서빙 트레이 구매');
   if(scope.profile==='visit_exhibit')terms.unshift('미술관 관람안내 기획전시 공식 홈페이지','미술관 전시 관람시간 오시는 길');
   if(scope.profile==='corp_cargo'&&scope.serviceSpecialties?.includes('해상운송'))terms.unshift('해상운송 국제물류 포워딩 회사 FCL LCL 사업분야');

@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {answerMentionsBrand,brandMentioned,aggregateCitation} from '../lib/citationMeasurement';
+import {retailItems} from '../lib/retailOffer';
+import {competitionMismatch,type CompetitionScope} from '../lib/competitionScope';
 import {measurementBrand} from '../lib/reviewDefaults';
 import {briefCounts,type BriefingTrial} from '../lib/naverBriefingReview';
 import {unrelatedPageReason} from '../lib/competitorRoles';
@@ -82,4 +84,16 @@ test('exhibition questions distinguish listening to a tour from applying for a j
   assert.equal(rows.length,5);
   assert.match(rows[2].question,/관람객.*작품 해설을 들으려면/);
   for(const row of rows.slice(1))assert.doesNotMatch(row.question,/가상미술관|모집|채용|재단|art\.example/);
+});
+
+test('calendar stickers do not match diaries or desk calendars just because both are stationery',()=>{
+  const url='https://example.org/p';
+  const stationery=(title:string):CompetitionScope=>({version:1,sourceUrl:url,profile:'commerce',kind:'commerce',label:'상품 판매',
+    area:'',destinations:[],nationwide:false,specialties:['도서·문구'],retailItems:retailItems(title,[],url)});
+  const target=stationery('[날짜형] 2027 달력스티커 세트');
+  assert.deepEqual(target.retailItems,['달력스티커']);
+  assert.ok(competitionMismatch(target,stationery('2027년도 다이어리 2면 1주')));
+  assert.ok(competitionMismatch(target,stationery('2027 탁상 달력')));
+  assert.equal(competitionMismatch(target,stationery('다이어리용 캘린더 스티커')),undefined);
+  assert.equal(competitionMismatch(target,stationery('달력 스티커 세트')),undefined);
 });
