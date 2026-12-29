@@ -1,13 +1,14 @@
 import type {MarketingReport} from './reportSchema';
 import {websiteDisplay} from './websiteDisplay';
 import {canonicalPage} from './geoComparison';
-import {brandMentioned,ownHost,safeHttpUrl} from './citationMeasurement';
+import {operatorNamesFor} from './observedLabels';
+import {answerMentionsBrand,ownHost,safeHttpUrl} from './citationMeasurement';
 
 export function measurementBrand(target:string,og:string|undefined,title:string,description:string){
   const url=new URL(target);
   const verified=websiteDisplay(url,og,title);
   if(verified.name)return verified.name;
-  const raw=(og||title.split(/[|｜–·]/)[0]||url.hostname).trim();
+  const raw=operatorNamesFor(target,og||title.split(/[|｜–·]/)[0]||url.hostname)[0];
   const parts=raw.split(/\s*[|｜»]\s*|\s+[-–—:]\s+/).filter(p=>p.length>=2&&p.length<=24);
   if(parts.length>1){
     const identity=parts.filter(part=>!/(홈페이지|소개|공식몰|쇼핑몰|서비스|솔루션|메인|사이트|상품|이벤트|이용안내|상세보기|home$)/i.test(part)&&
@@ -48,6 +49,6 @@ export function reviewDefaults(report:MarketingReport){
 export function suggestScreen(text:string,target:string,brand:string){
   const links=Array.from(text.matchAll(/https?:\/\/[^\s<>"'()[\]]+/gi),m=>m[0].replace(/[.,!?。]+$/,''));
   if(links.some(url=>safeHttpUrl(url)&&ownHost(url,target)))return 'cited';
-  if(brand&&brandMentioned(text,brand,target))return 'mentioned';
+  if(brand&&answerMentionsBrand(text,brand,target))return 'mentioned';
   return 'empty';
 }

@@ -363,6 +363,14 @@ const providerReserves=new Map<string,string[]>([
   ['기업·직무교육',['https://www.kshrd.com/page/sub01_03']],
 ]);
 const productReserves=new Map<string,string[]>([
+  ['드립백',[
+    'https://www.dblcoffee.com/product/드립백-30개입-박스/472/category/24/display/1/',
+    'https://www.jparkkorea.com/category/드립백/637/',
+  ]],
+  ['세럼',[
+    'https://jayjun.co.kr/product/detail.html?product_no=729',
+    'https://cellbn.co.kr/product/마이레시피시리즈-히알루론산-세럼-30ml/283/category/141/display/1/',
+  ]],
   ['우드 트레이',[
     'https://www.decoview.co.kr/product/내츄럴-우드트레이/17280/',
     'https://jubangtong.com/product/원목-손잡이-쟁반-3사이즈/5794/category/401/display/1/',
@@ -381,6 +389,7 @@ function replacementQueries(scope:CompetitionScope,attempted:string[],commerce:b
     :attempted.map(q=>q+' 공식 홈페이지');
   if(commerce&&petToyScope(scope))terms.unshift('반려동물 용품 강아지 장난감 판매가 장바구니','애견 장난감 강아지 장난감 전문몰 구매하기');
   if(scope.retailItems?.includes('우드 트레이'))terms.unshift('원목 쟁반 판매가','나무 서빙 트레이 구매');
+  if(scope.profile==='visit_exhibit')terms.unshift('미술관 관람안내 기획전시 공식 홈페이지','미술관 전시 관람시간 오시는 길');
   if(scope.profile==='corp_cargo'&&scope.serviceSpecialties?.includes('해상운송'))terms.unshift('해상운송 국제물류 포워딩 회사 FCL LCL 사업분야');
   if(scope.profile==='medical'&&scope.area)terms.unshift(...scope.specialties.slice(0,2).map(s=>scope.area+' '+s+' 병원 진료과 의료진 소개 공식 홈페이지'));
   if(scope.specialties.includes('기업·직무교육'))terms.unshift(scope.area+' 기업교육 직무교육 리더십 출강 교육과정 문의');

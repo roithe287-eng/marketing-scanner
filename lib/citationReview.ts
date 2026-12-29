@@ -15,16 +15,18 @@ export function verifiedAnswers(report:MarketingReport){
 
 /** A host or an external link alone does not prove a competitor relationship.
  * Return suggestions for operator confirmation only when the fetched URL matches. */
-export function competitorGaps(report:MarketingReport){
+export function competitorGapReview(report:MarketingReport){
+  let external=0,matched=0;
   const page=report.pageEvidence,brand=report.llmCitationTest?.brandName?.trim();
   const target=canonicalPage(page?.finalUrl||'');
   if(!page||!target||!brand||canonicalPage(page.requestedUrl)!==canonicalPage(report.url)||
-     !page.bodyText.trim()||page.searchSignals?.googleDirectives.includes('noindex'))return [];
+     !page.bodyText.trim()||page.searchSignals?.googleDirectives.includes('noindex'))return {gaps:[],reason:'자사 페이지의 원문과 검색 공개 설정을 먼저 확인하세요.'};
   const own=[page.title,page.description,...page.h1,...page.h2,page.bodyText].join('\n');
-  return verifiedAnswers(report).flatMap(row=>{
+  const gaps=verifiedAnswers(report).flatMap(row=>{
     if(row.branded!==false||row.questionType==='brand'||brandMentioned(row.question,brand,target)||row.cited||
        !row.sources?.length||row.sources.some(s=>s.ownership!=='external'||!safeHttpUrl(s.url)||
          ownHost(s.url,target)||ownHost(s.url,report.url)||ownHost(target,s.url)))return [];
+    external++;
     for(const source of row.sources){
       const url=canonicalPage(source.url),identity=siteIdentity(source.url);
       if(!url||!identity||identity.shared||excludedPlatformReason(identity.host))continue;
@@ -32,6 +34,7 @@ export function competitorGaps(report:MarketingReport){
         ownHost(url,c.link)&&c.relevance==='keyword_match'&&
         (c.relevanceBasis==='page_content'||c.relevanceBasis==='page_metadata')&&!c.fetchError);
       if(!peer)continue;
+      matched++;
       const phrases=offerPhrases(peer.offerPhrases?.join('\n')||peer.sourceExcerpt||'');
       for(const fact of offerFacts){
         const quote=phrases.find(v=>fact.value.test(v));
@@ -41,6 +44,13 @@ export function competitorGaps(report:MarketingReport){
     }
     return [];
   });
+  const reason=gaps.length?'':!external?'브랜드를 지정하지 않은 질문 중 외부 출처만 인용한 답변이 없습니다.':
+    !matched?'외부 출처만 인용한 답변 '+external+'건에서 수집한 경쟁사 원문과 일치하는 주소를 확인하지 못했습니다.':
+    '인용된 경쟁사 원문과 자사 페이지를 대조했지만 추가로 안내할 조건을 확인하지 못했습니다.';
+  return {gaps,reason};
+}
+export function competitorGaps(report:MarketingReport){
+  return competitorGapReview(report).gaps;
 }
 
 export type FactType='휴무일'|'납기'|'서비스 지역';

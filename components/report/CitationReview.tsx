@@ -1,12 +1,12 @@
 'use client';
 import React,{useState} from 'react';
 import type {MarketingReport} from '@/lib/reportSchema';
-import {competitorGaps,factConflicts,verifiedAnswers,type FactType} from '@/lib/citationReview';
+import {competitorGapReview,factConflicts,verifiedAnswers,type FactType} from '@/lib/citationReview';
 import {comparisonTime} from '@/lib/geoComparison';
 import {reviewDefaults,seoulDay} from '@/lib/reviewDefaults';
 import ReviewCopy from './ReviewCopy';
 
-type Gap=ReturnType<typeof competitorGaps>[number];
+type Gap=ReturnType<typeof competitorGapReview>['gaps'][number];
 function GapAction({item}:{item:Gap}){
   const [confirmed,setConfirmed]=useState(false);
   const action=[item.owner+' 담당 · '+item.topic+' 보강',item.target,'고객 질문 · '+item.question,
@@ -24,10 +24,10 @@ function GapAction({item}:{item:Gap}){
   </div>;
 }
 export function GapReview({report}:{report:MarketingReport}){
-  const gaps=competitorGaps(report);
+  const {gaps,reason}=competitorGapReview(report);
   if(!gaps.length)return verifiedAnswers(report).length?<details className="ms-review" data-hide-on-export>
     <summary>경쟁사 인용 대조 · 보강 후보 보류</summary>
-    <p>자사와 외부 출처를 비교할 근거가 부족합니다.</p>
+    <p>{reason}</p>
   </details>:null;
   return <details className="ms-review" data-hide-on-export>
     <summary>자사 대신 외부 페이지가 인용된 질문 · 보강 후보 {gaps.length}건</summary>

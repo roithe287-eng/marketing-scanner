@@ -2,9 +2,24 @@ import {siteIdentity} from './siteIdentity';
 
 type IdentityInput={url:string;finalUrl?:string;ogSiteName?:string;bodyText?:string;imageAlts?:string[]};
 
+// Alternative spellings are scoped to first-party hosts, never shared storefronts.
+const operatorNames=new Map<string,string[]>([
+  ['leeungnomuseum.or.kr',['이응노미술관','Lee Ungno Museum','Leeungno Museum']],
+  ['10x10.co.kr',['텐바이텐','10x10']],
+]);
+export function operatorNamesFor(target:string,raw:string){
+  let host='';
+  try{host=new URL(target).hostname.replace(/^www\./,'');}catch{}
+  const known=operatorNames.get(host);
+  if(known)return known;
+  const academy=raw.trim().match(/^([a-z0-9가-힣]{2,20}\s*어학원)\s+(?:토익|토플|toeic|toefl)\s+(?:실제\s*문제|기출\s*문제|수업|강의|강좌)/i);
+  return [academy?.[1]||raw.trim()];
+}
+
 /** Keep raw Open Graph fields unchanged. A service-page title alone cannot identify a company. */
 export function observedOperator(data:IdentityInput){
-  if(data.ogSiteName?.trim())return data.ogSiteName.trim();
+  const label=operatorNamesFor(data.finalUrl||data.url,data.ogSiteName||'')[0];
+  if(label)return label;
   const identity=siteIdentity(data.finalUrl||data.url);
   if(!identity||identity.shared)return '';
   const stem=identity.host.split('.')[0];

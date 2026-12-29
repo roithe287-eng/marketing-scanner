@@ -1,9 +1,10 @@
 import type {MarketingReport,ChecklistItem} from './reportSchema';
+import {isNonCommerce} from './websitePurpose';
 type GuidePage={title:string;description:string;h1:string[];ctaButtons:string[]};
 const quote=(s:string)=>`「${s.replace(/\s+/g,' ').trim().slice(0,180)}」`;
 /** Instructions use saved observations, never claim an unobserved CMS menu or live outcome. */
-export function actionableGuide(item:Pick<ChecklistItem,'id'|'status'>,page?:GuidePage,goal='문의·신청'){
- const topic=page?.h1[0]||page?.title||'[페이지의 실제 서비스명]';
+export function actionableGuide(item:Pick<ChecklistItem,'id'|'status'>,page?:GuidePage,goal='문의·신청',subject?:string){
+ const topic=[subject,...(page?.h1||[]),page?.title].map(t=>t?.trim()).find(t=>t&&!/[{}]|^(?:(?:쇼핑|상품|전체)\s*)?(?:카테고리|메뉴|목록|상품정보|상세정보|로그인)$/i.test(t))||'[페이지의 실제 주제]';
  const title=quote(topic),description=page?.description?quote(page.description):'[대상 고객]에게 [실제 제공 내용]을 안내합니다. [이용 조건]과 [다음 행동]을 확인하세요.';
  const label=page?.ctaButtons.find(text=>!/^신청$|^등록$|^가입$|^주문조회$|[{}]/.test(text.trim()));
  const button=label?quote(label):'실제 행동을 안내하는 버튼';
@@ -30,6 +31,10 @@ export function actionableGuide(item:Pick<ChecklistItem,'id'|'status'>,page?:Gui
 export function applyActionableGuides(report:MarketingReport):MarketingReport{
  if(!report.checklist?.length)return report;
  if(report.checklist.some(c=>/HTML 원문 미수집|자체 수집 로봇 차단/.test(c.currentValue||'')))return report;
- const checklist=report.checklist.map(item=>{const guide=actionableGuide(item,report.pageEvidence,report.sitePurpose?.goal.label);return guide?{...item,guide}:item;});
+ const url=report.pageEvidence?.finalUrl;
+ const product=url&&(report.siteDiagnostics?.pages.find(p=>p.url===url)?.productOffer?.product||
+   (report.productContext?.status==='observed'?report.productContext.sources.find(p=>p.url===url)?.name:undefined));
+ const subject=report.sitePurpose&&isNonCommerce(report.sitePurpose)?report.answerContentPlan?.primaryKeyword?.term:product;
+ const checklist=report.checklist.map(item=>{const guide=actionableGuide(item,report.pageEvidence,report.sitePurpose?.goal.label,subject);return guide?{...item,guide}:item;});
  return {...report,checklist};
 }

@@ -18,6 +18,10 @@ export function unrelatedPageReason(page:{domain:string;link:string;title:string
   if(!contentComparison&&/(?:교육|훈련|의료)\s*기관\s*(?:찾기|검색|목록|비교)|(?:병원|의원|학원|변호사|법무법인)\s*(?:목록|검색\s*결과|비교\s*플랫폼)|내\s*주변\s*(?:병원|학원)\s*찾기/u.test(page.title))
     return '여러 업체를 찾는 검색·안내 페이지';
   if(!contentComparison){
+    if(/\/magazine(?:[_-][a-z0-9]+)?\/\d+/i.test(path)&&/신문|뉴스|기자|보도자료|매거진/.test(page.title+' '+(page.description||'')))
+      return '언론 기사 · 기관의 공식 안내 페이지 미확인';
+    if(/수상\s*내역|어워드\s*이력/.test(page.title)&&/(?:[?&]tab=awards?(?:&|$)|\/awards?(?:[/?#]|$))/i.test(page.link))
+      return '수상 이력 전용 페이지 · 상품 판매 근거 미확인';
     const directoryTitle=/(?:병원|의원|의료기관|병의원|약국)\s*(?:모아|찾기|비교|검색\s*(?:사이트|서비스)|안내\s*플랫폼)|(?:주변|근처)\s*(?:다른\s*)?(?:의원|병원)\s*(?:추천|보기|검색|찾기)/u;
     const listingPath=/\/(?:hospital|clinic|medical|병원|의원)s?\/(?:(?:hospital|clinic|medical)[-_])?(?:[A-Z]\d{7,}|[0-9a-f-]{12,})(?:\/|$)/i;
     let decoded=path;

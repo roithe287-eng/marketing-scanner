@@ -1,3 +1,4 @@
+import {operatorNamesFor} from './observedLabels';
 import {sameSite,siteIdentity} from './siteIdentity';
 import type { LlmCitationQuestionResult, LlmCitationTest } from './reportSchema';
 
@@ -8,15 +9,30 @@ export function safeHttpUrl(value: unknown): string | null {
   try { const u = new URL(value); return /^https?:$/.test(u.protocol) && !u.username && !u.password ? u.href : null; } catch { return null; }
 }
 export const ownHost=sameSite;
+const escaped=(v:string)=>v.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+function named(text:string,brand:string,target:string){
+  const normalized=text.normalize('NFKC').toLowerCase();
+  return operatorNamesFor(target,brand).some(value=>{
+    const name=value.normalize('NFKC').toLowerCase().trim();
+    const pattern=escaped(name).replace(/\s+/g,'\\s+').replace(/(?<=[가-힣a-z0-9])(?=[가-힣])/g,'\\s*');
+    return name.length>=2&&new RegExp('(^|[^\\p{L}\\p{N}])'+pattern+'(?=$|[^\\p{L}\\p{N}]|은|는|이|가|을|를|의|에|와|과|로|으로|입니다)','u').test(normalized);
+  });
+}
+// Questions can target domains. Answers must name the operator in the prose.
+export function answerMentionsBrand(text:string,brand:string,target:string){
+  if(!siteIdentity(target))return false;
+  const prose=text.normalize('NFKC')
+    .replace(/\]\(\s*https?:\/\/[^)\s]+\)/gi,']')
+    .replace(/(?:https?:\/\/|www\.)[^\s<>()\[\]]+/gi,' ')
+    .replace(/(?:[\p{L}\p{N}._%+-]+@)?(?:[\p{L}\p{N}-]+\.)+[a-z]{2,}(?:[/?#][^\s<>()\[\]]*)?/giu,' ');
+  return named(prose,brand,target);
+}
 export function brandMentioned(text: string, brand: string, target: string): boolean {
   const normalized = text.normalize('NFKC').toLowerCase();
-  const name = brand.normalize('NFKC').toLowerCase().trim();
   const identity=siteIdentity(target);if(!identity)return false;
-  const escaped=(v:string)=>v.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
-  const nameMatch=name.length>=2&&new RegExp('(^|[^\\p{L}\\p{N}])'+escaped(name)+'(?=$|[^\\p{L}\\p{N}]|은|는|이|가|을|를|의|에|와|과|에서)','u').test(normalized);
   const reference=identity.shared?(identity.tenant?identity.host+'/'+identity.tenant:''):identity.host;
-  const hostMatch=!!reference&&new RegExp('(^|[^a-z0-9._-])'+escaped(reference)+'(?=$|[^a-z0-9._-])','i').test(normalized);
-  return nameMatch||hostMatch;
+  const hostMatch=!!reference&&new RegExp('(^|[^a-z0-9._-])(?:www\\.)?'+escaped(reference)+'(?=$|[^a-z0-9._-])','i').test(normalized);
+  return named(normalized,brand,target)||hostMatch;
 }
 export function normalizeSources(raw: {url?: unknown; title?: unknown}[], target: string): CitationSource[] {
   const seen = new Set<string>();

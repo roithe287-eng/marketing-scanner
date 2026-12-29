@@ -69,7 +69,7 @@ function LlmCitationCard({citation:storedCitation,showActionPlan=true}:{citation
   return <section className="report-geo-observations jm-card p-5 md:p-8" aria-label="AI 답변과 출처 관측">
     <p className="text-xs font-bold text-jm-red">GEO · 브랜드 언급과 출처 인용</p>
     <h3 className="text-2xl font-black mt-2">AI가 실제로 답한 내용</h3>
-    <p className="mt-3 text-sm text-jm-charcoal leading-7">{modern?'질문별로 AI가 업체명을 언급했는지, 홈페이지를 출처로 연결했는지 확인하세요.':'이 보고서는 AI 답변에 브랜드가 언급됐는지 측정했습니다. 당시에는 자사 URL 인용을 측정하지 않았습니다.'}</p>
+    <p className="mt-3 text-sm text-jm-charcoal leading-7">{modern?'답변 본문에 업체명이 나오면 언급으로 셉니다. 홈페이지가 출처로 연결됐는지는 따로 확인하세요.':'이 보고서는 AI 답변에 브랜드가 언급됐는지 측정했습니다. 당시에는 자사 URL 인용을 측정하지 않았습니다.'}</p>
     {modern ? <ObservationOverview citation={citation}/> : <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 my-5">
       {[
         ['브랜드 언급률',`${citation.citationRate}% (구버전)`],

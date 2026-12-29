@@ -1,6 +1,6 @@
 import {activeCitation} from './activeCitation';
 import type { LlmCitationTest } from './reportSchema';
-import { CURRENT_GEO_PROTOCOL, aggregateCitation, brandMentioned, buildActionPlan, normalizeSources } from './citationMeasurement';
+import { CURRENT_GEO_PROTOCOL, aggregateCitation, answerMentionsBrand, buildActionPlan, normalizeSources } from './citationMeasurement';
 /** Re-check old attribution against saved evidence; never pretend a fresh API observation occurred. */
 export function reviewStoredCitation(value: LlmCitationTest | null | undefined, fallbackUrl: string) {
     value=value?activeCitation(value):value;
@@ -10,7 +10,7 @@ export function reviewStoredCitation(value: LlmCitationTest | null | undefined, 
     const results = value.results.map(row => {
         const sources = normalizeSources(row.sources || [], target);
         const verified = !!row.searchUsed && !!row.citationVerified && Array.isArray(row.sources);
-        const mention = typeof row.responseText === 'string' && !!value.brandName ? brandMentioned(row.responseText, value.brandName, target) : undefined;
+        const mention = typeof row.responseText === 'string' && !!value.brandName ? answerMentionsBrand(row.responseText, value.brandName, target) : undefined;
         return { ...row, sources, brandMentioned: mention, citationVerified: verified, cited: verified && sources.some(s => s.ownership === 'own'),
             status: row.status === 'ok' && !verified ? 'unverified' as const : row.status };
     });
