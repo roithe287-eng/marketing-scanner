@@ -4,7 +4,7 @@ type GuidePage={title:string;description:string;h1:string[];ctaButtons:string[]}
 const quote=(s:string)=>`「${s.replace(/\s+/g,' ').trim().slice(0,180)}」`;
 /** Instructions use saved observations, never claim an unobserved CMS menu or live outcome. */
 export function actionableGuide(item:Pick<ChecklistItem,'id'|'status'>,page?:GuidePage,goal='문의·신청',subject?:string){
- const topic=[subject,...(page?.h1||[]),page?.title].map(t=>t?.trim()).find(t=>t&&!/[{}]|^(?:(?:쇼핑|상품|전체)\s*)?(?:카테고리|메뉴|목록|상품정보|상세정보|로그인)$/i.test(t))||'[페이지의 실제 주제]';
+ const topic=[subject,...(page?.h1||[]),page?.title].map(t=>t?.trim()).find(t=>t&&!/[{}]|^(?:(?:쇼핑|상품|전체)\s*)?(?:카테고리|메뉴|검색|목록|상품정보|상세정보|로그인)$/i.test(t))||'[페이지의 실제 주제]';
  const title=quote(topic),description=page?.description?quote(page.description):'[대상 고객]에게 [실제 제공 내용]을 안내합니다. [이용 조건]과 [다음 행동]을 확인하세요.';
  const label=page?.ctaButtons.find(text=>!/^신청$|^등록$|^가입$|^주문조회$|[{}]/.test(text.trim()));
  const button=label?quote(label):'실제 행동을 안내하는 버튼';
@@ -28,13 +28,36 @@ export function actionableGuide(item:Pick<ChecklistItem,'id'|'status'>,page?:Gui
  const guide=rules[item.id];
  return guide&&(item.status==='pass'?'현재 태그 존재 기준은 충족했습니다. 아래 내용과 현재 설정이 다를 때 수정해야 합니다. '+guide:guide);
 }
-export function applyActionableGuides(report:MarketingReport):MarketingReport{
- if(!report.checklist?.length)return report;
- if(report.checklist.some(c=>/HTML 원문 미수집|자체 수집 로봇 차단/.test(c.currentValue||'')))return report;
+export function guideSubject(report:MarketingReport,purpose=report.sitePurpose){
  const url=report.pageEvidence?.finalUrl;
  const product=url&&(report.siteDiagnostics?.pages.find(p=>p.url===url)?.productOffer?.product||
    (report.productContext?.status==='observed'?report.productContext.sources.find(p=>p.url===url)?.name:undefined));
- const subject=report.sitePurpose&&isNonCommerce(report.sitePurpose)?report.answerContentPlan?.primaryKeyword?.term:product;
+ return isNonCommerce(purpose)?report.answerContentPlan?.primaryKeyword?.term:product;
+}
+export function applyActionableGuides(report:MarketingReport):MarketingReport{
+ if(!report.checklist?.length)return report;
+ if(report.checklist.some(c=>/HTML 원문 미수집|자체 수집 로봇 차단/.test(c.currentValue||'')))return report;
+ const subject=guideSubject(report);
  const checklist=report.checklist.map(item=>{const guide=actionableGuide(item,report.pageEvidence,report.sitePurpose?.goal.label,subject);return guide?{...item,guide}:item;});
- return {...report,checklist};
+ // Older reports also embedded the generated title/H1 instructions in the SEO
+ // summary. Update only these instructions, never the quoted observations.
+ const prior=report.checklist;
+ const updates=checklist.flatMap((item,i)=>{
+   const old=prior[i].guide;
+   if(!['title','h1'].includes(item.id)||!old||old===item.guide||!item.guide||
+     !/본문 대표 주제 |본문의 대표 제목 요소를 H1으로 지정/.test(old))return [];
+   return [{old,next:item.guide}];
+ });
+ if(!updates.length)return {...report,checklist};
+ const sync=(text:string)=>updates.reduce((s,{old,next})=>s.replace(old,()=>next),text);
+ const evidenceReview=report.evidenceReview&&{...report.evidenceReview,axes:report.evidenceReview.axes.map(axis=>
+   axis.key==='seo'?{...axis,nextStep:sync(axis.nextStep)}:axis)};
+ const discoverability=report.discoverability&&{...report.discoverability,contentStructure:{
+   ...report.discoverability.contentStructure,guide:sync(report.discoverability.contentStructure.guide)}};
+ return {...report,checklist,evidenceReview,discoverability,
+   criticalIssues:report.criticalIssues?.map(issue=>({...issue,recommendation:sync(issue.recommendation)})),
+   quickWinsDetailed:report.quickWinsDetailed?.map(win=>({...win,steps:win.steps.map(sync)})),
+   priorityRoadmap:report.priorityRoadmap&&{immediately:report.priorityRoadmap.immediately.map(sync),
+     thisWeek:report.priorityRoadmap.thisWeek.map(sync),thisMonth:report.priorityRoadmap.thisMonth.map(sync)}};
+
 }

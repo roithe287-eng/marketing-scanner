@@ -1,4 +1,4 @@
-import {actionableGuide} from './actionableGuides';
+import {actionableGuide,guideSubject} from './actionableGuides';
 import {z} from 'zod';
 import type {ExtractedWebsiteData} from './extractWebsite';
 import type {MarketingReport,ChecklistItem} from './reportSchema';
@@ -80,8 +80,9 @@ export function finalizeReportEvidence(report:MarketingReport,data:ExtractedWebs
   const notApplicable=new Set<string>();
   if(pricingExcluded)notApplicable.add('price_info');
   if(['content','public_service'].includes(purpose.kind)){notApplicable.add('trust_review');notApplicable.add('trust_certification');if(purpose.goal.key==='read')notApplicable.add('contact_info');}
+  const subject=guideSubject(report,purpose);
   if(!data.collectionNotice)for(const fact of facts){
-    if(!notApplicable.has(fact.id))fact.guide=actionableGuide(fact,data,goal)||fact.guide;
+    if(!notApplicable.has(fact.id))fact.guide=actionableGuide(fact,data,goal,subject)||fact.guide;
   }
   const checklist:ChecklistItem[]=facts.map(f=>({...origin.get(f.id),id:f.id,label:f.label,category:f.category,status:notApplicable.has(f.id)?'not_applicable':f.status,currentValue:f.value,diagnosis:notApplicable.has(f.id)?`${purpose.label}의 기본 필수 항목이 아니므로 보완 과제에서 제외했습니다. 실제 유료 거래·문의 목적이 있다면 해당 경로에서 별도 검토합니다.`:f.note,guide:f.guide,evidenceType:'observed' as const,sourceUrl,capturedAt,locator:locations[f.id]||'body · 링크·버튼 관측'}));
   const canonical=(s:string)=>/H1|대표 제목|목차/i.test(s)?facts[3]:/연락처|전화번호|이메일|NAP|지역 정보/.test(s)?facts[8]:/CTA|버튼/i.test(s)?facts[6]:/후기|리뷰/.test(s)?facts[9]:/인증/.test(s)?facts[10]:/가격|견적/.test(s)?facts[11]:undefined;
