@@ -51,24 +51,16 @@ test('generic website fetch does not request a Naver search result or API URL',a
   assert.equal(fetcher.mock.callCount(),0);
   assert.equal(publicUrl('https://www.example.com/').host,'www.example.com');
 });
-test('interactive reports separate the direct outbound link from API evidence without collecting Naver content',t=>{
+test('interactive reports require neither Naver searches nor client input',t=>{
   const previous=(globalThis as typeof globalThis&{React?:typeof React}).React;
   Object.assign(globalThis,{React});t.after(()=>Object.assign(globalThis,{React:previous}));
   assert.equal(existsSync('app/api/naver-surfaces/route.ts'),false);
   for(const report of [fixture,{...fixture,llmCitationTest:null}]){
     const $=load(renderToStaticMarkup(React.createElement(ReportLayout,{report,allowAiBrief:true,interactive:true})));
     assert.doesNotMatch($.text(),/AI 탭|출처 전체보기|네이버 자동 조회|자사 출처 인용 확인/);
-    const links=$('a[href*="search.naver.com"]');
-    assert.equal(links.length,report.llmCitationTest?1:0);
-    if(report.llmCitationTest){
-      assert.equal(links.closest('#report-view-geo-naver-briefing').length,1);
-      assert.equal(links.attr('rel'),'noopener noreferrer');
-      assert.equal(links.attr('target'),'_blank');
-      assert.equal(new URL(links.attr('href')!).searchParams.get('query'),report.llmCitationTest.results[0].question);
-    }
-    assert.equal($('iframe[src*="search.naver.com"],link[href*="search.naver.com"],form[action*="search.naver.com"]').length,0);
-    assert.equal($('.nb-review textarea,.nb-review input[type="file"]').length,0);
-    assert.equal($('.nb-review .nb-trials select:enabled').length,report.llmCitationTest?1:0);
+    assert.equal($('a[href*="search.naver.com"],iframe[src*="search.naver.com"],link[href*="search.naver.com"],form[action*="search.naver.com"]').length,0);
+    assert.equal($('.nb-review textarea,.nb-review input,.nb-review .nb-trials').length,0);
+    assert.doesNotMatch($('.nb-review').text(),/네이버에서 직접|확인 기록|답변 붙여넣기/);
     assert.match($.text(),/OpenAI API 답변/);
     assert.equal($('.report-geo-observations').length,report.llmCitationTest?1:0);
   }

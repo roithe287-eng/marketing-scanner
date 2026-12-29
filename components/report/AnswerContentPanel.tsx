@@ -79,12 +79,12 @@ function BriefingFollowup({q,index}:{q:AnswerQuestion;index:number}){
   </>;
 }
 
-export default function AnswerContentPanel({plan,opportunityFirst=false,placeReview,clinicWebAllowed=true}:{plan?:AnswerContentPlan|null;opportunityFirst?:boolean;placeReview?:HospitalPlaceReview;clinicWebAllowed?:boolean}){
+export default function AnswerContentPanel({plan,hasBriefing=false,opportunityFirst=false,placeReview,clinicWebAllowed=true}:{plan?:AnswerContentPlan|null;hasBriefing?:boolean;opportunityFirst?:boolean;placeReview?:HospitalPlaceReview;clinicWebAllowed?:boolean}){
   const keyword=plan?.primaryKeyword;
   return <>
     <section className="report-card answer-content briefing-panel" id="answer-content" aria-labelledby="answer-content-title">
       <header className="briefing-heading"><span className="briefing-symbol"><BriefIcon kind="answer"/></span><div>
-        <h3 className="answer-header" id="answer-content-title">{ANSWER_CONTENT_TITLE}</h3><p>홈페이지에 넣을 질문과 답변 초안입니다. <ReportJumpLink id="report-view-geo-naver-briefing">네이버 AI 브리핑 확인 방법</ReportJumpLink></p>
+        <h3 className="answer-header" id="answer-content-title">{ANSWER_CONTENT_TITLE}</h3><p>홈페이지에 넣을 질문과 답변 초안입니다. <ReportJumpLink id="report-view-geo-naver-briefing">네이버 AI 브리핑 분석 보기</ReportJumpLink></p>
       </div></header>
       {!plan?<><p className="briefing-unavailable">고객이 먼저 궁금해할 두 가지를 질문으로 적어 보세요. 누가 이용할 수 있고, 어떤 조건이 필요한가요?</p>
         <details className="briefing-details"><summary className="report-caption-fold"><span>콘텐츠 분석 기록</span><ReadingToggle variant="report"/></summary><div><p>이 주소의 질문·답변 분석 기록이 없습니다. 다시 진단하면 홈페이지 내용에 맞는 초안을 볼 수 있습니다.</p></div></details>
@@ -99,7 +99,7 @@ export default function AnswerContentPanel({plan,opportunityFirst=false,placeRev
         <div className="report-pair-grid briefing-pair">
           {keyword&&<details className="briefing-details briefing-keywords"><summary className="report-caption-fold"><span>이 질문의 근거가 된 문구</span><ReadingToggle variant="report"/></summary><div>{[keyword,...plan.secondaryKeywords].map(k=>
             <section key={k.term}><h4>{k.term}</h4><p><ReadingText>{k.reason}</ReadingText></p>{k.evidence.map(e=><blockquote key={e.id}><strong>{e.location}</strong>{e.text}</blockquote>)}</section>)}</div></details>}
-          <details className="briefing-details answer-scope-detail"><summary className="report-caption-fold"><span>질문 선정 방법과 분석 범위</span><ReadingToggle variant="report"/></summary><div><p className="answer-tags">{plan.mode==='ai-assisted'?'페이지 맞춤 질문':plan.mode==='limited'&&opportunityFirst?'페이지 주제 기반 가이드':'기본 질문 가이드'} · {plan.scope==='submitted-page-and-business'?'페이지·서비스 상세 기반':plan.scope==='submitted-page-and-products'?'페이지·상품 표본 기반 질문':'입력 페이지 기반'} · 실제 네이버 노출 미측정</p><p><ReadingText>{plan.notice}</ReadingText></p>
+          <details className="briefing-details answer-scope-detail"><summary className="report-caption-fold"><span>질문 선정 방법과 분석 범위</span><ReadingToggle variant="report"/></summary><div><p className="answer-tags">{plan.mode==='ai-assisted'?'페이지 맞춤 질문':plan.mode==='limited'&&opportunityFirst?'페이지 주제 기반 가이드':'기본 질문 가이드'} · {plan.scope==='submitted-page-and-business'?'페이지·서비스 상세 기반':plan.scope==='submitted-page-and-products'?'페이지·상품 표본 기반 질문':'입력 페이지 기반'} · {hasBriefing?'브리핑 결과는 별도 집계':'실제 네이버 노출 미측정'}</p><p><ReadingText>{plan.notice}</ReadingText></p>
             {plan.mode!=='ai-assisted'&&<p>{plan.mode==='limited'?'수집한 본문이 적어 기본 질문을 보여 줍니다.':'페이지 주제에 맞춘 기본 질문입니다.'} 게시하기 전에 비용·기간 등 실제 운영 조건을 확인하세요.</p>}
           </div></details>
         </div>

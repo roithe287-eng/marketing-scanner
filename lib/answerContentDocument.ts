@@ -1,4 +1,4 @@
-import {briefingNotice} from './naverBriefingReview';
+import {briefingNotice,briefingSummary,questionResult,planQuestions} from './naverBriefingReview';
 import type {MarketingReport} from './reportSchema';
 import type {ReportBlock} from './reportDocument';
 import {buildSourceLibrary,resolveEvidence} from './reportContent';
@@ -12,9 +12,18 @@ export function buildAnswerContentDocument(report:MarketingReport,opportunityFir
   const place=buildHospitalPlaceReview(report.siteDiagnostics),local=buildLocalPlaceReview(report.siteDiagnostics);
   const placeBlocks:ReportBlock[]=[...localPriorityBlocks(buildLocalPriority(report,local,place)),...buildLocalPlaceDocument(report,local)];
   const plan=report.answerContentPlan;if(!plan)return placeBlocks;
+  const summary=briefingSummary(report);
+  const briefing:ReportBlock[]=summary?[
+    {kind:'heading',text:'네이버 AI 브리핑'},
+    {kind:'body',text:summary.brand+' · '+summary.site+' · '+summary.provider},
+    {kind:'body',text:'브랜드 언급 '+summary.mention+' · 자사 홈페이지 인용 '+summary.citation},
+    {kind:'body',text:summary.coverage},
+    {kind:'body',text:summary.basis},
+    ...planQuestions(plan).map(({question})=>({kind:'body' as const,text:question+' · '+questionResult(summary.rows.find(r=>r.question===question))})),
+  ]:[];
   const location=(e:AnswerSource)=>resolveEvidence(library,{url:e.url||plan.targetUrl,text:e.text,legacyBody:e.kind==='body'&&!e.location.startsWith('보완 원문'),locator:e.selector||e.location,metadata:e.kind==='title'||e.kind==='description',visible:e.kind==='body'&&(!e.url||e.url===plan.targetUrl||e.location.startsWith('보완 원문'))}).href||undefined;
-  const scope:ReportBlock[]=[{kind:'body',text:plan.notice},{kind:'body',text:`분석 범위: ${plan.scope==='submitted-page-and-business'?'입력 페이지·자사 상세·이용안내':plan.scope==='submitted-page-and-products'?'입력 페이지·자사 상품 표본':'입력 페이지'} · 실제 네이버 노출: 미측정 · ${plan.mode==='ai-assisted'?'페이지 맞춤 질문':plan.mode==='limited'?'제한된 내용으로 작성':'기본 질문 가이드'}`},{kind:'body',text:`분석 URL: ${plan.targetUrl}`,href:plan.targetUrl}];
-  const blocks:ReportBlock[]=[...placeBlocks,{kind:'heading',text:ANSWER_CONTENT_TITLE},{kind:'body',text:briefingNotice},...(opportunityFirst?[{kind:'body' as const,text:'대표 주제에서 고객의 질문을 고르고, 홈페이지에서 답할 내용을 구체화하세요.'}]:scope)];
+  const scope:ReportBlock[]=[{kind:'body',text:plan.notice},{kind:'body',text:`분석 범위: ${plan.scope==='submitted-page-and-business'?'입력 페이지·자사 상세·이용안내':plan.scope==='submitted-page-and-products'?'입력 페이지·자사 상품 표본':'입력 페이지'} · ${summary?'브리핑 결과는 별도 집계':'실제 네이버 노출 미측정'} · ${plan.mode==='ai-assisted'?'페이지 맞춤 질문':plan.mode==='limited'?'제한된 내용으로 작성':'기본 질문 가이드'}`},{kind:'body',text:`분석 URL: ${plan.targetUrl}`,href:plan.targetUrl}];
+  const blocks:ReportBlock[]=[...placeBlocks,...briefing,{kind:'heading',text:ANSWER_CONTENT_TITLE},...(!summary?[{kind:'body' as const,text:briefingNotice}]:[]),...(opportunityFirst?[{kind:'body' as const,text:'대표 주제에서 고객의 질문을 고르고, 홈페이지에서 답할 내용을 구체화하세요.'}]:scope)];
   if(!plan.primaryKeyword){blocks.push({kind:'body',text:'대표 키워드를 판단할 페이지 내용이 부족합니다. 대표 상품·서비스가 있는 상세 페이지로 재진단해 주세요.'});if(opportunityFirst)blocks.push(...scope);return blocks;}
   for(const [index,k] of [plan.primaryKeyword,...plan.secondaryKeywords].entries()){
     blocks.push({kind:'subheading',text:`${index===0?'대표':'보조'} 키워드: ${k.term}`},{kind:'body',text:k.reason});

@@ -1,10 +1,11 @@
+import type {BriefingRow} from './naverBriefingSchema';
 import {shareText} from './briefText';
 import {matchesReportPage} from './geoComparison';
 import {sameSite, siteIdentity} from './siteIdentity';
 import type {MarketingReport} from './reportSchema';
 
-export const briefingNotice='홈페이지를 바탕으로 점검할 질문을 제안합니다. 실제 노출과 인용 여부는 네이버 AI 브리핑에서 직접 확인하세요.';
-export const briefingScope='기록은 새로고침하면 사라지며 점수·공유 링크·PDF에 반영되지 않습니다.';
+export const briefingNotice='이번 진단에서는 네이버 AI 브리핑을 측정하지 않았습니다. 아래 질문과 근거는 홈페이지를 분석한 결과입니다.';
+export const briefingBasis='브리핑이 표시된 질문 중 각 항목을 판정할 수 있는 질문만 집계합니다. 일반 검색 결과와 광고는 제외합니다.';
 
 export function cleanQuestion(raw:string){
   const text=raw.trim().replace(/\s+/g,' ');
@@ -12,16 +13,7 @@ export function cleanQuestion(raw:string){
   return text;
 }
 
-// A destination for an explicit user gesture only. Never prefetch or pass it to the scanner.
-export function briefingLink(raw:string){
-  const text=cleanQuestion(raw);
-  if(!text)return null;
-  const url=new URL('https://search.naver.com/search.naver');
-  url.searchParams.set('query',text);
-  return url.href;
-}
-
-export function briefingTarget(report:MarketingReport){
+export function briefingTarget(report:Pick<MarketingReport,"url"|"pageEvidence">){
   const final=report.pageEvidence?.finalUrl;
   const url=final&&matchesReportPage(report,final)?final:report.url;
   const site=siteIdentity(url);
@@ -30,8 +22,7 @@ export function briefingTarget(report:MarketingReport){
 
 // Only first-party questions from this page carry page evidence. Never use a model
 // response, its citations, or a search excerpt as evidence of a Naver result.
-export function briefingQuestions(report:MarketingReport){
-  const plan=report.answerContentPlan;
+export function planQuestions(plan:MarketingReport['answerContentPlan']){
   const seen=new Set<string>();
   const rows:{question:string;excerpt?:string;missing?:string;anchor?:string}[]=[];
   const add=(row:typeof rows[number])=>{
@@ -41,12 +32,22 @@ export function briefingQuestions(report:MarketingReport){
     seen.add(key);
     rows.push({...row,question});
   };
-  if(plan?.source==='own-page'&&plan.primaryKeyword&&matchesReportPage(report,plan.targetUrl)){
+  if(plan?.source==='own-page'&&plan.primaryKeyword){
     plan.questions.forEach((q,i)=>{
       const source=q.evidence.find(e=>e.kind==='body'&&(!e.url||sameSite(e.url,plan.targetUrl))&&shareText(e.text)===e.text);
       add({question:q.question,excerpt:source?.text,missing:q.missingFacts.slice(0,2).join(' · '),anchor:'answer-questions-'+(i+1)});
     });
   }
+  return rows.slice(0,8);
+}
+
+export function briefingQuestions(report:MarketingReport){
+  const plan=report.answerContentPlan;
+  const rows=planQuestions(plan&&matchesReportPage(report,plan.targetUrl)?plan:null);
+  const add=({question:raw}:{question:string})=>{
+    const question=cleanQuestion(raw);
+    if(question&&!rows.some(row=>row.question===question))rows.push({question});
+  };
   const test=report.llmCitationTest;
   if(!rows.length&&test&&(!test.targetUrl||matchesReportPage(report,test.targetUrl))){
     for(const row of test.results)if(row.engine==='chatgpt')add({question:row.question});
@@ -55,25 +56,11 @@ export function briefingQuestions(report:MarketingReport){
   return rows.slice(0,8);
 }
 
-export const displayLabels={pending:'확인 전',shown:'브리핑 표시',absent:'브리핑 미표시',failed:'확인 불가'};
-export const decisionLabels={unknown:'미확인',yes:'있음',no:'없음'};
+// Keep the existing denominator rule across older review data and automatic observations.
+const displayLabels={pending:'확인 전',shown:'브리핑 표시',absent:'브리핑 미표시',failed:'확인 불가'};
+const decisionLabels={unknown:'미확인',yes:'있음',no:'없음'};
 type Decision=keyof typeof decisionLabels;
 export type BriefingTrial={display:keyof typeof displayLabels;brand:Decision;source:Decision;at:string};
-export function newTrial():BriefingTrial{
-  return {display:'pending',brand:'unknown',source:'unknown',at:''};
-}
-
-export function changeTrial(row:BriefingTrial,field:'display'|'brand'|'source',value:string,now:Date):BriefingTrial{
-  const at=new Date(now.getTime()+9*3600000).toISOString().slice(0,16).replace('T',' ');
-  if(field==='display'&&Object.hasOwn(displayLabels,value)){
-    if(value==='pending')return newTrial();
-    if(value===row.display)return row;
-    return {...newTrial(),display:value as BriefingTrial['display'],at};
-  }
-  if(field!=='display'&&row.display==='shown'&&Object.hasOwn(decisionLabels,value))return {...row,[field]:value,at};
-  return row;
-}
-
 export function briefCounts(rows:BriefingTrial[]){
   const shown=rows.filter(r=>r.display==='shown');
   const count=(field:'brand'|'source')=>{
@@ -83,13 +70,30 @@ export function briefCounts(rows:BriefingTrial[]){
   return {shown:shown.length,brand:count('brand'),source:count('source'),absent:rows.filter(r=>r.display==='absent').length,failed:rows.filter(r=>r.display==='failed').length};
 }
 
-export function trialSummary(question:string,site:string,rows:BriefingTrial[]){
-  const result=briefCounts(rows);
-  return ['네이버 AI 브리핑 · 직접 확인 기록',site,question,
-    ...rows.flatMap((row,i)=>row.display==='pending'?[]:[
-      [String(i+1)+'회',row.at+' 입력 (한국시간)',displayLabels[row.display],
-        ...(row.display==='shown'?['브랜드 언급 '+decisionLabels[row.brand],'자사 출처 '+decisionLabels[row.source]]:[])].join(' · ')]),
-    '브랜드 언급 '+result.brand+' · 자사 출처 '+result.source,
-    '브리핑이 표시되고 각 항목을 확인한 회차만 집계했습니다. 전체 검색 노출률과 다릅니다.',
-  ].filter(Boolean).join('\n');
+export function briefingSummary(report:MarketingReport){
+  const data=report.naverBriefing?.data;
+  const plan=report.answerContentPlan;
+  if(!data||!plan||!matchesReportPage(report,plan.targetUrl)||data.site!==briefingTarget(report))return;
+  const questions=planQuestions(plan).map(item=>item.question);
+  const rows=data.rows.filter(row=>questions.includes(row.question));
+  if(!rows.length||rows.length!==data.rows.length)return;
+  const decision=(value:boolean|null):Decision=>value===null?'unknown':value?'yes':'no';
+  const counts=briefCounts(rows.map(row=>({
+    display:row.state==='unknown'?'failed':row.state,brand:decision(row.mention),
+    source:decision(row.citation),at:row.checkedAt||'',
+  })));
+  const latest=rows.flatMap(r=>r.checkedAt?[r.checkedAt]:[]).sort().at(-1);
+  const time=latest?new Date(Date.parse(latest)+9*3600000).toISOString().slice(0,16).replace('T',' ')+' KST':'';
+  const coverage=['브리핑 표시 '+counts.shown+'개','미표시 '+counts.absent+'개','확인 불가 '+counts.failed+'개',
+    ...(questions.length>rows.length?['미측정 '+(questions.length-rows.length)+'개']:[])].join(' · ');
+  return {rows,brand:data.brand,site:data.site,time,coverage,mention:counts.brand.replace(/회$/,'개'),citation:counts.source.replace(/회$/,'개'),
+    basis:counts.shown?briefingBasis:counts.absent?'표시된 브리핑이 없어 언급과 인용을 집계하지 않았습니다.':'측정 결과를 받지 못해 언급과 인용을 집계하지 않았습니다.',
+    provider:['LeoWorks · PC 검색',time].filter(Boolean).join(' · ')};
+}
+export function questionResult(row:BriefingRow|undefined){
+  if(!row)return '미측정';
+  if(row.state==='absent')return '브리핑 미표시';
+  if(row.state==='unknown')return '확인 불가';
+  const outcome=(flag:boolean|null)=>flag===null?'미확인':flag?'있음':'없음';
+  return '브랜드 언급 '+outcome(row.mention)+' · 자사 홈페이지 인용 '+outcome(row.citation);
 }

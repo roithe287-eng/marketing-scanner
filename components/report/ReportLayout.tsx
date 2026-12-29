@@ -1,4 +1,5 @@
 "use client";
+import {briefingSummary} from '@/lib/naverBriefingReview';
 import NaverBriefingPanel from './NaverBriefingPanel';
 import {TrafficCheck} from './ObservationChecks';
 import {FactReview,GapReview} from './CitationReview';
@@ -150,14 +151,14 @@ export default function ReportLayout({report:storedReport,interactive=false,foll
         {id:'overview-priority',defaultOpen:true,label:'우선 할 일',children:<TodayWork plan={execution} onRequest={followUpAccess ? id=>followUp.current?.openTask(id) : undefined} reportUrl={allowAiBrief?report.url:undefined}/>},
         {id:'overview-main',label:'홈페이지 내용',defaultOpen:!!wigPurpose,embedded:!!wigPurpose,children:<>{wigPurpose&&<WigPurchaseJourney purpose={wigPurpose}/>}<SiteContentOverview report={report} sources={sources} content={facets}/></>},
         ...(report.serviceStrategy?[{id:'overview-services',label:report.serviceStrategy.industry==='noncommerce'?'고객의 선택 기준':'서비스·고객별 전략',children:<ServiceStrategyPanel embedded plan={report.serviceStrategy} view="segments" purpose={report.sitePurpose}/>}]:[]),
-        {id:'overview-questions',leading:localPriority&&<LocalPriorityPanel brief={localPriority}/>,label:placeReview||localPlaceReview?'방문·예약과 고객 질문':'고객 질문·답변',children:<>{localPlaceReview&&<LocalPlacePanel key={localPlaceReview.page.url} review={localPlaceReview}/>}<AnswerContentPanel plan={report.answerContentPlan} opportunityFirst placeReview={placeReview} clinicWebAllowed={clinicWebAllowed}/></>},
+        {id:'overview-questions',leading:localPriority&&<LocalPriorityPanel brief={localPriority}/>,label:placeReview||localPlaceReview?'방문·예약과 고객 질문':'고객 질문·답변',children:<>{localPlaceReview&&<LocalPlacePanel key={localPlaceReview.page.url} review={localPlaceReview}/>}<AnswerContentPanel hasBriefing={!!briefingSummary(report)} plan={report.answerContentPlan} opportunityFirst placeReview={placeReview} clinicWebAllowed={clinicWebAllowed}/></>},
         ...(report.sitePurpose?.sector||report.siteDiagnostics?.medicalAudit?[{id:'overview-sector',label:'업종별 확인',children:<>{report.sitePurpose&&<NonCommerceSectorPanel purpose={report.sitePurpose}/>}<MedicalAuditPanel audit={report.siteDiagnostics?.medicalAudit}/></>}]:[]),
         {id:'overview-observations',label:'영역별 근거',children:<>{report.evidenceReview&&<EvidenceReviewPanel review={report.evidenceReview}/>}<ConversionPath data={data}/></>},
       ]}/>
     </Chapter>
     <Chapter id="geo" number="02" title="AI 답변과 출처" note={notes.geo}>
       <ReportSections chapter="geo" diagrams={diagrams} briefs={briefs} facts={facts} items={[
-        {id:'geo-naver-briefing',label:'네이버 AI 브리핑',children:<NaverBriefingPanel report={report} canReview={allowAiBrief}/>},
+        {id:'geo-naver-briefing',label:'네이버 AI 브리핑',children:<NaverBriefingPanel report={report}/>},
         ...(report.serviceStrategy?.briefing?[{id:'geo-logistics-briefing',label:'네이버 AI 브리핑 대응',children:<LogisticsBriefingPanel plan={report.serviceStrategy.briefing}/>}]:[]),
         ...(report.serviceStrategy?.briefingPlan?[{id:'geo-noncommerce-briefing',label:'업종별 AI 브리핑 대응',children:<NonCommerceBriefingPanel plan={report.serviceStrategy.briefingPlan}/>}]:[]),
         {id:'geo-observations',label:'OpenAI API 답변',children:report.llmCitationTest?.results.some(row=>row.engine==='chatgpt')

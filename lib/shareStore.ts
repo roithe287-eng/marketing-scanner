@@ -1,3 +1,4 @@
+import {verifiedBriefing} from './naverBriefingProvider';
 import {reconcileStoredIndustry} from './storedIndustry';
 import {presentBenchmark} from './benchmarkPresentation';
 import {reviewStoredCitation} from './storedCitation';
@@ -37,7 +38,7 @@ export async function saveSharedReport(
     expiresAt=Math.min(expiresAt,source.sharedRetention.expiresAt);
   }
   if(expiresAt<=Date.now())throw new AccessError(410,'보고서의 보관 기간이 만료되었습니다. 새로 진단해 주세요.');
-  const {sharedRetention:_retention,diagnosisBaseline:_diagnosis,geoBaseline:_geo,...snapshot}=commercialSearchSnapshot(report);
+  const {sharedRetention:_retention,diagnosisBaseline:_diagnosis,geoBaseline:_geo,...snapshot}=commercialSearchSnapshot(verifiedBriefing(report));
   for (let i = 0; i < 5; i++) {
     const id = generateReportId();
     const stored: Stored = {
@@ -132,7 +133,7 @@ async function readStoredReport(id: string, principal: Principal | null, ownOnly
   const parsed=MarketingReportSchema.safeParse(record.report);
   if(!parsed.success)return null;
   const {diagnosisBaseline:_diagnosis,geoBaseline:_geo,...current}=parsed.data;
-  const report=reconcileStoredIndustry(commercialSearchSnapshot(current));
+  const report=reconcileStoredIndustry(commercialSearchSnapshot(verifiedBriefing(current)));
   return {isPrivate:record.visibility==='private',report:{...report,sharedRetention:{reportId:id,createdAt:stored[1],expiresAt:stored[2]},adWasteSimulation:null,industryBenchmark:presentBenchmark(report.industryBenchmark),
     llmCitationTest:reviewStoredCitation(report.llmCitationTest,report.url)}};
 }
