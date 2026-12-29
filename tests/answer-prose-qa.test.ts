@@ -4,7 +4,8 @@ import {answerMentionsBrand,brandMentioned,aggregateCitation} from '../lib/citat
 import {measurementBrand} from '../lib/reviewDefaults';
 import {briefCounts,type BriefingTrial} from '../lib/naverBriefingReview';
 import {unrelatedPageReason} from '../lib/competitorRoles';
-import {actionableGuide} from '../lib/actionableGuides';
+import {serviceReviewReport} from './fixtures/service-review-report';
+import {applyActionableGuides,actionableGuide} from '../lib/actionableGuides';
 
 test('a named answer and a domain-targeted question are different observations',()=>{
   const url='https://www.ybmedu.com/',label='YBM어학원 토익 실제문제로 수업중';
@@ -50,4 +51,21 @@ test('action guide uses observed subject without changing saved page headings',(
   assert.match(actionableGuide(item,page)||'',/「원목 쟁반」/);
   assert.match(actionableGuide(item,page,undefined,'원목 트레이')||'',/「원목 트레이」/);
   assert.equal(page.h1[0],'{#item}');
+});
+
+test('archived SEO summary, title and H1 guides share the target subject without changing evidence',()=>{
+  const fixture=serviceReviewReport();
+  const subject='기업구조변경 · 경영권 분쟁';
+  const page={...fixture.pageEvidence!,finalUrl:fixture.url,h1:['다른 사건의 승소 사례'],title:'업무 분야',description:'',ctaButtons:[]};
+  const items=['title','h1'].map(id=>({id,status:'warning' as const}));
+  const checklist=items.map(item=>({category:'seo' as const,label:item.id,currentValue:'',diagnosis:'',...item,guide:actionableGuide(item,page)!}));
+  const report={...fixture,pageEvidence:page,sitePurpose:fixture.sitePurpose,
+    answerContentPlan:{...fixture.answerContentPlan!,primaryKeyword:{...fixture.answerContentPlan?.primaryKeyword!,term:subject}},
+    checklist,evidenceReview:{...fixture.evidenceReview!,axes:[{key:'seo',label:'SEO',status:'review' as const,
+      evidence:page.h1[0],nextStep:checklist.map(item=>item.guide).join(' ')}]}};
+  const revised=applyActionableGuides(report);
+  assert.equal(revised.evidenceReview!.axes[0].nextStep,revised.checklist!.map(item=>item.guide).join(' '));
+  assert.ok(revised.evidenceReview!.axes[0].nextStep.includes(subject));
+  assert.equal(revised.evidenceReview!.axes[0].evidence,page.h1[0]);
+  assert.ok(report.evidenceReview.axes[0].nextStep.includes(page.h1[0]));
 });
