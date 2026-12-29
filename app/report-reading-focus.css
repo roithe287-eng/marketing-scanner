@@ -21,6 +21,11 @@
   text-underline-offset: .21em;
   text-decoration-skip-ink: auto;
 }
+/* The first action is shown on navy. Keep the existing emphasis scale and card palette. */
+#report-area .report-first-action strong.reading-focus[data-focus] {
+  color: var(--result-mint, #80efdf) !important;
+  text-decoration-color: currentColor;
+}
 #report-area #report-platform-application .apply-location .platform-menu-path>li:last-child {
   font-weight: 750;
   color: #193e72;
