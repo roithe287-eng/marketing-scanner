@@ -1,3 +1,4 @@
+import {BriefingSnapshotSchema} from './naverBriefingSchema';
 import {MetadataTruncationSchema} from './metadataCoverage';
 import {BusinessDocumentSchema} from './businessContext';
 import {IndustryCategorySchema} from './industryCategory';
@@ -496,6 +497,7 @@ export const MarketingReportSchema = z.object({
 
   discoverability: DiscoverabilitySchema.nullable().optional(),
   llmCitationTest: LlmCitationTestSchema.nullable().optional(),
+  naverBriefing:BriefingSnapshotSchema.optional(),
   geoBaseline: GeoBaselineSchema.optional(),
   adWasteSimulation: AdWasteSimulationSchema.nullable().optional(),
   keywordRankTracking: KeywordRankTrackingSchema.nullable().optional(),

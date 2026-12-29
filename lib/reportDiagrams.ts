@@ -22,11 +22,11 @@ const diagram=(title:string,nodes:DiagramNode[],note:string,kind:ReportDiagram['
 const guides:Record<string,ReportDiagram>={
  'overview-sector':diagram('우리 업종에서 고객이 확인할 세 가지',[node('이용 대상','누구에게 해당하는지','firstView'),node('제공 범위','무엇을 제공하고 제외하는지','copywriting','review'),node('다음 행동','문의·신청 방법과 조건','cta','proposal')],'업종별 조건을 실제 안내 문구와 대조하세요.'),
  'overview-observations':diagram('HTML에서 확인한 내용과 실제 이용 점검',[node('저장된 원문','제목·설명·본문과 코드 항목의 상태를 확인합니다.','copywriting'),node('화면에서 직접 확인','휴대폰에서 열고 버튼을 눌러 문의나 구매 단계까지 이동합니다.','mobileUx','verify')],'문구 수집 결과와 실제 사용 확인에는 서로 다른 기준을 적용합니다.','compare'),
- 'geo-naver-briefing':diagram('네이버 통합검색에서 직접 확인하는 순서',[
-   node('브리핑 표시','검색 결과에 AI 브리핑 영역이 있는지 확인하세요.','seo'),
-   node('브랜드 언급','답변 본문에서 브랜드명이나 상호를 찾으세요.','firstView','review'),
-   node('자사 출처','출처 링크가 우리 홈페이지로 연결되는지 확인하세요.','trust','verify'),
- ],'브랜드명이 없어도 홈페이지가 출처로 연결될 수 있습니다. 광고와 일반 검색 결과는 제외하세요.'),
+ 'geo-naver-briefing':diagram('브리핑 노출과 인용을 구분하는 기준',[
+   node('브리핑 표시','해당 질문에 AI 브리핑이 표시됐는지 구분합니다.','seo'),
+   node('브랜드 언급','답변 본문에 브랜드명이 나왔는지 봅니다.','firstView','review'),
+   node('자사 출처','인용 목록에 자사 홈페이지가 있는지 봅니다.','trust','verify'),
+ ],'브랜드명이 없어도 홈페이지가 인용될 수 있습니다. 미측정 항목은 집계에서 제외합니다.'),
  'geo-observations':diagram('AI 답변의 세 가지 확인 범위',[node('저장된 답변 관측','질문에 대해 AI가 반환한 기록입니다.','conversionFlow'),node('우리 이름이 나왔는지','브랜드 언급 여부를 판정한 답변을 확인합니다.','firstView','review'),node('우리 페이지가 근거였는지','검색·출처를 판정한 답변에서 자사 페이지 링크를 확인합니다.','seo','verify')],'브랜드 언급과 자사 출처는 판정 가능한 답변 수가 서로 다를 수 있습니다.','branch'),
  'geo-questions':diagram('고객 질문별 자사 페이지 인용 상태와 다음 행동',[node('자사 페이지가 인용된 질문','AI가 이미 연결한 페이지에서 답변과 조건을 먼저 확인합니다.','seo'),node('자사 페이지가 연결되지 않은 질문','고객 질문을 설명할 수 있는 기존 페이지를 후보로 검토합니다.','copywriting','location'),node('판정할 수 없는 질문','검색과 출처를 확인한 뒤 답변할 페이지를 정합니다.','trust','verify')],'페이지 후보는 현재 사이트의 제공 내용과 일치하는지 검토하세요.','branch'),
  'geo-brand':diagram('답변의 업체명과 조건을 대조하는 법',[node('AI가 쓴 업체명과 서비스','어떤 업체를 어떤 서비스와 연결했는지 읽습니다.','conversionFlow'),node('우리의 최신 안내','실제 서비스 범위와 조건을 대조합니다.','trust','verify')],'일치 여부를 확인한 날짜와 근거 페이지를 함께 기록하세요.','compare'),

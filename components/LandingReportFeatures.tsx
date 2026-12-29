@@ -3,7 +3,7 @@ import {ReadingToggle} from './ReadingDisclosure';
 
 const features = [
   {kind:'search',title:'검색·AI 노출',description:'검색엔진과 AI가 읽기 어려운 부분을 찾습니다.'},
-  {kind:'citation',title:'브랜드 언급·출처',description:'OpenAI 답변을 분석하고 네이버 AI 브리핑에서 확인할 질문을 제안합니다.'},
+  {kind:'citation',title:'브랜드 언급·출처',description:'OpenAI 답변의 언급·인용과 네이버 AI 브리핑에 대비할 홈페이지 근거를 구분합니다.'},
   {kind:'competition',title:'경쟁사 비교',description:'같은 검색어에서 경쟁사가 강조한 내용을 비교합니다.'},
   {kind:'rewrite',title:'문구 개선',description:'원문과 추천 문장을 나란히 보여드립니다.'},
   {kind:'action',title:'실행 우선순위',description:'먼저 바꿀 곳과 수정 후 확인할 지표를 짚습니다.'},
