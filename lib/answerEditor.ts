@@ -31,3 +31,36 @@ export function reviewedEdits(plan:AnswerContentPlan,sources:AnswerSource[],inpu
   topicScope:topics.length>1?'mixed':'focused',generation:{accepted:3,reason:'검증 완료',priorGate:path},
   notice:'공식 페이지에서 확인한 표현을 바탕으로 AI가 제시한 질문 세 개와 작성 방향입니다. 확정된 정책, 검색량 또는 실제 네이버 노출을 의미하지 않습니다. 기존 원문 근거가 있는 문항은 뒤에 함께 표시합니다.'});
 }
+
+// A retry may choose only terms actually present in the reviewed on-site evidence.
+// Constrain the subject field, keep questions and editorial advice model-authored.
+export function retryTerms(sources:AnswerSource[]){
+ const all=new Set<string>();
+ const skip=/^(?:대한민국|최고의|저희|등록|이벤트|안녕하세요|프리미엄|인기|장바구니|옵션|옵션선택|자세히|더보기|신상품|특가|원산지|회원|적립금|shop|new|sale|best|pro|home|product|official|collection|view|cart|goods|brand|more|review|store|sold|etc|인증)$/i;
+ for(const {text} of sources){
+  const tokens=text.normalize('NFKC').match(/[가-힣a-zA-Z0-9]+/g)||[];
+  for(const t of tokens){
+   if(t.length<2||t.length>16||generic.test(t)||skip.test(t)||!/[가-힣]{2}|[a-z]{3}/i.test(t)||banned.test(t)||/^\d/.test(t)||/(합니다|하세요|입니다|들이|에서|까지|으로|오신걸|하는|위한|입니다|주는|만든|주세요|할인|판매가)$/.test(t))continue;
+   all.add(t);
+   if(all.size>=50)break;
+  }
+  if(all.size>=50)break;
+ }
+ return [...all];
+}
+export function groundedFormat(words:string[]){
+ if(!words.length)return EditorOutput;
+ const row=edit.extend({subject:z.enum([words[0],...words.slice(1)] as [string,...string[]])});
+ return z.object({first:row,second:row,third:row});
+}
+export function fillSubjectSlots(input:unknown,words:string[]){
+ const parsed=EditorOutput.safeParse(input);
+ if(!parsed.success||!words.length)return input;
+ const rows=parsed.data;
+ for(const r of Object.values(rows)){
+  if(!words.includes(r.subject))return null;
+  if(r.question.split('주제어').length===2)r.question=r.question.replace('주제어',r.subject);
+  if([r.placement,r.action,r.question].some(s=>s.includes('주제어')))return null;
+ }
+ return rows;
+}

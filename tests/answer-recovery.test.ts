@@ -41,3 +41,17 @@ test('기존 허가된 Naver 자연 결과만 판독하고 광고·도메인 혼
  assert.equal(record.stages[2].state,'성공');assert(record.stages[2].result.includes('2위'));
  p.datetime='2020-01-01T00:00:00Z';assert.equal(organicObservation(res,id,domain,'원두'),null);
 });
+import {fillSubjectSlots,groundedFormat,retryTerms} from '../lib/answerEditor';
+test('재요청도 검증된 원문 어휘 안에서 AI 질문만 채택',()=>{
+ const choices=retryTerms(sources);
+ const valid={...value,first:q('원두','주제어는 산미가 강한가요?')};
+ assert(choices.includes('원두')&&groundedFormat(choices).safeParse(valid).success);
+ const x=fillSubjectSlots(valid,choices);
+ assert.equal(reviewedEdits(plan,sources,x,'검증')?.questions[0].question,'원두는 산미가 강한가요?');
+ assert.equal(fillSubjectSlots({...value,first:q('수입라테','주제어는 얼마인가요?')},choices),null);
+ assert.equal(fillSubjectSlots({...value,first:q('원두','주제어 주제어 가격은?')},choices),null);
+ assert.equal(reviewedEdits(plan,sources,fillSubjectSlots({...value,second:valid.first,first:valid.first},choices),'검증'),null);
+ for(const [text,term] of [['음원 마스터링 스튜디오','마스터링'],['ASMR 오디오툰','오디오툰'],['고체 실내 탈취제','탈취제'],['스마트 모자관리기','모자관리기']]){
+   assert(retryTerms([{...sources[0],text}]).includes(term));
+ }
+});
