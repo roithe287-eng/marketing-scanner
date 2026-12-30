@@ -1,3 +1,4 @@
+import {licensed} from '../queryReview';
 import {db,decode,key} from './store';
 import type {Account} from './types';
 import type {AdminRecord} from '../verificationRecord';
@@ -20,7 +21,7 @@ export async function getAdminRecords(a:Account){
    let r:AdminRecord|null=null;
    try{r=decode<AdminRecord>(raw)}catch{return []}
    if(!r||r.version!==1||!(Date.parse(r.at)>Date.now()-clock*1000)||r.stages?.length!==5||r.scores?.length!==8)return [];
-   if(!allowed&&r.stages[2].state!=='보류')r.stages[2]={state:'보류',result:'현재 검색 권한 확인 필요',detail:''};
+   if((r.keywordProvider==='dataforseo'?!licensed():!allowed)&&r.stages[2].state!=='보류')r.stages[2]={state:'보류',result:'현재 검색 권한 확인 필요',detail:''};
    return [r];
  });
 }

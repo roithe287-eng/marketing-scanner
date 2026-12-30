@@ -4,7 +4,7 @@ export const axes=['첫 화면 설득력','CTA 명확도','카피라이팅','신
 export const checks=['AI 검색 준비도','AI 답변·인용','네이버 키워드','업종 비교','답변 콘텐츠 제안'] as const;
 export type CheckState='성공'|'부분 완료'|'보류'|'실패'|'시간 초과'|'결과 없음';
 export type Stage={state:CheckState;result:string;detail:string};
-export type AdminRecord={version:1;at:string;url:string;revision:string;industry:string;initial:string;basis:string;previousBasis:string;total:number;scores:number[];stages:Stage[];warnings:number};
+export type AdminRecord={keywordProvider?:'dataforseo';version:1;at:string;url:string;revision:string;industry:string;initial:string;basis:string;previousBasis:string;total:number;scores:number[];stages:Stage[];warnings:number};
 const trim=(v:unknown,n=120)=>String(v??'').normalize('NFKC')
  .replace(/https?:\/\/\S+|[\w.%+-]+@[\w.-]+\.[a-z]+|0\d{1,2}[- .]?\d{3,4}[- .]?\d{4}/ig,'…')
  .replace(/[\x00-\x1F<>]+/g,' ').replace(/\s+/g,' ').trim().slice(0,n);
@@ -51,9 +51,13 @@ export function makeRecord(r:MarketingReport,revision:string,allowed:boolean,ini
   const questions=a.questions, AI=a.mode==='ai-assisted',warn=w.find(t=>t.key==='answerContent');
   const mode=warn?.status==='timeout'?'시간 초과 후 기본안':warn?.status==='error'?'오류 후 기본안':AI?'AI 제안':a.mode==='basic'?'기본안':'근거 제한';
   const q=questions.find(t=>t.status!=='supported')||questions[0];
-  pieces.push(result(!questions.length?'보류':AI&&!warn?'성공':'부분 완료',
+  if(AI&&a.generation?.accepted===3&&questions.length>=3&&!warn){
+    const edits=questions.slice(0,3);
+    pieces.push(result('성공',['AI 제안',a.primaryKeyword?.term,'3문항',edits[0].question].filter(Boolean).join(' · '),
+     [edits[0].placement+' → '+edits[0].steps[0],edits[1].question,edits[2].question,'기존 경로 '+a.generation.priorGate].join(' / ')));
+  }else pieces.push(result(!questions.length?'보류':AI&&!warn?'성공':'부분 완료',
    [mode,a.primaryKeyword?.term,questions.length+'문항',q?.question].filter(Boolean).join(' · '),
-   q?[q.placement,q.missingFacts.join(', '),q.steps[0]].filter(Boolean).join(' / '):a.notice));
+   q?[a.generation?.reason,q.placement,q.missingFacts.join(', '),q.steps[0]].filter(Boolean).join(' / '):a.notice));
  }else pieces.push(missing('answerContent'));
  const u=new URL(r.url);
  const x=r.diagnosis;

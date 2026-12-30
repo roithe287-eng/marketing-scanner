@@ -104,3 +104,40 @@ export function providerFocus(data:Input,base:IndustryDecision):IndustryDecision
  if(/마스터링\s*스튜디오/.test(desc)&&add(/믹싱|마스터링|음원|녹음|mastering|mixing/i))return pick('media','음원 마스터링 스튜디오');
  return base;
 }
+
+// For a sparse shop homepage, require a real sale signal and a coherent product family.
+// Match English category navigation only if multiple distinct jewellery types coexist.
+export function shopFamily(data:Input & Partial<Pick<ExtractedWebsiteData,'imageAlts'|'h2'|'ogDescription'|'ogTitle'>>,base:IndustryDecision):IndustryDecision{
+ if(base.status!=='review'||base.reason!=='insufficient'||data.communityContext)return base;
+ const url=base.sourceUrl;
+ const rows:IndustryEvidence[]=[];
+ const add=(field:IndustryEvidence['field'],v:string,source=url)=>{
+   const text=v.normalize('NFKC').replace(/\s+/g,' ').trim();
+   if(text&&text.length<=235&&!skip.test(text)&&!(/리뷰|후기|기사|뉴스|협찬|제휴 광고|외부 사이트|협력사|구매대행|언론보도/.test(text))&&!rows.some(t=>t.text===text))rows.push({field,text,url:source});
+ };
+ const intro=[data.title,data.description,...data.h1].join(' ');
+ if(catalog.test(intro)||/병원|의원|피부과|클리닉|도매몰|제조사례|마케팅대행|포트폴리오|취업|뉴스|잡지|대여점|인터뷰|블로그/.test(intro))return base;
+ for(const p of [...data.productContext?.sources||[],...data.productDiscovery?.sources||[]])if(sameSite(p.url,url))add('product',p.name,p.url);
+ for(const x of [data.title,data.description,data.ogTitle,data.ogDescription,...data.h1,...data.h2||[]])if(x)add('heading',x);
+ for(const v of data.bodyText.split(/\n+/).slice(0,260)){
+  if(/^(고객후기|고객리뷰|사용후기|상품리뷰|추천 게시물)/.test(v.trim()))break;
+  add('body',v);
+ }
+ for(const x of data.imageAlts||[])add('body',x);
+ const buy=rows.find(r=>/판매가|장바구니|[0-9,]{3,}원|구매하기|주문조회|결제하기|add to (bag|cart)|shopping bag|\bshop\b|\bcart\b/i.test(r.text));
+ if(!buy&&!data.productDiscovery?.commerce&&!data.productContext?.commerce)return base;
+ const matches:{specialty:string;proof:IndustryEvidence[]}[]=[];
+ const pair=(specialty:string,a:RegExp,b:RegExp)=>{
+  const p=rows.find(t=>a.test(t.text)),q=rows.find(t=>b.test(t.text));
+  if(p&&q)matches.push({specialty,proof:[p,q]});
+ };
+ pair('주방·조리도구',/쿡웨어|프라이팬|후라이팬|플레이팅\s*(?:IH\s*)?팬|냄비/i,/인덕션|IH\s*(쿡웨어|팬)|프라이팬\s*세트|주방용품|조리용품|코팅팬/i);
+ pair('화장품·보습 관리',/아토\s*크림|보습\s*크림|수분\s*크림|로션/,/보습|스킨케어|화장품|크림\s*[0-9]+\s*(?:ml|g)|피부\s*자극/i);
+ const jewel=[/\brings?\b|반지/i,/\bnecklaces?\b|목걸이/i,/\bearrings?\b|귀걸이/i,/\bbracelets?\b|팔찌/i].map(rx=>rows.find(r=>rx.test(r.text))).filter((v):v is IndustryEvidence=>!!v);
+ if(jewel.length>=3||jewel.length>0&&rows.some(r=>/14k|18k|스털링|실버\s*925|jewell?ery|주얼리/i.test(r.text)))matches.push({specialty:'주얼리',proof:jewel});
+ if(matches.length!==1)return base;
+ const {specialty,proof}=matches[0];
+ const evidence=Array.from(new Set([...proof,...buy?[buy]:[],...rows.filter(r=>r.field==='product')])).slice(0,4);
+ if(evidence.length<2&&proof[0].field!=='product')return base;
+ return {status:'matched',category:'ecommerce',label:specialty+' 판매',retailSpecialties:[specialty],sourceUrl:url,evidence};
+}

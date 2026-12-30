@@ -16,7 +16,7 @@ export const ANSWER_CONTENT_NOTICE='입력한 페이지의 수집된 내용으�
 export const ANSWER_STATUS={supported:'답변 근거 확인',partial:'추가 정보 필요',not_observed:'수집 범위에서 미확인',review:'페이지 답변 대조 필요'};
 const clean=(text:string)=>text.replace(/\s+/g,' ').trim();
 const compact=(text:string)=>clean(text).replace(/\s/g,'').toLocaleLowerCase();
-export type AnswerPageData=Pick<ExtractedWebsiteData,'url'|'finalUrl'|'title'|'description'|'ogDescription'|'h1'|'h2'|'bodyText'|'isJsHeavy'|'siteEditing'|'seoEvidence'|'productContext'> & Pick<ExtractedWebsiteData,'businessDocuments'|'communityContext'|'diagnosticSeed'>;
+export type AnswerPageData=Pick<ExtractedWebsiteData,'url'|'finalUrl'|'title'|'description'|'ogDescription'|'h1'|'h2'|'bodyText'|'isJsHeavy'|'siteEditing'|'seoEvidence'|'productContext'> & Pick<ExtractedWebsiteData,'businessDocuments'|'communityContext'|'diagnosticSeed'|'industryDecision'>;
 
 /** Korean topic particle for generated guide copy; source quotes are never rewritten. */
 export function answerTopicSubject(keyword:string){

@@ -1,3 +1,4 @@
+import {pageKeywords,keywordReview} from '@/lib/queryReview';
 import {measureBriefing,verifiedBriefing} from '@/lib/naverBriefingProvider';
 import {verifyOwnerRun} from '@/lib/verificationAccess';
 import {attributeReferral} from '@/lib/saas/lab';
@@ -250,15 +251,16 @@ export async function POST(req: NextRequest) {
       &&(naverReportSearchAllowed()||publicCompetitorSearchAvailable()||competitionScope.profile==='hairpieces_wigs'&&competitionScope.kind==='commerce');
     const hints=canSearch?buildCompetitorHints(reviewedReport.url,websiteData,competitionScope):null;
     if(canSearch&&!hints)reviewedReport.competitorStatus={status:'unavailable',message:'이 URL의 비교 기준을 전달할 수 없습니다. 같은 업체의 짧은 대표 주소로 경쟁사를 확인해 주세요.'};
-    return {...reviewedReport,_originalDecision:initial,_hasCompetitor:!!hints,_websiteHints:hints};
+    return {...reviewedReport,_onsiteTerms:pageKeywords(websiteData,reviewedReport),_originalDecision:initial,_hasCompetitor:!!hints,_websiteHints:hints};
     },req.signal);
-    const {_originalDecision,_hasCompetitor,_websiteHints,...report}=payload;
+    const {_onsiteTerms,_originalDecision,_hasCompetitor,_websiteHints,...report}=payload;
     const sharedRetention=await finish(false,false,report);
     await Promise.all([captureReading(principal,report).catch(()=>{}),internalReview?undefined:attributeReferral(req.headers,'scan')]);
     let adminReceipt={};
     if(principal.kind==='account'&&principal.account.role==='admin'){
       try{
         const record=makeRecord(report,process.env.VERCEL_GIT_COMMIT_SHA||'local',naverReportSearchAllowed(),_originalDecision);
+        await keywordReview(record,_onsiteTerms);
         const stored=await saveAdminRecord(principal.account,record).catch(()=>false);
         adminReceipt={_adminRecord:record,_historySaved:stored};
       }catch{adminReceipt={_historySaved:false}}

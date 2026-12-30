@@ -25,6 +25,7 @@ export const AnswerContentPlanSchema=z.object({
   observation:z.literal('not-measured'),notice:z.string().max(700),
   primaryKeyword:AnswerKeywordSchema.nullable(),secondaryKeywords:z.array(AnswerKeywordSchema).max(2),
   topicScope:z.enum(['focused','mixed','unknown']),
+  generation:z.object({accepted:z.number().int().min(0).max(3),reason:z.string().max(90),priorGate:z.string().max(60)}).optional(),
   questions:z.array(AnswerQuestionSchema).max(8),
 });
 export type AnswerContentPlan=z.infer<typeof AnswerContentPlanSchema>;
