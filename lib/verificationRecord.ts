@@ -10,7 +10,8 @@ const trim=(v:unknown,n=120)=>String(v??'').normalize('NFKC')
  .replace(/[\x00-\x1F<>]+/g,' ').replace(/\s+/g,' ').trim().slice(0,n);
 const result=(state:CheckState,summary:string,more=''):Stage=>({state,result:trim(summary,160),detail:trim(more,400)});
 const pct=(value?:number|null)=>value==null?'미확인':value+'%';
-const label=(d:MarketingReport['industryDecision'])=>!d?'미확인':d.status==='review'?'판정 보류 · '+d.reason:trim(d.label);
+export const reviewLabel=(v:string)=>v.replace('insufficient','정보 부족').replace('conflicting','근거 불일치').replace('multiple_offers','여러 사업 혼재').replace('redirected','주소 변경').replace('restricted','접근 제한');
+const label=(d:MarketingReport['industryDecision'])=>!d?'미확인':d.status==='review'?'판정 보류 · '+reviewLabel(d.reason):trim(d.label);
 const evidence=(d:MarketingReport['industryDecision'])=>trim(d?.evidence.map(e=>e.text).slice(0,3).join(' / '),155);
 export function makeRecord(r:MarketingReport,revision:string,allowed:boolean,initial?:MarketingReport['industryDecision']):AdminRecord {
  const d=r.industryDecision, w=r.analysisWarnings||[];

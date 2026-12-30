@@ -1,3 +1,5 @@
+import {zodResponseFormat} from 'openai/helpers/zod';
+import {z} from 'zod';
 import {normalizeDiscoverability} from './reportIntegrity';
 import {purposePrompt} from './websitePurpose';
 import {communityAnalysisText} from './communityContext';
@@ -13,6 +15,11 @@ import { Discoverability, DiscoverabilitySchema } from "./reportSchema";
  * - 병렬 호출용, 실패 시 null 반환 (기존 리포트 흐름 방해 X)
  */
 
+const scoreField=z.object({id:z.string(),label:z.string(),score:z.number(),status:z.enum(['pass','warning','fail']),currentValue:z.string(),diagnosis:z.string(),guide:z.string()});
+const readiness=z.object({
+  overallScore:z.number(),grade:z.enum(['A','B','C','D','F']),siteType:z.enum(['commerce','content','brand','service','mixed','unknown']),summary:z.string(),
+  seoFoundation:scoreField,contentStructure:scoreField,redundancy:scoreField,geo:scoreField,structuredData:scoreField,eeat:scoreField,localBrand:scoreField,aiAnswerability:scoreField,priorityActions:z.array(z.string())
+});
 const MODEL = process.env.OPENAI_MODEL || "gpt-4.1-mini";
 const AI_TIMEOUT_MS = 40000;
 
@@ -126,7 +133,7 @@ ${JSON.stringify(data.productContext?{status:data.productContext.status,note:dat
  * - 실패해도 null 반환 (기존 흐름 방해 X)
  */
 export async function analyzeDiscoverability(
-  data: ExtractedWebsiteData
+  data: ExtractedWebsiteData, strict=false
 ): Promise<Discoverability | null> {
   if (!process.env.OPENAI_API_KEY) {
     console.warn("[discoverability] OPENAI_API_KEY 없음 → 스킵");
@@ -145,7 +152,7 @@ export async function analyzeDiscoverability(
           { role: "user", content: buildUserPrompt(data) },
         ],
         temperature: 0.3,
-        response_format: { type: "json_object" },
+        response_format: strict?zodResponseFormat(readiness,"site_discoverability"):{type:"json_object"},
       },
       { signal: controller.signal }
     );
@@ -170,7 +177,7 @@ export async function analyzeDiscoverability(
     if (!result.success) {
       console.warn(
         "[discoverability] 스키마 검증 실패:",
-        result.error.issues.slice(0, 3)
+        result.error.issues.slice(0, 3).map(e=>e.path.join("."))
       );
       return null;
     }

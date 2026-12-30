@@ -1,4 +1,4 @@
-import {retailFocus} from './retailFocus';
+import {retailFocus,providerFocus} from './retailFocus';
 import {domesticBusiness} from './domesticBusiness';
 import {industrialProducts} from './industrialProducts';
 import {organizationEvidence} from './organizationEvidence';
@@ -156,7 +156,7 @@ export function reviewIndustry(input:IndustryInput):IndustryDecision{
 }
 export function reviewWithBasis(input:IndustryInput){
   const initial=initialIndustry(input);
-  return {initial,decision:retailFocus(input,initial)};
+  return {initial,decision:providerFocus(input,retailFocus(input,initial))};
 }
 function initialIndustry(input:IndustryInput):IndustryDecision{
   const sourceUrl=input.finalUrl||input.url;

@@ -1,12 +1,13 @@
 'use client';
 import React,{useEffect,useState} from 'react';
-import {axes,checks,type AdminRecord} from '@/lib/verificationRecord';
+import {axes,checks,reviewLabel,type AdminRecord} from '@/lib/verificationRecord';
 
 const at=(iso:string)=>new Date(iso).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',hour12:false});
 export function ResultDetail({entry:r}:{entry:AdminRecord}){
  return <div className="vh-body">
  <div className="vh-axes">{axes.map((s,i)=><span key={s}>{s}<b>{r.scores[i]}점</b></span>)}</div>
- {r.initial!==r.industry&&<p>분류 변경　{r.initial} → <b>{r.industry}</b></p>}
+ {r.initial!==r.industry&&<p>분류 변경　{reviewLabel(r.initial)} → <b>{reviewLabel(r.industry)}</b></p>}
+ {r.initial!==r.industry&&r.previousBasis&&<p>기존 근거　{r.previousBasis}</p>}
  {r.basis&&<p>판정 근거　{r.basis}</p>}
  {r.stages.map((t,i)=><div className="vh-stage" key={i}>
   <b>{checks[i]}</b><strong data-ok={t.state==='성공'}>{t.state}</strong>
@@ -43,7 +44,7 @@ export default function RecordHistory({busy}:{busy:boolean}){
   </div>
   <p role="status">{busy?'진단 종료 후 갱신됩니다.':notice||('조회 '+selected.length+'건 · 추가 분석 결과는 업체별로 열어 보세요.')}</p>
   <div className="vh-list">{selected.map((r,i)=><details key={r.at+r.url+i}>
-    <summary><b>{r.url.replace(/^https?:\/\//,'')}</b> · {r.industry} · {r.total}점
+    <summary><b>{r.url.replace(/^https?:\/\//,'')}</b> · {reviewLabel(r.industry)} · {r.total}점
     <small>{at(r.at)}　기본 8개 · 추가 성공 {r.stages.filter(t=>t.state==='성공').length}/5　버전 {r.revision.slice(0,8)}</small></summary>
     <ResultDetail entry={r}/>
   </details>)}</div>

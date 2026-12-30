@@ -44,3 +44,26 @@ test('근거 부족은 보류, 데이터 없음은 0점으로 변환하지 않�
  const entry=makeRecord({url,overallScore:65,diagnosis:report.diagnosis,industryDecision:{status:'review',reason:'insufficient',evidence:[]}} as any,'test',true);
  assert(entry.stages.every(t=>t.state==='보류'));
 });
+
+import {providerFocus} from '../lib/retailFocus';
+test('업종 보류와 공급사 문구의 구별',()=>{
+ const pending:IndustryDecisionForTest={sourceUrl:url,status:'review',reason:'insufficient',evidence:[]};
+ for(const [title,description,label] of [
+  ['계란 멤버십 정기배송','산지에서 유정란 멤버십','계란 정기배송'],
+  ['아이스하키','성인 아이스하키 클럽','아이스하키 클럽'],
+  ['공식 온라인 스토어','IT 액세서리 브랜드','디지털 액세서리 판매'],
+  ['ASMR 오디오툰','ASMR 플랫폼','오디오 콘텐츠 플랫폼']]){
+   const input={title,description,h1:[],bodyText:''};
+   const hit=providerFocus(input,pending);
+   assert(hit.status==='matched'&&hit.label===label);
+   assert.equal(providerFocus({...input,title:'뉴스 '+title},pending),pending);
+   assert.equal(providerFocus({...input,description:''},pending),pending);
+ }
+ const w=providerFocus({title:'청담 웨딩밴드',description:'웨딩 주얼리 브랜드',bodyText:'',h1:[]},{status:'matched',category:'event',label:'행사',sourceUrl:url,evidence:[]});
+ assert(w.status==='matched'&&w.label==='웨딩 주얼리 판매');
+ const cloud:IndustryDecisionForTest={status:'matched',category:'it_service',label:'클라우드·데이터 인프라',sourceUrl:url,evidence:[{field:'body',text:'호스팅 서비스 제공자',url}]};
+ const input={title:'구독 플랫폼',h1:[],bodyText:'파티원 모집'};
+ assert.equal(providerFocus(input,cloud).status,'matched');
+ assert.equal(providerFocus({...input,title:'테스트'},cloud).status,'review');
+});
+type IndustryDecisionForTest=import('../lib/industryDecisionSchema').IndustryDecision;

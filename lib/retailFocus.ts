@@ -64,3 +64,43 @@ export function retailFocus(data:Input,base:IndustryDecision):IndustryDecision{
  }
  return hits.length===1?hits[0]:base;
 }
+
+// Explicit provider descriptions take precedence over incidental footer or product words.
+export function providerFocus(data:Input,base:IndustryDecision):IndustryDecision{
+ if(base.status==='page_type'||base.status==='review'&&base.reason!=='insufficient'||data.communityContext)return base;
+ const sourceUrl=base.sourceUrl;
+ const title=[data.title,...data.h1.slice(0,2)].join(' ').replace(/\s+/g,' ').trim();
+ const desc=(data.description||'').replace(/\s+/g,' ').trim();
+ const intro=title+' '+desc;
+ if(!title||skip.test(intro)||/뉴스|매거진|인터뷰|이용후기|대행사|구축사례|졸업작품|지원사업|공모전|보도자료|모집공고|함께하는\s*기획전|중고거래|포트폴리오/.test(intro))return base;
+ const evidence:IndustryEvidence[]=[];
+ for(const [field,text] of [['title',title],['description',desc]] as const){
+   if(text&&!evidence.some(e=>e.text===text))evidence.push({field,text:text.slice(0,230),url:sourceUrl});
+ }
+ type Category=Extract<IndustryDecision,{status:'matched'}>['category'];
+ const pick=(category:Category,label:string,specialty?:string):IndustryDecision=>({sourceUrl,evidence,status:'matched',category,label,...(specialty?{retailSpecialties:[specialty]}:{})});
+ const additional=data.bodyText.slice(0,6500).split(/\n+/).map(t=>t.trim()).filter(t=>t&&t.length<160&&!skip.test(t)&&!/호스팅|사업자등록|대표자|통신판매업|제공자|copyright|고객후기/i.test(t));
+ const add=(re:RegExp)=>{
+   const t=additional.find(t=>re.test(t)&&!evidence.some(e=>e.text===t));
+   if(t&&evidence.length<4)evidence.push({field:'body',text:t,url:sourceUrl});
+   return !!t;
+ };
+ if(base.status==='matched'){
+   if(base.category==='event'&&/웨딩\s*밴드|결혼\s*반지/.test(title)&&/주얼리|쥬얼리|인그레이빙|예물|웨딩\s*밴드\s*브랜드/.test(desc)&&!/예식장|촬영|홀\s*대관/.test(intro))
+     return pick('ecommerce','웨딩 주얼리 판매','웨딩 주얼리');
+   if(/클라우드·데이터 인프라/.test(base.label)&&base.evidence.some(e=>/호스팅\s*서비스\s*제공자/.test(e.text))){
+     if(/구독\s*(서비스|공유|관리|플랫폼|모음|할인|중개)|OTT|파티\s*모집|공동\s*구독/i.test(intro)&&add(/구독|파티장|파티원|OTT|공유\s*서비스/i))return pick('it_service','온라인 구독 플랫폼');
+     if(!/클라우드\s*(서버|인프라|구축)|서버\s*호스팅|데이터\s*센터/.test(intro))return {sourceUrl,status:'review',reason:'insufficient',evidence};
+   }
+   if(/음악·공연 콘텐츠/.test(base.label)&&/아카데미|academy|교육|학원/i.test(intro)&&add(/작곡|프로듀싱|작사|미디/)&&add(/수강|강사진|레슨|수업|커리큘럼/))
+     return pick('education','음악·작곡 교육');
+   return base;
+ }
+ if(evidence.length<2)return base;
+ if(/아이스하키/.test(title)&&/아이스하키\s*(클럽|교실|팀)/.test(desc)&&!/용품|장비\s*판매/.test(intro))return pick('sports','아이스하키 클럽');
+ if(/오디오툰/.test(title)&&/ASMR\s*플랫폼|오디오툰\s*플랫폼/i.test(desc))return pick('media','오디오 콘텐츠 플랫폼');
+ if(/계란|달걀|유정란/.test(title)&&/정기\s*배송/.test(title)&&/계란|달걀|유정란/.test(desc)&&/멤버십|정기\s*배송/.test(desc))return pick('ecommerce','계란 정기배송','식품 정기배송');
+ if(/온라인\s*스토어|공식몰/.test(title)&&/IT\s*액세서리\s*브랜드|디지털\s*액세서리\s*브랜드/i.test(desc))return pick('ecommerce','디지털 액세서리 판매','디지털 액세서리');
+ if(/마스터링\s*스튜디오/.test(desc)&&add(/믹싱|마스터링|음원|녹음|mastering|mixing/i))return pick('media','음원 마스터링 스튜디오');
+ return base;
+}

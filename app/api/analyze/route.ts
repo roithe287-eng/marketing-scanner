@@ -183,7 +183,7 @@ export async function POST(req: NextRequest) {
       ?measureBriefing(websiteData,value):undefined).catch(()=>undefined);
     const [report, discoverability, llmCitation, keywordRank, answerContent, naverBriefing, hospitalRegistry, storeRegistry, restaurantRegistry] = await Promise.all([
       analyzeMarketing(websiteData),
-      pageIdentified?optionalStage('discoverability','AI 검색 준비도',Math.min(34_000,optionalBudget),()=>analyzeDiscoverability(websiteData)):deferred,
+      pageIdentified?optionalStage('discoverability','AI 검색 준비도',Math.min(34_000,optionalBudget),()=>analyzeDiscoverability(websiteData,isOwnerVerification)):deferred,
       pageIdentified?optionalStage('citation','GEO 답변·출처 관측',Math.min(34_000,optionalBudget),()=>analyzeCitation(websiteData,geoQuestions?.map((q:string)=>q.trim()),{internalReview})):deferred,
       pageIdentified?optionalStage('keywords','네이버 키워드 관측',Math.min(30_000,optionalBudget),()=>analyzeKeywordRank(websiteData)):deferred,
       answerTask, briefingTask,
