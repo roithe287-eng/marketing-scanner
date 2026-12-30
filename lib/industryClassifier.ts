@@ -1,3 +1,4 @@
+import {retailFocus} from './retailFocus';
 import {domesticBusiness} from './domesticBusiness';
 import {industrialProducts} from './industrialProducts';
 import {organizationEvidence} from './organizationEvidence';
@@ -151,6 +152,13 @@ function providerClaims(row:IndustryEvidence){
 
 /** Authorize industry-specific output from first-party statements and products only. */
 export function reviewIndustry(input:IndustryInput):IndustryDecision{
+  return reviewWithBasis(input).decision;
+}
+export function reviewWithBasis(input:IndustryInput){
+  const initial=initialIndustry(input);
+  return {initial,decision:retailFocus(input,initial)};
+}
+function initialIndustry(input:IndustryInput):IndustryDecision{
   const sourceUrl=input.finalUrl||input.url;
   const data={...input,businessDocuments:industryDocuments(sourceUrl,input.businessDocuments)};
   if(!sameSite(sourceUrl,data.url)&&!sameSite(data.url,sourceUrl))return {status:'review',reason:'redirected',sourceUrl,evidence:[]};

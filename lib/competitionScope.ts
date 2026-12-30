@@ -87,6 +87,8 @@ function providerSpecialties(profile:string,data:Input):string[]{
   if(profile==='commerce'){
     const products=[...data.productDiscovery?.sources||[],...data.productContext?.sources||[]];
     const sourceUrl=data.finalUrl||data.url;
+    if(data.industryDecision?.status==='matched'&&data.industryDecision.retailSpecialties?.length===1&&
+       data.industryDecision.label===data.industryDecision.retailSpecialties[0]+' 판매')return data.industryDecision.retailSpecialties;
     const primary=retailFamilies(identity,products,sourceUrl);
     return primary.length?primary:retailFamilies(providerBody(data),[],sourceUrl);
   }

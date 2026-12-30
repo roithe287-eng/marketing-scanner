@@ -27,7 +27,9 @@ import { analyzeMarketing } from "@/lib/analyzeMarketing";
 import { analyzeDiscoverability } from "@/lib/analyzeDiscoverability";
 import { analyzeCitation } from "@/lib/analyzeCitation";
 import {industryDocuments,isIndustryOverview} from '@/lib/industrySourceScope';
-import {reviewIndustry} from '@/lib/industryClassifier';
+import {makeRecord} from '@/lib/verificationRecord';
+import {saveAdminRecord} from '@/lib/saas/verificationHistory';
+import {reviewWithBasis} from '@/lib/industryClassifier';
 import {industryReviewMessage} from '@/lib/industryDecisionSchema';
 import { analyzeKeywordRank } from "@/lib/analyzeKeywordRank";
 import { analyzeBenchmark } from "@/lib/analyzeBenchmark";
@@ -74,7 +76,8 @@ export async function POST(req: NextRequest) {
   try {
     const principal=await requirePrincipal(req,true);
     verifyOwnerRun(req.headers,principal);
-    const internalReview=principal.kind==='account' && principal.account.internalReview===true;
+    const isOwnerVerification=principal.kind==='account'&&principal.account.role==='admin'&&req.headers.has('x-scanner-verification');
+    const internalReview=isOwnerVerification||principal.kind==='account' && principal.account.internalReview===true;
     const single=principal.kind==='account'&&accountPlan(principal.account)!=='monthly';
     const body = await readJson(req);
     const rawUrl = body?.url;
@@ -150,7 +153,7 @@ export async function POST(req: NextRequest) {
     const sourceDocuments=[...businessDocuments,...siteDiagnostics.pages.filter(p=>!p.noindex).flatMap(p=>p.businessDocument?[p.businessDocument]:[])];
     websiteData.businessDocuments=industryDocuments(websiteData.finalUrl,sourceDocuments)
       .filter((doc,index,list)=>list.findIndex(item=>item.url===doc.url)===index).slice(0,9);
-    const industryDecision=reviewIndustry(websiteData);
+    const {initial,decision:industryDecision}=reviewWithBasis(websiteData);
     websiteData.industryDecision=industryDecision;
     const industryMatched=industryDecision.status==='matched';
     const pageIdentified=industryDecision.status!=='review';
@@ -247,12 +250,20 @@ export async function POST(req: NextRequest) {
       &&(naverReportSearchAllowed()||publicCompetitorSearchAvailable()||competitionScope.profile==='hairpieces_wigs'&&competitionScope.kind==='commerce');
     const hints=canSearch?buildCompetitorHints(reviewedReport.url,websiteData,competitionScope):null;
     if(canSearch&&!hints)reviewedReport.competitorStatus={status:'unavailable',message:'이 URL의 비교 기준을 전달할 수 없습니다. 같은 업체의 짧은 대표 주소로 경쟁사를 확인해 주세요.'};
-    return {...reviewedReport,_hasCompetitor:!!hints,_websiteHints:hints};
+    return {...reviewedReport,_originalDecision:initial,_hasCompetitor:!!hints,_websiteHints:hints};
     },req.signal);
-    const {_hasCompetitor,_websiteHints,...report}=payload;
+    const {_originalDecision,_hasCompetitor,_websiteHints,...report}=payload;
     const sharedRetention=await finish(false,false,report);
     await Promise.all([captureReading(principal,report).catch(()=>{}),internalReview?undefined:attributeReferral(req.headers,'scan')]);
-    return NextResponse.json({...report,_hasCompetitor,_websiteHints,...(sharedRetention?{sharedRetention}:{})},{headers:{'Cache-Control':'private, no-store'}});
+    let adminReceipt={};
+    if(principal.kind==='account'&&principal.account.role==='admin'){
+      try{
+        const record=makeRecord(report,process.env.VERCEL_GIT_COMMIT_SHA||'local',naverReportSearchAllowed(),_originalDecision);
+        const stored=await saveAdminRecord(principal.account,record).catch(()=>false);
+        adminReceipt={_adminRecord:record,_historySaved:stored};
+      }catch{adminReceipt={_historySaved:false}}
+    }
+    return NextResponse.json({...report,...adminReceipt,_hasCompetitor,_websiteHints,...(sharedRetention?{sharedRetention}:{})},{headers:{'Cache-Control':'private, no-store'}});
   } catch (error: unknown) {
     if(error instanceof WebsiteCollectionError&&collectionUrl&&finish){
       try{

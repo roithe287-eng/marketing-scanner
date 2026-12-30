@@ -1,5 +1,7 @@
 'use client';
 
+import RecordHistory,{ResultDetail} from './RecordHistory';
+import type {AdminRecord} from '@/lib/verificationRecord';
 import React, { useRef, useState, useEffect } from 'react';
 import {
   readPack,
@@ -37,6 +39,8 @@ type Row = {
   evidence?: string;
   finalHost?: string;
   capturedAt?: string;
+  record?: AdminRecord;
+  saved?: boolean;
 };
 const empty: VerificationPack = { urls: [], images: [] };
 const names = {
@@ -105,7 +109,7 @@ export default function LiveVerification({ revision }: { revision: string }) {
     try {
       if (f.size > 48_000_000) throw Error('파일은 48MB 이하로 준비하세요.');
       const input = readPack(await f.text());
-      const hash = await fingerprint(JSON.stringify(input));
+      const hash = await fingerprint(revision+JSON.stringify(input));
       const prev = readRows(hash);
       setPack(input);
       setId(hash);
@@ -184,6 +188,8 @@ export default function LiveVerification({ revision }: { revision: string }) {
             );
             if (mode === 'page') {
               Object.assign(row, reportResult(result, name));
+              if(result._adminRecord)row.record=result._adminRecord;
+              row.saved=result._historySaved;
               const d=result.industryDecision, e=result.pageEvidence;
               row.label=String(d?.label || d?.reason || '미확인').slice(0,120);
               row.pageTitle=String(e?.title || '').slice(0,90);
@@ -297,6 +303,7 @@ export default function LiveVerification({ revision }: { revision: string }) {
       <header>
         <span>마케팅스캐너 · 관리자 전용</span>
         <h1>운영 진단과 AI 위치 검증</h1>
+        <a href="#diagnosis-history">13개 항목 진단 이력 보기</a>
         <p>버전 {revision.slice(0, 10)} · 실제 분석 API를 사용합니다. 외부 API 비용이 발생할 수 있습니다.</p>
       </header>
       <section>
@@ -489,6 +496,8 @@ export default function LiveVerification({ revision }: { revision: string }) {
               {r.ms !== undefined && ' · ' + (r.ms / 1000).toFixed(1) + '초'}{' '}
               {r.score !== undefined && ' · ' + r.score + '점 · 경고 ' + r.warnings + '건'}
               {r.label&&<div><strong>{r.label}</strong>{r.pageTitle&&' · '+r.pageTitle}{r.evidence&&<small>{r.evidence}</small>}</div>}
+               {r.saved===false&&<p role="alert">이력 저장 미확인 · 검증 기록을 따로 저장해 주세요.</p>}
+              {r.record&&<details className="vh-summary"><summary>점수와 추가 분석 결과</summary><ResultDetail entry={r.record}/></details>}
               {r.mode==='shot'&&previews[r.key]&&<details><summary>캡처 보기</summary><img src={previews[r.key]} alt={list(r.mode)[r.index]+' 첫 화면'} width="480" height="300" /></details>}
               {r.scores?.map((s) => (
                 <span key={s.target}>
@@ -500,6 +509,7 @@ export default function LiveVerification({ revision }: { revision: string }) {
           ))}
         </ol>
       </section>
+      <RecordHistory busy={busy}/>
     </main>
   );
 }

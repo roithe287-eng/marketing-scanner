@@ -282,6 +282,7 @@ export default function AdminView() {
       {loading&&!owner&&<p className="access-empty" role="status">관리자 현황을 불러오는 중입니다.</p>}
       {owner&&<>
       <div hidden={tab!=='admin-dashboard'}>
+      <p className="access-muted"><a className="sf-btn" href="/manage/verification#diagnosis-history">내 진단 이력 · 13개 항목 보기 →</a></p>
       <AdminActivityDashboard revision={revision} pending={pending} onSelect={showActivity} onPending={reviewPending}/>
       {owner&&overviewSelected&&<section ref={overviewDetailRef} tabIndex={-1} className="admin-overview-detail sf-panel"><div className="admin-section-head"><h2>{overviewSelected===NETWORK_ACTIVITY_ID?'허용 네트워크 이용 상세':'고객별 이용 상세'}</h2><button className="access-secondary" onClick={()=>{setOverviewSelected('');lastRow.current?.focus();}}>닫기</button></div><UserActivityView id={overviewSelected} revision={revision}/></section>}
       </div>

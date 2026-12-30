@@ -189,3 +189,22 @@
 .qa-live .qa-log details {margin:4px 0}
 .qa-live .qa-log strong {font-size:17px}
 .qa-live .qa-shots {font-weight:700;font-variant-numeric:tabular-nums}
+.qa-live .vh-area{scroll-margin-top:26px}
+.qa-live .vh-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.qa-live .vh-actions>*{width:auto;min-height:44px;border-radius:12px;padding:9px 14px;border:1px solid #c9d7e5;font-size:14px;margin:0}
+.qa-live .vh-actions input{flex:1;min-width:140px}
+.qa-live .vh-list{max-height:670px;overflow:auto;overscroll-behavior:contain}
+.qa-live .vh-list details,.qa-live .vh-export,.qa-live .vh-summary{border:1px solid #dce6f1;border-radius:14px;margin:7px 0;background:#fff;text-align:left;overflow:hidden}
+.qa-live .vh-list summary,.qa-live .vh-export summary,.qa-live .vh-summary summary{cursor:pointer;padding:13px 17px;line-height:1.6;color:#15386d}
+.qa-live .vh-list small,.qa-live .vh-stage small{display:block;font-size:13px;line-height:1.65;color:#526782;margin-top:5px;white-space:normal}
+.qa-live .vh-body{padding:15px;background:#f5f8fd;color:#183454;font-size:14px;line-height:1.65;overflow-wrap:anywhere}
+.qa-live .vh-body p{margin:10px 0;font-size:14px}
+.qa-live .vh-stage{display:grid;grid-template-columns:minmax(132px,18%) 80px 1fr;gap:10px;align-items:start;padding:13px 0;border-top:1px solid #dbe5f0}
+.qa-live .vh-stage strong{font-size:13px;border-radius:8px;background:#fff0d2;color:#774408;text-align:center;padding:3px}
+.qa-live .vh-stage strong[data-ok=true]{background:#d4f4ea;color:#006350}
+.qa-live .vh-axes{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.qa-live .vh-axes span{background:white;padding:9px;border-radius:10px;font-size:13px;color:#45607c}
+.qa-live .vh-axes b{display:block;color:#15386d;font-size:17px}
+.qa-live .vh-export pre{white-space:pre-wrap;overflow:auto;max-height:280px;font:13px/1.55 monospace;padding:12px}
+.qa-live header a{color:#ccefff;text-decoration:underline;text-underline-offset:4px}
+@media(max-width:680px){.qa-live .vh-axes{grid-template-columns:repeat(2,1fr)}.qa-live .vh-stage{grid-template-columns:1fr 75px}.qa-live .vh-stage>div{grid-column:1/-1}.qa-live .vh-actions>*{flex:1 1 40%}.qa-live .vh-list summary{padding:12px}}
