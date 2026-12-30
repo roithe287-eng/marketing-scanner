@@ -208,3 +208,8 @@
 .qa-live .vh-export pre{white-space:pre-wrap;overflow:auto;max-height:280px;font:13px/1.55 monospace;padding:12px}
 .qa-live header a{color:#ccefff;text-decoration:underline;text-underline-offset:4px}
 @media(max-width:680px){.qa-live .vh-axes{grid-template-columns:repeat(2,1fr)}.qa-live .vh-stage{grid-template-columns:1fr 75px}.qa-live .vh-stage>div{grid-column:1/-1}.qa-live .vh-actions>*{flex:1 1 40%}.qa-live .vh-list summary{padding:12px}}
+.qa-live .vh-totals{display:grid;grid-template-columns:repeat(auto-fit,minmax(142px,1fr));gap:10px;margin:12px 0 16px}
+.qa-live .vh-totals div{padding:14px;background:#f1f6ff;color:#153760;border-radius:12px;line-height:1.6;font-size:14px}
+.qa-live .vh-totals span,.qa-live .vh-totals small{display:block}
+.qa-live .vh-totals span{font-size:17px;color:#075ca2;font-weight:700;margin:4px 0}
+.qa-live .vh-totals small{font-size:12px;color:#415572;word-break:keep-all}
