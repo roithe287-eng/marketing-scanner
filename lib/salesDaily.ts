@@ -42,7 +42,7 @@ export async function signedDaily(req:NextRequest,analyze:(req:NextRequest,job:V
   const target=base+createHash('sha256').update(host).digest('hex')
   const fetchResult=async()=>decode<Outcome>(await redis.get(target))
   const prior=await fetchResult()
-  const improve=prior?.record?.revision==='349dd6b2009153b4e0bc0246d46e60ca6a5a299c'&&prior.record.industry==='판정 보류 · 정보 부족'&&/반찬|저당.{0,10}간식|안경원.{0,12}예약/.test(prior.record.basis)
+  const improve=prior?.record?.revision==='349dd6b2009153b4e0bc0246d46e60ca6a5a299c'&&prior.record.industry==='판정 보류 · 정보 부족'&&/반찬|저당.{0,10}간식|안경원.{0,12}예약|타월|명상캠프/.test(prior.record.basis)
   if(prior&&!improve)return reply(prior)
   if(prior&&improve){
    const once=await redis.set(target+':check-evidence','1',{nx:true,ex:172800})
@@ -93,6 +93,15 @@ export function shopDecision(data:ExtractedWebsiteData,decision:IndustryDecision
   label='가정식 반찬 주문·배송'
   add('body',line(/정기배송|식단|밑반찬|배송|오늘의 반찬|메인요리/))
  }else if(/저당.{0,10}간식/.test(name)&&/저당/.test(about)&&new Set(about.match(/뻥튀기|누룽지|웨하스|김과자|강냉이|비스킷|스낵/g)).size>=2&&sale)label='저당 간식 판매'
+ if(!label&&/명상\s*캠프/.test(name)&&/자기계발|명상/.test(about)&&/신청하기|상담 받기/.test(body)&&/참가|참여|명상|캠프|프로그램/.test(body)){
+   label='자기계발 명상캠프'
+   add('body',line(/신청하기|상담 받기/))
+   return {status:'matched',category:'education',label,sourceUrl,evidence:evidence.slice(0,4)}
+ }
+ if(!label&&/타월|타올|수건/.test(about)&&/장바구니|구매하기|SHOP\b/.test(body)&&/타월|타올|수건|TOWEL/i.test(body)){
+   label='타월·생활 섬유 판매'
+   add('body',line(/타월|타올|수건|TOWEL/i))
+ }
  if(!label)return decision
  add('body',sale)
  if(evidence.length<2)return decision
