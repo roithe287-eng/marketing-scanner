@@ -1,4 +1,4 @@
-import {signedDaily,type VerifiedSalesJob} from '@/lib/salesDaily';
+import {accessScreen,shopDecision,signedDaily,type VerifiedSalesJob} from '@/lib/salesDaily';
 import {pageKeywords,keywordReview} from '@/lib/queryReview';
 import {measureBriefing,verifiedBriefing} from '@/lib/naverBriefingProvider';
 import {verifyOwnerRun} from '@/lib/verificationAccess';
@@ -138,6 +138,9 @@ async function analyze(req: NextRequest,job?: VerifiedSalesJob) {
 
     // 1. 사이트 추출
     const websiteData = await withBudget(14_000,()=>extractWebsite(url),undefined,"페이지 수집 시간이 초과되었습니다. 최종 페이지 URL을 확인한 뒤 다시 시도해 주세요.");
+    if(job&&accessScreen(websiteData)){
+      throw new AccessError(422,'접근 제한 화면에서는 진단하지 않습니다.');
+    }
     const initialPurpose=analyzeWebsitePurpose(websiteData);
     const [products,businessDocuments,siteDiagnostics,communityContext]=await Promise.all([
       !websiteData.communityContext&&initialPurpose.business?.industry!=='fortune'&&(!isNonCommerce(initialPurpose)||websiteData.productDiscovery?.sources.length)?collectOwnProductContext(websiteData.finalUrl,{seed:websiteData.productDiscovery,robots:websiteData.seoEvidence?.robots,budgetMs:7000}):Promise.resolve(undefined),
@@ -160,7 +163,8 @@ async function analyze(req: NextRequest,job?: VerifiedSalesJob) {
     const sourceDocuments=[...businessDocuments,...siteDiagnostics.pages.filter(p=>!p.noindex).flatMap(p=>p.businessDocument?[p.businessDocument]:[])];
     websiteData.businessDocuments=industryDocuments(websiteData.finalUrl,sourceDocuments)
       .filter((doc,index,list)=>list.findIndex(item=>item.url===doc.url)===index).slice(0,9);
-    const {initial,decision:industryDecision}=reviewWithBasis(websiteData);
+    const {initial,decision}=reviewWithBasis(websiteData);
+    const industryDecision=job?shopDecision(websiteData,decision):decision;
     websiteData.industryDecision=industryDecision;
     const industryMatched=industryDecision.status==='matched';
     const pageIdentified=industryDecision.status!=='review';

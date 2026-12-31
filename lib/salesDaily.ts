@@ -5,6 +5,8 @@ import type { Account } from './saas/types'
 import type { AdminRecord } from './verificationRecord'
 import { getAdminRecords } from './saas/verificationHistory'
 import { readJson } from './security/request'
+import type { IndustryDecision, IndustryEvidence } from './industryDecisionSchema'
+import type { ExtractedWebsiteData } from './extractWebsite'
 import { publicUrl } from './security/safeFetch'
 
 const verifier = createPublicKey({format:'der',type:'spki',key:Buffer.from('MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE++LfYFmaRuFj5UESylWjTzHhy6r/8mpgQyaY6HSWyFZB/prW4gnxQ8TfcV9gJsMnk8CgPlG6inmnKwrtuX5/tg==','base64')})
@@ -40,7 +42,18 @@ export async function signedDaily(req:NextRequest,analyze:(req:NextRequest,job:V
   const target=base+createHash('sha256').update(host).digest('hex')
   const fetchResult=async()=>decode<Outcome>(await redis.get(target))
   const prior=await fetchResult()
-  if(prior)return reply(prior)
+  const improve=prior?.record?.revision==='349dd6b2009153b4e0bc0246d46e60ca6a5a299c'&&prior.record.industry==='판정 보류 · 정보 부족'&&/반찬|저당.{0,10}간식|안경원.{0,12}예약/.test(prior.record.basis)
+  if(prior&&!improve)return reply(prior)
+  if(prior&&improve){
+   const once=await redis.set(target+':check-evidence','1',{nx:true,ex:172800})
+   if(!once)return reply(prior)
+   const improved=await analyze(req,{input:{url},recipient})
+   const result=improved.ok?await improved.json():null
+   if(!result?._adminRecord||result._adminRecord.industry.includes('판정 보류'))return reply(prior)
+   const better:Outcome={state:'done',record:result._adminRecord,saved:result._historySaved===true}
+   await redis.set(target,JSON.stringify(better),{ex:172800})
+   return reply(better)
+  }
   const existing=(await getAdminRecords(recipient)).find(r=>date(Date.parse(r.at))===day&&new URL(r.url).pathname==='/'&&new URL(r.url).hostname.replace(/^www\./,'')===host)
   const pending:Outcome=existing?{state:'done',record:existing,saved:true}:{state:'working'}
   const claimed=Number(await redis.eval<unknown[],number>(claim,[target,base+'count'],[JSON.stringify(pending)]))
@@ -52,8 +65,36 @@ export async function signedDaily(req:NextRequest,analyze:(req:NextRequest,job:V
   const record=payload?._adminRecord as AdminRecord|undefined
   const completed:Outcome=record?.scores?.length===8&&record.stages?.length===5?
     {state:'done',record,saved:payload._historySaved===true}:
-    {state:result.ok?'limited':'failed',status:result.status}
+    {state:result.ok||result.status===422?'limited':'failed',status:result.status}
   await redis.set(target,JSON.stringify(completed),{ex:172800})
   return reply(completed)
  }catch{return reply({state:'not-confirmed'},503)}
+}
+
+const blocked=/Access blocking country|Access Denied|Cloudflare Ray ID|Just a moment|접근이 제한|접속이 차단|보안 인증이 필요/i
+export function accessScreen(data:ExtractedWebsiteData){
+ return blocked.test(data.title+' '+data.bodyText.slice(0,240))
+}
+export function shopDecision(data:ExtractedWebsiteData,decision:IndustryDecision):IndustryDecision {
+ if(decision.status!=='review'||decision.reason!=='insufficient'||data.collectionNotice||accessScreen(data))return decision
+ const sourceUrl=decision.sourceUrl
+ const name=[data.title,...(data.h1||[])].join(' ')
+ const about=data.description||''
+ const body=data.bodyText||''
+ const line=(re:RegExp)=>body.split(/[\n\r]+/).find(t=>re.test(t)&&!/@|https?:|0\d{1,2}[- .]?\d{3,4}[- .]?\d{4}/.test(t)&&t.trim().length<=165)?.trim()||''
+ const sale=line(/장바구니|주문하기|바로구매|구매하기|[0-9,]{3,}원/)
+ const evidence:IndustryEvidence[]=[]
+ const add=(field:IndustryEvidence['field'],s:string)=>{if(s&&!evidence.some(e=>e.text===s))evidence.push({field,text:s.slice(0,180),url:sourceUrl})}
+ add('title',data.title);add('description',about)
+ let label=''
+ if(/렌즈/.test(name)&&/안경원/.test(name)&&/예약|픽업/.test(name)&&/렌즈/.test(about)&&/안경원|픽업/.test(about)&&/예약/.test(about))
+  label='렌즈 예약·안경원 픽업'
+ else if(/반찬|한상|식단/.test(name)&&/반찬/.test(about+' '+body)&&(/정기배송|식단|새벽배송|밑반찬|국·요리/.test(about)||(sale&&/식단|메뉴|배송|오늘의 반찬|정기|메인요리/.test(body)))){
+  label='가정식 반찬 주문·배송'
+  add('body',line(/정기배송|식단|밑반찬|배송|오늘의 반찬|메인요리/))
+ }else if(/저당.{0,10}간식/.test(name)&&/저당/.test(about)&&new Set(about.match(/뻥튀기|누룽지|웨하스|김과자|강냉이|비스킷|스낵/g)).size>=2&&sale)label='저당 간식 판매'
+ if(!label)return decision
+ add('body',sale)
+ if(evidence.length<2)return decision
+ return {status:'matched',category:label.includes('픽업')?'commerce':'ecommerce',label,sourceUrl,evidence:evidence.slice(0,4)}
 }
