@@ -3,7 +3,10 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db, decode, getAccount, isOwnerAccount, key } from './saas/store'
 import type { Account } from './saas/types'
 import type { AdminRecord } from './verificationRecord'
-import { getAdminRecords } from './saas/verificationHistory'
+import {extractWebsite} from './extractWebsite'
+import {analyzeDiscoverability} from './analyzeDiscoverability'
+import {withBudget} from './runtime/budget'
+import { saveAdminRecord,getAdminRecords } from './saas/verificationHistory'
 import { readJson } from './security/request'
 import type { IndustryDecision, IndustryEvidence } from './industryDecisionSchema'
 import type { ExtractedWebsiteData } from './extractWebsite'
@@ -49,6 +52,24 @@ export async function signedDaily(req:NextRequest,analyze:(req:NextRequest,job:V
      (old.industry==='IT·서비스'&&/조직개발 컨설팅/.test(old.basis))||
      (old.industry==='정비·세차·차량 매장'&&/타이어/.test(old.basis)&&/타이어 렌탈/.test(old.stages[4].result))))||
     (old.revision==='88f4c74ff4dee0d5485ba44da7cd26e7da2c307c'&&old.industry==='판정 보류 · 정보 부족'&&/명상캠프/.test(old.basis)))
+  if(prior&&old&&old.stages[0]?.state==='시간 초과'&&prior.saved&&!improve){
+   const once=await redis.set(target+':readiness','1',{nx:true,ex:172800})
+   if(!once)return reply(prior)
+   try{
+    const data=await withBudget(15000,()=>extractWebsite(url),undefined,'홈페이지 확인 시간 초과')
+    if(!data||data.collectionNotice||accessScreen(data)||new URL(data.finalUrl||url).hostname.replace(/^www\./,'')!==host)return reply(prior)
+    const ds=await withBudget(44000,()=>analyzeDiscoverability(data,true),undefined,'검색 준비도 시간 초과')
+    if(!ds)return reply(prior)
+    const lowest=[ds.seoFoundation,ds.contentStructure,ds.redundancy,ds.geo,ds.structuredData,ds.eeat,ds.localBrand,ds.aiAnswerability].sort((a,b)=>a.score-b.score)[0]
+    const note=String(ds.priorityActions?.[0]||lowest.guide||ds.summary||'').replace(/https?:\/\/\S+|[\w.%+-]+@[\w.-]+|0\d{1,2}[- .]?\d{3,4}[- .]?\d{4}|[<>@\x00-\x1f]/gi,' ').trim().slice(0,340)
+    const update:AdminRecord={...old,at:new Date().toISOString(),warnings:Math.max(0,old.warnings-1),stages:[...old.stages]}
+    update.stages[0]={state:'성공',result:ds.overallScore+'점 · '+lowest.label+' '+lowest.score+'점',detail:'검색 준비도만 재측정 · '+note}
+    if(!await saveAdminRecord(recipient,update))return reply(prior)
+    const better:Outcome={state:'done',record:update,saved:true}
+    await redis.set(target,JSON.stringify(better),{ex:172800})
+    return reply(better)
+   }catch{return reply(prior)}
+  }
   if(prior&&!improve)return reply(prior)
   if(prior&&improve){
    const once=await redis.set(target+':check-evidence','1',{nx:true,ex:172800})
