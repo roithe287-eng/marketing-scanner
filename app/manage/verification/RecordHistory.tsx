@@ -3,7 +3,9 @@ import React,{useEffect,useState} from 'react';
 import {axes,checks,reviewLabel,type AdminRecord} from '@/lib/verificationRecord';
 
 const at=(iso:string)=>new Date(iso).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',hour12:false});
+const inaccessible=(r:AdminRecord)=>/Access blocking country|Access Denied|Just a moment|접속이 차단|접근이 제한/i.test(r.basis||'')
 export function ResultDetail({entry:r}:{entry:AdminRecord}){
+ if(inaccessible(r))return <p>진단 서버에 접근 제한 화면이 표시됐습니다. 이 회차의 점수와 분석은 제안 근거에서 제외했습니다.</p>
  return <div className="vh-body">
  <div className="vh-axes">{axes.map((s,i)=><span key={s}>{s}<b>{r.scores[i]}점</b></span>)}</div>
  {r.initial!==r.industry&&<p>분류 변경　{reviewLabel(r.initial)} → <b>{reviewLabel(r.industry)}</b></p>}
@@ -59,8 +61,8 @@ export default function RecordHistory({busy}:{busy:boolean}){
    })}
   </div>}
   <div className="vh-list">{selected.map((r,i)=><details key={r.at+r.url+i}>
-    <summary><b>{r.url.replace(/^https?:\/\//,'')}</b> · {reviewLabel(r.industry)} · {r.total}점
-    <small>{at(r.at)}　기본 8개 · 추가 성공 {r.stages.filter(t=>t.state==='성공').length}/5　버전 {r.revision.slice(0,8)}</small></summary>
+    <summary><b>{r.url.replace(/^https?:\/\//,'')}</b> · {inaccessible(r)?'접근 제한 · 점수 제외':reviewLabel(r.industry)+' · '+r.total+'점'}
+    <small>{at(r.at)}　{inaccessible(r)?'기본 평가 보류':'기본 8개'} · 추가 성공 {r.stages.filter(t=>t.state==='성공').length}/5　버전 {r.revision.slice(0,8)}</small></summary>
     <ResultDetail entry={r}/>
   </details>)}</div>
   {selected.length>0&&<details className="vh-export"><summary>조회 결과 원문 보기</summary><pre>{JSON.stringify(selected,null,2)}</pre></details>}

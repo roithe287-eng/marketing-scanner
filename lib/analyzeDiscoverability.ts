@@ -133,7 +133,7 @@ ${JSON.stringify(data.productContext?{status:data.productContext.status,note:dat
  * - 실패해도 null 반환 (기존 흐름 방해 X)
  */
 export async function analyzeDiscoverability(
-  data: ExtractedWebsiteData, strict=false
+  data: ExtractedWebsiteData, strict=false, recovery=false
 ): Promise<Discoverability | null> {
   if (!process.env.OPENAI_API_KEY) {
     console.warn("[discoverability] OPENAI_API_KEY 없음 → 스킵");
@@ -141,7 +141,7 @@ export async function analyzeDiscoverability(
   }
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), AI_TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), recovery?68000:AI_TIMEOUT_MS);
 
   try {
     const resp = await getOpenAI().chat.completions.create(

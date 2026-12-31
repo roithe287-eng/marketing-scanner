@@ -53,12 +53,12 @@ export async function signedDaily(req:NextRequest,analyze:(req:NextRequest,job:V
      (old.industry==='정비·세차·차량 매장'&&/타이어/.test(old.basis)&&/타이어 렌탈/.test(old.stages[4].result))))||
     (old.revision==='88f4c74ff4dee0d5485ba44da7cd26e7da2c307c'&&old.industry==='판정 보류 · 정보 부족'&&/명상캠프/.test(old.basis)))
   if(prior&&old&&old.stages[0]?.state==='시간 초과'&&prior.saved&&!improve){
-   const once=await redis.set(target+':readiness','1',{nx:true,ex:172800})
+   const once=await redis.set(target+':readiness-extended','1',{nx:true,ex:172800})
    if(!once)return reply(prior)
    try{
     const data=await withBudget(15000,()=>extractWebsite(url),undefined,'홈페이지 확인 시간 초과')
     if(!data||data.collectionNotice||accessScreen(data)||new URL(data.finalUrl||url).hostname.replace(/^www\./,'')!==host)return reply(prior)
-    const ds=await withBudget(44000,()=>analyzeDiscoverability(data,true),undefined,'검색 준비도 시간 초과')
+    const ds=await withBudget(72000,()=>analyzeDiscoverability(data,true,true),undefined,'검색 준비도 시간 초과')
     if(!ds)return reply(prior)
     const lowest=[ds.seoFoundation,ds.contentStructure,ds.redundancy,ds.geo,ds.structuredData,ds.eeat,ds.localBrand,ds.aiAnswerability].sort((a,b)=>a.score-b.score)[0]
     const note=String(ds.priorityActions?.[0]||lowest.guide||ds.summary||'').replace(/https?:\/\/\S+|[\w.%+-]+@[\w.-]+|0\d{1,2}[- .]?\d{3,4}[- .]?\d{4}|[<>@\x00-\x1f]/gi,' ').trim().slice(0,340)
