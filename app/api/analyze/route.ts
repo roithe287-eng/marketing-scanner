@@ -1,3 +1,4 @@
+import {signedDaily,type VerifiedSalesJob} from '@/lib/salesDaily';
 import {pageKeywords,keywordReview} from '@/lib/queryReview';
 import {measureBriefing,verifiedBriefing} from '@/lib/naverBriefingProvider';
 import {verifyOwnerRun} from '@/lib/verificationAccess';
@@ -71,16 +72,21 @@ function isValidUrl(url: string) {
 }
 
 export async function POST(req: NextRequest) {
+  if(req.headers.has('x-sales-daily'))return signedDaily(req,analyze);
+  return analyze(req);
+}
+
+async function analyze(req: NextRequest,job?: VerifiedSalesJob) {
   const startedAt=Date.now();
   let finish:FinishUsage|undefined;
   let collectionUrl:string|undefined;
   try {
-    const principal=await requirePrincipal(req,true);
+    const principal=job?{kind:'internal' as const}:await requirePrincipal(req,true);
     verifyOwnerRun(req.headers,principal);
-    const isOwnerVerification=principal.kind==='account'&&principal.account.role==='admin'&&req.headers.has('x-scanner-verification');
+    const isOwnerVerification=!!job||principal.kind==='account'&&principal.account.role==='admin'&&req.headers.has('x-scanner-verification');
     const internalReview=isOwnerVerification||principal.kind==='account' && principal.account.internalReview===true;
     const single=principal.kind==='account'&&accountPlan(principal.account)!=='monthly';
-    const body = await readJson(req);
+    const body = job ? {url:job.input.url} as {url:string;geoQuestions?:undefined;baselineId?:undefined} : await readJson(req);
     const rawUrl = body?.url;
     const geoQuestions = body?.geoQuestions;
     if (geoQuestions !== undefined && (!Array.isArray(geoQuestions) || geoQuestions.length > 5 || geoQuestions.some((q: unknown) => typeof q !== 'string' || q.trim().length < 5 || q.length > 250))) {
@@ -257,14 +263,16 @@ export async function POST(req: NextRequest) {
     const sharedRetention=await finish(false,false,report);
     await Promise.all([captureReading(principal,report).catch(()=>{}),internalReview?undefined:attributeReferral(req.headers,'scan')]);
     let adminReceipt={};
-    if(principal.kind==='account'&&principal.account.role==='admin'){
+    const recipient=job?.recipient||(principal.kind==='account'&&principal.account.role==='admin'?principal.account:null);
+    if(recipient){
       try{
         const record=makeRecord(report,process.env.VERCEL_GIT_COMMIT_SHA||'local',naverReportSearchAllowed(),_originalDecision);
         await keywordReview(record,_onsiteTerms);
-        const stored=await saveAdminRecord(principal.account,record).catch(()=>false);
+        const stored=await saveAdminRecord(recipient,record).catch(()=>false);
         adminReceipt={_adminRecord:record,_historySaved:stored};
       }catch{adminReceipt={_historySaved:false}}
     }
+    if(job)return NextResponse.json(adminReceipt,{headers:{'Cache-Control':'private, no-store'}});
     return NextResponse.json({...report,...adminReceipt,_hasCompetitor,_websiteHints,...(sharedRetention?{sharedRetention}:{})},{headers:{'Cache-Control':'private, no-store'}});
   } catch (error: unknown) {
     if(error instanceof WebsiteCollectionError&&collectionUrl&&finish){
